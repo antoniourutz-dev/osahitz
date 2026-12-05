@@ -161,7 +161,6 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                   </button>
                 </div>
                 <div className="border-t border-[#EFE6D6] pt-3">
-                  <p className="text-xs uppercase tracking-wide font-bold text-[#52626D] mb-1">{eu ? 'Azalpena' : 'Definición en euskera'}</p>
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
                 </div>
                 {areas.length > 0 && (

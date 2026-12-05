@@ -54,6 +54,7 @@ import {
 } from './utils/marathonEngine';
 import { GAME_CATALOG, getGameMeta, isAvailableGame, UI_COPY } from './i18n/translations';
 import { publicSourceText } from './utils/publicText';
+import { OsahitzLogo } from './components/OsahitzLogo';
 import { AchievementToast } from './components/AchievementToast';
 import { HomeView } from './components/HomeView';
 import { GameGeneratorView } from './components/GameGeneratorView';
@@ -603,7 +604,7 @@ export default function App() {
               aria-label={t.brand}
               className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0D7A82] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span className="sm:hidden">OSAHITZ</span><span className="hidden sm:inline">{t.brand}</span>
+              <OsahitzLogo />
             </button>
 
             {/* Zone 2: 5 concise single-line primary nav links */}
@@ -919,8 +920,8 @@ export default function App() {
       {!isFocusActive && (
         <footer className="no-print border-t-2 border-[#E2D9C8] bg-white mt-auto">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#51646F]">
-            <span className="font-medium">
-              <strong className="font-display text-[#0D7A82]">{t.brand}</strong> ·{' '}
+            <span className="font-medium flex flex-wrap items-center gap-2">
+              <OsahitzLogo compact />
               {lang === 'eu'
                 ? 'Osasun-hiztegiaren hitz-jokoak (Euskara / Gaztelania)'
                 : 'Pasatiempos interactivos e imprimibles (Euskera / Castellano)'}

@@ -23,6 +23,8 @@ test('dictionary search has one native bilingual radio group, independent of int
     assert.match(html, /aria-label="Gaztelania \/ Castellano"/);
     assert.match(html, /aria-label="Bi hizkuntzak \/ Ambos idiomas"/);
     assert.doesNotMatch(html, /id="lexiko-language"/);
+    assert.doesNotMatch(html, />Azalpena<|>Definición en euskera</);
+    assert.ok(html.includes('lang="eu"'), 'Basque definitions remain marked with their actual language');
     assert.match(html, /aria-describedby="lexiko-search-help"/);
     for (const example of ['osas*', '*tze', '*odol*']) assert.ok(html.includes(`<code class="font-bold">${example}</code>`));
   }
