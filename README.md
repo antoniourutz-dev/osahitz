@@ -92,6 +92,8 @@ Las pruebas con corpus demo no sustituyen la revisión lingüística de las defi
 
 ## Publicación en Vercel
 
+Las fichas PDF, Word y la vista imprimible usan la marca Osahitz, banda de cabecera y título centrado. La salida editorial utiliza turquesa; blanco y negro sigue disponible. El crucigrama impreso omite las instrucciones sobre acentos, incluso en partidas guardadas antiguas. Los avisos de borrador, definiciones EU, traducciones separadas y soluciones exclusivas del docente se conservan. El panal muestra el ámbito completo en varias líneas y admite selección con teclado; el circuito de verbos explica la falta de colocaciones publicadas aptas sin sustituirlas por material inventado.
+
 `vercel.json` establece Vite, salida `dist`, instalación desde `bun.lock` y las tres comprobaciones previas: TypeScript, pruebas y compilación. El proyecto utiliza Node.js 24 y Bun 1.4.5. GitHub Actions también verifica cada actualización de `main`.
 
 Configura `VITE_OPOSIK_SUPABASE_URL` y `VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY` en los entornos correspondientes de Vercel antes de compilar. Solo se utiliza una clave pública/publicable y las lecturas siguen sujetas a RLS. Sin configuración, se indica el modo demo. No se requieren claves de Gemini.

@@ -8,6 +8,31 @@ import { buildGamePdfBytes, buildMagazinePdfBytes } from '../src/exporters/pdfEx
 import { buildGameWordBuffer } from '../src/exporters/wordExporter';
 import { DEFAULT_PRINT_SETTINGS } from '../src/storage/editorialLibrary';
 import type { MagazineIssue } from '../src/types/osasun';
+import { wrapPanalLabel } from '../src/utils/printPresentation';
+
+test('long panal scopes preserve every letter and fit the central hexagon', () => {
+  for (const label of ['Osasun-kudeaketa', 'Urgencias, críticos y cirugía', 'Errehabilitazioa']) {
+    const lines = wrapPanalLabel(label);
+    assert.ok(lines.every(line => line.length <= 12));
+    assert.equal(lines.join('').replace(/\s/g, ''), label.replace(/\s/g, ''));
+  }
+});
+
+test('reference sheet branding and legacy instruction cleanup apply to student and teacher exports', async () => {
+  const game = makeExportGame('gurutzegrama', 10);
+  game.instructions_eu += ' (azenturik gabe)';
+  for (const teacher of [false, true]) {
+    const options = { teacher, settings: DEFAULT_PRINT_SETTINGS, lang: 'eu' as const };
+    const xml = readDocxXml(await buildGameWordBuffer(game, options));
+    assert.match(xml, /Osahitz/);
+    assert.match(xml, /00A5BF/);
+    assert.ok(xml.includes(teacher ? 'IRAKASLEAREN ERANTZUNAK' : 'IKASLEAREN FITXA'));
+    assert.doesNotMatch(xml, /azenturik gabe|Osasun Jokoak Studio/);
+    const streams = readPdfPageStreams(buildGamePdfBytes(game, options)).join('\n');
+    assert.match(streams, /Osahitz/);
+    assert.doesNotMatch(streams, /azenturik gabe|Osasun Jokoak Studio/);
+  }
+});
 
 /**
  * Unpacks DOCX zip entries (adapted from SUSTRAI's tests/crossword-export.test.cjs)
@@ -246,9 +271,9 @@ function readPdfPageStreams(bytes: Uint8Array): string[] {
 test('Hitzkodea DOCX includes one marked letter box per answer and follows changed extraction positions', async () => {
   const game = makeExportGame('hitzkodea', 6);
   assert.equal(game.board.kind, 'hitzkodea');
-  const options = { teacher: false, settings: DEFAULT_PRINT_SETTINGS, lang: 'eu' as const };
+  const options = { teacher: false, settings: { ...DEFAULT_PRINT_SETTINGS, colorMode: 'bw' as const }, lang: 'eu' as const };
   const originalXml = readDocxXml(await buildGameWordBuffer(game, options));
-  const tables = originalXml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? [];
+  const tables = (originalXml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? []).filter(table => !table.includes('OSASUN EUSKARA IKASTEKO'));
   assert.equal(tables.length, game.board.rows.length);
   for (const [index, row] of game.board.rows.entries()) {
     const cells = tables[index].match(/<w:tc>[\s\S]*?<\/w:tc>/g) ?? [];
@@ -267,7 +292,7 @@ test('Hitzkodea DOCX includes one marked letter box per answer and follows chang
   clue.meta = { ...clue.meta, extractPos: row.extractIndex + 1 };
   const changedXml = readDocxXml(await buildGameWordBuffer(changed, options));
   assert.notEqual(changedXml, originalXml, 'Changing an extraction position must change the printed puzzle');
-  const changedTables = changedXml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g)!;
+  const changedTables = changedXml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g)!.filter(table => !table.includes('OSASUN EUSKARA IKASTEKO'));
   const changedCells = changedTables[changed.board.rows.indexOf(row)].match(/<w:tc>[\s\S]*?<\/w:tc>/g)!;
   assert.equal(changedCells.findIndex((cell) => /w:fill="EEEEEE"/.test(cell)), row.extractIndex);
 });

@@ -70,7 +70,7 @@ export const UI_COPY: Record<
   }
 > = {
   eu: {
-    brand: 'Osasun Jokoak Studio',
+    brand: 'Osahitz',
     nav: {
       home: 'Hasiera',
       studio: 'Tailerra',
@@ -146,7 +146,7 @@ export const UI_COPY: Record<
     },
   },
   es: {
-    brand: 'Osasun Jokoak Studio',
+    brand: 'Osahitz',
     nav: {
       home: 'Inicio',
       studio: 'Taller',
@@ -359,7 +359,7 @@ export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     id: 'aditz_zirkuitua',
     number: '08',
     name_eu: 'Aditz Zirkuitua',
-    name_es: 'Circuito rápido',
+    name_es: 'Circuito de verbos',
     tagline_eu: 'Konektatu bikote egokiak eta piztu zirkuitu osoa hutsegiterik gabe.',
     tagline_es: 'Conecta cada pareja con su acción exacta para cerrar el circuito.',
     phase: 3,

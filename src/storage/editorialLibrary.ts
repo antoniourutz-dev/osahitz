@@ -35,9 +35,9 @@ const PRINT_KEY = 'osasun_jokoak_print_settings_v1';
 const LIBRARY_KEY = 'osasun_jokoak_library_v2';
 
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
-  collectionName: 'Osasun Jokoak Studio',
+  collectionName: 'Osahitz',
   format: 'A4',
-  colorMode: 'bw',
+  colorMode: 'editorial',
   showProvenance: true,
   showDifficulty: true,
   showSpecialty: true,

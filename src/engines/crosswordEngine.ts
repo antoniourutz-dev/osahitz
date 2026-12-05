@@ -389,9 +389,9 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
     engineVersion: CROSSWORD_ENGINE_VERSION,
     title: config.title.trim() || 'Osasun Gurutzegrama',
     instructions_eu:
-      'Osatu hitz gurutzatuak definizioen laguntzaz. Gelaxka bakoitzean letra bat idatzi (azenturik gabe).',
+      'Osatu hitz gurutzatuak definizioen laguntzaz. Gelaxka bakoitzean letra bat idatzi.',
     instructions_es:
-      'Completa el crucigrama ayudándote de las pistas. Escribe una letra por casilla (sin tildes ni guiones).',
+      'Completa el crucigrama ayudándote de las pistas. Escribe una letra por casilla.',
     specialties:
       config.selectedSpecialtyCodes.length > 0
         ? config.selectedSpecialtyCodes

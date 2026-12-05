@@ -1,3 +1,4 @@
+import { PRINT_BRAND, PRINT_ACCENT, sheetLabel, printInstructions } from '../utils/printPresentation';
 import { useMemo } from 'react';
 import type { GameInstance, PrintSettings, UILang } from '../types/osasun';
 import { validateCrosswordBoard } from '../engines/crosswordEngine';
@@ -39,7 +40,7 @@ export function PrintSheetPreview({
     }
   }, [board, game.clueLang]);
 
-  const accentText = isBW ? 'text-black' : 'text-[#0E4D52]';
+  const accentText = isBW ? 'text-black' : 'text-[#007F93]';
   const accentBorder = isBW ? 'border-black' : 'border-[#0E4D52]';
   const softBg = isBW ? 'bg-neutral-100' : 'bg-[#EBF4F4]';
 
@@ -52,25 +53,20 @@ export function PrintSheetPreview({
     >
       <div className="space-y-4">
         {/* Editorial Running Top Rule */}
-        <header className={`border-b-2 ${accentBorder} pb-2 flex items-baseline justify-between gap-4`}>
-          <span className={`text-[11px] font-semibold tracking-wider uppercase ${accentText}`}>
-            {settings.collectionName}
+        <header className="p-4 flex flex-wrap items-center justify-between gap-4 text-white" style={{ backgroundColor: isBW ? '#000000' : '#' + PRINT_ACCENT }}>
+          <span className="text-3xl font-bold">
+            {PRINT_BRAND}
+            <span className="block text-[10px] mt-1">OSASUN EUSKARA IKASTEKO</span>
           </span>
-          <span className="text-[11px] font-semibold tracking-wider uppercase text-black">
-            {teacher
-              ? lang === 'eu'
-                ? 'Soluzionarioa · Irakaslea'
-                : 'Solucionario · Docente'
-              : lang === 'eu'
-                ? 'Ikaslearen fitxa'
-                : 'Ficha del estudiante'}
+          <span className="text-[11px] font-bold uppercase">
+            {sheetLabel(teacher, lang)}
           </span>
         </header>
 
         {/* Title & Metadata */}
         <div className="space-y-1">
-          <h2 className={`font-serif font-bold text-black ${isA5 ? 'text-xl' : 'text-2xl'}`}>
-            {meta.number}. {game.title}
+          <h2 className={`font-sans text-center font-bold text-[#193B4A] ${isA5 ? 'text-xl' : 'text-2xl'}`}>
+            {game.title}
           </h2>
           <p className="text-[11px] text-neutral-600 font-mono">
             ID {game.id}
@@ -84,7 +80,7 @@ export function PrintSheetPreview({
               : ''}
           </p>
           <p className="text-xs text-neutral-800 pt-1 leading-relaxed">
-            {lang === 'eu' ? game.instructions_eu : game.instructions_es}
+            {printInstructions(game, lang)}
           </p>
         </div>
 
@@ -132,7 +128,7 @@ export function PrintSheetPreview({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+            <div className="space-y-4 text-xs">
               {(['H', 'V'] as const).map((dir) => (
                 <div key={dir} className="space-y-1.5">
                   <h3 className={`font-sans font-bold uppercase tracking-wider text-[11px] ${accentText}`}>
@@ -378,7 +374,7 @@ export function PrintSheetPreview({
       {/* Editorial Footer */}
       <footer className="mt-8 pt-2 border-t border-neutral-300 flex items-center justify-between text-[10px] text-neutral-600 font-mono">
         <span>
-          {settings.collectionName} · {game.id} · Seed {game.seed}
+          {PRINT_BRAND}
         </span>
         <span className="tabular-nums">{pageNumber}</span>
       </footer>

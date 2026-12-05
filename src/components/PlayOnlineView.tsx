@@ -905,7 +905,9 @@ export function PlayOnlineView({
                         >
                           <GameMotifIcon type={meta.id} className="w-3.5 h-3.5" />
                         </span>
-                        <span className="truncate">{lang === 'eu' ? meta.name_eu : meta.name_es}{meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? ' · Zain' : ' · Pendiente') : ''}</span>
+                        <span className="min-w-0 break-words">{lang === 'eu' ? meta.name_eu : meta.name_es}
+                          {meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable && <span className="block mt-1 text-[10px] font-normal">{lang === 'eu' ? 'Ez dago kolokazio argitaratu nahikorik' : 'Faltan colocaciones publicadas aptas'}</span>}
+                        </span>
                       </span>
                       {wins > 0 && (
                         <Star

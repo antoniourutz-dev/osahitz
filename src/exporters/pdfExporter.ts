@@ -1,3 +1,4 @@
+import { PRINT_BRAND, PRINT_ACCENT, sheetLabel, printInstructions } from '../utils/printPresentation';
 import { jsPDF } from 'jspdf';
 import type {
   GameInstance,
@@ -38,9 +39,9 @@ function getPalette(colorMode: PrintSettings['colorMode']): PdfPalette {
     };
   }
   return {
-    ink: [23, 32, 38],
+    ink: [25, 59, 74],
     muted: [82, 98, 109],
-    accent: [14, 77, 82],
+    accent: [0, 165, 191],
     secondary: [29, 92, 140],
     fillSoft: [236, 245, 244],
     borderStrong: [15, 23, 28],
@@ -58,7 +59,7 @@ function createDoc(format: PrintSettings['format'], title: string, subject: stri
   doc.setProperties({
     title,
     subject,
-    creator: 'Osasun Jokoak Studio',
+    creator: 'Osahitz',
   });
   return doc;
 }
@@ -78,35 +79,23 @@ function drawRunningHeaderFooter(
   const meta = getGameMeta(game.gameType);
   const diffLabel = UI_COPY[options.lang].difficulty[game.difficulty];
 
-  // Top editorial bar (clean typographic rule, high contrast in B&W)
-  doc.setDrawColor(...pal.accent);
-  doc.setLineWidth(0.7);
-  doc.line(marginX, 11, pageW - marginX, 11);
-
+  // Reference layout: full-width brand band, centered title and quiet identifier.
+  doc.setFillColor(...pal.accent);
+  doc.rect(0, 0, pageW, isA5 ? 15 : 17, 'F');
+  doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(isA5 ? 7.5 : 8.5);
-  doc.setTextColor(...pal.accent);
-  doc.text(options.settings.collectionName.toUpperCase(), marginX, 9.5);
-
-  const sheetKind = options.teacher
-    ? options.lang === 'eu'
-      ? 'SOLUZIONARIOA · IRAKASLEA'
-      : 'SOLUCIONARIO · DOCENTE'
-    : options.lang === 'eu'
-      ? 'IKASLEAREN FITXA'
-      : 'FICHA DEL ESTUDIANTE';
-
+  doc.setFontSize(isA5 ? 21 : 26);
+  doc.text(PRINT_BRAND, marginX, isA5 ? 8 : 9);
+  doc.setFontSize(isA5 ? 6 : 7);
+  doc.text('OSASUN EUSKARA IKASTEKO', marginX, isA5 ? 12 : 14);
+  doc.setFontSize(isA5 ? 7 : 10);
+  doc.text(sheetLabel(options.teacher, options.lang), pageW - marginX, isA5 ? 8 : 10, { align: 'right' });
   doc.setTextColor(...pal.ink);
-  doc.text(sheetKind, pageW - marginX, 9.5, { align: 'right' });
-
-  // Title + Metadata line
-  let y = isA5 ? 17 : 19;
-  doc.setFont('times', 'bold');
-  doc.setFontSize(isA5 ? 14 : 17);
-  doc.setTextColor(...pal.ink);
-  const titleLines = doc.splitTextToSize(`${meta.number}. ${game.title}`, contentW);
-  doc.text(titleLines, marginX, y);
-  y += titleLines.length * (isA5 ? 5.2 : 6.2);
+  doc.setFontSize(isA5 ? 14 : 18);
+  let y = isA5 ? 26 : 31;
+  const titleLines = doc.splitTextToSize(game.title, contentW);
+  doc.text(titleLines, pageW / 2, y, { align: 'center' });
+  y += titleLines.length * (isA5 ? 5.2 : 6.8);
 
   // Clean unboxed metadata separated by typographic middots
   const metaParts: string[] = [`ID ${game.id}`];
@@ -126,19 +115,15 @@ function drawRunningHeaderFooter(
   doc.text(metadataLines, marginX, y);
   y += metadataLines.length * (isA5 ? 4 : 4.8);
 
-  // Instructions
-  const instructions =
-    options.lang === 'eu' ? game.instructions_eu : game.instructions_es;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(isA5 ? 7.8 : 9);
-  doc.setTextColor(...pal.ink);
-  const instLines = doc.splitTextToSize(instructions, contentW);
-  doc.text(instLines, marginX, y);
-  y += instLines.length * (isA5 ? 3.5 : 4.2) + 2;
-
-  doc.setDrawColor(...pal.muted);
-  doc.setLineWidth(0.2);
-  doc.line(marginX, y, pageW - marginX, y);
+  const instructions = printInstructions(game, options.lang);
+  if (instructions) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(isA5 ? 8 : 9);
+    doc.setTextColor(...pal.ink);
+    const lines = doc.splitTextToSize(instructions, contentW);
+    doc.text(lines, marginX, y);
+    y += lines.length * 4;
+  }
   y += 4;
 
   // Footer
@@ -150,7 +135,7 @@ function drawRunningHeaderFooter(
   doc.setFontSize(7.5);
   doc.setTextColor(...pal.muted);
   doc.text(
-    `${options.settings.collectionName} · ${game.id} · Seed ${game.seed}`,
+    PRINT_BRAND,
     marginX,
     footerY
   );
@@ -292,7 +277,7 @@ export function renderGamePageToPdf(
         y += 4.2;
 
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize((isA5 ? 7.8 : 9) * fontBoost);
+        doc.setFontSize((isA5 ? 8 : 10) * fontBoost);
         doc.setTextColor(...pal.ink);
 
         for (const w of list) {

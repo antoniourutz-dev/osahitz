@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { wrapPanalLabel } from '../utils/printPresentation';
 import {
   Bookmark,
   Check,
@@ -1759,7 +1760,7 @@ export function GameBoardInteractive({
         return (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
             <div className="lg:col-span-5 rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/40 p-5 flex flex-col items-center">
-              <svg viewBox="0 0 320 320" className="w-full max-w-[320px]" role="img" aria-label="Hexahitz">
+              <svg viewBox="0 0 320 320" className="w-full max-w-[320px]" role="group" aria-label="Hexahitz">
                 {/* Central golden core hexagon */}
                 <polygon
                   points="160,116 198,138 198,182 160,204 122,182 122,138"
@@ -1769,11 +1770,13 @@ export function GameBoardInteractive({
                 />
                 <text
                   x="160"
-                  y="164"
                   textAnchor="middle"
-                  className="fill-[#1B2A32] font-extrabold text-[11px]"
+                  className="fill-[#1B2A32] font-extrabold text-[8px]"
                 >
-                  {(lang === 'eu' ? board.centerLabel_eu : board.centerLabel_es).slice(0, 14)}
+                  <title>{lang === 'eu' ? board.centerLabel_eu : board.centerLabel_es}</title>
+                  {wrapPanalLabel(lang === 'eu' ? board.centerLabel_eu : board.centerLabel_es).map((line, index, lines) => (
+                    <tspan key={index} x="160" y={163 + (index - (lines.length - 1) / 2) * 10}>{line}</tspan>
+                  ))}
                 </text>
 
                 {board.petals.map((p, idx) => {
@@ -1790,6 +1793,8 @@ export function GameBoardInteractive({
                   return (
                     <g
                       key={p.code}
+                      role="button" tabIndex={0} aria-label={`H${p.index}`} aria-pressed={isActive}
+                      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setActiveHexCode(p.code); } }}
                       onClick={() => {
                         playTapSound(soundEnabled);
                         setActiveHexCode(p.code);

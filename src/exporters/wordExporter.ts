@@ -1,3 +1,4 @@
+import { PRINT_BRAND, PRINT_ACCENT, sheetLabel, printInstructions } from '../utils/printPresentation';
 import {
   AlignmentType,
   BorderStyle,
@@ -68,7 +69,7 @@ function getWordColors(colorMode: PrintSettings['colorMode']) {
   return {
     ink: '172026',
     muted: '52626D',
-    accent: '0E4D52',
+    accent: PRINT_ACCENT,
     answer: '0E4D52',
     fillSoft: 'E8F4F3',
   };
@@ -118,35 +119,21 @@ function buildGameWordBlocks(
       : 'FICHA DEL ESTUDIANTE';
 
   const blocks: (Paragraph | Table)[] = [
-    para([
-      run(`${options.settings.collectionName}  ·  ${sheetKind}`, {
-        bold: true,
-        size: 16,
-        color: colors.accent,
-      }),
-    ]),
-    para(
-      [run(`${meta.number}. ${game.title}`, { bold: true, size: 30, color: colors.ink })],
-      { heading: HeadingLevel.HEADING_1, spacing: { before: 40, after: 80 } }
-    ),
-    para(
-      [
-        run(
-          metaParts.join('  ·  '),
-          { size: 15, color: colors.muted }
-        ),
-      ],
-      { spacing: { after: 100 } }
-    ),
-    para(
-      [
-        run(options.lang === 'eu' ? game.instructions_eu : game.instructions_es, {
-          size: 18,
-          color: colors.ink,
-        }),
-      ],
-      { spacing: { after: 180 } }
-    ),
+    new Table({
+      width: { size: dims.contentWidth, type: WidthType.DXA },
+      columnWidths: [Math.floor(dims.contentWidth * .5), Math.ceil(dims.contentWidth * .5)],
+      layout: TableLayoutType.FIXED, borders: NO_TABLE_BORDERS,
+      rows: [new TableRow({ children: [
+        new TableCell({ shading: { fill: colors.accent }, borders: fourBorders(NONE_BORDER),
+          children: [para([run(PRINT_BRAND, { bold: true, size: 40, color: 'FFFFFF' })]),
+            para([run('OSASUN EUSKARA IKASTEKO', { bold: true, size: 13, color: 'FFFFFF' })])] }),
+        new TableCell({ shading: { fill: colors.accent }, borders: fourBorders(NONE_BORDER), verticalAlign: VerticalAlign.CENTER,
+          children: [para([run(sheetLabel(options.teacher, options.lang), { bold: true, size: 17, color: 'FFFFFF' })], { alignment: AlignmentType.RIGHT })] }),
+      ] })],
+    }),
+    para([run(metaParts.join('  ·  '), { size: 15, color: colors.muted })], { spacing: { before: 100, after: 100 } }),
+    para([run(game.title, { bold: true, size: 34 })], { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 60, after: 180 } }),
+    ...(printInstructions(game, options.lang) ? [para([run(printInstructions(game, options.lang))])] : []),
   ];
 
   const border = solidBorder('000000', 9);
@@ -603,7 +590,7 @@ export function buildGameWordDocument(game: GameInstance, options: WordExportOpt
         alignment: AlignmentType.RIGHT,
         children: [
           new TextRun({
-            text: `${options.settings.collectionName}  ·  ${game.id}`,
+            text: PRINT_BRAND,
             font: 'Arial',
             size: 14,
             color: colors.muted,
@@ -619,7 +606,7 @@ export function buildGameWordDocument(game: GameInstance, options: WordExportOpt
         alignment: AlignmentType.RIGHT,
         children: [
           new TextRun({
-            text: `${options.settings.collectionName}  ·  `,
+            text: `${PRINT_BRAND}  ·  `,
             font: 'Arial',
             size: 14,
             color: colors.muted,
@@ -636,7 +623,7 @@ export function buildGameWordDocument(game: GameInstance, options: WordExportOpt
   });
 
   return new Document({
-    creator: 'Osasun Jokoak Studio',
+    creator: 'Osahitz',
     title: `${options.settings.collectionName} · ${game.title}`,
     description: options.teacher ? 'Solucionario docente' : 'Ficha del estudiante',
     sections: [
@@ -802,7 +789,7 @@ export async function downloadMagazineWord(
   };
 
   const doc = new Document({
-    creator: 'Osasun Jokoak Studio',
+    creator: 'Osahitz',
     title: `${issue.title} · #${issue.issueNumber}`,
     sections: [section],
   });
