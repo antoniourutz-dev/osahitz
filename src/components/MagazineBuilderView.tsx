@@ -22,7 +22,7 @@ import type {
   PrintSettings,
   UILang,
 } from '../types/osasun';
-import { BROAD_SPECIALTY_GROUPS } from '../data/oposikAdapter';
+import { StudyScopeSelect } from './StudyScopeSelect';
 import { downloadMagazinePdf } from '../exporters/pdfExporter';
 import { downloadMagazineWord } from '../exporters/wordExporter';
 import { validateGame } from '../engines/registry';
@@ -334,21 +334,7 @@ export function MagazineBuilderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            aria-label={lang === 'eu' ? 'Kuadernoaren gaia' : 'Temática del cuaderno'}
-            value={expressTheme}
-            onChange={(e) => setExpressTheme(e.target.value)}
-            className="px-3 py-2 rounded-xl border-2 border-[#1B2A32] bg-white text-xs font-bold text-[#1B2A32] cursor-pointer"
-          >
-            <option value="all">
-              {lang === 'eu' ? 'Gai guztiak (Mix osoa)' : 'Mix completo'}
-            </option>
-            {BROAD_SPECIALTY_GROUPS.map((grp) => (
-              <option key={grp.id} value={grp.id}>
-                {lang === 'eu' ? grp.label_eu : grp.label_es}
-              </option>
-            ))}
-          </select>
+          <StudyScopeSelect compact lang={lang} corpus={corpus} value={expressTheme} onChange={setExpressTheme} />
 
           <select
             aria-label={lang === 'eu' ? 'Kuadernoaren maila' : 'Nivel del cuaderno'}

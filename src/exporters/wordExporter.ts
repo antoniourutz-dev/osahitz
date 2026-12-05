@@ -99,7 +99,8 @@ function buildGameWordBlocks(
   const metaParts = [`ID ${game.id}`];
   if (game.editorialState !== 'approved') metaParts.push(options.lang === 'eu' ? 'ZIRRIBORROA' : 'BORRADOR');
   if (options.settings.showDifficulty) metaParts.push(diffLabel);
-  if (options.settings.showSpecialty && game.specialties.length) metaParts.push(game.specialties.slice(0, 3).join(', '));
+  const scopeLabels = game.studyScopeLabels?.[options.lang] || game.specialties;
+  if (options.settings.showSpecialty && scopeLabels.length) metaParts.push(scopeLabels.join(', '));
   if (options.settings.showProvenance) metaParts.push(game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik');
 
   const run = (text: string, opts: Record<string, unknown> = {}) =>

@@ -76,8 +76,8 @@ export function PrintSheetPreview({
             ID {game.id}
             {game.editorialState !== 'approved' ? ` · ${lang === 'eu' ? 'ZIRRIBORROA' : 'BORRADOR'}` : ''}
             {settings.showDifficulty ? ` · ${t.difficulty[game.difficulty]}` : ''}
-            {settings.showSpecialty && game.specialties.length
-              ? ` · ${game.specialties.slice(0, 3).join(', ')}`
+            {settings.showSpecialty && (game.studyScopeLabels?.[lang] || game.specialties).length
+              ? ` · ${(game.studyScopeLabels?.[lang] || game.specialties).join(', ')}`
               : ''}
             {settings.showProvenance
               ? ` · ${game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik'}`

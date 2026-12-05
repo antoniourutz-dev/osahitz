@@ -29,7 +29,8 @@ import type {
 import type { DiscoveredWordRecord } from '../storage/discoveredWords';
 import type { PlayerProgress } from '../storage/playerProgress';
 import { formatElapsedTime, getPlayerRank } from '../storage/playerProgress';
-import { allGroupIds, BROAD_SPECIALTY_GROUPS } from '../data/oposikAdapter';
+import { resolveStudyScopes } from '../data/oposikAdapter';
+import { StudyScopeSelect, scopeLabel } from './StudyScopeSelect';
 import { generateGame } from '../engines/registry';
 import { hasVerbCircuitMaterial } from '../utils/boardInteractions';
 import { downloadGamePdf } from '../exporters/pdfExporter';
@@ -113,7 +114,6 @@ export function PlayOnlineView({
     activePlayGame?.difficulty || 'ertaina'
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [themeFallbackNote, setThemeFallbackNote] = useState<string | null>(null);
   const [challengeCopied, setChallengeCopied] = useState(false);
   const [marathonCopied, setMarathonCopied] = useState(false);
 
@@ -123,7 +123,6 @@ export function PlayOnlineView({
     themeOverride?: string
   ) => {
     setErrorMsg(null);
-    setThemeFallbackNote(null);
     onDismissChallenge();
     if (type === 'aditz_zirkuitua' && !verbCircuitAvailable) {
       setErrorMsg(lang === 'eu'
@@ -136,18 +135,13 @@ export function PlayOnlineView({
     const themeId = themeOverride !== undefined ? themeOverride : selectedThemeGroupId;
     const meta = getGameMeta(type);
     const seed = `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`;
-    const groupObj = BROAD_SPECIALTY_GROUPS.find((g) => g.id === themeId);
-    const groupTitle = groupObj
-      ? ` · ${lang === 'eu' ? groupObj.label_eu : groupObj.label_es}`
-      : '';
-
-    const buildWithGroups = (groups: string[]) =>
-      generateGame(corpus, {
+    const groupTitle = themeId === 'all' ? '' : ' · ' + scopeLabel(themeId, corpus, lang);
+    try {
+      const game = generateGame(corpus, {
         gameType: type,
         seed,
-        title: `${lang === 'eu' ? meta.name_eu : meta.name_es}${groups.length === 1 ? groupTitle : ''}`,
-        selectedGroupIds: groups,
-        selectedSpecialtyCodes: [],
+        title: (lang === 'eu' ? meta.name_eu : meta.name_es) + groupTitle,
+        ...resolveStudyScopes([themeId]),
         wordCount: meta.defaultCount,
         difficulty: diff,
         includePhrases: type === 'hitzeraikuntza',
@@ -156,28 +150,14 @@ export function PlayOnlineView({
         includedCodes: [],
         allowProvisionalSpecialties: true,
       });
-
-    try {
-      const targetGroups = themeId === 'all' ? allGroupIds() : [themeId];
-      try {
-        const game = buildWithGroups(targetGroups);
-        onSelectPlayGame(game);
-        setShowPrintSheet(false);
-      } catch {
-        // If a narrow theme doesn't have enough distinct items for a 16-word board, gracefully broaden
-        const fallback = buildWithGroups(allGroupIds());
-        onSelectPlayGame(fallback);
-        setShowPrintSheet(false);
-        if (themeId !== 'all') {
-          setThemeFallbackNote(
-            lang === 'eu'
-              ? 'Joko honek hitz gehiago behar dituenez, gai guztiekin osatu dugu taula.'
-              : 'Este juego necesita más términos de los disponibles en esa temática; lo hemos completado con el mix general.'
-          );
-        }
-      }
+      onSelectPlayGame(game);
+      onThemeGroupChange(themeId);
+      setShowPrintSheet(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Ezin izan da partida kargatu.');
+      const detail = err instanceof Error ? err.message : '';
+      setErrorMsg((lang === 'eu'
+        ? 'Ezin izan da hautatutako arloarekin jokoa sortu. Aurreko taula ez da aldatu. Aukeratu beste arlo bat. '
+        : 'No se pudo crear el juego en el ámbito elegido. Se conserva el tablero anterior; elige otro ámbito. ') + detail);
     }
   };
 
@@ -349,34 +329,11 @@ export function PlayOnlineView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {!isMarathonActive && (
                 <div>
-                  <label
-                    htmlFor="mobile-theme-select"
-                    className="block text-[11px] font-bold text-[#51646F] mb-1"
-                  >
-                    {lang === 'eu' ? 'Gaia / espezialitatea' : 'Temática / especialidad'}
-                  </label>
-                  <select
-                    id="mobile-theme-select"
-                    value={selectedThemeGroupId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      onThemeGroupChange(nextId);
-                      if (activePlayGame) {
-                        launchQuickPractice(activePlayGame.gameType, undefined, nextId);
-                      }
-                      setMobileControlsOpen(false);
-                    }}
-                    className="studio-input w-full px-2.5 py-2 text-xs font-bold text-[#1B2A32]"
-                  >
-                    <option value="all">
-                      {lang === 'eu' ? 'Gai guztiak (Mix)' : 'Todas las temáticas'}
-                    </option>
-                    {BROAD_SPECIALTY_GROUPS.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {lang === 'eu' ? g.label_eu : g.label_es}
-                      </option>
-                    ))}
-                  </select>
+                  <StudyScopeSelect lang={lang} corpus={corpus} value={selectedThemeGroupId}
+                    onChange={(value) => {
+                      if (activePlayGame) launchQuickPractice(activePlayGame.gameType, undefined, value);
+                      else onThemeGroupChange(value);
+                    }} />
                 </div>
               )}
 
@@ -595,30 +552,11 @@ export function PlayOnlineView({
           {/* Quick Specialty Theme Selector (1-click customization in Play Zone) */}
           {!focusMode && !isMarathonActive && (
             <div className="flex items-center">
-              <label htmlFor="play-theme-select" className="sr-only">
-                {lang === 'eu' ? 'Gaia aukeratu' : 'Elegir temática'}
-              </label>
-              <select
-                id="play-theme-select"
-                value={selectedThemeGroupId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  onThemeGroupChange(nextId);
-                  if (activePlayGame) {
-                    launchQuickPractice(activePlayGame.gameType, undefined, nextId);
-                  }
-                }}
-                className="studio-input px-2.5 py-1.5 text-xs font-bold text-[#1B2A32] max-w-[185px] cursor-pointer"
-              >
-                <option value="all">
-                  {lang === 'eu' ? 'Gai guztiak (Mix)' : 'Todas las temáticas'}
-                </option>
-                {BROAD_SPECIALTY_GROUPS.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {lang === 'eu' ? g.label_eu : g.label_es}
-                  </option>
-                ))}
-              </select>
+              <StudyScopeSelect compact lang={lang} corpus={corpus} value={selectedThemeGroupId}
+                onChange={(value) => {
+                  if (activePlayGame) launchQuickPractice(activePlayGame.gameType, undefined, value);
+                  else onThemeGroupChange(value);
+                }} />
             </div>
           )}
 
@@ -910,12 +848,6 @@ export function PlayOnlineView({
               {lang === 'eu' ? 'Beste maratoi bat' : 'Nuevo Maratón 3×'}
             </button>
           </div>
-        </div>
-      )}
-
-      {themeFallbackNote && (
-        <div role="status" className="px-4 py-2.5 bg-[#FEF3C7]/70 border-2 border-[#D97706] rounded-xl text-xs font-bold text-[#92400E]">
-          {themeFallbackNote}
         </div>
       )}
 

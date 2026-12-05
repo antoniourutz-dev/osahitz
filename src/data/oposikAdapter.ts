@@ -12,6 +12,7 @@ import type {
   SpecialtyGroup,
 } from '../types/osasun';
 import { buildDemoCorpus } from './demoCorpus';
+import { STUDY_AREAS } from './studyAreas';
 
 /**
  * Eight broad didactic specialty groups adapted directly from SUSTRAI's
@@ -122,7 +123,7 @@ export function allGroupIds(): string[] {
 
 export function validGroupIds(selected: string[] | undefined): string[] {
   const input = new Set(Array.isArray(selected) ? selected : []);
-  return allGroupIds().filter((id) => input.has(id));
+  return [...allGroupIds(), ...STUDY_AREAS.map((area) => area.id)].filter((id) => input.has(id));
 }
 
 export function rootSpecialtyCode(code: string | undefined): string {
@@ -131,7 +132,7 @@ export function rootSpecialtyCode(code: string | undefined): string {
 
 export function serializeGroupSelection(selected: string[]): string {
   const chosen = validGroupIds(selected);
-  if (chosen.length === BROAD_SPECIALTY_GROUPS.length) return 'all';
+  if (allGroupIds().every((id) => chosen.includes(id))) return 'all';
   return 'groups:' + chosen.join(',');
 }
 
@@ -146,6 +147,45 @@ export function deserializeGroupSelection(value: string | undefined): string[] {
   const code = rootSpecialtyCode(serialized);
   const mapped = BROAD_SPECIALTY_GROUPS.filter((g) => g.roots.includes(code)).map((g) => g.id);
   return mapped.length ? mapped : allGroupIds();
+}
+
+/** Translate one or several UI scopes into the persisted GameConfig. */
+export function resolveStudyScopes(scopes: string[]): { selectedGroupIds: string[]; selectedSpecialtyCodes: string[] } {
+  const chosen = Array.from(new Set(scopes.flatMap((scope) => scope.startsWith('mix:') ? scope.slice(4).split('|') : [scope]).filter(Boolean)));
+  if (!chosen.length || chosen.includes('all')) return { selectedGroupIds: allGroupIds(), selectedSpecialtyCodes: [] };
+  const details = chosen.filter((scope) => scope.startsWith('sp:')).map((scope) => scope.slice(3)).filter(Boolean);
+  const groups = validGroupIds(chosen);
+  if (!details.length) return { selectedGroupIds: groups, selectedSpecialtyCodes: [] };
+  const roots = [...BROAD_SPECIALTY_GROUPS, ...STUDY_AREAS].filter((group) => groups.includes(group.id)).flatMap((group) => group.roots);
+  return { selectedGroupIds: [], selectedSpecialtyCodes: [...new Set([...details, ...roots])] };
+}
+export function scopeFromGameConfig(config: { selectedGroupIds: string[]; selectedSpecialtyCodes: string[] }): string {
+  const details = config.selectedSpecialtyCodes.map((code) => 'sp:' + code);
+  const groups = config.selectedGroupIds;
+  const scopes = details.length ? details : allGroupIds().every((id) => groups.includes(id)) ? [] : groups;
+  return !scopes.length ? 'all' : scopes.length === 1 ? scopes[0] : 'mix:' + scopes.join('|');
+}
+
+/** Human-readable scope labels persisted with each new game for print and export. */
+export function describeStudyScopes(corpus: CorpusSnapshot, config: { selectedGroupIds: string[]; selectedSpecialtyCodes: string[] }): { eu: string[]; es: string[] } {
+  const value = scopeFromGameConfig(config);
+  if (value === 'all') return { eu: ['Hitz guztiak'], es: ['Todas las palabras'] };
+  const ids = value.startsWith('mix:') ? value.slice(4).split('|') : [value];
+  const eu: string[] = [];
+  const es: string[] = [];
+  for (const id of ids) {
+    if (id.startsWith('sp:')) {
+      const code = id.slice(3);
+      const sp = corpus.specialties.find((item) => item.code === code);
+      eu.push(sp?.name_eu || code);
+      es.push(sp?.name_es || code);
+    } else {
+      const area = [...STUDY_AREAS, ...BROAD_SPECIALTY_GROUPS].find((item) => item.id === id);
+      eu.push(area?.label_eu || id);
+      es.push(area?.label_es || id);
+    }
+  }
+  return { eu: [...new Set(eu)], es: [...new Set(es)] };
 }
 
 /**
@@ -201,10 +241,10 @@ export function filterEligibleEntries(
   const explicitSpecialties = new Set(options.selectedSpecialtyCodes || []);
   const useAllGroups =
     explicitSpecialties.size === 0 &&
-    (options.selectedGroupIds === undefined || chosenGroups.length === BROAD_SPECIALTY_GROUPS.length);
+    (options.selectedGroupIds === undefined || allGroupIds().every((id) => chosenGroups.includes(id)));
 
   const allowedRoots = new Set(
-    BROAD_SPECIALTY_GROUPS.filter((g) => chosenGroups.includes(g.id)).flatMap((g) => g.roots)
+    [...BROAD_SPECIALTY_GROUPS, ...STUDY_AREAS].filter((g) => chosenGroups.includes(g.id)).flatMap((g) => g.roots)
   );
 
   const entries = corpus.entries.filter((entry) => {
@@ -226,7 +266,7 @@ export function filterEligibleEntries(
     if (explicitSpecialties.size > 0) {
       const assigned = entrySpecialtiesMap.get(entry.code) || [];
       return assigned.some(
-        (sp) => explicitSpecialties.has(sp) || explicitSpecialties.has(rootSpecialtyCode(sp))
+        (sp) => explicitSpecialties.has(sp) || sp.split('.').some((_, index, parts) => explicitSpecialties.has(parts.slice(0, index + 1).join('.')))
       );
     }
 

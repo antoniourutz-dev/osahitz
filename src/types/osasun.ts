@@ -484,6 +484,7 @@ export interface GameInstance {
   instructions_eu: string;
   instructions_es: string;
   specialties: string[];
+  studyScopeLabels?: { eu: string[]; es: string[] };
   difficulty: DifficultyLevel;
   clueLang: ClueLang;
   sourceMode: 'demo' | 'oposik';

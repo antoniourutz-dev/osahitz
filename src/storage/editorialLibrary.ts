@@ -126,7 +126,7 @@ const clueLanguages = new Set(['eu', 'es', 'bilingual']);
 export function assertGameSnapshot(value: unknown, path = 'juego'): asserts value is GameInstance {
   requireShape(value, {
     id: 'string', gameType: 'string', seed: 'string', engineVersion: 'string', title: 'string',
-    instructions_eu: 'string', instructions_es: 'string', specialties: strings, difficulty: 'string',
+    instructions_eu: 'string', instructions_es: 'string', specialties: strings, 'studyScopeLabels?': { eu: strings, es: strings }, difficulty: 'string',
     clueLang: 'string', sourceMode: 'string', editorialState: 'string', editorialNotes: 'string',
     createdAt: 'string', updatedAt: 'string',
     sourceTerms: [{ code: 'string', lemma_eu: 'string', meaning_es: 'string', editorial_state: 'string', source: 'string', 'provisional?': 'boolean', 'item_ids?': strings }],

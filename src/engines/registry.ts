@@ -6,7 +6,7 @@ import type {
   GradeResult,
   ValidationReport,
 } from '../types/osasun';
-import { filterEligibleEntries } from '../data/oposikAdapter';
+import { filterEligibleEntries, describeStudyScopes } from '../data/oposikAdapter';
 import {
   buildCrosswordCandidate,
   generateCrosswordGame,
@@ -183,7 +183,7 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
 export function generateGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const engine = GAME_REGISTRY[config.gameType];
   if (!engine) throw new Error(`Unsupported game type: ${config.gameType}`);
-  const instance = engine.generate(corpus, config);
+  const instance: GameInstance = { ...engine.generate(corpus, config), studyScopeLabels: describeStudyScopes(corpus, config) };
   const report = validateGame(instance);
   if (!report.valid) {
     throw new Error(`Balidazio akatsa (${config.gameType}): ${report.errors.join(' ')}`);

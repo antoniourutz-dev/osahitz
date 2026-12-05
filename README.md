@@ -72,3 +72,12 @@ Las pruebas con corpus demo no sustituyen la revisión lingüística de las defi
 - El diccionario funciona sobre el mismo `CorpusSnapshot` que los motores. Oposik requiere la URL y una clave publicable; si faltan, se muestra un corpus demo claramente señalado.
 - El panel editorial anterior sigue separado bajo **Herramientas editoriales > Vocabulario y Oposik**.
 - Pruebas nuevas: `tests/lexikoCore.test.ts`; CI en `.github/workflows/verify.yml`. La revisión visual y las pruebas de CI son necesarias antes de fusionar.
+
+
+## Filtros de estudio compartidos y búsqueda avanzada
+
+- Los alumnos eligen entre Todas las palabras y 12 ámbitos de estudio. Las 53 raíces de Oposik se conservan; las subespecialidades se muestran solo al afinar un ámbito. Se preservan también los ocho grupos históricos para los retos y configuraciones anteriores.
+- Diccionario: `osas*` (empieza por), `*tze` (termina en), `*odol*` (contiene), `h?tz` (una letra), `"azkura"` (coincidencia exacta). Los comodines se aplican al lema y a la traducción, no a las definiciones. Puede seleccionarse Euskara, Castellano o ambos.
+- El taller permite combinar varios ámbitos. Los juegos y cuadernos nunca amplían el ámbito a todo el corpus cuando no hay candidatos suficientes. El tablero anterior queda intacto si falla una nueva partida.
+- El PDF, Word y vista imprimible usan las etiquetas de ámbito almacenadas con la configuración de cada juego.
+- Esta agrupación de presentación no modifica ni aprueba las asignaciones editoriales de Oposik; las entradas sin relaciones válidas siguen accesibles en Todas las palabras.

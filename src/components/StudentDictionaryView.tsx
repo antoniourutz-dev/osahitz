@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
-import { listLexikoSpecialties, searchLexiko } from '../data/lexikoCore';
+import { searchLexiko } from '../data/lexikoCore';
+import { filterEligibleEntries } from '../data/oposikAdapter';
+import { STUDY_AREAS, areaForSpecialty } from '../data/studyAreas';
+import { StudyScopeSelect } from './StudyScopeSelect';
 
 interface Props {
   lang: UILang;
@@ -14,24 +17,26 @@ interface Props {
 export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty }: Props) {
   const eu = lang === 'eu';
   const [query, setQuery] = useState('');
-  const [specialty, setSpecialty] = useState('');
+  const [specialty, setSpecialty] = useState('all');
+  const [searchLanguage, setSearchLanguage] = useState<'both' | 'eu' | 'es'>('both');
   const [onlySaved, setOnlySaved] = useState(false);
   const [page, setPage] = useState(1);
-  const specialties = useMemo(() => listLexikoSpecialties(corpus), [corpus]);
+  const counts = useMemo(() => Object.fromEntries(STUDY_AREAS.map((area) => [area.id, filterEligibleEntries(corpus, { selectedGroupIds: [area.id] }).entries.length])), [corpus]);
   const result = useMemo(() => searchLexiko(corpus, {
     query,
-    specialtyCodes: specialty ? [specialty] : [],
+    studyScopes: [specialty],
+    searchLanguage,
     savedCodes: onlySaved ? savedCodes : undefined,
     page,
     pageSize: 24,
-  }), [corpus, query, specialty, page, onlySaved, savedCodes]);
+  }), [corpus, query, specialty, searchLanguage, page, onlySaved, savedCodes]);
   const savedSet = useMemo(() => new Set(savedCodes), [savedCodes]);
   const shown = result.items;
   const pages = result.totalPages;
   const currentPage = result.page;
   const total = result.total;
 
-  useEffect(() => { setPage(1); }, [query, specialty, onlySaved]);
+  useEffect(() => { setPage(1); }, [query, specialty, searchLanguage, onlySaved]);
 
   return (
     <div className="space-y-6 pb-16">
@@ -62,22 +67,22 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-3 text-[#52626D]" aria-hidden="true" />
               <input id="lexiko-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder={eu ? 'Adibidez: azkura, pediatria, sukarra...' : 'Por ejemplo: picor, pediatría, fiebre...'}
+                placeholder={eu ? 'Adib.: azkura, osas*, *tze...' : 'Ej.: picor, osas*, *tze...'}
                 className="studio-input w-full pl-9 pr-3 py-2.5 text-sm" />
             </div>
           </div>
-          <div className="space-y-1">
-            <label htmlFor="lexiko-specialty" className="block text-xs font-bold">{eu ? 'Espezialitatea' : 'Especialidad'}</label>
-            <select id="lexiko-specialty" value={specialty} onChange={(event) => setSpecialty(event.target.value)}
-              className="studio-input w-full px-3 py-2.5 text-sm">
-              <option value="">{eu ? 'Espezialitate guztiak' : 'Todas las especialidades'}</option>
-              {specialties.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {eu ? item.name_eu : item.name_es} ({item.count})
-                </option>
-              ))}
-            </select>
-          </div>
+          <StudyScopeSelect lang={lang} corpus={corpus} value={specialty} onChange={setSpecialty} counts={counts} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label htmlFor="lexiko-language" className="font-semibold">{eu ? 'Bilaketaren hizkuntza' : 'Idioma de búsqueda'}</label>
+          <select id="lexiko-language" value={searchLanguage} onChange={(event) => setSearchLanguage(event.target.value as 'both' | 'eu' | 'es')} className="studio-input px-2 py-1.5 text-xs">
+            <option value="both">{eu ? 'Bi hizkuntzak' : 'Ambos idiomas'}</option><option value="eu">Euskara</option><option value="es">Castellano</option>
+          </select>
+          <details className="text-[#52626D]">
+            <summary className="cursor-pointer font-semibold">{eu ? 'Komodinak eta bilaketa zehatza' : 'Comodines y búsqueda exacta'}</summary>
+            <p className="mt-1 leading-relaxed"><code>osas*</code> {eu ? 'hasiera' : 'empieza por'} · <code>*tze</code> {eu ? 'amaiera' : 'termina en'} · <code>*odol*</code> {eu ? 'barnean' : 'contiene'} · <code>h?tz</code> {eu ? 'letra bakarra' : 'una letra'} · <code>"azkura"</code> {eu ? 'zehazki' : 'exacta'}</p>
+            <p>{eu ? 'Komodinak lemari eta itzulpenari aplikatzen zaizkie, ez definizioei.' : 'Los comodines se aplican al término y a la traducción, no a las definiciones.'}</p>
+          </details>
         </div>
         <div className="flex flex-wrap gap-3 items-center justify-between text-xs">
           <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
@@ -85,8 +90,8 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             {eu ? 'Gordetako hitzak bakarrik' : 'Solo palabras guardadas'} ({savedCodes.length})
           </label>
           <button type="button" className="text-[#0D7A82] font-bold hover:underline cursor-pointer"
-            onClick={() => onPracticeSpecialty(specialty ? [specialty] : [])}>
-            {eu ? 'Hautapen honekin gurutzegrama sortu' : 'Crear crucigrama con este filtro'} →
+            onClick={() => onPracticeSpecialty([specialty])}>
+            {eu ? 'Arlo honekin gurutzegrama sortu' : 'Crear crucigrama de este ámbito'} →
           </button>
         </div>
         <p className="text-xs text-[#52626D]" role="status">
@@ -104,6 +109,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
         <section aria-label={eu ? 'Bilaketaren emaitzak' : 'Resultados del diccionario'} className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {shown.map(({ entry, senses, specialties: tags }) => {
             const saved = savedSet.has(entry.code);
+            const areas = STUDY_AREAS.filter((area) => tags.some((tag) => areaForSpecialty(tag.code)?.id === area.id));
             return (
               <article key={entry.code} className="tile-card p-4 sm:p-5 space-y-3 min-w-0">
                 <div className="flex items-start justify-between gap-3">
@@ -121,20 +127,20 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                   <p className="text-xs uppercase tracking-wide font-bold text-[#52626D] mb-1">{eu ? 'Azalpena' : 'Definición en euskera'}</p>
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
                 </div>
-                {tags.length > 0 && (
+                {areas.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {tags.slice(0, 4).map((tag) => (
-                      <span key={tag.code} className="text-[11px] bg-[#E6F3F1] text-[#0E4D52] px-2 py-1 rounded-full">
-                        {eu ? tag.label_eu : tag.label_es}{tag.provisional ? ' *' : ''}
+                    {areas.map((area) => (
+                      <span key={area.id} className="text-[11px] bg-[#E6F3F1] text-[#0E4D52] px-2 py-1 rounded-full">
+                        {eu ? area.label_eu : area.label_es}{tags.filter((tag) => areaForSpecialty(tag.code)?.id === area.id).every((tag) => tag.provisional) ? ' *' : ''}
                       </span>
                     ))}
-                    {tags.length > 4 && <span className="text-xs text-[#52626D]">+{tags.length - 4}</span>}
                   </div>
                 )}
-                {(senses.length > 0 || entry.clinical_context || entry.source_ref) && (
+                {(tags.length > 0 || senses.length > 0 || entry.clinical_context || entry.source_ref) && (
                   <details className="text-xs text-[#51646F]">
                     <summary className="cursor-pointer font-bold">{eu ? 'Testuingurua eta iturria' : 'Contexto y fuente'}</summary>
                     <div className="mt-2 space-y-2">
+                      {tags.length > 0 && <p>{eu ? 'Espezialitate zehatzak' : 'Especialidades concretas'}: {tags.map((tag) => (eu ? tag.label_eu : tag.label_es) + (tag.provisional ? ' *' : '')).join(' · ')}</p>}
                       {entry.clinical_context && <p lang="eu">{entry.clinical_context}</p>}
                       {senses.map((sense) => (
                         <p key={sense.id}><span lang="eu">{sense.definition_eu}</span> · <span lang="es">{sense.meaning_es}</span></p>
