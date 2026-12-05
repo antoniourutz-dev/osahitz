@@ -19,6 +19,7 @@ export interface LexikoResult {
 export interface LexikoSearchOptions {
   query?: string;
   specialtyCodes?: string[];
+  savedCodes?: string[];
   allowProvisionalSpecialties?: boolean;
   page?: number;
   pageSize?: number;
@@ -118,7 +119,9 @@ export function searchLexiko(corpus: CorpusSnapshot, opts: LexikoSearchOptions =
     }
     assigned.set(assignment.entry_code, list);
   }
+  const saved = opts.savedCodes ? new Set(opts.savedCodes) : null;
   const ranked = entries
+    .filter((entry) => !saved || saved.has(entry.code))
     .map((entry) => ({ entry, rank: relevance(entry, senses.get(entry.code) || [], query) }))
     .filter((item) => item.rank > 0)
     .sort((a, b) =>
