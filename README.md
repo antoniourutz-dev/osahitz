@@ -57,3 +57,18 @@ Los juegos antiguos que dependían de una traducción para suplir una definició
 La suite incluye los casos reales que motivaron las correcciones: definiciones nulas y pistas solo en castellano, paginación superior a 8.000 relaciones, filtros editoriales, ensamblaje con guiones y fragmentos, sincronización de cruces, ayudas y progreso, importación atómica, fallos de almacenamiento, posiciones de extracción en Word y paginación efectiva del índice PDF.
 
 Las pruebas con corpus demo no sustituyen la revisión lingüística de las definiciones ni una comprobación del material antes de su uso editorial.
+
+
+## OSAHITZ LEXIKO · primera entrega para alumnos (PR #2)
+
+- **Diccionario / Hiztegia** se encuentra en la navegación principal (fuera de Herramientas editoriales).
+- Busca por lema vasco, traducción castellana, definiciones y acepciones; admite mayúsculas y búsquedas sin tildes.
+- Filtra por especialidad y subespecialidad. Las asignaciones sugeridas aparecen marcadas con `*`; las bloqueadas y rechazadas no se muestran.
+- Las fichas separan `lemma_eu`, `definition_eu` y `meaning_es`, incluyen fuentes y contextos disponibles.
+- **Guardar palabra** conserva marcadores localmente en el navegador; es independiente de haber resuelto una palabra en un juego.
+- **Crear crucigrama con este filtro** abre el generador con esa especialidad preseleccionada.
+- El generador permite seleccionar varias especialidades y combinarlas. Las especialidades concretas sustituyen los ocho grandes grupos. El contador de palabras aptas responde a los filtros del juego.
+- Cuando no hay suficientes candidatos o no puede formarse una cuadrícula conectada, se muestra un error: el motor no toma palabras de otras especialidades.
+- El diccionario funciona sobre el mismo `CorpusSnapshot` que los motores. Oposik requiere la URL y una clave publicable; si faltan, se muestra un corpus demo claramente señalado.
+- El panel editorial anterior sigue separado bajo **Herramientas editoriales > Vocabulario y Oposik**.
+- Pruebas nuevas: `tests/lexikoCore.test.ts`; CI en `.github/workflows/verify.yml`. La revisión visual y las pruebas de CI son necesarias antes de fusionar.
