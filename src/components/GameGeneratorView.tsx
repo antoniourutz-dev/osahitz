@@ -35,6 +35,7 @@ interface Props {
   printSettings: PrintSettings;
   activeGame: GameInstance | null;
   selectedGameType: GameType;
+  initialSpecialtyCodes?: string[];
   globalExcludedCodes: string[];
   onGameTypeChange: (type: GameType) => void;
   onGameGenerated: (game: GameInstance) => void;
@@ -87,6 +88,7 @@ export function GameGeneratorView({
   printSettings,
   activeGame,
   selectedGameType,
+  initialSpecialtyCodes = [],
   globalExcludedCodes,
   onGameTypeChange,
   onGameGenerated,
@@ -99,7 +101,8 @@ export function GameGeneratorView({
   const meta = getGameMeta(selectedGameType);
 
   const [selectedGroups, setSelectedGroups] = useState<string[]>(() => allGroupIds());
-  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
+  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>(() => initialSpecialtyCodes); 
+  const [specialtyQuery, setSpecialtyQuery] = useState('');
   const [wordCount, setWordCount] = useState<number>(meta.defaultCount);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('ertaina');
   const [clueLang, setClueLang] = useState<ClueLang>('eu');
@@ -168,6 +171,28 @@ export function GameGeneratorView({
     }
     return out;
   }, [corpus, currentConfig]);
+
+  const selectableSpecialties = useMemo(() => {
+    const normalized = specialtyQuery.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const active = corpus.specialties.filter((sp) => sp.active !== false);
+    return active
+      .filter((sp) => !normalized ||
+        [sp.code, sp.name_eu, sp.name_es].some((text) =>
+          text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normalized)))
+      .sort((a, b) => (lang === 'eu' ? a.name_eu : a.name_es).localeCompare(lang === 'eu' ? b.name_eu : b.name_es));
+  }, [corpus.specialties, specialtyQuery, lang]);
+
+  const specialtyTermCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const specialty of selectableSpecialties) {
+      counts.set(specialty.code, countEligibleTerms(corpus, {
+        ...currentConfig,
+        selectedGroupIds: [],
+        selectedSpecialtyCodes: [specialty.code],
+      }));
+    }
+    return counts;
+  }, [corpus, selectableSpecialties, currentConfig]);
 
   const handleSelectGameType = (type: GameType) => {
     const nextMeta = getGameMeta(type);
@@ -562,34 +587,63 @@ export function GameGeneratorView({
               })}
             </div>
 
-            {/* Dynamic fine-grained specialties from Oposik/Demo */}
+            {/* Searchable multi-specialty selection: one source for filters and eligibility. */}
             {corpus.specialties.length > 0 && (
-              <div className="pt-2 space-y-1.5">
-                <label
-                  htmlFor="gen-specific-sp"
-                  className="block text-[11px] font-medium text-[#52626D]"
-                >
-                  {lang === 'eu'
-                    ? 'Edo iragazi espezialitate zehatz bakar batez (dinamikoa):'
-                    : 'O filtrar por subespecialidad exacta (carga dinámica):'}
+              <div className="pt-3 border-t border-[#DCE2E5] space-y-2">
+                <label htmlFor="gen-specialty-search" className="block text-xs font-bold">
+                  {lang === 'eu' ? 'Espezialitate zehatzak (bat edo gehiago)' : 'Especialidades concretas (una o varias)'}
                 </label>
-                <select
-                  id="gen-specific-sp"
-                  value={selectedSpecialties[0] || ''}
-                  onChange={(e) =>
-                    setSelectedSpecialties(e.target.value ? [e.target.value] : [])
-                  }
-                  className="w-full px-2.5 py-1.5 border border-[#DCE2E5] text-xs bg-white cursor-pointer"
-                >
-                  <option value="">
-                    {lang === 'eu' ? '— Erabili goiko gai-multzoak —' : '— Usar bloques superiores —'}
-                  </option>
-                  {corpus.specialties.map((sp) => (
-                    <option key={sp.code} value={sp.code}>
-                      {lang === 'eu' ? sp.name_eu : sp.name_es} ({sp.code})
-                    </option>
+                <input id="gen-specialty-search" type="search" value={specialtyQuery}
+                  onChange={(event) => setSpecialtyQuery(event.target.value)}
+                  placeholder={lang === 'eu' ? 'Bilatu espezialitatea...' : 'Buscar especialidad...'}
+                  className="studio-input w-full px-3 py-2 text-sm" />
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#51646F]">
+                    {selectedSpecialties.length} {lang === 'eu' ? 'hautaturik' : 'seleccionadas'}
+                  </span>
+                  <button type="button" className="font-bold text-[#0D7A82] hover:underline cursor-pointer"
+                    onClick={() => setSelectedSpecialties([])}>
+                    {lang === 'eu' ? 'Espezialitate-iragazkia kendu' : 'Quitar filtro de especialidades'}
+                  </button>
+                </div>
+                {selectedSpecialties.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {selectedSpecialties.map((code) => {
+                      const match = corpus.specialties.find((sp) => sp.code === code);
+                      return (
+                        <button type="button" key={code} onClick={() => setSelectedSpecialties((prev) => prev.filter((v) => v !== code))}
+                          className="bg-[#E6F3F1] text-[#0E4D52] rounded-full px-2 py-1 text-[11px] font-semibold">
+                          {match ? (lang === 'eu' ? match.name_eu : match.name_es) : code} ×
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="max-h-44 overflow-y-auto space-y-1 pr-1 border border-[#DCE2E5] rounded-lg p-2" role="group"
+                  aria-label={lang === 'eu' ? 'Espezialitateak' : 'Especialidades'}>
+                  {selectableSpecialties.length === 0 && <p className="text-xs text-[#52626D]">{lang === 'eu' ? 'Ez da espezialitaterik aurkitu.' : 'No hay especialidades que coincidan.'}</p>}
+                  {selectableSpecialties.map((sp) => (
+                    <label key={sp.code} className="flex items-center justify-between gap-2 py-1 cursor-pointer text-xs">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <input type="checkbox" checked={selectedSpecialties.includes(sp.code)}
+                          onChange={(event) => setSelectedSpecialties((prev) => event.target.checked
+                            ? [...prev, sp.code] : prev.filter((value) => value !== sp.code))} />
+                        <span className="truncate">{lang === 'eu' ? sp.name_eu : sp.name_es}</span>
+                      </span>
+                      <span className="font-mono text-[#52626D]">{specialtyTermCounts.get(sp.code) ?? 0}</span>
+                    </label>
                   ))}
-                </select>
+                </div>
+                {selectedSpecialties.length > 0 && (
+                  <p className="text-[11px] text-[#51646F]">
+                    {lang === 'eu'
+                      ? 'Espezialitate zehatzak hautatuz gero, goiko gai-multzoen ordez erabiliko dira.'
+                      : 'Al seleccionar especialidades concretas se sustituyen los bloques temáticos superiores.'}
+                  </p>
+                )}
+                <p className="text-[11px] font-semibold text-[#0D7A82]">
+                  {eligibleCount} {lang === 'eu' ? 'hitz egoki uneko iragazkiekin' : 'términos aptos con los filtros actuales'}
+                </p>
               </div>
             )}
           </div>
