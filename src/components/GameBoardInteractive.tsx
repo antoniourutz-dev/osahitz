@@ -1,0 +1,3118 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Copy,
+  Dice5,
+  Download,
+  Eye,
+  EyeOff,
+  Flame,
+  Heart,
+  Languages,
+  Lightbulb,
+  RefreshCw,
+  RotateCcw,
+  Share2,
+  Shuffle,
+  SkipForward,
+  Sparkles,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import type { GameInstance, GradeResult, UILang } from '../types/osasun';
+import { validateCrosswordBoard } from '../engines/crosswordEngine';
+import { gradeGame } from '../engines/registry';
+import { normalizeAnswer } from '../engines/prng';
+import { getGameMeta, UI_COPY } from '../i18n/translations';
+import {
+  buildShareSummary,
+  formatElapsedTime,
+} from '../storage/playerProgress';
+import {
+  clearGameDraft,
+  loadGameDraft,
+  saveGameDraft,
+} from '../storage/gameDrafts';
+import {
+  applyConnectionsMistake,
+  CONNECTIONS_MAX_MISTAKES,
+  evaluateConnectionsGuess,
+  findNextUnsolvedCrosswordId,
+  findNextUnsolvedRoscoIndex,
+  findSudokuConflicts,
+  isSingleItemCorrect,
+} from '../utils/boardInteractions';
+import { parseClueText } from '../utils/clueFormatter';
+import { downloadVictoryCardPng } from '../utils/victoryCard';
+import type { DiscoveredWordRecord } from '../storage/discoveredWords';
+import {
+  computeProgressiveHint,
+  playComboSound,
+  playCorrectSound,
+  playHintSound,
+  playLockGroupSound,
+  playTapSound,
+  playTickSound,
+  playVictoryFanfare,
+  playWrongSound,
+} from '../utils/gameFeel';
+
+function ClueText({
+  raw,
+  lang,
+  className = '',
+}: {
+  raw: string;
+  lang: UILang;
+  className?: string;
+}) {
+  const [showHelper, setShowHelper] = useState(false);
+  const { main, helperEs } = useMemo(() => parseClueText(raw), [raw]);
+
+  useEffect(() => {
+    setShowHelper(false);
+  }, [raw]);
+
+  return (
+    <div className="space-y-1.5">
+      <p className={className}>{main}</p>
+      {helperEs && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowHelper((v) => !v)}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-[#E2D9C8] bg-white/80 text-[11px] font-bold text-[#0D7A82] hover:border-[#0D7A82] cursor-pointer"
+          >
+            <Languages className="w-3 h-3" aria-hidden="true" />
+            {showHelper
+              ? lang === 'eu'
+                ? 'Ezkutatu ES'
+                : 'Ocultar ayuda'
+              : lang === 'eu'
+                ? 'Laguntza (ES)'
+                : 'Ver traducción'}
+          </button>
+          {showHelper && (
+            <span className="text-xs font-semibold text-[#51646F] italic">
+              {helperEs}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface SolvedMetrics {
+  hintsUsed: number;
+  elapsedSec: number;
+  maxCombo: number;
+  blitzMode: boolean;
+}
+
+interface Props {
+  game: GameInstance;
+  lang: UILang;
+  allowRevealSolutions?: boolean;
+  soundEnabled?: boolean;
+  streakDays?: number;
+  challengerTargetSec?: number;
+  marathonNextLabel?: string;
+  onMarathonNext?: () => void;
+  onChallengeFriend?: (metrics: { elapsedSec: number; hintsUsed: number }) => void;
+  challengeCopied?: boolean;
+  onSolved?: (metrics: SolvedMetrics) => { pointsAwarded: number; isNewBestTime: boolean };
+  onPlayAnother?: () => void;
+  onPlayRandom?: () => void;
+  discoveredWords?: DiscoveredWordRecord[];
+  onToggleWordDifficult?: (code: string) => void;
+}
+
+const CONNECTION_BUCKET_STYLES: Record<
+  'I' | 'II' | 'III' | 'IV',
+  { banner: string; badge: string; label: string }
+> = {
+  I: {
+    banner: 'bg-[#FEF3C7] border-[#D97706] text-[#1B2A32]',
+    badge: 'bg-[#F2A922] text-[#1B2A32]',
+    label: '#92400E',
+  },
+  II: {
+    banner: 'bg-[#D1FAE5] border-[#059669] text-[#1B2A32]',
+    badge: 'bg-[#15805E] text-white',
+    label: '#065F46',
+  },
+  III: {
+    banner: 'bg-[#DBEAFE] border-[#2563EB] text-[#1B2A32]',
+    badge: 'bg-[#2563EB] text-white',
+    label: '#1E40AF',
+  },
+  IV: {
+    banner: 'bg-[#EDE9FE] border-[#7C3AED] text-[#1B2A32]',
+    badge: 'bg-[#7C3AED] text-white',
+    label: '#5B21B6',
+  },
+};
+
+const SUDOKU_COLORS = [
+  { bg: '#FEF3C7', border: '#D97706', text: '#92400E' },
+  { bg: '#D1FAE5', border: '#059669', text: '#065F46' },
+  { bg: '#DBEAFE', border: '#2563EB', text: '#1E40AF' },
+  { bg: '#FCE7F3', border: '#DB2777', text: '#9D174D' },
+];
+
+const CONSTELLATION_COLORS = ['#F2A922', '#E85D4A', '#38BDF8', '#A78BFA'];
+
+const CONFETTI_COLORS = ['#E85D4A', '#F2A922', '#15805E', '#2563EB', '#7C3AED', '#DB2777'];
+const BLITZ_LIMIT_SEC = 180;
+
+export function GameBoardInteractive({
+  game,
+  lang,
+  allowRevealSolutions = true,
+  soundEnabled = true,
+  streakDays = 1,
+  challengerTargetSec,
+  marathonNextLabel,
+  onMarathonNext,
+  onChallengeFriend,
+  challengeCopied = false,
+  onSolved,
+  onPlayAnother,
+  onPlayRandom,
+  discoveredWords = [],
+  onToggleWordDifficult,
+}: Props) {
+  const { board } = game;
+  const meta = getGameMeta(game.gameType);
+  const t = UI_COPY[lang];
+
+  // Core game state
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [grade, setGrade] = useState<GradeResult | null>(null);
+  const [showSolutions, setShowSolutions] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [nudgedKeys, setNudgedKeys] = useState<Set<string>>(() => new Set());
+  const [showVictoryWords, setShowVictoryWords] = useState(false);
+  const [lastFeedback, setLastFeedback] = useState<{
+    tone: 'good' | 'hint' | 'warn';
+    text: string;
+  } | null>(null);
+  const [awardedPoints, setAwardedPoints] = useState<number>(0);
+  const [isNewBestTime, setIsNewBestTime] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  // Addictive loop: timer, optional blitz mode, live combo streak, verified items, shake feedback
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [blitzMode, setBlitzMode] = useState(false);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [verifiedCorrectKeys, setVerifiedCorrectKeys] = useState<Set<string>>(() => new Set());
+  const [shakeKey, setShakeKey] = useState<string | null>(null);
+  const [floatingPts, setFloatingPts] = useState<{ id: number; text: string } | null>(null);
+
+  // Per-mechanic interactive focus states
+  const [activeCrosswordId, setActiveCrosswordId] = useState<string>('');
+  const [activeCrosswordPos, setActiveCrosswordPos] = useState<number>(0);
+  const crosswordInputRef = useRef<HTMLInputElement | null>(null);
+  const roscoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [connSelection, setConnSelection] = useState<string[]>([]);
+  const [connSolvedGroupIds, setConnSolvedGroupIds] = useState<string[]>([]);
+  const [connTileOrder, setConnTileOrder] = useState<string[]>([]);
+  const [connMistakesLeft, setConnMistakesLeft] = useState<number>(CONNECTIONS_MAX_MISTAKES);
+  const [draftRestored, setDraftRestored] = useState(false);
+
+  const [activeHexCode, setActiveHexCode] = useState<string>('');
+  const [activeMetroCode, setActiveMetroCode] = useState<string>('');
+  const [activeSudokuCell, setActiveSudokuCell] = useState<string>('');
+  const [activePhraseId, setActivePhraseId] = useState<string>('');
+  const [phraseBankSelections, setPhraseBankSelections] = useState<Record<string, string[]>>({});
+  const [activeVerbPairId, setActiveVerbPairId] = useState<string>('');
+  const [activeConstellationCluster, setActiveConstellationCluster] = useState<string>('');
+  const [mazeTrailOrder, setMazeTrailOrder] = useState<string[]>([]);
+  const [activeRoscoIdx, setActiveRoscoIdx] = useState<number>(0);
+  const [roscoWrongLetters, setRoscoWrongLetters] = useState<Set<string>>(() => new Set());
+
+  const solvedLockRef = useRef(false);
+  const draftHydratingRef = useRef(true);
+  const draftKey = `${game.id}::${game.seed}`;
+
+  // Reset or restore interactive draft whenever a different game instance is loaded
+  useEffect(() => {
+    draftHydratingRef.current = true;
+    solvedLockRef.current = false;
+    const savedDraft = loadGameDraft(draftKey);
+
+    setAnswers(savedDraft?.answers || {});
+    setGrade(null);
+    setShowSolutions(false);
+    setHintsUsed(savedDraft?.hintsUsed || 0);
+    setNudgedKeys(new Set());
+    setShowVictoryWords(false);
+    setDraftRestored(Boolean(savedDraft));
+    setLastFeedback(
+      savedDraft
+        ? {
+            tone: 'hint',
+            text:
+              lang === 'eu'
+                ? 'Aurreko saiakerako aurrerapena automatikoki berreskuratu da.'
+                : 'Hemos recuperado automáticamente tu partida en curso.',
+          }
+        : null
+    );
+    setAwardedPoints(0);
+    setIsNewBestTime(false);
+    setCopiedShare(false);
+    setElapsedSec(savedDraft?.elapsedSec || 0);
+    setCombo(0);
+    setMaxCombo(0);
+    setVerifiedCorrectKeys(new Set());
+    setShakeKey(null);
+    setFloatingPts(null);
+
+    if (board.kind === 'gurutzegrama' && board.entries.length) {
+      setActiveCrosswordId(board.entries[0].id);
+      setActiveCrosswordPos(0);
+    }
+    if (board.kind === 'hitz_multzoak') {
+      setConnSelection([]);
+      setConnSolvedGroupIds(savedDraft?.solvedConnGroupIds || []);
+      setConnMistakesLeft(
+        typeof savedDraft?.connMistakesLeft === 'number'
+          ? savedDraft.connMistakesLeft
+          : CONNECTIONS_MAX_MISTAKES
+      );
+      setConnTileOrder(board.tiles.map((x) => x.code));
+    }
+    if (board.kind === 'hexahitz' && board.petals.length) {
+      setActiveHexCode(board.petals[0].code);
+    }
+    if (board.kind === 'osasunmetro') {
+      const firstBlank = board.stations.find((s) => s.isBlank);
+      setActiveMetroCode(firstBlank ? firstBlank.code : '');
+    }
+    if (board.kind === 'hitzsudokua') {
+      const firstEmpty = board.cells.find((c) => !c.given);
+      setActiveSudokuCell(firstEmpty ? `${firstEmpty.r},${firstEmpty.c}` : '');
+    }
+    if (board.kind === 'hitzeraikuntza' && board.expressions.length) {
+      setActivePhraseId(board.expressions[0].id);
+      setPhraseBankSelections({});
+    }
+    if (board.kind === 'aditz_zirkuitua' && board.pairs.length) {
+      setActiveVerbPairId(board.pairs[0].id);
+    }
+    if (board.kind === 'hitzizarrak' && board.clusters.length) {
+      setActiveConstellationCluster(board.clusters[0].id);
+    }
+    if (board.kind === 'hitzlabirintoa') {
+      setMazeTrailOrder([]);
+    }
+    if (board.kind === 'osasun_roskoa') {
+      setActiveRoscoIdx(0);
+      setRoscoWrongLetters(new Set());
+    }
+
+    window.setTimeout(() => {
+      draftHydratingRef.current = false;
+    }, 0);
+  }, [game.id, game.seed, board, draftKey]);
+
+  // Live stopwatch / blitz countdown timer (pauses cleanly upon 100% victory or out-of-lives)
+  const isVictory = grade?.scorePct === 100;
+  const isConnGameOver =
+    board.kind === 'hitz_multzoak' &&
+    connMistakesLeft === 0 &&
+    connSolvedGroupIds.length < board.groups.length;
+
+  useEffect(() => {
+    if (draftHydratingRef.current || isVictory) return;
+    saveGameDraft({
+      gameId: draftKey,
+      answers,
+      solvedConnGroupIds: board.kind === 'hitz_multzoak' ? connSolvedGroupIds : undefined,
+      connMistakesLeft: board.kind === 'hitz_multzoak' ? connMistakesLeft : undefined,
+      elapsedSec,
+      hintsUsed,
+      updatedAt: Date.now(),
+    });
+  }, [answers, connSolvedGroupIds, connMistakesLeft, hintsUsed, draftKey, board.kind, isVictory]);
+
+  useEffect(() => {
+    if (isVictory || isConnGameOver) return;
+    const timer = window.setInterval(() => {
+      setElapsedSec((prev) => {
+        const next = prev + 1;
+        if (blitzMode) {
+          const remaining = BLITZ_LIMIT_SEC - next;
+          if (remaining > 0 && remaining <= 10) {
+            playTickSound(soundEnabled);
+          }
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isVictory, isConnGameOver, blitzMode, soundEnabled, game.id, game.seed]);
+
+  const triggerShake = (key: string) => {
+    setShakeKey(null);
+    window.requestAnimationFrame(() => {
+      setShakeKey(key);
+      window.setTimeout(() => setShakeKey((cur) => (cur === key ? null : cur)), 360);
+    });
+  };
+
+  const awardComboHit = (key: string, labelText?: string) => {
+    setVerifiedCorrectKeys((prev) => {
+      if (prev.has(key)) return prev;
+      const nextSet = new Set(prev);
+      nextSet.add(key);
+      return nextSet;
+    });
+    setCombo((prev) => {
+      const next = prev + 1;
+      setMaxCombo((m) => Math.max(m, next));
+      playComboSound(soundEnabled, next);
+      setFloatingPts({
+        id: Date.now(),
+        text: next >= 2 ? `+${15 + next * 5} · ×${next}` : labelText || '+15',
+      });
+      return next;
+    });
+  };
+
+  const finalizeCheck = (nextAnswers: Record<string, string>) => {
+    const result = gradeGame(game, nextAnswers);
+    setGrade(result);
+    if (result.scorePct === 100) {
+      clearGameDraft(draftKey);
+      setDraftRestored(false);
+      playVictoryFanfare(soundEnabled);
+      if (onSolved && !solvedLockRef.current) {
+        solvedLockRef.current = true;
+        const res = onSolved({
+          hintsUsed,
+          elapsedSec,
+          maxCombo: Math.max(maxCombo, combo),
+          blitzMode: blitzMode && elapsedSec <= BLITZ_LIMIT_SEC,
+        });
+        if (res.pointsAwarded > 0) setAwardedPoints(res.pointsAwarded);
+        setIsNewBestTime(res.isNewBestTime);
+      }
+    } else if (result.correct > 0) {
+      playCorrectSound(soundEnabled);
+    } else {
+      playWrongSound(soundEnabled);
+      setCombo(0);
+    }
+    return result;
+  };
+
+  const setField = (key: string, value: string, withTap = false) => {
+    const nextAnswers = { ...answers, [key]: value };
+    setAnswers(nextAnswers);
+    if (grade) setGrade(null);
+    if (withTap) playTapSound(soundEnabled);
+
+    // Auto-detect instant word lock-in for typing mechanics
+    if (
+      (board.kind === 'gurutzegrama' ||
+        board.kind === 'hexahitz' ||
+        board.kind === 'osasunmetro' ||
+        board.kind === 'hitzkodea') &&
+      !verifiedCorrectKeys.has(key) &&
+      isSingleItemCorrect(game, key, value)
+    ) {
+      awardComboHit(key);
+      // Check if whole board is now solved!
+      const probe = gradeGame(game, nextAnswers);
+      if (probe.scorePct === 100) {
+        finalizeCheck(nextAnswers);
+      }
+    }
+  };
+
+  const handleCheck = () => {
+    finalizeCheck(answers);
+  };
+
+  const activePreferredHintKey =
+    board.kind === 'gurutzegrama'
+      ? activeCrosswordId
+      : board.kind === 'hexahitz'
+        ? activeHexCode
+        : board.kind === 'osasunmetro'
+          ? activeMetroCode
+          : board.kind === 'hitzsudokua'
+            ? activeSudokuCell
+            : board.kind === 'osasun_roskoa'
+              ? board.slots[Math.min(activeRoscoIdx, Math.max(0, board.slots.length - 1))]?.letter
+              : undefined;
+
+  const isNextHintFullReveal = Boolean(
+    activePreferredHintKey && nudgedKeys.has(activePreferredHintKey)
+  );
+
+  const handleHint = () => {
+    const result = computeProgressiveHint(game, answers, nudgedKeys, activePreferredHintKey);
+    if (!result) {
+      setLastFeedback({
+        tone: 'good',
+        text:
+          lang === 'eu'
+            ? 'Dena osatuta dago! Sakatu «Egiaztatu».'
+            : '¡Ya está todo completo! Pulsa «Comprobar».',
+      });
+      return;
+    }
+
+    playHintSound(soundEnabled);
+
+    if (result.level === 'nudge') {
+      setNudgedKeys((prev) => new Set(prev).add(result.key));
+      setLastFeedback({
+        tone: 'hint',
+        text: lang === 'eu' ? result.nudge_eu : result.nudge_es,
+      });
+      return;
+    }
+
+    const revealValue = result.value ?? '';
+    const nextAnswers = { ...answers, [result.key]: revealValue };
+    setAnswers(nextAnswers);
+    setHintsUsed((n) => n + 1);
+    setNudgedKeys((prev) => {
+      const next = new Set(prev);
+      next.delete(result.key);
+      return next;
+    });
+    setCombo(0);
+    setGrade(null);
+
+    // Keep Connections solved group list synchronized when hints fill a group
+    if (board.kind === 'hitz_multzoak') {
+      const newlySolved: string[] = [...connSolvedGroupIds];
+      for (const g of board.groups) {
+        if (newlySolved.includes(g.id)) continue;
+        const allMatch = g.terms.every((term) => nextAnswers[term.code] === g.patternMark);
+        if (allMatch) newlySolved.push(g.id);
+      }
+      setConnSolvedGroupIds(newlySolved);
+      setConnSelection((sel) => sel.filter((code) => code !== result.key));
+    }
+
+    if (board.kind === 'hitzlabirintoa' && !mazeTrailOrder.includes(result.key)) {
+      setMazeTrailOrder((prev) => [...prev, result.key]);
+    }
+
+    setLastFeedback({
+      tone: 'hint',
+      text: lang === 'eu' ? result.nudge_eu : result.nudge_es,
+    });
+  };
+
+  const handleClear = () => {
+    clearGameDraft(draftKey);
+    setDraftRestored(false);
+    setAnswers({});
+    setGrade(null);
+    setShowSolutions(false);
+    setNudgedKeys(new Set());
+    setLastFeedback(null);
+    setCombo(0);
+    setVerifiedCorrectKeys(new Set());
+    setConnSelection([]);
+    setConnSolvedGroupIds([]);
+    setConnMistakesLeft(CONNECTIONS_MAX_MISTAKES);
+    setPhraseBankSelections({});
+    setMazeTrailOrder([]);
+    setRoscoWrongLetters(new Set());
+  };
+
+  const handleCopyShare = async () => {
+    const summary = buildShareSummary({
+      gameName: lang === 'eu' ? meta.name_eu : meta.name_es,
+      scorePct: grade?.scorePct ?? 100,
+      elapsedSec,
+      hintsUsed,
+      streakDays: Math.max(1, streakDays),
+      comboMax: Math.max(maxCombo, combo),
+      lang,
+      isDaily: game.seed.startsWith('DAILY-'),
+    });
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopiedShare(true);
+      playTapSound(soundEnabled);
+      window.setTimeout(() => setCopiedShare(false), 2400);
+    } catch {
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2400);
+    }
+  };
+
+  // Momentum bar ratio
+  const progressRatio = useMemo(() => {
+    const filled = Object.values(answers).filter((v) => v && v.trim().length > 0).length;
+    const total = Math.max(1, game.clues.length);
+    return {
+      filled: Math.min(filled, total),
+      total,
+      pct: Math.min(100, Math.round((filled / total) * 100)),
+    };
+  }, [answers, game.clues.length]);
+
+  // Crossword helpers
+  const crosswordCells = useMemo(() => {
+    if (board.kind !== 'gurutzegrama') return null;
+    try {
+      return validateCrosswordBoard(board);
+    } catch {
+      return null;
+    }
+  }, [board]);
+
+  const crosswordLetterMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (board.kind !== 'gurutzegrama') return map;
+    // Draw inactive words first, active word last so edits are always visible
+    const ordered = board.entries.slice().sort((a, b) =>
+      a.id === activeCrosswordId ? 1 : b.id === activeCrosswordId ? -1 : 0
+    );
+    for (const w of ordered) {
+      const raw = answers[w.id] || '';
+      for (let i = 0; i < raw.length && i < w.word.length; i++) {
+        const ch = raw[i];
+        if (!ch || ch === ' ') continue;
+        const r = w.r + (w.dir === 'V' ? i : 0);
+        const c = w.c + (w.dir === 'H' ? i : 0);
+        map.set(`${r},${c}`, normalizeAnswer(ch) || ch.toUpperCase());
+      }
+    }
+    return map;
+  }, [board, answers, activeCrosswordId]);
+
+  const writeCrosswordCellLetter = (entryId: string, pos: number, letter: string) => {
+    if (board.kind !== 'gurutzegrama') return;
+    const entry = board.entries.find((e) => e.id === entryId);
+    if (!entry) return;
+    const targetR = entry.r + (entry.dir === 'V' ? pos : 0);
+    const targetC = entry.c + (entry.dir === 'H' ? pos : 0);
+
+    // Update this entry AND any crossing entry at (targetR, targetC) so intersections stay consistent!
+    const nextAnswers = { ...answers };
+    for (const w of board.entries) {
+      const idx =
+        w.dir === 'H'
+          ? targetR === w.r && targetC >= w.c && targetC < w.c + w.word.length
+            ? targetC - w.c
+            : -1
+          : targetC === w.c && targetR >= w.r && targetR < w.r + w.word.length
+            ? targetR - w.r
+            : -1;
+      if (idx >= 0) {
+        const chars = Array.from({ length: w.word.length }, (_, i) => {
+          const prevStr = nextAnswers[w.id] || '';
+          return prevStr[i] || ' ';
+        });
+        chars[idx] = letter || ' ';
+        const trimmed = chars.join('').replace(/\s+$/, '');
+        nextAnswers[w.id] = trimmed;
+      }
+    }
+
+    setAnswers(nextAnswers);
+    if (grade) setGrade(null);
+
+    // Check if the edited word just completed cleanly
+    const cleanWord = normalizeAnswer(nextAnswers[entry.id] || '');
+    if (cleanWord === entry.word && !verifiedCorrectKeys.has(entry.id)) {
+      awardComboHit(entry.id);
+      const probe = gradeGame(game, nextAnswers);
+      if (probe.scorePct === 100) {
+        finalizeCheck(nextAnswers);
+      }
+    } else if (letter) {
+      playTapSound(soundEnabled);
+    }
+  };
+
+  // Sudoku live conflict set
+  const sudokuConflicts = useMemo(() => {
+    if (board.kind !== 'hitzsudokua') return new Set<string>();
+    return findSudokuConflicts(board, answers);
+  }, [board, answers]);
+
+  const statusBorder = (id: string) => {
+    if (verifiedCorrectKeys.has(id)) return 'border-[#15805E] bg-[#E6F6F0]/70';
+    if (!grade) return 'border-[#E2D9C8]';
+    const st = grade.itemResults[id];
+    if (st === 'correct') return 'border-[#15805E] bg-[#E6F6F0]/70';
+    if (st === 'wrong') return 'border-[#E85D4A] bg-[#FDECE9]/80';
+    return 'border-[#E2D9C8]';
+  };
+
+  const statusText = (id: string) => {
+    if (verifiedCorrectKeys.has(id) || grade?.itemResults[id] === 'correct') {
+      return (
+        <span className="text-xs font-extrabold text-[#15805E]">
+          {lang === 'eu' ? 'Bikain ✓' : '¡Exacto! ✓'}
+        </span>
+      );
+    }
+    if (grade?.itemResults[id] === 'wrong') {
+      return (
+        <span className="text-xs font-extrabold text-[#E85D4A]">
+          {lang === 'eu' ? 'Berrikusi' : 'Revisa'}
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const blitzRemaining = Math.max(0, BLITZ_LIMIT_SEC - elapsedSec);
+
+  return (
+    <div className="space-y-5" data-testid="interactive-game-board">
+      {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
+      <div className="space-y-3 border-b-2 border-[#F1E8D8] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Left: Timer, Blitz Mode Toggle & Live Combo */}
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="inline-flex items-center gap-1.5 font-mono font-bold text-[#1B2A32] tabular-nums">
+              <Clock
+                className={`w-4 h-4 ${
+                  blitzMode && blitzRemaining <= 20 ? 'text-[#E85D4A]' : 'text-[#0D7A82]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {blitzMode ? formatElapsedTime(blitzRemaining) : formatElapsedTime(elapsedSec)}
+              </span>
+            </div>
+
+            <span aria-hidden="true" className="text-[#C8BDA9]">·</span>
+
+            <button
+              type="button"
+              onClick={() => {
+                playTapSound(soundEnabled);
+                setBlitzMode((v) => !v);
+                setElapsedSec(0);
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border-2 transition-colors cursor-pointer whitespace-nowrap ${
+                blitzMode
+                  ? 'bg-[#E85D4A] text-white border-[#1B2A32]'
+                  : 'bg-[#FBF7F0] text-[#51646F] border-[#E2D9C8] hover:border-[#1B2A32] hover:text-[#1B2A32]'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+              {blitzMode
+                ? lang === 'eu'
+                  ? 'Erlojupekoa ON (+40)'
+                  : 'Contrarreloj ON (+40)'
+                : lang === 'eu'
+                  ? 'Erlojupekoa'
+                  : 'Contrarreloj'}
+            </button>
+
+            {combo >= 2 && (
+              <>
+                <span aria-hidden="true" className="text-[#C8BDA9]">·</span>
+                <span className="inline-flex items-center gap-1 font-display font-extrabold text-[#D97706] animate-pop-in tabular-nums">
+                  <Flame className="w-4 h-4 text-[#E85D4A]" aria-hidden="true" />
+                  {lang === 'eu' ? `Konboa ×${combo}` : `Combo ×${combo}`}
+                </span>
+              </>
+            )}
+
+            {floatingPts && (
+              <span
+                key={floatingPts.id}
+                className="font-mono font-extrabold text-[#15805E] animate-float-pts pointer-events-none"
+                aria-hidden="true"
+              >
+                {floatingPts.text}
+              </span>
+            )}
+          </div>
+
+          {/* Right: Core Player Controls */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCheck}
+              className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
+            >
+              <Check className="w-4 h-4" aria-hidden="true" />
+              {t.common.checkAnswers}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleHint}
+              className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#FEF3C7] text-[#1B2A32] hover:bg-[#FDE68A] whitespace-nowrap cursor-pointer"
+            >
+              <Lightbulb className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+              {isNextHintFullReveal
+                ? lang === 'eu'
+                  ? 'Hitza erakutsi'
+                  : 'Revelar palabra'
+                : lang === 'eu'
+                  ? 'Pista bat'
+                  : 'Dame una pista'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              {t.common.clearAnswers}
+            </button>
+
+            {allowRevealSolutions && (
+              <button
+                type="button"
+                onClick={() => setShowSolutions((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#51646F] hover:text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {showSolutions ? (
+                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                {showSolutions ? t.common.hideSolutions : t.common.showSolutions}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <p className="text-sm text-[#51646F]">
+          {lang === 'eu' ? game.instructions_eu : game.instructions_es}
+        </p>
+
+        {/* Live Momentum Bar */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-2.5 bg-[#F1E8D8] rounded-full overflow-hidden border border-[#E2D9C8]">
+            <div
+              className="h-full rounded-full transition-all duration-200"
+              style={{
+                width: `${grade ? grade.scorePct : progressRatio.pct}%`,
+                backgroundColor: grade?.scorePct === 100 ? '#15805E' : meta.accentHex,
+              }}
+            />
+          </div>
+          <span className="text-xs font-mono font-bold text-[#51646F] tabular-nums whitespace-nowrap">
+            {grade
+              ? `${grade.correct}/${grade.total} (${grade.scorePct}%)`
+              : `${progressRatio.filled}/${progressRatio.total}`}
+            {draftRestored && !grade && (
+              <span className="ml-2 text-[#0D7A82]">
+                · {lang === 'eu' ? 'Gordeta' : 'Guardado'}
+              </span>
+            )}
+          </span>
+        </div>
+
+        {lastFeedback && (
+          <p
+            role="status"
+            className={`text-xs font-bold animate-pop-in ${
+              lastFeedback.tone === 'good'
+                ? 'text-[#15805E]'
+                : lastFeedback.tone === 'warn'
+                  ? 'text-[#E85D4A]'
+                  : 'text-[#B45309]'
+            }`}
+          >
+            {lastFeedback.text}
+          </p>
+        )}
+      </div>
+
+      {/* ==================== VICTORY CELEBRATION CARD ==================== */}
+      {grade && grade.scorePct === 100 && (
+        <div
+          role="status"
+          className="relative overflow-hidden rounded-2xl border-2 border-[#1B2A32] bg-[#E6F6F0] p-5 sm:p-6 animate-pop-in"
+        >
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-20 overflow-hidden" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, i) => (
+              <span
+                key={i}
+                className="confetti-piece absolute w-2.5 h-2.5 rounded-xs"
+                style={{
+                  left: `${4 + i * 5.3}%`,
+                  top: `${(i % 3) * 6}px`,
+                  backgroundColor: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+                  animationDelay: `${(i % 6) * 80}ms`,
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-13 h-13 rounded-2xl bg-[#15805E] text-white border-2 border-[#1B2A32] flex items-center justify-center shrink-0 shadow-[0_3px_0_0_#1B2A32]">
+                <Trophy className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="font-display text-2xl font-extrabold text-[#1B2A32]">
+                  {lang === 'eu' ? 'Bikain! Dena asmatu duzu!' : '¡Pleno! ¡Lo has clavado!'}
+                </h3>
+                <p className="text-sm text-[#065F46] font-bold tabular-nums flex flex-wrap items-center gap-x-2">
+                  <span>{grade.correct}/{grade.total} · 100%</span>
+                  <span>·</span>
+                  <span>{formatElapsedTime(elapsedSec)}</span>
+                  {awardedPoints > 0 && (
+                    <>
+                      <span>·</span>
+                      <span className="text-[#15805E]">+{awardedPoints} pts</span>
+                    </>
+                  )}
+                  {Math.max(maxCombo, combo) >= 2 && (
+                    <>
+                      <span>·</span>
+                      <span>×{Math.max(maxCombo, combo)} combo</span>
+                    </>
+                  )}
+                  {isNewBestTime && (
+                    <>
+                      <span>·</span>
+                      <span className="text-[#D97706]">
+                        {lang === 'eu' ? 'Errekor berria!' : '¡Nuevo récord!'}
+                      </span>
+                    </>
+                  )}
+                  {typeof challengerTargetSec === 'number' && challengerTargetSec > 0 && (
+                    <>
+                      <span>·</span>
+                      <span
+                        className={
+                          elapsedSec <= challengerTargetSec ? 'text-[#15805E]' : 'text-[#E85D4A]'
+                        }
+                      >
+                        {elapsedSec <= challengerTargetSec
+                          ? lang === 'eu'
+                            ? `Lagunaren marka (${formatElapsedTime(challengerTargetSec)}) gaindituta!`
+                            : `¡Marca rival (${formatElapsedTime(challengerTargetSec)}) superada!`
+                          : lang === 'eu'
+                            ? `Lagunaren marka: ${formatElapsedTime(challengerTargetSec)}`
+                            : `Marca rival: ${formatElapsedTime(challengerTargetSec)}`}
+                      </span>
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {onMarathonNext && marathonNextLabel && (
+                <button
+                  type="button"
+                  onClick={onMarathonNext}
+                  className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold bg-[#F2A922] text-[#1B2A32] hover:bg-[#E59B14] cursor-pointer whitespace-nowrap"
+                >
+                  <Zap className="w-4 h-4" aria-hidden="true" />
+                  {marathonNextLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleCopyShare}
+                className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#1B2A32] text-white hover:bg-[#2C3F4A] cursor-pointer whitespace-nowrap"
+              >
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                {copiedShare
+                  ? lang === 'eu'
+                    ? 'Kopiatuta! ✓'
+                    : '¡Copiado! ✓'
+                  : lang === 'eu'
+                    ? 'Partekatu'
+                    : 'Copiar resultado'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadVictoryCardPng({
+                    gameName: lang === 'eu' ? meta.name_eu : meta.name_es,
+                    accentHex: meta.accentHex,
+                    scorePct: grade.scorePct,
+                    elapsedSec,
+                    hintsUsed,
+                    pointsAwarded: awardedPoints,
+                    streakDays,
+                    maxCombo,
+                    lang,
+                    isNewBestTime,
+                    beatRival:
+                      typeof challengerTargetSec === 'number' &&
+                      challengerTargetSec > 0 &&
+                      elapsedSec <= challengerTargetSec,
+                  })
+                }
+                className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#0D7A82] text-white hover:bg-[#095C63] cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                {lang === 'eu' ? 'Txartela PNG' : 'Tarjeta PNG'}
+              </button>
+              {onChallengeFriend && (
+                <button
+                  type="button"
+                  onClick={() => onChallengeFriend({ elapsedSec, hintsUsed })}
+                  className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#7C3AED] text-white hover:bg-[#6D28D9] cursor-pointer whitespace-nowrap"
+                >
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {challengeCopied
+                    ? lang === 'eu'
+                      ? 'Esteka kopiatuta! ✓'
+                      : '¡Enlace copiado! ✓'
+                    : lang === 'eu'
+                      ? 'Lagun bati erronka'
+                      : 'Retar a un amigo'}
+                </button>
+              )}
+              {onPlayAnother && !onMarathonNext && (
+                <button
+                  type="button"
+                  onClick={onPlayAnother}
+                  className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-white text-[#1B2A32] hover:bg-[#FBF7F0] cursor-pointer whitespace-nowrap"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  {lang === 'eu' ? 'Beste partida bat' : 'Otra partida'}
+                </button>
+              )}
+              {onPlayRandom && (
+                <button
+                  type="button"
+                  onClick={onPlayRandom}
+                  className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#F2A922] text-[#1B2A32] hover:bg-[#E59B14] cursor-pointer whitespace-nowrap"
+                >
+                  <Dice5 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {lang === 'eu' ? 'Hurrengo ausazkoa' : 'Siguiente al azar'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Post-game lexical capsule: 1-tap review & mark tricky words */}
+          {game.sourceTerms.length > 0 && (
+            <div className="relative z-10 mt-4 pt-3 border-t border-[#15805E]/25 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowVictoryWords((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#065F46] hover:underline cursor-pointer"
+              >
+                <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                {lang === 'eu'
+                  ? `Partida honetako hitzak (${game.sourceTerms.length})`
+                  : `Palabras de esta partida (${game.sourceTerms.length})`}
+                {showVictoryWords ? (
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+
+              {showVictoryWords && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {game.sourceTerms.slice(0, 12).map((term) => {
+                    const albumEntry = discoveredWords.find((w) => w.code === term.code);
+                    const isFlagged = Boolean(albumEntry?.difficult);
+                    return (
+                      <div
+                        key={term.code}
+                        className="px-3 py-2 rounded-xl border border-[#15805E]/30 bg-white/90 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-display font-extrabold text-[#1B2A32] truncate">
+                            {term.lemma_eu}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#0D7A82] truncate">
+                            {term.meaning_es}
+                          </div>
+                        </div>
+                        {onToggleWordDifficult && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleWordDifficult(term.code)}
+                            aria-pressed={isFlagged}
+                            title={
+                              lang === 'eu'
+                                ? 'Markatu errepasatzeko'
+                                : 'Marcar para repasar luego'
+                            }
+                            className={`px-2 py-1 rounded-lg border text-[11px] font-extrabold transition-colors cursor-pointer shrink-0 ${
+                              isFlagged
+                                ? 'bg-[#FEF3C7] border-[#D97706] text-[#92400E]'
+                                : 'bg-[#FBF7F0] border-[#E2D9C8] text-[#51646F] hover:border-[#1B2A32]'
+                            }`}
+                          >
+                            {isFlagged
+                              ? lang === 'eu'
+                                ? '★ Zaila'
+                                : '★ Difícil'
+                              : lang === 'eu'
+                                ? '☆ Gorde'
+                                : '☆ Repasar'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {grade && grade.scorePct < 100 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#FEF3C7]/75 border-2 border-[#F2A922] text-sm animate-pop-in"
+        >
+          <span className="font-bold text-[#1B2A32] tabular-nums">
+            {grade.correct === 0
+              ? lang === 'eu'
+                ? `Oraindik ez dago zuzenik (0 / ${grade.total}) — probatu pista bat!`
+                : `Aún sin aciertos (0 de ${grade.total}) — ¡prueba otra jugada o pide una pista!`
+              : lang === 'eu'
+                ? `Bide onean zoaz! ${grade.correct} / ${grade.total} zuzen (${grade.scorePct}%)`
+                : `¡Vas muy bien! ${grade.correct} de ${grade.total} correctas (${grade.scorePct}%)`}
+          </span>
+          <span className="text-xs font-semibold text-[#51646F]">
+            {lang === 'eu'
+              ? 'Berrikusi markatutakoak edo erabili «Pista bat».'
+              : 'Revisa las casillas marcadas o usa «Dame una pista».'}
+          </span>
+        </div>
+      )}
+
+      {/* ==================== 01. GURUTZEGRAMA (DIRECT CELL KEYBOARD PLAY) ==================== */}
+      {board.kind === 'gurutzegrama' && crosswordCells && (() => {
+        const activeEntry =
+          board.entries.find((e) => e.id === activeCrosswordId) || board.entries[0];
+
+        const handleCellKeyDown = (
+          ev: React.KeyboardEvent<HTMLButtonElement>,
+          r: number,
+          c: number
+        ) => {
+          if (!activeEntry) return;
+          const posInActive =
+            activeEntry.dir === 'H' ? c - activeEntry.c : r - activeEntry.r;
+
+          if (ev.key === ' ') {
+            ev.preventDefault();
+            const cellInfo = crosswordCells.get(`${r},${c}`);
+            if (cellInfo && cellInfo.ids.length > 1) {
+              const otherId =
+                cellInfo.ids[0] === activeEntry.id ? cellInfo.ids[1] : cellInfo.ids[0];
+              const other = board.entries.find((e) => e.id === otherId);
+              if (other) {
+                setActiveCrosswordId(other.id);
+                setActiveCrosswordPos(other.dir === 'H' ? c - other.c : r - other.r);
+              }
+            }
+            return;
+          }
+
+          if (ev.key === 'Backspace') {
+            ev.preventDefault();
+            const currentLetter = crosswordLetterMap.get(`${r},${c}`);
+            if (currentLetter) {
+              writeCrosswordCellLetter(activeEntry.id, posInActive, '');
+            } else if (posInActive > 0) {
+              const prevPos = posInActive - 1;
+              setActiveCrosswordPos(prevPos);
+              writeCrosswordCellLetter(activeEntry.id, prevPos, '');
+            }
+            return;
+          }
+
+          if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            const dr = ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
+            const dc = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+            const nr = r + dr;
+            const nc = c + dc;
+            const neighbor = crosswordCells.get(`${nr},${nc}`);
+            if (neighbor) {
+              const preferDir = dc !== 0 ? 'H' : 'V';
+              const targetEntry =
+                board.entries.find((e) => neighbor.ids.includes(e.id) && e.dir === preferDir) ||
+                board.entries.find((e) => neighbor.ids.includes(e.id));
+              if (targetEntry) {
+                setActiveCrosswordId(targetEntry.id);
+                setActiveCrosswordPos(
+                  targetEntry.dir === 'H' ? nc - targetEntry.c : nr - targetEntry.r
+                );
+                const btn = document.querySelector<HTMLButtonElement>(
+                  `[data-cw-cell="${nr},${nc}"]`
+                );
+                btn?.focus();
+              }
+            }
+            return;
+          }
+
+          if (/^[a-zA-ZñÑáéíóúÁÉÍÓÚüÜ]$/.test(ev.key)) {
+            ev.preventDefault();
+            const ch = normalizeAnswer(ev.key);
+            if (!ch) return;
+            writeCrosswordCellLetter(activeEntry.id, posInActive, ch[0]);
+            const nextPos = Math.min(activeEntry.word.length - 1, posInActive + 1);
+            setActiveCrosswordPos(nextPos);
+            const nr = activeEntry.r + (activeEntry.dir === 'V' ? nextPos : 0);
+            const nc = activeEntry.c + (activeEntry.dir === 'H' ? nextPos : 0);
+            const btn = document.querySelector<HTMLButtonElement>(
+              `[data-cw-cell="${nr},${nc}"]`
+            );
+            btn?.focus();
+          }
+        };
+
+        return (
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div className="xl:col-span-7 space-y-4">
+              {/* Spotlight Active Clue Bar right above the grid */}
+              {activeEntry && (
+                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/65 p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                    <span className="font-mono text-[#0D7A82] tabular-nums">
+                      {activeEntry.number}.{' '}
+                      {activeEntry.dir === 'H'
+                        ? lang === 'eu'
+                          ? 'Horizontala'
+                          : 'Horizontal'
+                        : lang === 'eu'
+                          ? 'Bertikala'
+                          : 'Vertical'}{' '}
+                      · {activeEntry.word.length} {lang === 'eu' ? 'letra' : 'letras'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {statusText(activeEntry.id)}
+                      <span className="text-[11px] font-medium text-[#51646F]">
+                        {lang === 'eu'
+                          ? 'Idatzi zuzenean laukiaren gainean'
+                          : 'Escribe directo en las casillas'}
+                      </span>
+                    </div>
+                  </div>
+                  <ClueText
+                    raw={activeEntry.clue}
+                    lang={lang}
+                    className="font-display text-base font-bold text-[#1B2A32] leading-snug"
+                  />
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="crossword-active-input" className="sr-only">
+                      {lang === 'eu' ? 'Erantzuna idatzi' : 'Escribir respuesta'}
+                    </label>
+                    <input
+                      ref={crosswordInputRef}
+                      id="crossword-active-input"
+                      type="text"
+                      value={answers[activeEntry.id] || ''}
+                      onChange={(e) => setField(activeEntry.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === 'Tab') {
+                          e.preventDefault();
+                          const nextId = findNextUnsolvedCrosswordId(
+                            board.entries,
+                            activeEntry.id,
+                            verifiedCorrectKeys
+                          );
+                          playTapSound(soundEnabled);
+                          setActiveCrosswordId(nextId);
+                          setActiveCrosswordPos(0);
+                        }
+                      }}
+                      maxLength={activeEntry.word.length}
+                      placeholder={
+                        lang === 'eu'
+                          ? `Idatzi hemen (${activeEntry.word.length} letra)...`
+                          : `Escribe aquí (${activeEntry.word.length} letras)...`
+                      }
+                      className={`studio-input flex-1 px-3.5 py-2 font-mono uppercase tracking-[0.2em] text-sm font-bold ${statusBorder(
+                        activeEntry.id
+                      )}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextId = findNextUnsolvedCrosswordId(
+                          board.entries,
+                          activeEntry.id,
+                          verifiedCorrectKeys
+                        );
+                        playTapSound(soundEnabled);
+                        setActiveCrosswordId(nextId);
+                        setActiveCrosswordPos(0);
+                        crosswordInputRef.current?.focus();
+                      }}
+                      className="tile-btn px-3.5 py-2 bg-white text-[#1B2A32] text-xs font-extrabold hover:bg-[#FBF7F0] cursor-pointer whitespace-nowrap"
+                    >
+                      {lang === 'eu' ? 'Hurrengoa →' : 'Siguiente →'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Tactile Crossword Grid */}
+              <div className="overflow-x-auto bg-[#FBF7F0] border-2 border-[#1B2A32] rounded-2xl p-4 sm:p-5 flex justify-center">
+                <div
+                  className="grid gap-1.5"
+                  style={{
+                    gridTemplateColumns: `repeat(${board.grid_cols}, minmax(30px, 38px))`,
+                  }}
+                >
+                  {Array.from({ length: board.grid_rows }, (_, r) =>
+                    Array.from({ length: board.grid_cols }, (_, c) => {
+                      const key = `${r},${c}`;
+                      const cell = crosswordCells.get(key);
+                      if (!cell) {
+                        return (
+                          <div
+                            key={key}
+                            className="w-[30px] h-[30px] sm:w-[38px] sm:h-[38px]"
+                            aria-hidden="true"
+                          />
+                        );
+                      }
+                      const inActive =
+                        activeEntry &&
+                        ((activeEntry.dir === 'H' &&
+                          r === activeEntry.r &&
+                          c >= activeEntry.c &&
+                          c < activeEntry.c + activeEntry.word.length) ||
+                          (activeEntry.dir === 'V' &&
+                            c === activeEntry.c &&
+                            r >= activeEntry.r &&
+                            r < activeEntry.r + activeEntry.word.length));
+
+                      const isCursorCell =
+                        inActive &&
+                        activeEntry &&
+                        (activeEntry.dir === 'H'
+                          ? c === activeEntry.c + activeCrosswordPos
+                          : r === activeEntry.r + activeCrosswordPos);
+
+                      const cellSolved = cell.ids.some((id) => verifiedCorrectKeys.has(id));
+                      const letter = showSolutions
+                        ? cell.letter
+                        : crosswordLetterMap.get(key) || '';
+
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          data-cw-cell={key}
+                          onKeyDown={(ev) => handleCellKeyDown(ev, r, c)}
+                          onClick={() => {
+                            playTapSound(soundEnabled);
+                            let nextEntryId = cell.ids[0];
+                            if (cell.ids.length > 1 && cell.ids.includes(activeCrosswordId)) {
+                              // Clicking current cell flips direction
+                              if (isCursorCell) {
+                                nextEntryId =
+                                  cell.ids[0] === activeCrosswordId ? cell.ids[1] : cell.ids[0];
+                              } else {
+                                nextEntryId = activeCrosswordId;
+                              }
+                            }
+                            const nextEntry = board.entries.find((e) => e.id === nextEntryId);
+                            setActiveCrosswordId(nextEntryId);
+                            if (nextEntry) {
+                              setActiveCrosswordPos(
+                                nextEntry.dir === 'H' ? c - nextEntry.c : r - nextEntry.r
+                              );
+                            }
+                          }}
+                          aria-label={`Casilla ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}`}
+                          className={`relative w-[30px] h-[30px] sm:w-[38px] sm:h-[38px] rounded-lg border-2 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold transition-all cursor-pointer focus:outline-none ${
+                            isCursorCell
+                              ? 'bg-[#F2A922] border-[#1B2A32] text-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] -translate-y-0.5'
+                              : cellSolved
+                                ? 'bg-[#D1FAE5] border-[#15805E] text-[#065F46] shadow-[0_2px_0_0_#15805E]'
+                                : inActive
+                                  ? 'bg-[#FEF3C7] border-[#D97706] text-[#1B2A32] shadow-[0_2px_0_0_#D97706]'
+                                  : showSolutions
+                                    ? 'bg-[#E6F6F0] border-[#15805E] text-[#15805E]'
+                                    : letter
+                                      ? 'bg-white border-[#0D7A82] text-[#0D7A82] shadow-[0_2px_0_0_#0D7A82]'
+                                      : 'bg-white border-[#1B2A32] text-[#1B2A32] shadow-[0_2px_0_0_#1B2A32] hover:bg-[#FFFDF8]'
+                          }`}
+                        >
+                          {cell.number && (
+                            <span className="absolute top-0.5 left-1 text-[9px] leading-none font-sans font-extrabold text-[#51646F]">
+                              {cell.number}
+                            </span>
+                          )}
+                          <span>{letter}</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Tactile Clue Deck */}
+            <div className="xl:col-span-5 space-y-5 studio-panel p-5">
+              {(['H', 'V'] as const).map((dir) => {
+                const list = board.entries
+                  .filter((e) => e.dir === dir)
+                  .sort((a, b) => a.number - b.number);
+                return (
+                  <div key={dir} className="space-y-2">
+                    <h4 className="font-display text-base font-extrabold text-[#0D7A82] border-b-2 border-[#F1E8D8] pb-1.5">
+                      {dir === 'H'
+                        ? lang === 'eu'
+                          ? 'Horizontalak →'
+                          : 'Horizontales →'
+                        : lang === 'eu'
+                          ? 'Bertikalak ↓'
+                          : 'Verticales ↓'}
+                    </h4>
+                    <ul className="space-y-1.5">
+                      {list.map((w) => {
+                        const isSel = w.id === activeCrosswordId;
+                        const isDone = verifiedCorrectKeys.has(w.id);
+                        return (
+                          <li key={w.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playTapSound(soundEnabled);
+                                setActiveCrosswordId(w.id);
+                                setActiveCrosswordPos(0);
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all cursor-pointer border-2 ${
+                                isDone
+                                  ? 'bg-[#E6F6F0] border-[#15805E]/50 text-[#065F46]'
+                                  : isSel
+                                    ? 'bg-[#FEF3C7] border-[#D97706] text-[#1B2A32] font-semibold'
+                                    : 'border-transparent hover:bg-[#FBF7F0] text-[#1B2A32]'
+                              }`}
+                            >
+                              <span className="font-mono font-extrabold text-[#0D7A82] mr-2 tabular-nums">
+                                {w.number}.
+                              </span>
+                              <span className={isDone ? 'line-through opacity-80' : ''}>
+                                {parseClueText(w.clue).main}
+                              </span>
+                              <span className="text-xs text-[#51646F] ml-1.5 tabular-nums">
+                                ({w.word.length})
+                              </span>
+                              {(showSolutions || isDone) && (
+                                <span className="ml-2 font-mono text-xs font-extrabold text-[#15805E]">
+                                  · {w.word}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 02. HITZ MULTZOAK (NYT CONNECTIONS-STYLE PLAY) ==================== */}
+      {board.kind === 'hitz_multzoak' && (() => {
+        const solvedGroups = board.groups.filter((g) => connSolvedGroupIds.includes(g.id));
+        const solvedTileCodes = new Set(solvedGroups.flatMap((g) => g.terms.map((x) => x.code)));
+        const orderedTiles = (connTileOrder.length ? connTileOrder : board.tiles.map((x) => x.code))
+          .map((code) => board.tiles.find((x) => x.code === code))
+          .filter((x): x is NonNullable<typeof x> => Boolean(x) && !solvedTileCodes.has(x!.code));
+
+        const toggleTile = (code: string) => {
+          playTapSound(soundEnabled);
+          setConnSelection((prev) => {
+            if (prev.includes(code)) return prev.filter((c) => c !== code);
+            if (prev.length >= 4) return prev;
+            return [...prev, code];
+          });
+        };
+
+        const submitFour = () => {
+          if (connSelection.length !== 4 || isConnGameOver) return;
+          const res = evaluateConnectionsGuess(board, connSelection);
+          if (res.matchedGroup) {
+            const g = res.matchedGroup;
+            const nextAnswers = { ...answers };
+            g.terms.forEach((term) => {
+              nextAnswers[term.code] = g.patternMark;
+            });
+            setAnswers(nextAnswers);
+            const nextSolved = [...connSolvedGroupIds, g.id];
+            setConnSolvedGroupIds(nextSolved);
+            setConnSelection([]);
+            playLockGroupSound(soundEnabled);
+            awardComboHit(g.id, `+30`);
+            setLastFeedback({
+              tone: 'good',
+              text:
+                lang === 'eu'
+                  ? `Bikain! «${g.title_eu}» taldea osatuta!`
+                  : `¡Genial! Familia «${g.title_es}» desbloqueada.`,
+            });
+            if (nextSolved.length === board.groups.length) {
+              finalizeCheck(nextAnswers);
+            }
+          } else {
+            playWrongSound(soundEnabled);
+            setCombo(0);
+            triggerShake('conn-grid');
+            const { nextMistakesLeft, outOfLives } = applyConnectionsMistake(connMistakesLeft);
+            setConnMistakesLeft(nextMistakesLeft);
+            if (outOfLives) {
+              setConnSelection([]);
+              setLastFeedback({
+                tone: 'warn',
+                text:
+                  lang === 'eu'
+                    ? 'Saiakera guztiak agortu dira! Hemen dituzu gainerako familiak.'
+                    : '¡Sin intentos! Aquí tienes las familias ocultas de este tablero.',
+              });
+            } else {
+              setLastFeedback({
+                tone: 'warn',
+                text: res.oneAway
+                  ? lang === 'eu'
+                    ? `Ia-ia! 4tik 3 talde berekoak dira (${nextMistakesLeft} saiakera geratzen dira).`
+                    : `¡Casi! 3 de las 4 son de la misma familia (te quedan ${nextMistakesLeft} intentos).`
+                  : lang === 'eu'
+                    ? `Ez dator bat — ${nextMistakesLeft} saiakera geratzen dira.`
+                    : `Esas 4 fichas no forman familia — te quedan ${nextMistakesLeft} intentos.`,
+              });
+            }
+          }
+        };
+
+        const shuffleRemaining = () => {
+          playTapSound(soundEnabled);
+          setConnTileOrder((prev) => {
+            const copy = prev.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+          });
+        };
+
+        const unsolvedGroups = board.groups.filter((g) => !connSolvedGroupIds.includes(g.id));
+
+        return (
+          <div className="space-y-3.5">
+            {/* Solved Group Banners Snapped to Top */}
+            {solvedGroups.length > 0 && (
+              <div className="space-y-2">
+                {solvedGroups.map((g) => {
+                  const st = CONNECTION_BUCKET_STYLES[g.patternMark];
+                  return (
+                    <div
+                      key={g.id}
+                      className={`p-3.5 rounded-2xl border-2 text-center space-y-0.5 animate-pop-in shadow-[0_3px_0_0_#1B2A32] ${st.banner}`}
+                    >
+                      <div
+                        className="font-display text-sm sm:text-base font-extrabold uppercase tracking-wide"
+                        style={{ color: st.label }}
+                      >
+                        {g.patternMark} · {lang === 'eu' ? g.title_eu : g.title_es}
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold text-[#1B2A32]">
+                        {g.terms.map((x) => x.lemma_eu.toUpperCase()).join(' · ')}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Out-of-lives reveal & instant retry card */}
+            {isConnGameOver ? (
+              <div className="space-y-3 animate-pop-in">
+                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FFF0EE] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-lg font-extrabold text-[#B42318]">
+                      {lang === 'eu'
+                        ? 'Saiakera guztiak agortu dira'
+                        : '¡Se acabaron los 4 intentos!'}
+                    </h3>
+                    <p className="text-xs font-semibold text-[#51646F]">
+                      {lang === 'eu'
+                        ? 'Ikusi gainerako familiak edo saiatu berriro taula berarekin.'
+                        : 'Descubre las familias restantes o vuelve a intentarlo desde cero.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 bg-[#F2A922] text-[#1B2A32] text-xs font-extrabold cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      {lang === 'eu' ? 'Taula bera berriro' : 'Reintentar tablero'}
+                    </button>
+                    {onPlayAnother && (
+                      <button
+                        type="button"
+                        onClick={onPlayAnother}
+                        className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 bg-[#E85D4A] text-white text-xs font-extrabold cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                        {lang === 'eu' ? 'Beste partida bat' : 'Otra partida'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {unsolvedGroups.map((g) => {
+                    const st = CONNECTION_BUCKET_STYLES[g.patternMark];
+                    return (
+                      <div
+                        key={g.id}
+                        className={`p-3.5 rounded-2xl border-2 text-center space-y-0.5 opacity-95 ${st.banner}`}
+                      >
+                        <div
+                          className="font-display text-sm font-extrabold uppercase tracking-wide"
+                          style={{ color: st.label }}
+                        >
+                          {g.patternMark} · {lang === 'eu' ? g.title_eu : g.title_es}
+                        </div>
+                        <div className="text-xs font-bold text-[#1B2A32]">
+                          {g.terms.map((x) => `${x.lemma_eu.toUpperCase()} (${x.meaning_es})`).join(' · ')}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              orderedTiles.length > 0 && (
+                <>
+                  <div
+                    className={`grid grid-cols-2 sm:grid-cols-4 gap-2.5 ${
+                      shakeKey === 'conn-grid' ? 'animate-shake' : ''
+                    }`}
+                  >
+                    {orderedTiles.map((tile) => {
+                      const isPicked = connSelection.includes(tile.code);
+                      const trueGroup = board.groups.find((g) => g.id === tile.groupId);
+                      return (
+                        <button
+                          key={tile.code}
+                          type="button"
+                          onClick={() => toggleTile(tile.code)}
+                          aria-pressed={isPicked}
+                          className={`p-3 rounded-2xl border-2 text-center transition-all cursor-pointer min-h-[66px] flex flex-col items-center justify-center gap-1 ${
+                            isPicked
+                              ? 'bg-[#1B2A32] text-white border-[#1B2A32] -translate-y-1 shadow-[0_5px_0_0_#E85D4A]'
+                              : 'bg-white text-[#1B2A32] border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] hover:bg-[#FEF3C7]/60'
+                          }`}
+                        >
+                          <span className="font-display font-extrabold text-sm sm:text-base uppercase tracking-wide leading-tight">
+                            {tile.label}
+                          </span>
+                          {showSolutions && trueGroup && (
+                            <span className="text-[11px] font-mono font-bold opacity-80">
+                              [{trueGroup.patternMark}]
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Tactile Connections Action Dock with 4-Life Heart Meter */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FBF7F0] border-2 border-[#E2D9C8] text-xs font-bold text-[#1B2A32]"
+                        aria-label={
+                          lang === 'eu'
+                            ? `${connMistakesLeft} saiakera geratzen dira`
+                            : `${connMistakesLeft} intentos restantes`
+                        }
+                      >
+                        <span className="text-[#51646F]">
+                          {lang === 'eu' ? 'Saiakerak:' : 'Intentos:'}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          {Array.from({ length: CONNECTIONS_MAX_MISTAKES }, (_, idx) => {
+                            const alive = idx < connMistakesLeft;
+                            return (
+                              <Heart
+                                key={idx}
+                                className={`w-3.5 h-3.5 transition-all ${
+                                  alive
+                                    ? 'text-[#E85D4A] fill-[#E85D4A] scale-100'
+                                    : 'text-[#D6CCBA] scale-90'
+                                }`}
+                                aria-hidden="true"
+                              />
+                            );
+                          })}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={shuffleRemaining}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-[#E2D9C8] bg-white text-xs font-bold text-[#1B2A32] hover:border-[#1B2A32] cursor-pointer"
+                      >
+                        <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+                        {lang === 'eu' ? 'Nahastu' : 'Mezclar'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={connSelection.length === 0}
+                        onClick={() => setConnSelection([])}
+                        className="px-3 py-2 rounded-xl border-2 border-[#E2D9C8] bg-white text-xs font-bold text-[#51646F] hover:border-[#1B2A32] disabled:opacity-40 cursor-pointer"
+                      >
+                        {lang === 'eu' ? 'Garbitu' : 'Deseleccionar'}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={connSelection.length !== 4}
+                      onClick={submitFour}
+                      className={`tile-btn px-5 py-2.5 text-sm font-extrabold whitespace-nowrap cursor-pointer ${
+                        connSelection.length === 4
+                          ? 'bg-[#E85D4A] text-white hover:bg-[#D64B38]'
+                          : 'bg-[#F1E8D8] text-[#51646F] opacity-65 cursor-not-allowed'
+                      }`}
+                    >
+                      {lang === 'eu'
+                        ? `Taldea probatu (${connSelection.length}/4)`
+                        : `¡Probar grupo! (${connSelection.length}/4)`}
+                    </button>
+                  </div>
+                </>
+              )
+            )}
+
+            {showSolutions && !isConnGameOver && solvedGroups.length < board.groups.length && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                {board.groups.map((g) => {
+                  const st = CONNECTION_BUCKET_STYLES[g.patternMark];
+                  return (
+                    <div key={g.id} className={`p-4 rounded-xl border-2 ${st.banner}`}>
+                      <div className="text-xs font-mono font-bold" style={{ color: st.label }}>
+                        {g.patternMark} · {lang === 'eu' ? g.title_eu : g.title_es}
+                      </div>
+                      <div className="text-sm font-semibold text-[#1B2A32] mt-1">
+                        {g.terms.map((x) => `${x.lemma_eu} (${x.meaning_es})`).join(' · ')}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* ==================== 03. HEXAHITZ (CLICKABLE SVG HONEYCOMB) ==================== */}
+      {board.kind === 'hexahitz' && (() => {
+        const activePetal =
+          board.petals.find((p) => p.code === activeHexCode) || board.petals[0];
+
+        const advanceToNextHex = () => {
+          const idx = board.petals.findIndex((p) => p.code === activePetal.code);
+          for (let off = 1; off <= board.petals.length; off++) {
+            const cand = board.petals[(idx + off) % board.petals.length];
+            if (!verifiedCorrectKeys.has(cand.code)) {
+              setActiveHexCode(cand.code);
+              return;
+            }
+          }
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <div className="lg:col-span-5 rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/40 p-5 flex flex-col items-center">
+              <svg viewBox="0 0 320 320" className="w-full max-w-[320px]" role="img" aria-label="Hexahitz">
+                {/* Central golden core hexagon */}
+                <polygon
+                  points="160,116 198,138 198,182 160,204 122,182 122,138"
+                  fill="#F2A922"
+                  stroke="#1B2A32"
+                  strokeWidth="3"
+                />
+                <text
+                  x="160"
+                  y="164"
+                  textAnchor="middle"
+                  className="fill-[#1B2A32] font-extrabold text-[11px]"
+                >
+                  {(lang === 'eu' ? board.centerLabel_eu : board.centerLabel_es).slice(0, 14)}
+                </text>
+
+                {board.petals.map((p, idx) => {
+                  const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / board.petals.length;
+                  const cx = 160 + 98 * Math.cos(angle);
+                  const cy = 160 + 98 * Math.sin(angle);
+                  const pts = Array.from({ length: 6 }, (_, i) => {
+                    const a = (i * Math.PI) / 3;
+                    return `${cx + 43 * Math.cos(a)},${cy + 43 * Math.sin(a)}`;
+                  }).join(' ');
+                  const isActive = p.code === activePetal?.code;
+                  const isDone = verifiedCorrectKeys.has(p.code);
+                  const val = showSolutions ? p.answer : normalizeAnswer(answers[p.code] || '');
+                  return (
+                    <g
+                      key={p.code}
+                      onClick={() => {
+                        playTapSound(soundEnabled);
+                        setActiveHexCode(p.code);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <polygon
+                        points={pts}
+                        fill={isDone ? '#D1FAE5' : isActive ? '#FEF3C7' : '#FFFFFF'}
+                        stroke={isDone ? '#15805E' : isActive ? '#D97706' : '#1B2A32'}
+                        strokeWidth={isActive ? '3.5' : '2.2'}
+                      />
+                      <text
+                        x={cx}
+                        y={cy - 13}
+                        textAnchor="middle"
+                        className="fill-[#51646F] text-[10px] font-mono font-extrabold"
+                      >
+                        H{p.index} {isDone ? '✓' : ''}
+                      </text>
+                      <text
+                        x={cx}
+                        y={cy + 7}
+                        textAnchor="middle"
+                        className={`text-[10px] font-mono font-extrabold ${
+                          isDone ? 'fill-[#065F46]' : 'fill-[#1B2A32]'
+                        }`}
+                      >
+                        {val.slice(0, 10) || '· · ·'}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+              <p className="text-xs font-semibold text-[#51646F] mt-1">
+                {lang === 'eu'
+                  ? 'Sakatu edozein hexagono zuzenean osatzeko'
+                  : 'Toca cualquier celda del panal para responderla'}
+              </p>
+            </div>
+
+            <div className="lg:col-span-7 space-y-3">
+              {/* Spotlight Active Petal Card */}
+              {activePetal && (
+                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/60 p-5 space-y-3">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="font-mono text-[#B45309]">
+                      H{activePetal.index} · {activePetal.answer.length}{' '}
+                      {lang === 'eu' ? 'letra' : 'letras'}
+                    </span>
+                    {statusText(activePetal.code)}
+                  </div>
+                  <ClueText
+                    raw={activePetal.clue}
+                    lang={lang}
+                    className="font-display text-lg font-bold text-[#1B2A32]"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      aria-label={`Hexahitz H${activePetal.index}`}
+                      value={showSolutions ? activePetal.original : answers[activePetal.code] || ''}
+                      onChange={(e) => setField(activePetal.code, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          advanceToNextHex();
+                        }
+                      }}
+                      className="studio-input flex-1 px-3.5 py-2.5 font-mono text-base font-bold uppercase tracking-widest"
+                      placeholder={lang === 'eu' ? 'Idatzi terminoa...' : 'Escribe la palabra...'}
+                    />
+                    <button
+                      type="button"
+                      onClick={advanceToNextHex}
+                      className="tile-btn px-4 py-2 bg-[#F2A922] text-[#1B2A32] text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                    >
+                      {lang === 'eu' ? 'Hurrengoa →' : 'Siguiente →'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Compact Petal Overview Tiles */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {board.petals.map((p) => {
+                  const isSel = p.code === activePetal?.code;
+                  const isDone = verifiedCorrectKeys.has(p.code);
+                  return (
+                    <button
+                      key={p.code}
+                      type="button"
+                      onClick={() => {
+                        playTapSound(soundEnabled);
+                        setActiveHexCode(p.code);
+                      }}
+                      className={`p-2.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                        isDone
+                          ? 'bg-[#E6F6F0] border-[#15805E]'
+                          : isSel
+                            ? 'bg-[#FEF3C7] border-[#D97706]'
+                            : 'bg-white border-[#E2D9C8] hover:border-[#1B2A32]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-mono font-bold text-[#51646F]">
+                        <span>H{p.index} ({p.answer.length})</span>
+                        <span>{isDone ? '✓' : (answers[p.code] || '').toUpperCase().slice(0, 8)}</span>
+                      </div>
+                      <p className="text-xs text-[#1B2A32] line-clamp-1 mt-0.5">
+                        {parseClueText(p.clue).main}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 04. OSASUNMETRO (CLICKABLE SUBWAY MAP) ==================== */}
+      {board.kind === 'osasunmetro' && (() => {
+        const blankStations = board.stations.filter((s) => s.isBlank);
+        const activeStation =
+          blankStations.find((s) => s.code === activeMetroCode) || blankStations[0];
+        const linePalette = ['#E85D4A', '#2563EB', '#15805E'];
+
+        const advanceStation = () => {
+          if (!activeStation) return;
+          const idx = blankStations.findIndex((s) => s.code === activeStation.code);
+          for (let off = 1; off <= blankStations.length; off++) {
+            const next = blankStations[(idx + off) % blankStations.length];
+            if (!verifiedCorrectKeys.has(next.code)) {
+              setActiveMetroCode(next.code);
+              return;
+            }
+          }
+          const fallback = blankStations[(idx + 1) % blankStations.length];
+          if (fallback) setActiveMetroCode(fallback.code);
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left: Interactive Subway Map + Line Legend (zero scroll!) */}
+            <div className="lg:col-span-7 rounded-2xl border-2 border-[#1B2A32] bg-white p-4 space-y-3">
+              <svg viewBox="0 0 600 235" className="w-full max-h-[290px]" role="img" aria-label="Osasunmetro">
+                {board.lines.map((line, lIdx) => {
+                  const pts = line.stationIds
+                    .map((id) => board.stations.find((s) => s.id === id))
+                    .filter(Boolean);
+                  const dash =
+                    line.strokeStyle === 'dashed'
+                      ? '8 5'
+                      : line.strokeStyle === 'dotted'
+                        ? '2 4'
+                        : undefined;
+                  return (
+                    <g key={line.id}>
+                      {pts.slice(0, -1).map((st, i) => {
+                        const next = pts[i + 1]!;
+                        return (
+                          <line
+                            key={`${line.id}-${i}`}
+                            x1={45 + (st!.x / 100) * 510}
+                            y1={32 + (st!.y / 100) * 170}
+                            x2={45 + (next.x / 100) * 510}
+                            y2={32 + (next.y / 100) * 170}
+                            stroke={linePalette[lIdx % linePalette.length]}
+                            strokeWidth="5.5"
+                            strokeLinecap="round"
+                            strokeDasharray={dash}
+                          />
+                        );
+                      })}
+                    </g>
+                  );
+                })}
+
+                {board.stations.map((st) => {
+                  const sx = 45 + (st.x / 100) * 510;
+                  const sy = 32 + (st.y / 100) * 170;
+                  const isSel = st.isBlank && st.code === activeStation?.code;
+                  const isDone = st.isBlank && verifiedCorrectKeys.has(st.code);
+                  const val =
+                    !st.isBlank || showSolutions
+                      ? st.lemma_eu
+                      : answers[st.code] || '? ? ?';
+                  return (
+                    <g
+                      key={st.id}
+                      onClick={() => {
+                        if (st.isBlank) {
+                          playTapSound(soundEnabled);
+                          setActiveMetroCode(st.code);
+                        }
+                      }}
+                      className={st.isBlank ? 'cursor-pointer' : ''}
+                    >
+                      {isSel && (
+                        <circle
+                          cx={sx}
+                          cy={sy}
+                          r="16"
+                          fill="#F2A922"
+                          fillOpacity="0.35"
+                          stroke="#D97706"
+                          strokeWidth="2"
+                        />
+                      )}
+                      <circle
+                        cx={sx}
+                        cy={sy}
+                        r={st.isInterchange ? 10 : 8}
+                        fill={
+                          !st.isBlank
+                            ? '#FFFFFF'
+                            : isDone
+                              ? '#15805E'
+                              : isSel
+                                ? '#F2A922'
+                                : '#FEF3C7'
+                        }
+                        stroke="#1B2A32"
+                        strokeWidth="2.5"
+                      />
+                      <text
+                        x={sx}
+                        y={sy - 15}
+                        textAnchor="middle"
+                        className={`text-[11px] font-mono font-extrabold ${
+                          st.isBlank && !answers[st.code] && !showSolutions
+                            ? 'fill-[#E85D4A]'
+                            : 'fill-[#1B2A32]'
+                        }`}
+                      >
+                        {val.toUpperCase()}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              <div className="flex flex-wrap gap-4 pt-2.5 border-t-2 border-[#F1E8D8] text-xs font-bold">
+                {board.lines.map((l, idx) => (
+                  <span key={l.id} className="inline-flex items-center gap-2">
+                    <span
+                      className="w-3 h-3 rounded-full border-2 border-[#1B2A32]"
+                      style={{ backgroundColor: linePalette[idx % linePalette.length] }}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[#1B2A32]">{l.code}</span>
+                    <span className="text-[#51646F] font-semibold">
+                      {lang === 'eu' ? l.name_eu : l.name_es}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Active Station Spotlight + Quick Station Selector */}
+            <div className="lg:col-span-5 space-y-3">
+              {activeStation && (
+                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#E8F0FE]/70 p-4 sm:p-5 space-y-3 shadow-[0_4px_0_0_#1B2A32]">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="font-mono text-[#2563EB]">
+                      {activeStation.lineIds.join(' + ')}
+                      {activeStation.isInterchange
+                        ? lang === 'eu'
+                          ? ' · Lotunea'
+                          : ' · Transbordo'
+                        : ''}
+                    </span>
+                    {statusText(activeStation.code)}
+                  </div>
+                  <ClueText
+                    raw={activeStation.clue}
+                    lang={lang}
+                    className="font-display text-base font-bold text-[#1B2A32] leading-snug"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      aria-label={`Estación ${activeStation.lineIds.join('+')}`}
+                      value={showSolutions ? activeStation.lemma_eu : answers[activeStation.code] || ''}
+                      onChange={(e) => setField(activeStation.code, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          advanceStation();
+                        }
+                      }}
+                      placeholder={lang === 'eu' ? 'Geltokiaren izena...' : 'Nombre de la estación...'}
+                      className="studio-input flex-1 px-3 py-2 font-mono text-sm font-bold uppercase"
+                    />
+                    <button
+                      type="button"
+                      onClick={advanceStation}
+                      className="tile-btn px-3.5 py-2 bg-[#2563EB] text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                    >
+                      {lang === 'eu' ? 'Hurrengoa →' : 'Siguiente →'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+                {blankStations.map((st, idx) => {
+                  const isSel = st.code === activeStation?.code;
+                  const isDone = verifiedCorrectKeys.has(st.code);
+                  return (
+                    <button
+                      key={st.code}
+                      type="button"
+                      onClick={() => {
+                        playTapSound(soundEnabled);
+                        setActiveMetroCode(st.code);
+                      }}
+                      className={`px-3 py-2 rounded-xl border-2 text-left cursor-pointer transition-all ${
+                        isDone
+                          ? 'bg-[#E6F6F0] border-[#15805E]'
+                          : isSel
+                            ? 'bg-[#E8F0FE] border-[#2563EB]'
+                            : 'bg-white border-[#E2D9C8] hover:border-[#1B2A32]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-mono font-bold text-[#2563EB]">
+                        <span>#{idx + 1} · {st.lineIds.join('+')}</span>
+                        <span>{isDone ? '✓' : (answers[st.code] || '—').toUpperCase().slice(0, 10)}</span>
+                      </div>
+                      <p className="text-xs text-[#51646F] line-clamp-1 mt-0.5">
+                        {parseClueText(st.clue).main}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 05. HITZKODEA (LIVE SECRET VAULT) ==================== */}
+      {board.kind === 'hitzkodea' && (
+        <div className="space-y-5">
+          {/* Live Glowing Secret Code Vault Strip */}
+          <div className={`rounded-2xl border-2 border-[#1B2A32] bg-[#F3EEFF] p-5 space-y-3 ${statusBorder('TARGET')}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="secret-code-target" className="font-display text-lg font-extrabold text-[#5B21B6]">
+                {lang === 'eu' ? 'Azken kode sekretua' : 'Caja fuerte · Código secreto'} ({board.targetWord.length})
+              </label>
+              {statusText('TARGET')}
+            </div>
+
+            {/* Live extracted letters preview */}
+            <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
+              {board.rows.map((row) => {
+                const typed = showSolutions
+                  ? row.word
+                  : normalizeAnswer(answers[row.code] || '');
+                const extracted = typed[row.extractIndex] || '';
+                return (
+                  <span
+                    key={row.code}
+                    className={`w-10 h-11 rounded-xl border-2 flex items-center justify-center font-mono text-base font-extrabold transition-all ${
+                      extracted
+                        ? 'bg-[#7C3AED] text-white border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] animate-tile-bounce'
+                        : 'bg-white text-[#51646F] border-dashed border-[#7C3AED]/60'
+                    }`}
+                  >
+                    {extracted || '?'}
+                  </span>
+                );
+              })}
+            </div>
+
+            <input
+              id="secret-code-target"
+              type="text"
+              maxLength={board.targetWord.length}
+              value={showSolutions ? board.targetWord : answers.TARGET || ''}
+              onChange={(e) => setField('TARGET', e.target.value)}
+              placeholder={lang === 'eu' ? 'Idatzi kode sekretua...' : 'Escribe la palabra clave desbloqueada...'}
+              className="studio-input w-full max-w-md px-4 py-2.5 font-mono text-base font-extrabold uppercase tracking-[0.25em]"
+            />
+          </div>
+
+          <div className="space-y-3">
+            {board.rows.map((row) => {
+              const typed = showSolutions ? row.word : normalizeAnswer(answers[row.code] || '');
+              return (
+                <div key={row.code} className={`p-4 rounded-2xl bg-white border-2 ${statusBorder(row.code)} space-y-2.5`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#51646F]">
+                    <span className="font-mono text-[#7C3AED]">
+                      {row.index}. · {row.word.length} {lang === 'eu' ? 'letra' : 'letras'} ·{' '}
+                      {lang === 'eu'
+                        ? `${row.extractIndex + 1}. letra giltzarria`
+                        : `Letra clave n.º ${row.extractIndex + 1}`}
+                    </span>
+                    {statusText(row.code)}
+                  </div>
+                  <ClueText
+                    raw={row.clue}
+                    lang={lang}
+                    className="text-sm font-semibold text-[#1B2A32]"
+                  />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      type="text"
+                      aria-label={`Hitzkodea ${row.index}`}
+                      maxLength={row.word.length}
+                      value={showSolutions ? row.word : answers[row.code] || ''}
+                      onChange={(e) => setField(row.code, e.target.value)}
+                      className="studio-input w-56 px-3 py-2 font-mono uppercase tracking-widest text-sm font-bold"
+                    />
+                    <div className="flex flex-wrap gap-1" aria-hidden="true">
+                      {Array.from({ length: row.word.length }, (_, i) => (
+                        <span
+                          key={i}
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono text-xs font-extrabold border-2 ${
+                            i === row.extractIndex
+                              ? 'border-[#1B2A32] bg-[#F2A922] text-[#1B2A32] shadow-[0_2px_0_0_#1B2A32]'
+                              : 'border-[#E2D9C8] bg-[#FBF7F0] text-[#1B2A32]'
+                          }`}
+                        >
+                          {typed[i] || ''}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 06. HITZSUDOKUA (TAP-CELL + TACTILE CONCEPT KEYPAD) ==================== */}
+      {board.kind === 'hitzsudokua' && (() => {
+        const activeCellObj = board.cells.find((c) => `${c.r},${c.c}` === activeSudokuCell);
+
+        const placeSudokuSymbol = (symbol: string) => {
+          if (!activeSudokuCell) return;
+          const cell = board.cells.find((c) => `${c.r},${c.c}` === activeSudokuCell);
+          if (!cell || cell.given) return;
+          const nextAnswers = { ...answers, [activeSudokuCell]: symbol };
+          setAnswers(nextAnswers);
+          if (grade) setGrade(null);
+
+          const nextConflicts = findSudokuConflicts(board, nextAnswers);
+          if (nextConflicts.has(activeSudokuCell)) {
+            playWrongSound(soundEnabled);
+            triggerShake(`sdk-${activeSudokuCell}`);
+            setLastFeedback({
+              tone: 'warn',
+              text:
+                lang === 'eu'
+                  ? 'Kontzeptu hori errepikatuta dago errenkadan, zutabean edo 2×2 kaxan!'
+                  : '¡Ese concepto ya está repetido en esa fila, columna o caja 2×2!',
+            });
+          } else {
+            playTapSound(soundEnabled);
+            setLastFeedback(null);
+            // Auto-check victory when all cells filled without conflicts
+            const allFilled = board.cells.every(
+              (c) => c.given || Boolean(nextAnswers[`${c.r},${c.c}`])
+            );
+            if (allFilled && nextConflicts.size === 0) {
+              finalizeCheck(nextAnswers);
+            }
+          }
+        };
+
+        return (
+          <div
+            className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start"
+            onKeyDown={(ev) => {
+              if (ev.key >= '1' && ev.key <= '4') {
+                ev.preventDefault();
+                placeSudokuSymbol(ev.key);
+              } else if (ev.key === 'Backspace' || ev.key === 'Delete') {
+                ev.preventDefault();
+                placeSudokuSymbol('');
+              }
+            }}
+          >
+            {/* Tactile 4x4 Sudoku Grid */}
+            <div className="lg:col-span-7 flex flex-col items-center space-y-4">
+              <div className="grid grid-cols-4 border-[3px] border-[#1B2A32] rounded-2xl overflow-hidden w-full max-w-[460px] bg-white shadow-[0_5px_0_0_#1B2A32]">
+                {board.cells.map((cell) => {
+                  const key = `${cell.r},${cell.c}`;
+                  const borderClasses = `${
+                    cell.r === 1 ? 'border-b-[3px] border-b-[#1B2A32]' : 'border-b border-b-[#E2D9C8]'
+                  } ${
+                    cell.c === 1 ? 'border-r-[3px] border-r-[#1B2A32]' : 'border-r border-r-[#E2D9C8]'
+                  }`;
+                  const valStr = showSolutions
+                    ? String(cell.solutionSymbol)
+                    : cell.given
+                      ? String(cell.solutionSymbol)
+                      : answers[key] || '';
+                  const placedConcept = valStr
+                    ? board.concepts.find((k) => String(k.symbol) === valStr)
+                    : null;
+                  const palette = placedConcept
+                    ? SUDOKU_COLORS[(placedConcept.symbol - 1) % SUDOKU_COLORS.length]
+                    : null;
+                  const isSelected = activeSudokuCell === key && !cell.given;
+                  const isConflict = sudokuConflicts.has(key);
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={cell.given}
+                      onClick={() => {
+                        playTapSound(soundEnabled);
+                        setActiveSudokuCell(key);
+                      }}
+                      aria-label={`Sudoku ${cell.r + 1},${cell.c + 1} (${cell.displayLang.toUpperCase()})`}
+                      style={
+                        !isConflict && palette
+                          ? { backgroundColor: cell.given ? '#FBF7F0' : palette.bg }
+                          : undefined
+                      }
+                      className={`p-2.5 min-h-[86px] flex flex-col items-center justify-center text-center transition-all relative ${borderClasses} ${
+                        cell.given
+                          ? 'cursor-default'
+                          : 'cursor-pointer hover:bg-[#FEF3C7]/45'
+                      } ${
+                        isConflict
+                          ? 'bg-[#FDECE9] text-[#B42318]'
+                          : ''
+                      } ${
+                        isSelected
+                          ? 'ring-4 ring-inset ring-[#F2A922] z-10'
+                          : ''
+                      } ${shakeKey === `sdk-${key}` ? 'animate-shake' : ''}`}
+                    >
+                      <span className="text-[10px] font-mono font-bold text-[#51646F]">
+                        {cell.given ? '🔒 ' : ''}
+                        {cell.displayLang.toUpperCase()}
+                      </span>
+                      {placedConcept ? (
+                        <>
+                          <span
+                            className="font-mono text-xs font-extrabold mt-0.5"
+                            style={{ color: isConflict ? '#B42318' : palette?.text }}
+                          >
+                            [{placedConcept.symbol}]
+                          </span>
+                          <span className="text-xs sm:text-sm font-bold text-[#1B2A32] leading-tight mt-0.5">
+                            {cell.displayLang === 'eu'
+                              ? placedConcept.shortLabel_eu
+                              : placedConcept.shortLabel_es}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-xs font-mono text-[#94A3B8] mt-1">
+                          {isSelected ? '▼' : '·'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] font-mono text-[#51646F]">
+                {lang === 'eu'
+                  ? 'Aholkua: teklatuko 1–4 teklekin ere jar dezakezu'
+                  : 'Atajo rápido: también puedes pulsar las teclas 1–4'}
+              </p>
+            </div>
+
+            {/* Right: Tactile 4-Concept Keypad (Zero Dropdowns!) */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className="rounded-2xl border-2 border-[#1B2A32] bg-white p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-display text-base font-extrabold text-[#1B2A32]">
+                    {lang === 'eu' ? 'Sakatu jartzeko' : 'Toca una ficha para colocar'}
+                  </h4>
+                  {activeCellObj && (
+                    <span className="text-xs font-mono font-bold text-[#0D7A82]">
+                      ({activeCellObj.r + 1},{activeCellObj.c + 1}) · {activeCellObj.displayLang.toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  {board.concepts.map((c) => {
+                    const pal = SUDOKU_COLORS[(c.symbol - 1) % SUDOKU_COLORS.length];
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => placeSudokuSymbol(String(c.symbol))}
+                        style={{ backgroundColor: pal.bg, borderColor: pal.border }}
+                        className="px-3.5 py-2.5 rounded-xl border-2 text-left flex items-center justify-between gap-3 hover:-translate-y-0.5 transition-transform shadow-[0_3px_0_0_#1B2A32] cursor-pointer"
+                      >
+                        <div>
+                          <div className="font-display font-extrabold text-sm text-[#1B2A32]">
+                            <span className="font-mono mr-1.5" style={{ color: pal.text }}>
+                              [{c.symbol}]
+                            </span>
+                            {c.lemma_eu}
+                          </div>
+                          <div className="text-xs font-semibold text-[#51646F]">
+                            {c.meaning_es}
+                          </div>
+                        </div>
+                        <span
+                          className="w-7 h-7 rounded-lg flex items-center justify-center font-mono text-xs font-extrabold border-2 border-[#1B2A32] bg-white shrink-0"
+                          style={{ color: pal.text }}
+                        >
+                          {c.symbol}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => placeSudokuSymbol('')}
+                  className="w-full py-2 rounded-xl border-2 border-[#E2D9C8] text-xs font-bold text-[#51646F] hover:border-[#1B2A32] hover:text-[#1B2A32] cursor-pointer"
+                >
+                  {lang === 'eu' ? 'Lauki hautatua garbitu' : 'Borrar casilla seleccionada'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 07. HITZERAIKUNTZA (TAP-TO-SNAP DOMINO FRAGMENTS) ==================== */}
+      {board.kind === 'hitzeraikuntza' && (() => {
+        const usedFragIds = new Set(Object.values(phraseBankSelections).flat());
+        const activeExpr =
+          board.expressions.find((e) => e.id === activePhraseId) || board.expressions[0];
+
+        const syncExprFromFrags = (exprId: string, fragIds: string[]) => {
+          const text = fragIds
+            .map((id) => board.pool.find((f) => f.id === id)?.text || '')
+            .filter(Boolean)
+            .join(' ');
+          const nextAnswers = { ...answers, [exprId]: text };
+          setAnswers(nextAnswers);
+          if (grade) setGrade(null);
+
+          if (!verifiedCorrectKeys.has(exprId) && isSingleItemCorrect(game, exprId, text)) {
+            awardComboHit(exprId);
+            const probe = gradeGame(game, nextAnswers);
+            if (probe.scorePct === 100) finalizeCheck(nextAnswers);
+          }
+        };
+
+        const addFragToActive = (fragId: string) => {
+          if (!activeExpr) return;
+          playTapSound(soundEnabled);
+          const cur = phraseBankSelections[activeExpr.id] || [];
+          const nextList = [...cur, fragId];
+          setPhraseBankSelections((prev) => ({ ...prev, [activeExpr.id]: nextList }));
+          syncExprFromFrags(activeExpr.id, nextList);
+        };
+
+        const removeFragFromExpr = (exprId: string, idx: number) => {
+          playTapSound(soundEnabled);
+          const cur = phraseBankSelections[exprId] || [];
+          const nextList = cur.filter((_, i) => i !== idx);
+          setPhraseBankSelections((prev) => ({ ...prev, [exprId]: nextList }));
+          syncExprFromFrags(exprId, nextList);
+        };
+
+        return (
+          <div className="space-y-5">
+            {/* Clickable Domino Fragment Bank */}
+            <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FFEDD5]/60 p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-display text-base font-extrabold text-[#EA580C]">
+                  {lang === 'eu'
+                    ? 'Zatien bankua — sakatu piezak sartzeko'
+                    : 'Piezas disponibles — tócalas para encajarlas'}
+                </h4>
+                <span className="text-xs font-mono font-bold text-[#51646F]">
+                  {board.pool.length - usedFragIds.size}/{board.pool.length}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {board.pool.map((frag) => {
+                  const isUsed = usedFragIds.has(frag.id);
+                  return (
+                    <button
+                      key={frag.id}
+                      type="button"
+                      disabled={isUsed}
+                      onClick={() => addFragToActive(frag.id)}
+                      className={`px-3.5 py-2 rounded-xl border-2 font-mono text-sm font-bold transition-all ${
+                        isUsed
+                          ? 'bg-[#F1E8D8] border-dashed border-[#C8BDA9] text-[#94A3B8] cursor-default'
+                          : 'bg-white border-[#1B2A32] text-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] hover:-translate-y-0.5 hover:bg-[#FEF3C7] cursor-pointer'
+                      }`}
+                    >
+                      {frag.text}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Expression Target Slots */}
+            <div className="space-y-3">
+              {board.expressions.map((expr, idx) => {
+                const isSel = expr.id === activeExpr?.id;
+                const placedIds = phraseBankSelections[expr.id] || [];
+                return (
+                  <div
+                    key={expr.id}
+                    onClick={() => setActivePhraseId(expr.id)}
+                    className={`p-4 rounded-2xl border-2 transition-all cursor-pointer space-y-2.5 ${
+                      isSel
+                        ? 'bg-[#FFFDF8] border-[#EA580C] shadow-[0_3px_0_0_#EA580C]'
+                        : `bg-white ${statusBorder(expr.id)}`
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold text-[#51646F]">
+                      <span className="font-mono text-[#EA580C]">
+                        #{idx + 1} · {expr.fragments.length}{' '}
+                        {lang === 'eu' ? 'pieza' : 'piezas'}
+                      </span>
+                      {statusText(expr.id)}
+                    </div>
+                    <p className="text-sm font-bold text-[#1B2A32]">{expr.clue}</p>
+
+                    {/* Placed Dominoes */}
+                    {placedIds.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {placedIds.map((fid, fIdx) => {
+                          const frag = board.pool.find((f) => f.id === fid);
+                          if (!frag) return null;
+                          return (
+                            <button
+                              key={`${fid}-${fIdx}`}
+                              type="button"
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                removeFragFromExpr(expr.id, fIdx);
+                              }}
+                              className="px-3 py-1.5 rounded-xl border-2 border-[#1B2A32] bg-[#F2A922] text-[#1B2A32] font-mono text-xs font-extrabold hover:bg-[#E85D4A] hover:text-white transition-colors cursor-pointer"
+                              title={lang === 'eu' ? 'Kendu pieza' : 'Quitar pieza'}
+                            >
+                              {frag.text} ×
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <input
+                      type="text"
+                      aria-label={`Esamoldea ${idx + 1}`}
+                      value={showSolutions ? expr.original : answers[expr.id] || ''}
+                      onChange={(e) => setField(expr.id, e.target.value)}
+                      placeholder={
+                        lang === 'eu'
+                          ? 'Sakatu goiko piezak edo idatzi hemen...'
+                          : 'Toca las piezas de arriba o escribe aquí...'
+                      }
+                      className="studio-input w-full px-3.5 py-2 text-sm font-semibold"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 08. ADITZ ZIRKUITUA (TAP-TO-WIRE VERB CHIPS) ==================== */}
+      {board.kind === 'aditz_zirkuitua' && (() => {
+        const activePair =
+          board.pairs.find((p) => p.id === activeVerbPairId) || board.pairs[0];
+
+        const assignVerb = (verb: string) => {
+          if (!activePair) return;
+          const nextAnswers = { ...answers, [activePair.id]: verb };
+          setAnswers(nextAnswers);
+          if (grade) setGrade(null);
+
+          if (verb === activePair.verb_eu) {
+            awardComboHit(activePair.id);
+            const probe = gradeGame(game, nextAnswers);
+            if (probe.scorePct === 100) {
+              finalizeCheck(nextAnswers);
+            } else {
+              const idx = board.pairs.findIndex((p) => p.id === activePair.id);
+              const next = board.pairs.find(
+                (p, i) => i > idx && !verifiedCorrectKeys.has(p.id)
+              ) || board.pairs.find((p) => !verifiedCorrectKeys.has(p.id) && p.id !== activePair.id);
+              if (next) setActiveVerbPairId(next.id);
+            }
+          } else {
+            playWrongSound(soundEnabled);
+            setCombo(0);
+            triggerShake(`verb-${activePair.id}`);
+          }
+        };
+
+        return (
+          <div className="space-y-5">
+            {/* Tactile Verb Chip Dock */}
+            <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#E0F2FE]/70 p-4 space-y-2.5">
+              <p className="text-xs font-extrabold text-[#0284C7]">
+                {lang === 'eu'
+                  ? 'Hautatu beheko txartel bat eta sakatu bere aditza:'
+                  : 'Selecciona una tarjeta abajo y toca su verbo para cerrar el circuito:'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {board.verbs.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => assignVerb(v)}
+                    className="tile-btn px-4 py-2 bg-white text-[#1B2A32] hover:bg-[#0284C7] hover:text-white text-sm font-extrabold cursor-pointer"
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {board.pairs.map((pair, idx) => {
+                const isSel = pair.id === activePair?.id;
+                const chosen = showSolutions ? pair.verb_eu : answers[pair.id] || '';
+                const isDone = verifiedCorrectKeys.has(pair.id);
+                return (
+                  <button
+                    key={pair.id}
+                    type="button"
+                    onClick={() => {
+                      playTapSound(soundEnabled);
+                      setActiveVerbPairId(pair.id);
+                    }}
+                    className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer space-y-2 ${
+                      isDone
+                        ? 'bg-[#E6F6F0] border-[#15805E]'
+                        : isSel
+                          ? 'bg-[#E0F2FE] border-[#0284C7] shadow-[0_3px_0_0_#0284C7]'
+                          : `bg-white ${statusBorder(pair.id)} hover:border-[#1B2A32]`
+                    } ${shakeKey === `verb-${pair.id}` ? 'animate-shake' : ''}`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono font-bold text-[#51646F]">
+                      <span>#{idx + 1}</span>
+                      {statusText(pair.id)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 font-display text-base font-extrabold text-[#1B2A32]">
+                      <span>{pair.complement_eu}</span>
+                      <span className="text-[#0284C7]">⟶</span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-lg font-mono text-sm border-2 ${
+                          chosen
+                            ? isDone
+                              ? 'bg-[#15805E] text-white border-[#1B2A32]'
+                              : 'bg-[#F2A922] text-[#1B2A32] border-[#1B2A32]'
+                            : 'border-dashed border-[#0284C7] text-[#0284C7]'
+                        }`}
+                      >
+                        {chosen || '?'}
+                      </span>
+                    </div>
+                    {(showSolutions || isDone) && (
+                      <p className="text-xs font-medium text-[#065F46]">
+                        {pair.full_eu} ({pair.full_es})
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 09. HITZIZARRAK (MIDNIGHT STARFIELD CONSTELLATIONS) ==================== */}
+      {board.kind === 'hitzizarrak' && (() => {
+        // Compute live player-drawn edges between stars assigned to the same constellation
+        const liveEdges: { key: string; ax: number; ay: number; bx: number; by: number; color: string }[] = [];
+        board.clusters.forEach((cl, cIdx) => {
+          const members = board.nodes.filter((n) =>
+            showSolutions ? n.clusterId === cl.id : answers[n.id] === cl.id
+          );
+          for (let i = 0; i < members.length - 1; i++) {
+            const a = members[i];
+            const b = members[i + 1];
+            liveEdges.push({
+              key: `${cl.id}-${a.id}-${b.id}`,
+              ax: 44 + (a.x / 100) * 472,
+              ay: 34 + (a.y / 100) * 232,
+              bx: 44 + (b.x / 100) * 472,
+              by: 34 + (b.y / 100) * 232,
+              color: CONSTELLATION_COLORS[cIdx % CONSTELLATION_COLORS.length],
+            });
+          }
+        });
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[#51646F]">
+                {lang === 'eu' ? 'Konstelazio aktiboa:' : 'Constelación activa:'}
+              </span>
+              {board.clusters.map((cl, idx) => {
+                const color = CONSTELLATION_COLORS[idx % CONSTELLATION_COLORS.length];
+                const isSel = activeConstellationCluster === cl.id;
+                return (
+                  <button
+                    key={cl.id}
+                    type="button"
+                    onClick={() => {
+                      playTapSound(soundEnabled);
+                      setActiveConstellationCluster(cl.id);
+                    }}
+                    style={isSel ? { backgroundColor: color, color: '#1B2A32' } : undefined}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer ${
+                      isSel
+                        ? 'border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32]'
+                        : 'bg-white text-[#1B2A32] border-[#E2D9C8] hover:border-[#1B2A32]'
+                    }`}
+                  >
+                    ★ {idx + 1}. {lang === 'eu' ? cl.title_eu : cl.title_es}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#132030] p-3 sm:p-4 overflow-hidden shadow-[0_5px_0_0_#1B2A32]">
+              <svg viewBox="0 0 560 305" className="w-full max-h-[340px] mx-auto" role="img" aria-label="Hitzizarrak">
+                {/* Ambient tiny sky stars */}
+                {Array.from({ length: 24 }, (_, i) => (
+                  <circle
+                    key={`bg-${i}`}
+                    cx={(i * 73 + 29) % 540}
+                    cy={(i * 47 + 19) % 290}
+                    r={i % 3 === 0 ? 1.6 : 1}
+                    fill="#F8FAFC"
+                    fillOpacity={i % 2 === 0 ? '0.35' : '0.18'}
+                  />
+                ))}
+
+                {/* Live Constellation Lines */}
+                {liveEdges.map((ed) => (
+                  <line
+                    key={ed.key}
+                    x1={ed.ax}
+                    y1={ed.ay}
+                    x2={ed.bx}
+                    y2={ed.by}
+                    stroke={ed.color}
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeDasharray="6 4"
+                    opacity="0.9"
+                  />
+                ))}
+
+                {board.nodes.map((node) => {
+                  const nx = 44 + (node.x / 100) * 472;
+                  const ny = 34 + (node.y / 100) * 232;
+                  const assigned = showSolutions ? node.clusterId : answers[node.id] || '';
+                  const cIdx = board.clusters.findIndex((c) => c.id === assigned);
+                  const starColor =
+                    cIdx >= 0
+                      ? CONSTELLATION_COLORS[cIdx % CONSTELLATION_COLORS.length]
+                      : '#FFFFFF';
+                  return (
+                    <g
+                      key={node.id}
+                      onClick={() =>
+                        setField(
+                          node.id,
+                          assigned === activeConstellationCluster ? '' : activeConstellationCluster,
+                          true
+                        )
+                      }
+                      className="cursor-pointer"
+                    >
+                      {cIdx >= 0 && (
+                        <circle cx={nx} cy={ny} r="18" fill={starColor} fillOpacity="0.24" />
+                      )}
+                      <circle
+                        cx={nx}
+                        cy={ny}
+                        r="12"
+                        fill={starColor}
+                        stroke="#132030"
+                        strokeWidth="2.5"
+                      />
+                      <text
+                        x={nx}
+                        y={ny + 4}
+                        textAnchor="middle"
+                        className="text-[10px] font-mono font-extrabold fill-[#132030]"
+                      >
+                        {cIdx >= 0 ? cIdx + 1 : '★'}
+                      </text>
+                      <text
+                        x={nx}
+                        y={ny - 18}
+                        textAnchor="middle"
+                        className="fill-white text-[12px] font-bold"
+                      >
+                        {node.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== 10. HITZLABIRINTOA (NUMBERED ADVENTURE TRAIL) ==================== */}
+      {board.kind === 'hitzlabirintoa' && (
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl bg-[#D1FAE5] border-2 border-[#1B2A32] text-sm font-extrabold text-[#1B2A32] flex items-center justify-between gap-3">
+            <span>{lang === 'eu' ? board.rule_eu : board.rule_es}</span>
+            <span className="font-mono text-xs text-[#065F46] whitespace-nowrap tabular-nums">
+              {mazeTrailOrder.length} {lang === 'eu' ? 'urrats' : 'pasos'}
+            </span>
+          </div>
+          <div
+            className="grid gap-2.5"
+            style={{ gridTemplateColumns: `repeat(${board.cols}, minmax(0, 1fr))` }}
+          >
+            {board.cells.map((cell) => {
+              const key = `${cell.r},${cell.c}`;
+              const selected = answers[key] === '1';
+              const revealed = showSolutions && cell.inSolutionPath;
+              const stepIdx = mazeTrailOrder.indexOf(key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    const nextVal = selected ? '' : '1';
+                    setField(key, nextVal, true);
+                    setMazeTrailOrder((prev) =>
+                      nextVal === '1'
+                        ? prev.includes(key)
+                          ? prev
+                          : [...prev, key]
+                        : prev.filter((k) => k !== key)
+                    );
+                  }}
+                  className={`relative p-3.5 rounded-2xl border-2 text-center min-h-[82px] flex flex-col items-center justify-center transition-all cursor-pointer ${
+                    revealed || selected
+                      ? 'bg-[#15805E] text-white border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] -translate-y-0.5'
+                      : cell.isStart || cell.isGoal
+                        ? 'bg-[#FEF3C7] text-[#1B2A32] border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] hover:bg-[#FDE68A]'
+                        : 'bg-white text-[#1B2A32] border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] hover:bg-[#FBF7F0]'
+                  }`}
+                >
+                  {stepIdx >= 0 && (
+                    <span className="absolute top-1.5 right-2 text-[10px] font-mono font-extrabold opacity-90">
+                      #{stepIdx + 1}
+                    </span>
+                  )}
+                  {cell.isStart && (
+                    <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider">
+                      ▶ {lang === 'eu' ? 'IRTEERA' : 'SALIDA'}
+                    </span>
+                  )}
+                  {cell.isGoal && (
+                    <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider">
+                      ★ {lang === 'eu' ? 'HELMUGA' : 'META'}
+                    </span>
+                  )}
+                  <span className="text-sm font-extrabold mt-0.5 leading-tight">{cell.lemma_eu}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== 11. OSASUN ROSKOA (TRUE CIRCULAR PASAPALABRA WHEEL) ==================== */}
+      {board.kind === 'osasun_roskoa' && (() => {
+        const safeIdx = Math.min(activeRoscoIdx, Math.max(0, board.slots.length - 1));
+        const activeSlot = board.slots[safeIdx];
+
+        const submitRoscoAnswer = () => {
+          if (!activeSlot) return;
+          const typed = answers[activeSlot.letter] || '';
+          if (normalizeAnswer(typed) === activeSlot.answer) {
+            setRoscoWrongLetters((prev) => {
+              const n = new Set(prev);
+              n.delete(activeSlot.letter);
+              return n;
+            });
+            awardComboHit(activeSlot.letter);
+            const nextSolved = new Set(verifiedCorrectKeys);
+            nextSolved.add(activeSlot.letter);
+            if (nextSolved.size === board.slots.length) {
+              finalizeCheck(answers);
+            } else {
+              setActiveRoscoIdx(
+                findNextUnsolvedRoscoIndex(board.slots, safeIdx, nextSolved)
+              );
+            }
+          } else {
+            playWrongSound(soundEnabled);
+            setCombo(0);
+            triggerShake('rosco-card');
+            setRoscoWrongLetters((prev) => new Set(prev).add(activeSlot.letter));
+            setLastFeedback({
+              tone: 'warn',
+              text:
+                lang === 'eu'
+                  ? `Ez da «${activeSlot.letter}» hori — saiatu berriro edo sakatu Pasapalabra!`
+                  : `Casi — revisa la letra «${activeSlot.letter}» o pulsa ¡Pasapalabra!`,
+            });
+          }
+        };
+
+        const pasapalabra = () => {
+          playTapSound(soundEnabled);
+          setActiveRoscoIdx(
+            findNextUnsolvedRoscoIndex(board.slots, safeIdx, verifiedCorrectKeys)
+          );
+          window.setTimeout(() => roscoInputRef.current?.focus(), 0);
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+            {/* Circular Rosco Wheel */}
+            <div className="lg:col-span-6 flex items-center justify-center">
+              <div className="relative w-[310px] h-[310px] sm:w-[350px] sm:h-[350px] rounded-full bg-[#FCE7F3]/50 border-2 border-[#1B2A32] shadow-[0_5px_0_0_#1B2A32]">
+                {/* Center Counter */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-14">
+                  <span className="font-display text-4xl font-extrabold text-[#DB2777]">
+                    {activeSlot?.letter}
+                  </span>
+                  <span className="text-xs font-mono font-bold text-[#51646F] tabular-nums mt-1">
+                    {verifiedCorrectKeys.size}/{board.slots.length}{' '}
+                    {lang === 'eu' ? 'berdez' : 'en verde'}
+                  </span>
+                </div>
+
+                {board.slots.map((slot, idx) => {
+                  const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / board.slots.length;
+                  const radiusPct = 41;
+                  const leftPct = 50 + radiusPct * Math.cos(angle);
+                  const topPct = 50 + radiusPct * Math.sin(angle);
+                  const isActive = idx === safeIdx;
+                  const isCorrect =
+                    verifiedCorrectKeys.has(slot.letter) ||
+                    grade?.itemResults[slot.letter] === 'correct';
+                  const isWrong =
+                    !isCorrect &&
+                    (roscoWrongLetters.has(slot.letter) ||
+                      grade?.itemResults[slot.letter] === 'wrong');
+
+                  return (
+                    <button
+                      key={slot.letter}
+                      type="button"
+                      onClick={() => {
+                        playTapSound(soundEnabled);
+                        setActiveRoscoIdx(idx);
+                        window.setTimeout(() => roscoInputRef.current?.focus(), 0);
+                      }}
+                      style={{
+                        left: `${leftPct}%`,
+                        top: `${topPct}%`,
+                        transform: `translate(-50%, -50%) ${isActive ? 'scale(1.22)' : 'scale(1)'}`,
+                      }}
+                      aria-label={`Letra ${slot.letter}`}
+                      className={`absolute w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 font-mono text-sm font-extrabold flex items-center justify-center transition-all cursor-pointer ${
+                        isCorrect
+                          ? 'bg-[#15805E] text-white border-[#1B2A32]'
+                          : isWrong
+                            ? 'bg-[#E85D4A] text-white border-[#1B2A32]'
+                            : isActive
+                              ? 'bg-[#F2A922] text-[#1B2A32] border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] z-10'
+                              : 'bg-white text-[#1B2A32] border-[#1B2A32] hover:bg-[#FEF3C7]'
+                      }`}
+                    >
+                      {slot.letter}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Active Letter Spotlight Card */}
+            {activeSlot && (
+              <div
+                className={`lg:col-span-6 rounded-2xl border-2 border-[#1B2A32] bg-white p-6 space-y-4 shadow-[0_4px_0_0_#1B2A32] ${
+                  shakeKey === 'rosco-card' ? 'animate-shake' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-sm font-extrabold text-[#DB2777]">
+                    {activeSlot.letter} ·{' '}
+                    {activeSlot.rule === 'starts'
+                      ? lang === 'eu'
+                        ? 'Hasten da'
+                        : 'Empieza por'
+                      : lang === 'eu'
+                        ? 'Dauka'
+                        : 'Contiene la letra'}{' '}
+                    «{activeSlot.letter}»
+                  </span>
+                  {statusText(activeSlot.letter)}
+                </div>
+
+                <ClueText
+                  raw={activeSlot.clue}
+                  lang={lang}
+                  className="font-display text-xl font-bold text-[#1B2A32] leading-snug"
+                />
+
+                <div className="space-y-3">
+                  <input
+                    ref={roscoInputRef}
+                    type="text"
+                    aria-label={`Roskoa ${activeSlot.letter}`}
+                    value={showSolutions ? activeSlot.original : answers[activeSlot.letter] || ''}
+                    onChange={(e) => setField(activeSlot.letter, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitRoscoAnswer();
+                      }
+                    }}
+                    placeholder={
+                      lang === 'eu' ? 'Idatzi erantzuna eta sakatu Enter...' : 'Escribe y pulsa Enter...'
+                    }
+                    className="studio-input w-full px-4 py-3 font-mono text-base font-extrabold uppercase tracking-wider"
+                  />
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={submitRoscoAnswer}
+                      className="tile-btn flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#15805E] text-white text-sm font-extrabold hover:bg-[#11694D] cursor-pointer"
+                    >
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                      {lang === 'eu' ? 'Erantzun' : 'Responder'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={pasapalabra}
+                      className="tile-btn inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#F2A922] text-[#1B2A32] text-sm font-extrabold hover:bg-[#E59B14] cursor-pointer"
+                    >
+                      <SkipForward className="w-4 h-4" aria-hidden="true" />
+                      Pasapalabra
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* ==================== 12. OSASUN ESPEDIENTEA (DETECTIVE CASE FILE) ==================== */}
+      {board.kind === 'osasun_espedientea' && (
+        <div className="space-y-4">
+          <p className="text-xs font-semibold text-[#51646F] border-b-2 border-[#F1E8D8] pb-3">
+            {lang === 'eu' ? board.disclaimer_eu : board.disclaimer_es}
+          </p>
+          {board.tasks.map((task, idx) => {
+            const isDone = verifiedCorrectKeys.has(task.id);
+            return (
+              <div
+                key={task.id}
+                className={`p-5 rounded-2xl bg-white border-2 ${statusBorder(task.id)} space-y-3`}
+              >
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="font-mono text-[#B45309] inline-flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    {lang === 'eu' ? `Pista #${idx + 1}` : `Pista #${idx + 1}`}
+                  </span>
+                  {isDone ? (
+                    <span className="font-mono text-xs font-extrabold text-[#15805E]">
+                      {lang === 'eu' ? 'ARGITUTA ✓' : 'RESUELTO ✓'}
+                    </span>
+                  ) : (
+                    statusText(task.id)
+                  )}
+                </div>
+                <p className="font-display text-base font-bold text-[#1B2A32]">
+                  {lang === 'eu' ? task.prompt_eu : task.prompt_es}
+                </p>
+                <blockquote className="text-sm text-[#51646F] italic bg-[#FBF7F0] px-4 py-3 rounded-xl border-2 border-[#E2D9C8]">
+                  «{lang === 'eu' ? task.contextExcerpt_eu : task.contextExcerpt_es}»
+                </blockquote>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    aria-label={`Espedientea ${idx + 1}`}
+                    value={showSolutions ? task.answer : answers[task.id] || ''}
+                    onChange={(e) => setField(task.id, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (isSingleItemCorrect(game, task.id, answers[task.id] || '')) {
+                          awardComboHit(task.id);
+                          const probe = gradeGame(game, answers);
+                          if (probe.scorePct === 100) finalizeCheck(answers);
+                        } else {
+                          playWrongSound(soundEnabled);
+                          triggerShake(`case-${task.id}`);
+                        }
+                      }
+                    }}
+                    className={`studio-input flex-1 px-3.5 py-2.5 text-sm font-bold ${
+                      shakeKey === `case-${task.id}` ? 'animate-shake' : ''
+                    }`}
+                    placeholder={lang === 'eu' ? 'Idatzi erantzuna...' : 'Escribe la respuesta y pulsa Enter...'}
+                  />
+                </div>
+                {(showSolutions || isDone) && (
+                  <p className="text-xs font-semibold text-[#15805E]">
+                    {lang === 'eu' ? task.explanation_eu : task.explanation_es}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Osasun Jokoak Studio",
+  "description": "Revista editorial y estudio de pasatiempos lingüísticos sanitarios en euskera y castellano, con generación determinista, resolución online y exportación a PDF vectorial y Word editable.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

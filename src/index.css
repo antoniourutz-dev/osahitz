@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", -apple-system, sans-serif;
+  --font-serif: "Bricolage Grotesque", "Plus Jakarta Sans", -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-cream: #FBF7F0;
+  --color-paper: #FFFFFF;
+  --color-sand: #F3EBDD;
+  --color-teal-play: #0D7A82;
+  --color-teal-deep: #095C63;
+  --color-coral: #E85D4A;
+  --color-marigold: #F2A922;
+  --color-emerald-play: #15805E;
+  --color-cobalt: #2563EB;
+  --color-plum: #7C3AED;
+  --color-ink: #1B2A32;
+  --color-slate-muted: #51646F;
+  --color-hairline: #E2D9C8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-cream);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display, .font-serif {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle warm tabletop dot texture for playful depth without visual noise */
+.arcade-backdrop {
+  background-color: #fbf7f0;
+  background-image: radial-gradient(rgba(27, 42, 50, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Playful tactile boardgame tile elevation (compositor-only hover/active transitions) */
+.tile-card {
+  background-color: #ffffff;
+  border: 2px solid #1b2a32;
+  border-radius: 1rem;
+  box-shadow: 0 4px 0 0 #1b2a32;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tile-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 0 #1b2a32;
+}
+
+.tile-btn {
+  border: 2px solid #1b2a32;
+  border-radius: 0.75rem;
+  box-shadow: 0 3px 0 0 #1b2a32;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.tile-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 #1b2a32;
+}
+
+.tile-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 #1b2a32;
+}
+
+.studio-panel {
+  background-color: #ffffff;
+  border: 2px solid #e2d9c8;
+  border-radius: 1rem;
+}
+
+.studio-input {
+  border: 2px solid #e2d9c8;
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+  color: #1b2a32;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: #0d7a82;
+  box-shadow: 0 0 0 3px rgba(13, 122, 130, 0.14);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes tileShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
+}
+
+@keyframes tileBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+@keyframes floatPoints {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(1);
+  }
+}
+
+@keyframes confettiDrop {
+  0% {
+    opacity: 1;
+    transform: translateY(-10px) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(84px) rotate(280deg) scale(0.8);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-shake {
+  animation: tileShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.animate-tile-bounce {
+  animation: tileBounce 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-float-pts {
+  animation: floatPoints 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.confetti-piece {
+  animation: confettiDrop 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-card,
+  .tile-card-hover:hover,
+  .tile-btn,
+  .tile-btn:hover,
+  .tile-btn:active,
+  .animate-pop-in,
+  .animate-shake,
+  .animate-tile-bounce,
+  .animate-float-pts,
+  .confetti-piece {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  body,
+  .arcade-backdrop {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    page-break-after: always;
+  }
+}

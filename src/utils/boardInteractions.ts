@@ -1,0 +1,212 @@
+import type {
+  ConnectionsBoard,
+  GameInstance,
+  RoscoSlot,
+  HitzsudokuaBoard,
+} from '../types/osasun';
+import { normalizeAnswer } from '../engines/prng';
+
+export const CONNECTIONS_MAX_MISTAKES = 4;
+
+export interface ConnectionsGuessResult {
+  matchedGroup: ConnectionsBoard['groups'][number] | null;
+  oneAway: boolean;
+}
+
+export function applyConnectionsMistake(mistakesLeft: number): {
+  nextMistakesLeft: number;
+  outOfLives: boolean;
+} {
+  const nextMistakesLeft = Math.max(0, mistakesLeft - 1);
+  return {
+    nextMistakesLeft,
+    outOfLives: nextMistakesLeft === 0,
+  };
+}
+
+/**
+ * Evaluates a 4-tile selection in Conexiones 4x4 (NYT Connections style).
+ * Returns the matched group if all 4 tiles share the same groupId, or oneAway=true if 3 of 4 match.
+ */
+export function evaluateConnectionsGuess(
+  board: ConnectionsBoard,
+  selectedCodes: string[]
+): ConnectionsGuessResult {
+  if (selectedCodes.length !== 4) {
+    return { matchedGroup: null, oneAway: false };
+  }
+  const counts = new Map<string, number>();
+  for (const code of selectedCodes) {
+    const tile = board.tiles.find((t) => t.code === code);
+    if (!tile) continue;
+    counts.set(tile.groupId, (counts.get(tile.groupId) || 0) + 1);
+  }
+  let topGroupId: string | null = null;
+  let topCount = 0;
+  for (const [gid, c] of counts.entries()) {
+    if (c > topCount) {
+      topCount = c;
+      topGroupId = gid;
+    }
+  }
+  if (topCount === 4 && topGroupId) {
+    const matchedGroup = board.groups.find((g) => g.id === topGroupId) || null;
+    return { matchedGroup, oneAway: false };
+  }
+  return { matchedGroup: null, oneAway: topCount === 3 };
+}
+
+/**
+ * Detects live row, column, and 2x2 sub-box conflicts in 4x4 bilingual Word Sudoku.
+ * Returns a Set of "r,c" keys that are currently in conflict.
+ */
+export function findSudokuConflicts(
+  board: HitzsudokuaBoard,
+  answers: Record<string, string>
+): Set<string> {
+  const conflicts = new Set<string>();
+  const valAt = (r: number, c: number): number | null => {
+    const cell = board.cells.find((x) => x.r === r && x.c === c);
+    if (!cell) return null;
+    if (cell.given) return cell.solutionSymbol;
+    const raw = answers[`${r},${c}`];
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 1 && n <= 4 ? n : null;
+  };
+
+  const checkGroup = (coords: [number, number][]) => {
+    const byVal = new Map<number, string[]>();
+    for (const [r, c] of coords) {
+      const v = valAt(r, c);
+      if (v === null) continue;
+      const list = byVal.get(v) || [];
+      list.push(`${r},${c}`);
+      byVal.set(v, list);
+    }
+    for (const keys of byVal.values()) {
+      if (keys.length > 1) {
+        keys.forEach((k) => conflicts.add(k));
+      }
+    }
+  };
+
+  // Rows & columns
+  for (let i = 0; i < 4; i++) {
+    checkGroup([
+      [i, 0],
+      [i, 1],
+      [i, 2],
+      [i, 3],
+    ]);
+    checkGroup([
+      [0, i],
+      [1, i],
+      [2, i],
+      [3, i],
+    ]);
+  }
+  // 2x2 boxes
+  for (const br of [0, 2]) {
+    for (const bc of [0, 2]) {
+      checkGroup([
+        [br, bc],
+        [br, bc + 1],
+        [br + 1, bc],
+        [br + 1, bc + 1],
+      ]);
+    }
+  }
+  return conflicts;
+}
+
+/**
+ * Finds the next unsolved letter index on El Rosco wrapping around the wheel.
+ */
+export function findNextUnsolvedRoscoIndex(
+  slots: RoscoSlot[],
+  currentIdx: number,
+  solvedLetters: Set<string>
+): number {
+  if (!slots.length) return 0;
+  for (let offset = 1; offset <= slots.length; offset++) {
+    const idx = (currentIdx + offset) % slots.length;
+    if (!solvedLetters.has(slots[idx].letter)) return idx;
+  }
+  return currentIdx;
+}
+
+/**
+ * Finds the next unsolved Crossword entry id in reading order (Horizontals then Verticals).
+ */
+export function findNextUnsolvedCrosswordId(
+  entries: { id: string; dir: 'H' | 'V'; number: number }[],
+  currentId: string,
+  solvedIds: Set<string>
+): string {
+  if (!entries.length) return currentId;
+  const ordered = entries.slice().sort((a, b) => {
+    if (a.dir !== b.dir) return a.dir === 'H' ? -1 : 1;
+    return a.number - b.number;
+  });
+  const curIdx = Math.max(
+    0,
+    ordered.findIndex((e) => e.id === currentId)
+  );
+  for (let offset = 1; offset <= ordered.length; offset++) {
+    const candidate = ordered[(curIdx + offset) % ordered.length];
+    if (!solvedIds.has(candidate.id)) return candidate.id;
+  }
+  return ordered[(curIdx + 1) % ordered.length].id;
+}
+
+/**
+ * Checks whether a single answer item is correct for instant micro-feedback & combo scoring.
+ */
+export function isSingleItemCorrect(
+  game: GameInstance,
+  itemKey: string,
+  candidateValue: string
+): boolean {
+  const b = game.board;
+  const norm = normalizeAnswer(candidateValue || '');
+  if (!norm) return false;
+
+  switch (b.kind) {
+    case 'gurutzegrama': {
+      const entry = b.entries.find((e) => e.id === itemKey);
+      return Boolean(entry && norm === entry.word);
+    }
+    case 'hexahitz': {
+      const petal = b.petals.find((p) => p.code === itemKey);
+      return Boolean(petal && norm === petal.answer);
+    }
+    case 'osasunmetro': {
+      const st = b.stations.find((s) => s.code === itemKey);
+      return Boolean(st && norm === normalizeAnswer(st.lemma_eu));
+    }
+    case 'hitzkodea': {
+      if (itemKey === 'TARGET') return norm === b.targetWord;
+      const row = b.rows.find((r) => r.code === itemKey);
+      return Boolean(row && norm === row.word);
+    }
+    case 'hitzeraikuntza': {
+      const expr = b.expressions.find((e) => e.id === itemKey);
+      return Boolean(expr && norm === normalizeAnswer(expr.original));
+    }
+    case 'aditz_zirkuitua': {
+      const pair = b.pairs.find((p) => p.id === itemKey);
+      return Boolean(pair && candidateValue.trim() === pair.verb_eu);
+    }
+    case 'osasun_roskoa': {
+      const slot = b.slots.find((s) => s.letter === itemKey);
+      return Boolean(slot && norm === slot.answer);
+    }
+    case 'osasun_espedientea': {
+      const task = b.tasks.find((t) => t.id === itemKey);
+      return Boolean(task && norm === normalizeAnswer(task.answer));
+    }
+    default:
+      return false;
+  }
+}

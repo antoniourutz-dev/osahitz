@@ -1,0 +1,442 @@
+import type { DifficultyLevel, EditorialState, GameType, UILang } from '../types/osasun';
+
+export const UI_COPY: Record<
+  UILang,
+  {
+    brand: string;
+    nav: {
+      home: string;
+      studio: string;
+      play: string;
+      magazine: string;
+      library: string;
+      newGame: string;
+    };
+    sections: {
+      home: string;
+      generator: string;
+      play: string;
+      magazine: string;
+      library: string;
+      vocabulary: string;
+      review: string;
+      print: string;
+    };
+    roles: {
+      creator: string;
+      student: string;
+    };
+    difficulty: Record<DifficultyLevel, string>;
+    editorial: Record<EditorialState, string>;
+    common: {
+      generate: string;
+      regenerate: string;
+      save: string;
+      saved: string;
+      duplicate: string;
+      delete: string;
+      exportPdfStudent: string;
+      exportPdfTeacher: string;
+      exportWordStudent: string;
+      exportWordTeacher: string;
+      exportJson: string;
+      importJson: string;
+      previewInteractive: string;
+      previewPrint: string;
+      studentSheet: string;
+      teacherSheet: string;
+      checkAnswers: string;
+      clearAnswers: string;
+      showSolutions: string;
+      hideSolutions: string;
+      seed: string;
+      lockSeed: string;
+      eligibleTerms: string;
+      selectAll: string;
+      clearSelection: string;
+      onlyThis: string;
+      noData: string;
+      demoWarning: string;
+      oposikReadonly: string;
+      connectOposik: string;
+      openInPlayer: string;
+      openInGenerator: string;
+      addToMagazine: string;
+      approveForPrint: string;
+      markReviewed: string;
+      backToDraft: string;
+      provisional: string;
+    };
+  }
+> = {
+  eu: {
+    brand: 'Osasun Jokoak Studio',
+    nav: {
+      home: 'Hasiera',
+      studio: 'Tailerra',
+      play: 'Jolastu',
+      magazine: 'Aldizkaria',
+      library: 'Liburutegia',
+      newGame: 'Jolastu orain',
+    },
+    sections: {
+      home: 'Hasiera',
+      generator: 'Joko-tailerra',
+      play: 'Jolastu',
+      magazine: 'Aldizkariak',
+      library: 'Liburutegia',
+      vocabulary: 'Hiztegia',
+      review: 'Berrikuspena',
+      print: 'Inprimaketa',
+    },
+    roles: {
+      creator: 'Sortzailea',
+      student: 'Jokalaria',
+    },
+    difficulty: {
+      oinarrizkoa: 'Lasaia',
+      ertaina: 'Erronka',
+      aurreratua: 'Aditua',
+    },
+    editorial: {
+      approved: 'Inprimatzeko baimendua',
+      reviewed: 'Berrikusia',
+      pending: 'Berrikusteko zain',
+      draft: 'Zirriborroa',
+      blocked: 'Blokeatua',
+    },
+    common: {
+      generate: 'Jokoa sortu',
+      regenerate: 'Beste bat sortu',
+      save: 'Liburutegian gorde',
+      saved: 'Gordeta',
+      duplicate: 'Bikoiztu',
+      delete: 'Ezabatu',
+      exportPdfStudent: 'PDF Jokalaria',
+      exportPdfTeacher: 'PDF Soluzioak',
+      exportWordStudent: 'Word Jokalaria',
+      exportWordTeacher: 'Word Soluzioak',
+      exportJson: 'JSON esportatu',
+      importJson: 'JSON inportatu',
+      previewInteractive: 'Taula interaktiboa',
+      previewPrint: 'Inprimatzeko fitxa',
+      studentSheet: 'Fitxa hutsik',
+      teacherSheet: 'Soluzionarioa',
+      checkAnswers: 'Egiaztatu',
+      clearAnswers: 'Garbitu',
+      showSolutions: 'Soluzioak',
+      hideSolutions: 'Ezkutatu',
+      seed: 'Hazia (erreproduzigarria)',
+      lockSeed: 'Hazia mantendu',
+      eligibleTerms: 'termino prest',
+      selectAll: 'Guztiak hautatu',
+      clearSelection: 'Garbitu',
+      onlyThis: 'Hau bakarrik',
+      noData: 'Ez dago materialik oraindik.',
+      demoWarning: 'Demo bilduma (Oposik konexiorik gabe)',
+      oposikReadonly: 'Oposik · Irakurtzeko soilik',
+      connectOposik: 'Oposik konektatu',
+      openInPlayer: 'Jolastu orain',
+      openInGenerator: 'Tailerrean editatu',
+      addToMagazine: 'Aldizkarira gehitu',
+      approveForPrint: 'Inprimatzeko onartu',
+      markReviewed: 'Berrikusitzat jo',
+      backToDraft: 'Zirriborrora itzuli',
+      provisional: 'Sailkapen proposatua',
+    },
+  },
+  es: {
+    brand: 'Osasun Jokoak Studio',
+    nav: {
+      home: 'Inicio',
+      studio: 'Taller',
+      play: 'Jugar',
+      magazine: 'Revistas',
+      library: 'Biblioteca',
+      newGame: '¡Jugar ya!',
+    },
+    sections: {
+      home: 'Inicio',
+      generator: 'Taller de juegos',
+      play: 'Jugar',
+      magazine: 'Revistas',
+      library: 'Biblioteca',
+      vocabulary: 'Vocabulario',
+      review: 'Revisión',
+      print: 'Impresión',
+    },
+    roles: {
+      creator: 'Modo taller',
+      student: 'Modo juego',
+    },
+    difficulty: {
+      oinarrizkoa: 'Relajado',
+      ertaina: 'Desafío',
+      aurreratua: 'Experto',
+    },
+    editorial: {
+      approved: 'Autorizado para imprenta',
+      reviewed: 'Revisado',
+      pending: 'Pendiente de revisión',
+      draft: 'Borrador',
+      blocked: 'Bloqueado',
+    },
+    common: {
+      generate: 'Crear partida',
+      regenerate: 'Mezclar otra',
+      save: 'Guardar en biblioteca',
+      saved: 'Guardado',
+      duplicate: 'Duplicar',
+      delete: 'Eliminar',
+      exportPdfStudent: 'PDF Jugador',
+      exportPdfTeacher: 'PDF Soluciones',
+      exportWordStudent: 'Word Jugador',
+      exportWordTeacher: 'Word Soluciones',
+      exportJson: 'Exportar JSON',
+      importJson: 'Importar JSON',
+      previewInteractive: 'Tablero jugable',
+      previewPrint: 'Vista imprimible',
+      studentSheet: 'Ficha para jugar',
+      teacherSheet: 'Solucionario',
+      checkAnswers: 'Comprobar',
+      clearAnswers: 'Limpiar',
+      showSolutions: 'Ver soluciones',
+      hideSolutions: 'Ocultar',
+      seed: 'Semilla reproducible',
+      lockSeed: 'Fijar semilla',
+      eligibleTerms: 'palabras listas',
+      selectAll: 'Seleccionar todo',
+      clearSelection: 'Limpiar',
+      onlyThis: 'Solo este',
+      noData: 'Todavía no hay partidas guardadas.',
+      demoWarning: 'Colección demo (sin conexión Oposik)',
+      oposikReadonly: 'Oposik · Solo lectura',
+      connectOposik: 'Conectar Oposik',
+      openInPlayer: 'Probar partida',
+      openInGenerator: 'Editar en taller',
+      addToMagazine: 'Añadir a revista',
+      approveForPrint: 'Aprobar para revista',
+      markReviewed: 'Marcar revisado',
+      backToDraft: 'Devolver a borrador',
+      provisional: 'Clasificación sugerida',
+    },
+  },
+};
+
+export type GameMood = 'letters' | 'logic' | 'visual' | 'speed';
+
+export interface GameCatalogMeta {
+  id: GameType;
+  number: string;
+  name_eu: string;
+  name_es: string;
+  tagline_eu: string;
+  tagline_es: string;
+  phase: 1 | 2 | 3;
+  mood: GameMood;
+  defaultCount: number;
+  countOptions: number[];
+  supportsPhrases: boolean;
+  accentHex: string;
+  softBgHex: string;
+  motif: string;
+}
+
+export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
+  {
+    id: 'gurutzegrama',
+    number: '01',
+    name_eu: 'Gurutzegrama',
+    name_es: 'Crucigrama',
+    tagline_eu: 'Gurutzatu letrak, lotu pistak eta osatu taula osoa erritmo onean.',
+    tagline_es: 'Cruza letras, encaja pistas y completa todo el tablero paso a paso.',
+    phase: 1,
+    mood: 'letters',
+    defaultCount: 10,
+    countOptions: [8, 10, 12, 15],
+    supportsPhrases: true,
+    accentHex: '#0D7A82',
+    softBgHex: '#E6F5F6',
+    motif: 'grid',
+  },
+  {
+    id: 'hitz_multzoak',
+    number: '02',
+    name_eu: 'Hitz Multzoak',
+    name_es: 'Conexiones 4×4',
+    tagline_eu: '16 fitxa nahastuta: aurkitu 4 talde ezkutuak hutsik egin gabe!',
+    tagline_es: '16 fichas mezcladas: ¡descubre las 4 familias ocultas antes de fallar!',
+    phase: 2,
+    mood: 'logic',
+    defaultCount: 16,
+    countOptions: [16],
+    supportsPhrases: false,
+    accentHex: '#E85D4A',
+    softBgHex: '#FDECE9',
+    motif: 'quad',
+  },
+  {
+    id: 'hexahitz',
+    number: '03',
+    name_eu: 'Hexahitz',
+    name_es: 'Panal de letras',
+    tagline_eu: 'Osatu erlauntzaren petalo guztiak erdiko gaiaren inguruan.',
+    tagline_es: 'Completa cada celda del panal alrededor del núcleo temático.',
+    phase: 3,
+    mood: 'letters',
+    defaultCount: 6,
+    countOptions: [4, 5, 6],
+    supportsPhrases: false,
+    accentHex: '#D97706',
+    softBgHex: '#FEF3C7',
+    motif: 'hex',
+  },
+  {
+    id: 'osasunmetro',
+    number: '04',
+    name_eu: 'Osasunmetro',
+    name_es: 'Metro exprés',
+    tagline_eu: 'Bidaiatu lineaz linea eta asmatu falta diren geltoki sekretuak.',
+    tagline_es: 'Recorre las líneas de colores y descubre las estaciones ocultas.',
+    phase: 3,
+    mood: 'visual',
+    defaultCount: 9,
+    countOptions: [8, 9, 12],
+    supportsPhrases: false,
+    accentHex: '#2563EB',
+    softBgHex: '#E8F0FE',
+    motif: 'metro',
+  },
+  {
+    id: 'hitzkodea',
+    number: '05',
+    name_eu: 'Hitzkodea',
+    name_es: 'Código secreto',
+    tagline_eu: 'Asmatu hitzak, bildu letra giltzarriak eta desblokeatu kodea.',
+    tagline_es: 'Resuelve cada fila, extrae las letras clave y descifra el código final.',
+    phase: 2,
+    mood: 'letters',
+    defaultCount: 6,
+    countOptions: [5, 6, 7, 8],
+    supportsPhrases: false,
+    accentHex: '#7C3AED',
+    softBgHex: '#F3EEFF',
+    motif: 'code',
+  },
+  {
+    id: 'hitzsudokua',
+    number: '06',
+    name_eu: 'Hitzsudokua',
+    name_es: 'Sudoku 4×4',
+    tagline_eu: 'Logika purua euskaraz eta gaztelaniaz: ez errepikatu errenkadetan!',
+    tagline_es: 'Lógica bilingüe rápida: ¡sin repetir ningún concepto en fila ni caja!',
+    phase: 3,
+    mood: 'logic',
+    defaultCount: 4,
+    countOptions: [4],
+    supportsPhrases: false,
+    accentHex: '#15805E',
+    softBgHex: '#E6F6F0',
+    motif: 'sudoku',
+  },
+  {
+    id: 'hitzeraikuntza',
+    number: '07',
+    name_eu: 'Hitzeraikuntza',
+    name_es: 'Rompecabezas',
+    tagline_eu: 'Hartu zati solteak eta muntatu esamolde osoak piezak ahokatuz.',
+    tagline_es: 'Toma las piezas sueltas y encaja expresiones completas como un puzle.',
+    phase: 2,
+    mood: 'logic',
+    defaultCount: 6,
+    countOptions: [4, 6, 8],
+    supportsPhrases: true,
+    accentHex: '#EA580C',
+    softBgHex: '#FFEDD5',
+    motif: 'blocks',
+  },
+  {
+    id: 'aditz_zirkuitua',
+    number: '08',
+    name_eu: 'Aditz Zirkuitua',
+    name_es: 'Circuito rápido',
+    tagline_eu: 'Konektatu bikote egokiak eta piztu zirkuitu osoa hutsegiterik gabe.',
+    tagline_es: 'Conecta cada pareja con su acción exacta para cerrar el circuito.',
+    phase: 3,
+    mood: 'speed',
+    defaultCount: 6,
+    countOptions: [5, 6, 8],
+    supportsPhrases: true,
+    accentHex: '#0284C7',
+    softBgHex: '#E0F2FE',
+    motif: 'circuit',
+  },
+  {
+    id: 'hitzizarrak',
+    number: '09',
+    name_eu: 'Hitzizarrak',
+    name_es: 'Constelaciones',
+    tagline_eu: 'Lotu izar-hitzak mapa galaktikoan eta argitu konstelazio bakoitza.',
+    tagline_es: 'Une las estrellas del mapa para iluminar cada constelación oculta.',
+    phase: 3,
+    mood: 'visual',
+    defaultCount: 8,
+    countOptions: [6, 8, 10],
+    supportsPhrases: false,
+    accentHex: '#6D28D9',
+    softBgHex: '#EDE9FE',
+    motif: 'stars',
+  },
+  {
+    id: 'hitzlabirintoa',
+    number: '10',
+    name_eu: 'Hitzlabirintoa',
+    name_es: 'Laberinto',
+    tagline_eu: 'Aurkitu irteeratik helmugara doan bide bakarra tranpetan erori gabe.',
+    tagline_es: 'Traza el único camino seguro desde la salida hasta la meta.',
+    phase: 3,
+    mood: 'visual',
+    defaultCount: 16,
+    countOptions: [16, 25],
+    supportsPhrases: false,
+    accentHex: '#059669',
+    softBgHex: '#D1FAE5',
+    motif: 'maze',
+  },
+  {
+    id: 'osasun_roskoa',
+    number: '11',
+    name_eu: 'Osasun Roskoa',
+    name_es: 'El Rosco',
+    tagline_eu: 'Biratu gurpila letroz letra eta osatu rosko osoa berdez!',
+    tagline_es: '¡Gira la rueda letra por letra y enciende todo el rosco en verde!',
+    phase: 3,
+    mood: 'speed',
+    defaultCount: 12,
+    countOptions: [8, 12, 16],
+    supportsPhrases: false,
+    accentHex: '#DB2777',
+    softBgHex: '#FCE7F3',
+    motif: 'rosco',
+  },
+  {
+    id: 'osasun_espedientea',
+    number: '12',
+    name_eu: 'Espedientea',
+    name_es: 'Caso misterioso',
+    tagline_eu: 'Jarri detektibe-txapela eta argitu fitxa misteriotsuaren zati guztiak.',
+    tagline_es: 'Ponte la lupa de detective y descifra todas las pistas del expediente.',
+    phase: 3,
+    mood: 'logic',
+    defaultCount: 4,
+    countOptions: [3, 4, 5],
+    supportsPhrases: true,
+    accentHex: '#B45309',
+    softBgHex: '#FEF3C7',
+    motif: 'dossier',
+  },
+]);
+
+export function getGameMeta(type: GameType): GameCatalogMeta {
+  return GAME_CATALOG.find((g) => g.id === type) || GAME_CATALOG[0];
+}

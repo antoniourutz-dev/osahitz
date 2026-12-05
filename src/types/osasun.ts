@@ -1,0 +1,529 @@
+export type UILang = 'eu' | 'es';
+export type ClueLang = 'eu' | 'es' | 'bilingual';
+export type DifficultyLevel = 'oinarrizkoa' | 'ertaina' | 'aurreratua';
+export type PageFormat = 'A4' | 'A5';
+export type ColorMode = 'bw' | 'editorial';
+
+export type EditorialState =
+  | 'approved'
+  | 'reviewed'
+  | 'pending'
+  | 'draft'
+  | 'blocked';
+
+export type ReviewState = 'approved' | 'suggested' | 'rejected';
+
+export interface OsasunEntry {
+  code: string;
+  lemma_eu: string;
+  meaning_es: string;
+  definition_eu: string;
+  clinical_context?: string;
+  entry_type: 'term' | 'phrase' | 'verb' | 'collocation' | string;
+  category_general: string;
+  area?: string;
+  editorial_state: EditorialState | string;
+  editorial_notes?: string;
+  status: 'published' | 'draft' | 'archived' | string;
+  source_ref?: string;
+  isDemo?: boolean;
+}
+
+export interface OsasunSense {
+  id: string;
+  entry_code: string;
+  sense_number: number;
+  definition_eu: string;
+  meaning_es: string;
+  domain?: string;
+}
+
+export interface OsasunItem {
+  id: string;
+  entry_code: string;
+  item_type: 'collocation' | 'example' | 'contrast' | 'matching' | 'dialogue' | 'exercise' | string;
+  text_eu: string;
+  text_es: string;
+  verb_eu?: string;
+  complement_eu?: string;
+  complement_es?: string;
+  related_entry_code?: string;
+  validation_state: 'approved' | 'reviewed' | 'pending' | 'rejected' | string;
+  clinical_context?: string;
+  notes?: string;
+}
+
+export interface OsasunSpecialty {
+  code: string;
+  name_eu: string;
+  name_es: string;
+  parent_code?: string | null;
+  active?: boolean;
+}
+
+export interface OsasunEntrySpecialty {
+  entry_code: string;
+  specialty_code: string;
+  review_state: ReviewState | string;
+}
+
+export interface OsasunSource {
+  code: string;
+  title: string;
+  organization?: string;
+  year?: number;
+}
+
+export interface OsasunEvidence {
+  id: string;
+  entry_code: string;
+  source_code: string;
+  excerpt?: string;
+}
+
+export interface SpecialtyGroup {
+  id: string;
+  label_eu: string;
+  label_es: string;
+  description_eu: string;
+  description_es: string;
+  roots: string[];
+}
+
+export interface CorpusSnapshot {
+  sourceMode: 'demo' | 'oposik';
+  sourceLabel: string;
+  loadedAt: string;
+  entries: OsasunEntry[];
+  senses: OsasunSense[];
+  items: OsasunItem[];
+  specialties: OsasunSpecialty[];
+  assignments: OsasunEntrySpecialty[];
+  sources: OsasunSource[];
+  evidence: OsasunEvidence[];
+}
+
+export type GameType =
+  | 'gurutzegrama'
+  | 'hitz_multzoak'
+  | 'hexahitz'
+  | 'osasunmetro'
+  | 'hitzkodea'
+  | 'hitzsudokua'
+  | 'hitzeraikuntza'
+  | 'aditz_zirkuitua'
+  | 'hitzizarrak'
+  | 'hitzlabirintoa'
+  | 'osasun_roskoa'
+  | 'osasun_espedientea';
+
+export interface GameConfig {
+  gameType: GameType;
+  seed: string;
+  title: string;
+  selectedGroupIds: string[];
+  selectedSpecialtyCodes: string[];
+  wordCount: number;
+  difficulty: DifficultyLevel;
+  includePhrases: boolean;
+  clueLang: ClueLang;
+  excludedCodes: string[];
+  includedCodes: string[];
+  includeDrafts?: boolean;
+  allowProvisionalSpecialties?: boolean;
+}
+
+export interface SourceTermRef {
+  code: string;
+  lemma_eu: string;
+  meaning_es: string;
+  editorial_state: string;
+  source: string;
+  provisional?: boolean;
+  item_ids?: string[];
+  editorial_notes?: string;
+}
+
+export interface ClueItem {
+  id: string;
+  label: string;
+  clue: string;
+  answer: string;
+  original: string;
+  explanation: string;
+  sourceCode: string;
+  source: string;
+  meta?: Record<string, string | number | boolean>;
+}
+
+// Specific board payloads for each of the 12 games
+export interface CrosswordEntry {
+  id: string;
+  word: string;
+  original: string;
+  clue: string;
+  explanation: string;
+  source: string;
+  editorial_state: string;
+  category_general: string;
+  r: number;
+  c: number;
+  dir: 'H' | 'V';
+  number: number;
+}
+
+export interface CrosswordBoard {
+  kind: 'gurutzegrama';
+  grid_rows: number;
+  grid_cols: number;
+  entries: CrosswordEntry[];
+}
+
+export interface ConnectionsGroup {
+  id: string;
+  specialtyCode: string;
+  title_eu: string;
+  title_es: string;
+  difficultyTier: 1 | 2 | 3 | 4;
+  patternMark: 'I' | 'II' | 'III' | 'IV';
+  terms: {
+    code: string;
+    lemma_eu: string;
+    meaning_es: string;
+    definition_eu: string;
+  }[];
+}
+
+export interface ConnectionsBoard {
+  kind: 'hitz_multzoak';
+  groups: ConnectionsGroup[];
+  tiles: {
+    id: string;
+    code: string;
+    label: string;
+    meaning_es: string;
+    groupId: string;
+  }[];
+}
+
+export interface HexahitzCell {
+  index: number;
+  code: string;
+  answer: string;
+  original: string;
+  clue: string;
+  relation_eu: string;
+  relation_es: string;
+  meaning_es: string;
+  source: string;
+}
+
+export interface HexahitzBoard {
+  kind: 'hexahitz';
+  centerLabel_eu: string;
+  centerLabel_es: string;
+  centerCode: string;
+  petals: HexahitzCell[];
+}
+
+export interface MetroStation {
+  id: string;
+  code: string;
+  lemma_eu: string;
+  meaning_es: string;
+  clue: string;
+  isBlank: boolean;
+  isInterchange: boolean;
+  justification?: string;
+  lineIds: string[];
+  x: number;
+  y: number;
+}
+
+export interface MetroLine {
+  id: string;
+  code: string;
+  name_eu: string;
+  name_es: string;
+  strokeStyle: 'solid' | 'dashed' | 'dotted';
+  markerShape: 'circle' | 'square' | 'diamond';
+  stationIds: string[];
+}
+
+export interface OsasunmetroBoard {
+  kind: 'osasunmetro';
+  lines: MetroLine[];
+  stations: MetroStation[];
+}
+
+export interface SecretCodeRow {
+  index: number;
+  code: string;
+  word: string;
+  original: string;
+  clue: string;
+  extractIndex: number; // 0-based letter index to extract
+  extractedLetter: string;
+  meaning_es: string;
+  source: string;
+}
+
+export interface HitzkodeaBoard {
+  kind: 'hitzkodea';
+  targetWord: string;
+  targetOriginal: string;
+  targetCode: string;
+  targetDefinition: string;
+  targetMeaningEs: string;
+  rows: SecretCodeRow[];
+}
+
+export interface SudokuConcept {
+  symbol: number; // 1..4
+  code: string;
+  lemma_eu: string;
+  meaning_es: string;
+  shortLabel_eu: string;
+  shortLabel_es: string;
+}
+
+export interface SudokuCell {
+  r: number;
+  c: number;
+  solutionSymbol: number;
+  given: boolean;
+  displayLang: 'eu' | 'es';
+}
+
+export interface HitzsudokuaBoard {
+  kind: 'hitzsudokua';
+  size: 4;
+  concepts: SudokuConcept[];
+  cells: SudokuCell[];
+  uniqueSolutionVerified: boolean;
+}
+
+export interface ExpressionItem {
+  id: string;
+  code: string;
+  original: string;
+  meaning_es: string;
+  clue: string;
+  fragments: string[];
+  separator: ' ' | '-';
+  source: string;
+}
+
+export interface HitzeraikuntzaBoard {
+  kind: 'hitzeraikuntza';
+  expressions: ExpressionItem[];
+  pool: { id: string; text: string; expressionId: string; position: number }[];
+}
+
+export interface VerbCircuitPair {
+  id: string;
+  itemId: string;
+  entryCode: string;
+  verb_eu: string;
+  complement_eu: string;
+  complement_es: string;
+  full_eu: string;
+  full_es: string;
+  example_eu: string;
+  example_es: string;
+  acceptedVerbs: string[];
+}
+
+export interface AditzZirkuituaBoard {
+  kind: 'aditz_zirkuitua';
+  verbs: string[];
+  pairs: VerbCircuitPair[];
+}
+
+export interface ConstellationNode {
+  id: string;
+  code: string;
+  label: string;
+  meaning_es: string;
+  x: number; // 0..100 normalized
+  y: number; // 0..100 normalized
+  clusterId: string;
+}
+
+export interface ConstellationEdge {
+  id: string;
+  fromId: string;
+  toId: string;
+  justification_eu: string;
+  justification_es: string;
+  relationType: 'specialty' | 'collocation' | 'contrast';
+}
+
+export interface HitzizarrakBoard {
+  kind: 'hitzizarrak';
+  nodes: ConstellationNode[];
+  edges: ConstellationEdge[];
+  clusters: { id: string; title_eu: string; title_es: string }[];
+}
+
+export interface MazeCell {
+  r: number;
+  c: number;
+  code: string;
+  lemma_eu: string;
+  meaning_es: string;
+  matchesRule: boolean;
+  isStart: boolean;
+  isGoal: boolean;
+  inSolutionPath: boolean;
+}
+
+export interface HitzlabirintoaBoard {
+  kind: 'hitzlabirintoa';
+  rows: number;
+  cols: number;
+  rule_eu: string;
+  rule_es: string;
+  targetSpecialtyCode: string;
+  cells: MazeCell[];
+  solutionPath: { r: number; c: number }[];
+  uniqueShortestPath: boolean;
+}
+
+export interface RoscoSlot {
+  letter: string;
+  rule: 'starts' | 'contains';
+  code: string;
+  answer: string;
+  original: string;
+  clue: string;
+  meaning_es: string;
+  source: string;
+}
+
+export interface OsasunRoskoaBoard {
+  kind: 'osasun_roskoa';
+  slots: RoscoSlot[];
+}
+
+export interface DossierTask {
+  id: string;
+  taskType: 'fill_blank' | 'fix_translation' | 'restore_expression';
+  prompt_eu: string;
+  prompt_es: string;
+  contextExcerpt_eu: string;
+  contextExcerpt_es: string;
+  answer: string;
+  acceptableAnswers: string[];
+  explanation_eu: string;
+  explanation_es: string;
+  sourceCode: string;
+  itemId?: string;
+}
+
+export interface OsasunEspedienteaBoard {
+  kind: 'osasun_espedientea';
+  dossierCode: string;
+  setting_eu: string;
+  setting_es: string;
+  disclaimer_eu: string;
+  disclaimer_es: string;
+  tasks: DossierTask[];
+}
+
+export type GameBoard =
+  | CrosswordBoard
+  | ConnectionsBoard
+  | HexahitzBoard
+  | OsasunmetroBoard
+  | HitzkodeaBoard
+  | HitzsudokuaBoard
+  | HitzeraikuntzaBoard
+  | AditzZirkuituaBoard
+  | HitzizarrakBoard
+  | HitzlabirintoaBoard
+  | OsasunRoskoaBoard
+  | OsasunEspedienteaBoard;
+
+export interface GameInstance {
+  id: string;
+  gameType: GameType;
+  seed: string;
+  engineVersion: string;
+  title: string;
+  subtitle?: string;
+  instructions_eu: string;
+  instructions_es: string;
+  specialties: string[];
+  difficulty: DifficultyLevel;
+  clueLang: ClueLang;
+  sourceMode: 'demo' | 'oposik';
+  sourceTerms: SourceTermRef[];
+  clues: ClueItem[];
+  board: GameBoard;
+  solutions: Record<string, string>;
+  explanations: { code: string; term: string; text: string; source: string }[];
+  editorialState: EditorialState;
+  editorialNotes: string;
+  createdAt: string;
+  updatedAt: string;
+  configSnapshot: GameConfig;
+}
+
+export interface ValidationReport {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+export interface GradeResult {
+  total: number;
+  correct: number;
+  scorePct: number;
+  itemResults: Record<string, 'correct' | 'wrong' | 'empty'>;
+}
+
+export interface PrintSettings {
+  collectionName: string;
+  format: PageFormat;
+  colorMode: ColorMode;
+  showProvenance: boolean;
+  showDifficulty: boolean;
+  showSpecialty: boolean;
+  showWritingGuides: boolean;
+  fontScale: 'standard' | 'large';
+  issuePrefix: string;
+}
+
+export interface MagazineIssue {
+  id: string;
+  title: string;
+  issueNumber: string;
+  theme: string;
+  subtitle: string;
+  specialties: string[];
+  difficulty: DifficultyLevel | 'mixta';
+  format: PageFormat;
+  colorMode: ColorMode;
+  includeAnswerKey: boolean;
+  allowPedagogicalRepetition: boolean;
+  gameIds: string[];
+  editorialState: EditorialState;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OposikConnectionConfig {
+  url: string;
+  publishableKey: string;
+}
+
+export type AppSection =
+  | 'home'
+  | 'generator'
+  | 'play'
+  | 'magazine'
+  | 'library'
+  | 'vocabulary'
+  | 'review'
+  | 'print';
