@@ -117,6 +117,11 @@ export default function App() {
 
   useEffect(() => {
     if (activePlayGame?.configSnapshot) setSelectedThemeGroupId(scopeFromGameConfig(activePlayGame.configSnapshot));
+    // Hiding a retired draft must not erase it from local storage.
+    if (!activePlayGame) {
+      const previous = loadLastActivePlayGame<GameInstance>();
+      if (previous && !isAvailableGame(previous.gameType)) return;
+    }
     try { saveLastActivePlayGame(activePlayGame); }
     catch (error) { setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.'); }
   }, [activePlayGame]);
