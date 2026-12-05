@@ -13,6 +13,7 @@ import type {
 import { buildDemoCorpus } from './data/demoCorpus';
 import {
   allGroupIds,
+  scopeFromGameConfig,
   loadCorpus,
   saveOposikConfig,
 } from './data/oposikAdapter';
@@ -101,7 +102,7 @@ export default function App() {
     loadDiscoveredWords()
   );
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
-  const [dictionaryPracticeSpecialties, setDictionaryPracticeSpecialties] = useState<string[]>([]);
+  const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
 
   useEffect(() => {
@@ -120,7 +121,8 @@ export default function App() {
     if (incomingChallenge) {
       setSection('play');
       setActivePlayGame(null);
-      if (incomingChallenge.groupId) setSelectedThemeGroupId(incomingChallenge.groupId);
+      if (incomingChallenge.config) setSelectedThemeGroupId(scopeFromGameConfig(incomingChallenge.config));
+      else if (incomingChallenge.groupId) setSelectedThemeGroupId(incomingChallenge.groupId);
     }
     loadCorpus().then(async ({ corpus: loaded, warning }) => {
       if (cancelled) return;
@@ -399,7 +401,8 @@ export default function App() {
   };
 
   const practiceDictionarySpecialties = (codes: string[]) => {
-    setDictionaryPracticeSpecialties(codes);
+    setDictionaryPracticeScopes(codes);
+    setActiveGeneratorGame(null);
     setSelectedGameType('gurutzegrama');
     setSection('generator');
   };
@@ -760,7 +763,7 @@ export default function App() {
             printSettings={printSettings}
             activeGame={activeGeneratorGame}
             selectedGameType={selectedGameType}
-            initialSpecialtyCodes={dictionaryPracticeSpecialties}
+            initialStudyScopes={dictionaryPracticeScopes}
             globalExcludedCodes={globalExcludedCodes}
             onGameTypeChange={setSelectedGameType}
             onGameGenerated={(g) => setActiveGeneratorGame(g)}
@@ -768,6 +771,7 @@ export default function App() {
             onDuplicateGame={handleDuplicateGame}
             onOpenInPlayer={(g) => {
               setActivePlayGame(g);
+              setSelectedThemeGroupId(scopeFromGameConfig(g.configSnapshot));
               setSection('play');
             }}
             onUpdateActiveGame={(updated) => {
@@ -801,6 +805,7 @@ export default function App() {
             onToggleFocusMode={() => setFocusMode((v) => !v)}
             onSelectPlayGame={(game) => {
               setActivePlayGame(game);
+              setSelectedThemeGroupId(scopeFromGameConfig(game.configSnapshot));
               setApplicationError(null);
               setIncomingChallenge(null);
             }}
@@ -830,12 +835,15 @@ export default function App() {
             magazines={savedMagazines}
             onOpenInGenerator={(g) => {
               setSelectedGameType(g.gameType);
+              const scope = scopeFromGameConfig(g.configSnapshot);
+              setDictionaryPracticeScopes(scope.startsWith('mix:') ? scope.slice(4).split('|') : [scope]);
               setActiveGeneratorGame(g);
               setFocusMode(false);
               setSection('generator');
             }}
             onOpenInPlayer={(g) => {
               setActivePlayGame(g);
+              setSelectedThemeGroupId(scopeFromGameConfig(g.configSnapshot));
               setSection('play');
             }}
             onDuplicateGame={handleDuplicateGame}
