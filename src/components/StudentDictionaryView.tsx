@@ -18,33 +18,18 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const [onlySaved, setOnlySaved] = useState(false);
   const [page, setPage] = useState(1);
   const specialties = useMemo(() => listLexikoSpecialties(corpus), [corpus]);
-  const allMatches = useMemo(() => searchLexiko(corpus, {
-    query,
-    specialtyCodes: specialty ? [specialty] : [],
-    page: 1,
-    pageSize: 100,
-  }), [corpus, query, specialty]);
-  // The lexical core owns ranking/filtering; the UI only pages the saved subset.
   const result = useMemo(() => searchLexiko(corpus, {
     query,
     specialtyCodes: specialty ? [specialty] : [],
+    savedCodes: onlySaved ? savedCodes : undefined,
     page,
     pageSize: 24,
-  }), [corpus, query, specialty, page]);
+  }), [corpus, query, specialty, page, onlySaved, savedCodes]);
   const savedSet = useMemo(() => new Set(savedCodes), [savedCodes]);
-  const savedResults = useMemo(() => {
-    if (!onlySaved) return null;
-    // Search all lexical entries in pages rather than silently truncating to 100.
-    const all = searchLexiko(corpus, { query, specialtyCodes: specialty ? [specialty] : [], pageSize: 1000000 });
-    return all.items.filter((item) => savedSet.has(item.entry.code));
-  }, [onlySaved, corpus, query, specialty, savedSet]);
-  const savedPageCount = savedResults ? Math.max(1, Math.ceil(savedResults.length / 24)) : 1;
-  const shown = savedResults
-    ? savedResults.slice((Math.min(page, savedPageCount) - 1) * 24, Math.min(page, savedPageCount) * 24)
-    : result.items;
-  const pages = savedResults ? savedPageCount : result.totalPages;
-  const currentPage = Math.min(page, pages);
-  const total = savedResults ? savedResults.length : result.total;
+  const shown = result.items;
+  const pages = result.totalPages;
+  const currentPage = result.page;
+  const total = result.total;
 
   useEffect(() => { setPage(1); }, [query, specialty, onlySaved]);
 
