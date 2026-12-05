@@ -68,7 +68,7 @@ import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
 
 export default function App() {
-  const [lang, setLang] = useState<UILang>('es');
+  const [lang, setLang] = useState<UILang>('eu');
   const [section, setSection] = useState<AppSection>('home');
   const [focusMode, setFocusMode] = useState(false);
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
