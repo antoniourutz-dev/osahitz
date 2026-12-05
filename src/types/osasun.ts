@@ -26,6 +26,11 @@ export interface OsasunEntry {
   editorial_notes?: string;
   status: 'published' | 'draft' | 'archived' | string;
   source_ref?: string;
+  source_url?: string;
+  source_locus?: string;
+  audit_status?: string;
+  need_independent_review?: boolean;
+  metadata?: Record<string, unknown>;
   isDemo?: boolean;
 }
 
@@ -36,6 +41,10 @@ export interface OsasunSense {
   definition_eu: string;
   meaning_es: string;
   domain?: string;
+  status?: string;
+  context_eu?: string;
+  argument_frame?: string;
+  validation?: Record<string, unknown>;
 }
 
 export interface OsasunItem {
@@ -51,6 +60,12 @@ export interface OsasunItem {
   validation_state: 'approved' | 'reviewed' | 'pending' | 'rejected' | string;
   clinical_context?: string;
   notes?: string;
+  definition_eu?: string;
+  meaning_es?: string;
+  sense_code?: string;
+  status?: string;
+  payload?: Record<string, unknown>;
+  validation?: Record<string, unknown>;
 }
 
 export interface OsasunSpecialty {
@@ -72,6 +87,7 @@ export interface OsasunSource {
   title: string;
   organization?: string;
   year?: number;
+  url?: string;
 }
 
 export interface OsasunEvidence {
@@ -79,6 +95,10 @@ export interface OsasunEvidence {
   entry_code: string;
   source_code: string;
   excerpt?: string;
+  target_type?: string;
+  target_code?: string;
+  source_locus?: string;
+  source_url?: string;
 }
 
 export interface SpecialtyGroup {
@@ -101,6 +121,7 @@ export interface CorpusSnapshot {
   assignments: OsasunEntrySpecialty[];
   sources: OsasunSource[];
   evidence: OsasunEvidence[];
+  loadWarnings?: string[];
 }
 
 export type GameType =
@@ -129,6 +150,7 @@ export interface GameConfig {
   clueLang: ClueLang;
   excludedCodes: string[];
   includedCodes: string[];
+  restrictToIncludedCodes?: boolean;
   includeDrafts?: boolean;
   allowProvisionalSpecialties?: boolean;
 }
@@ -144,7 +166,13 @@ export interface SourceTermRef {
   editorial_notes?: string;
 }
 
-export interface ClueItem {
+/** Optional for saved games created before definitions and translations were separated. */
+export interface StructuredClueFields {
+  definition_eu?: string;
+  translation_es?: string;
+}
+
+export interface ClueItem extends StructuredClueFields {
   id: string;
   label: string;
   clue: string;
@@ -157,7 +185,7 @@ export interface ClueItem {
 }
 
 // Specific board payloads for each of the 12 games
-export interface CrosswordEntry {
+export interface CrosswordEntry extends StructuredClueFields {
   id: string;
   word: string;
   original: string;
@@ -174,6 +202,7 @@ export interface CrosswordEntry {
 
 export interface CrosswordBoard {
   kind: 'gurutzegrama';
+  clueLang?: ClueLang;
   grid_rows: number;
   grid_cols: number;
   entries: CrosswordEntry[];
@@ -206,7 +235,7 @@ export interface ConnectionsBoard {
   }[];
 }
 
-export interface HexahitzCell {
+export interface HexahitzCell extends StructuredClueFields {
   index: number;
   code: string;
   answer: string;
@@ -226,7 +255,7 @@ export interface HexahitzBoard {
   petals: HexahitzCell[];
 }
 
-export interface MetroStation {
+export interface MetroStation extends StructuredClueFields {
   id: string;
   code: string;
   lemma_eu: string;
@@ -256,7 +285,7 @@ export interface OsasunmetroBoard {
   stations: MetroStation[];
 }
 
-export interface SecretCodeRow {
+export interface SecretCodeRow extends StructuredClueFields {
   index: number;
   code: string;
   word: string;
@@ -303,7 +332,7 @@ export interface HitzsudokuaBoard {
   uniqueSolutionVerified: boolean;
 }
 
-export interface ExpressionItem {
+export interface ExpressionItem extends StructuredClueFields {
   id: string;
   code: string;
   original: string;
@@ -390,7 +419,7 @@ export interface HitzlabirintoaBoard {
   uniqueShortestPath: boolean;
 }
 
-export interface RoscoSlot {
+export interface RoscoSlot extends StructuredClueFields {
   letter: string;
   rule: 'starts' | 'contains';
   code: string;

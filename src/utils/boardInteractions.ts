@@ -3,8 +3,74 @@ import type {
   GameInstance,
   RoscoSlot,
   HitzsudokuaBoard,
+  CrosswordBoard,
+  CorpusSnapshot,
 } from '../types/osasun';
-import { normalizeAnswer } from '../engines/prng';
+import { normalizeAnswer, normalizePhrase } from '../engines/prng';
+import { getGameAvailability, gradeGame } from '../engines/registry';
+import { allGroupIds } from '../data/oposikAdapter';
+
+export function hasVerbCircuitMaterial(corpus: CorpusSnapshot): boolean {
+  return getGameAvailability(corpus, {
+    gameType: 'aditz_zirkuitua', seed: 'AVAILABILITY', title: '',
+    selectedGroupIds: allGroupIds(), selectedSpecialtyCodes: [], wordCount: 6,
+    difficulty: 'ertaina', includePhrases: false, clueLang: 'eu',
+    excludedCodes: [], includedCodes: [], allowProvisionalSpecialties: true,
+  }).available;
+}
+
+/** Updates every word sharing a cell, including erased letters and partial answers. */
+export function updateCrosswordAnswer(
+  board: CrosswordBoard,
+  answers: Record<string, string>,
+  entryId: string,
+  value: string,
+  position?: number
+): Record<string, string> {
+  const entry = board.entries.find((candidate) => candidate.id === entryId);
+  if (!entry) return answers;
+  const next = { ...answers };
+  const clean = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, '');
+  const start = position ?? 0;
+  const end = position === undefined ? entry.word.length : Math.min(entry.word.length, position + 1);
+  for (let pos = start; pos < end; pos++) {
+    const r = entry.r + (entry.dir === 'V' ? pos : 0);
+    const c = entry.c + (entry.dir === 'H' ? pos : 0);
+    const letter = (position === undefined ? clean[pos] : clean[0]) || ' ';
+    for (const word of board.entries) {
+      const index = word.dir === 'H'
+        ? r === word.r && c >= word.c && c < word.c + word.word.length ? c - word.c : -1
+        : c === word.c && r >= word.r && r < word.r + word.word.length ? r - word.r : -1;
+      if (index < 0) continue;
+      const chars = Array.from({ length: word.word.length }, (_, i) => next[word.id]?.[i] || ' ');
+      chars[index] = letter;
+      next[word.id] = chars.join('').replace(/\s+$/, '');
+    }
+  }
+  return next;
+}
+
+/** Revalidates awarded keys against current answers so edited mistakes never remain green. */
+export function getCurrentVerifiedKeys(
+  game: GameInstance,
+  answers: Record<string, string>,
+  awardedKeys: ReadonlySet<string>
+): Set<string> {
+  const result = gradeGame(game, answers);
+  return new Set([...awardedKeys].filter((key) => {
+    if (game.board.kind === 'hitz_multzoak') {
+      const group = game.board.groups.find((candidate) => candidate.id === key);
+      if (group) return group.terms.every((term) => result.itemResults[term.code] === 'correct');
+    }
+    return result.itemResults[key] === 'correct';
+  }));
+}
+
+/** Progress follows the same answer units and correctness rules as final grading. */
+export function getAnswerProgress(game: GameInstance, answers: Record<string, string>) {
+  const result = gradeGame(game, answers);
+  return { filled: result.correct, total: result.total, pct: result.scorePct };
+}
 
 export const CONNECTIONS_MAX_MISTAKES = 4;
 
@@ -192,11 +258,12 @@ export function isSingleItemCorrect(
     }
     case 'hitzeraikuntza': {
       const expr = b.expressions.find((e) => e.id === itemKey);
-      return Boolean(expr && norm === normalizeAnswer(expr.original));
+      return Boolean(expr && normalizePhrase(candidateValue) === normalizePhrase(expr.original));
     }
     case 'aditz_zirkuitua': {
       const pair = b.pairs.find((p) => p.id === itemKey);
-      return Boolean(pair && candidateValue.trim() === pair.verb_eu);
+      return Boolean(pair && (pair.acceptedVerbs?.length ? pair.acceptedVerbs : [pair.verb_eu])
+        .some((verb) => normalizePhrase(candidateValue) === normalizePhrase(verb)));
     }
     case 'osasun_roskoa': {
       const slot = b.slots.find((s) => s.letter === itemKey);
@@ -204,7 +271,8 @@ export function isSingleItemCorrect(
     }
     case 'osasun_espedientea': {
       const task = b.tasks.find((t) => t.id === itemKey);
-      return Boolean(task && norm === normalizeAnswer(task.answer));
+      return Boolean(task && [task.answer, ...(task.acceptableAnswers || [])]
+        .some((answer) => norm === normalizeAnswer(answer)));
     }
     default:
       return false;

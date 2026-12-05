@@ -53,7 +53,7 @@ test('discoveredWords extracts authentic corpus terms, merges counts, and filter
   assert.ok(bySpec.length >= 1 && bySpec.every((w) => w.specialty === first.specialty));
 });
 
-test('buildExpressMagazineIssue assembles a 4-game issue ready for vector PDF export', () => {
+test('buildExpressMagazineIssue assembles a pending 4-game issue with a draft vector PDF', () => {
   const corpus = buildDemoCorpus();
   const built = buildExpressMagazineIssue(corpus, {
     themeGroupId: 'all',
@@ -66,10 +66,11 @@ test('buildExpressMagazineIssue assembles a 4-game issue ready for vector PDF ex
 
   assert.equal(built.games.length, 4);
   assert.equal(built.issue.gameIds.length, 4);
-  assert.equal(built.issue.editorialState, 'approved');
+  assert.equal(built.issue.editorialState, 'pending');
+  assert.ok(built.games.every((game) => game.editorialState === 'pending'));
   assert.equal(new Set(built.games.map((g) => g.gameType)).size, 4);
 
-  // Verify the generated express issue compiles directly into a valid multi-page vector PDF
+  // A draft preview is exportable; generation itself must not claim editorial approval.
   const pdfBytes = buildMagazinePdfBytes(built.issue, built.games, DEFAULT_PRINT_SETTINGS, 'es');
   assert.ok(pdfBytes.byteLength > 4000, 'Expected substantial multi-page magazine PDF');
   const header = new TextDecoder().decode(pdfBytes.slice(0, 5));

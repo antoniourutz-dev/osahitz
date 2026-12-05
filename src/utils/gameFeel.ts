@@ -1,5 +1,6 @@
 import type { GameInstance } from '../types/osasun';
 import { normalizeAnswer } from '../engines/prng';
+import { isSingleItemCorrect } from './boardInteractions';
 
 export interface HintPatch {
   key: string;
@@ -109,7 +110,7 @@ export function computeHintPatch(
 
     case 'hitzeraikuntza': {
       for (const expr of b.expressions) {
-        if (normalizeAnswer(currentAnswers[expr.id] || '') !== normalizeAnswer(expr.original)) {
+        if (!isSingleItemCorrect(game, expr.id, currentAnswers[expr.id] || '')) {
           return {
             key: expr.id,
             value: expr.original,
@@ -122,7 +123,7 @@ export function computeHintPatch(
 
     case 'aditz_zirkuitua': {
       for (const p of b.pairs) {
-        if ((currentAnswers[p.id] || '') !== p.verb_eu) {
+        if (!isSingleItemCorrect(game, p.id, currentAnswers[p.id] || '')) {
           return {
             key: p.id,
             value: p.verb_eu,
@@ -147,6 +148,13 @@ export function computeHintPatch(
     }
 
     case 'hitzlabirintoa': {
+      // Remove erroneous marks before revealing another part of the correct route.
+      for (const cell of b.cells.filter((c) => !c.inSolutionPath)) {
+        const key = `${cell.r},${cell.c}`;
+        if (currentAnswers[key] === '1') {
+          return { key, value: '', hintLabel: cell.lemma_eu };
+        }
+      }
       for (const cell of b.cells.filter((c) => c.inSolutionPath)) {
         const key = `${cell.r},${cell.c}`;
         if (currentAnswers[key] !== '1') {
@@ -175,7 +183,7 @@ export function computeHintPatch(
 
     case 'osasun_espedientea': {
       for (const task of b.tasks) {
-        if (normalizeAnswer(currentAnswers[task.id] || '') !== normalizeAnswer(task.answer)) {
+        if (!isSingleItemCorrect(game, task.id, currentAnswers[task.id] || '')) {
           return {
             key: task.id,
             value: task.answer,
@@ -295,14 +303,14 @@ export function computeProgressiveHint(
   }
 
   if (b.kind === 'hitzsudokua') {
-    const concept = b.concepts.find((c) => String(c.symbol) === target.value);
-    if (concept) {
+    const cell = b.cells.find((c) => `${c.r},${c.c}` === target.key);
+    if (cell) {
       return {
         level: 'nudge',
         key: target.key,
-        hintLabel: `[${concept.symbol}]`,
-        nudge_eu: `Bultzadatxoa: aukeratutako laukian «${concept.lemma_eu}» doa. Sakatu berriro jartzeko.`,
-        nudge_es: `Pista suave: en la casilla seleccionada encaja «${concept.lemma_eu} / ${concept.meaning_es}». Pulsa otra vez para colocarla.`,
+        hintLabel: `(${cell.r + 1},${cell.c + 1})`,
+        nudge_eu: `Begiratu ${cell.r + 1}. errenkadari, ${cell.c + 1}. zutabeari eta 2×2 blokeari: kontzeptu bakoitza behin bakarrik ager daiteke. Sakatu berriro erantzuna jartzeko.`,
+        nudge_es: `Revisa la fila ${cell.r + 1}, la columna ${cell.c + 1} y el bloque 2×2: cada concepto puede aparecer una sola vez. Pulsa otra vez para colocar la respuesta.`,
       };
     }
   }
@@ -322,12 +330,17 @@ export function computeProgressiveHint(
   }
 
   if (b.kind === 'hitzlabirintoa') {
+    const removing = target.value === '';
     return {
       level: 'nudge',
       key: target.key,
       hintLabel: target.hintLabel,
-      nudge_eu: `Bultzadatxoa: bide zuzena «${target.hintLabel}» laukiaren gainetik pasatzen da. Sakatu berriro markatzeko.`,
-      nudge_es: `Pista suave: el camino seguro pasa por «${target.hintLabel}». Pulsa otra vez para marcarla.`,
+      nudge_eu: removing
+        ? `«${target.hintLabel}» ez dago bide zuzenean. Sakatu berriro marka kentzeko.`
+        : `Bide zuzena «${target.hintLabel}» laukitik pasatzen da. Sakatu berriro markatzeko.`,
+      nudge_es: removing
+        ? `«${target.hintLabel}» no pertenece al recorrido correcto. Pulsa otra vez para quitar la marca.`
+        : `El camino correcto pasa por «${target.hintLabel}». Pulsa otra vez para marcarla.`,
     };
   }
 

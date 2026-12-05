@@ -1,4 +1,4 @@
-import type { ClueLang, DifficultyLevel, OsasunEntry } from '../types/osasun';
+import type { ClueLang, DifficultyLevel, OsasunEntry, StructuredClueFields } from '../types/osasun';
 
 /**
  * Exact normalization compatible with SUSTRAI's admin/gurutzegramak/crossword-engine.js:
@@ -67,36 +67,62 @@ export function shortHash(input: string): string {
 }
 
 /**
- * Generates clue text honoring both clue language (eu / es / bilingual)
- * and real difficulty calibration (basic gives clearer scaffolding, advanced omits crutches).
+ * A definition and its translation are different data. Difficulty never changes
+ * the language of a definition or fills a missing definition with a translation.
  */
 export function formatClueForEntry(
   entry: OsasunEntry,
   clueLang: ClueLang,
-  difficulty: DifficultyLevel
+  _difficulty: DifficultyLevel
 ): string {
   const defEu = String(entry.definition_eu || '').trim();
   const es = String(entry.meaning_es || '').trim();
 
-  if (clueLang === 'es') {
-    if (difficulty === 'oinarrizkoa' && es) {
-      return `Es: «${es}» (${defEu})`;
-    }
-    return es ? `Equivalente en euskera de: ${es}.` : defEu;
-  }
+  if (!defEu) return '';
+  return clueLang === 'es' && es ? `Equivalente en euskera de: ${es}.` : defEu;
+}
 
-  if (clueLang === 'bilingual') {
-    if (difficulty === 'aurreratua') {
-      return defEu;
-    }
-    return es ? `${defEu} [ES: ${es}]` : defEu;
-  }
+export function buildClueFields(
+  entry: OsasunEntry,
+  clueLang: ClueLang,
+  difficulty: DifficultyLevel
+): StructuredClueFields & { clue: string } {
+  return {
+    clue: formatClueForEntry(entry, clueLang, difficulty),
+    definition_eu: String(entry.definition_eu || '').trim(),
+    translation_es: String(entry.meaning_es || '').trim(),
+  };
+}
 
-  // 'eu'
-  if (difficulty === 'oinarrizkoa' && es && !normalizeAnswer(defEu).includes(normalizeAnswer(entry.lemma_eu))) {
-    return `${defEu} (ES: ${es})`;
+/** Also validates legacy saved clues without silently promoting an ES-only aid. */
+export function isValidDefinitionClue(
+  value: StructuredClueFields & { clue: string },
+  answer: string,
+  clueLang: ClueLang = 'eu'
+): boolean {
+  const raw = String(value.clue || '').trim();
+  if (!raw || (value.definition_eu !== undefined && !String(value.definition_eu || '').trim())) return false;
+  if (clueLang !== 'es' && /^(?:ES\s*:|Equivalente en euskera de\s*:)/i.test(raw)) return false;
+  const legacy = raw.match(/^([\s\S]*?)\s*(?:\(\s*ES\s*:[\s\S]*\)|\[\s*ES\s*:[\s\S]*\])\s*$/i);
+  const main = (legacy ? legacy[1] : raw).trim();
+  if (!main) return false;
+  const normalizedAnswer = normalizeAnswer(answer);
+  if (!normalizedAnswer || !normalizeAnswer(main) || normalizeAnswer(main).includes(normalizedAnswer)) return false;
+  if (clueLang !== 'es' && value.definition_eu !== undefined) {
+    return !normalizeAnswer(value.definition_eu).includes(normalizedAnswer);
   }
-  return defEu;
+  return true;
+}
+
+export function hasUsableDefinition(
+  entry: OsasunEntry,
+  clueLang: ClueLang = 'eu',
+  difficulty: DifficultyLevel = 'ertaina'
+): boolean {
+  const fields = buildClueFields(entry, clueLang, difficulty);
+  return Boolean(fields.definition_eu) &&
+    !normalizeAnswer(fields.definition_eu).includes(normalizeAnswer(entry.lemma_eu)) &&
+    isValidDefinitionClue(fields, entry.lemma_eu, clueLang);
 }
 
 /**

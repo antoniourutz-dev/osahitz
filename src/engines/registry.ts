@@ -6,7 +6,7 @@ import type {
   GradeResult,
   ValidationReport,
 } from '../types/osasun';
-import { filterEligibleEntries, getValidItems } from '../data/oposikAdapter';
+import { filterEligibleEntries } from '../data/oposikAdapter';
 import {
   buildCrosswordCandidate,
   generateCrosswordGame,
@@ -33,9 +33,11 @@ import {
   generateRoscoGame,
   generateSudokuGame,
   generateVerbCircuitGame,
+  selectVerbCircuitItems,
   gradePhase3Game,
   validatePhase3Game,
 } from './phase3Engines';
+import { hasUsableDefinition, isValidDefinitionClue, normalizeAnswer } from './prng';
 
 export interface GameEngineAdapter {
   type: GameType;
@@ -51,10 +53,23 @@ function defaultEligibleCount(corpus: CorpusSnapshot, config: GameConfig): numbe
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
   return entries.length;
+}
+
+function definitionEligibleCount(corpus: CorpusSnapshot, config: GameConfig): number {
+  const { entries } = filterEligibleEntries(corpus, config);
+  return entries.filter((entry) => {
+    if (!hasUsableDefinition(entry, config.clueLang, config.difficulty)) return false;
+    if (['hexahitz', 'osasunmetro', 'hitzkodea', 'osasun_roskoa'].includes(config.gameType)) {
+      return !/[\s-]/.test(entry.lemma_eu) && /^[A-Z]{4,14}$/.test(normalizeAnswer(entry.lemma_eu));
+    }
+    if (config.gameType === 'hitzeraikuntza') return /[\s-]/.test(entry.lemma_eu);
+    return true;
+  }).length;
 }
 
 export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
@@ -69,6 +84,7 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
         selectedSpecialtyCodes: config.selectedSpecialtyCodes,
         excludedCodes: config.excludedCodes,
         includedCodes: config.includedCodes,
+        restrictToIncludedCodes: config.restrictToIncludedCodes,
         includeDrafts: config.includeDrafts,
         allowProvisionalSpecialties: config.allowProvisionalSpecialties,
       });
@@ -97,21 +113,21 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
     generate: generateHexahitzGame,
     validate: validatePhase3Game,
     grade: gradePhase3Game,
-    countEligible: defaultEligibleCount,
+    countEligible: definitionEligibleCount,
   },
   osasunmetro: {
     type: 'osasunmetro',
     generate: generateOsasunmetroGame,
     validate: validatePhase3Game,
     grade: gradePhase3Game,
-    countEligible: defaultEligibleCount,
+    countEligible: definitionEligibleCount,
   },
   hitzkodea: {
     type: 'hitzkodea',
     generate: generateSecretCodeGame,
     validate: validateSecretCodeGame,
     grade: gradeSecretCodeGame,
-    countEligible: defaultEligibleCount,
+    countEligible: definitionEligibleCount,
   },
   hitzsudokua: {
     type: 'hitzsudokua',
@@ -125,27 +141,14 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
     generate: generateExpressionPuzzleGame,
     validate: validateExpressionPuzzleGame,
     grade: gradeExpressionPuzzleGame,
-    countEligible: (corpus, config) => {
-      const { entries } = filterEligibleEntries(corpus, {
-        selectedGroupIds: config.selectedGroupIds,
-        selectedSpecialtyCodes: config.selectedSpecialtyCodes,
-        excludedCodes: config.excludedCodes,
-        includedCodes: config.includedCodes,
-        includeDrafts: config.includeDrafts,
-        allowProvisionalSpecialties: config.allowProvisionalSpecialties,
-      });
-      const phrases = entries.filter((e) => e.lemma_eu.includes(' ') || e.lemma_eu.includes('-'));
-      const colls = getValidItems(corpus).filter((i) => i.item_type === 'collocation');
-      return phrases.length + colls.length;
-    },
+    countEligible: definitionEligibleCount,
   },
   aditz_zirkuitua: {
     type: 'aditz_zirkuitua',
     generate: generateVerbCircuitGame,
     validate: validatePhase3Game,
     grade: gradePhase3Game,
-    countEligible: (corpus) =>
-      getValidItems(corpus).filter((i) => i.item_type === 'collocation' && i.verb_eu).length,
+    countEligible: (corpus, config) => selectVerbCircuitItems(corpus, config).picked.length,
   },
   hitzizarrak: {
     type: 'hitzizarrak',
@@ -166,15 +169,14 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
     generate: generateRoscoGame,
     validate: validatePhase3Game,
     grade: gradePhase3Game,
-    countEligible: defaultEligibleCount,
+    countEligible: definitionEligibleCount,
   },
   osasun_espedientea: {
     type: 'osasun_espedientea',
     generate: generateDossierGame,
     validate: validatePhase3Game,
     grade: gradePhase3Game,
-    countEligible: (corpus) =>
-      getValidItems(corpus).filter((i) => i.item_type === 'example').length,
+    countEligible: definitionEligibleCount,
   },
 };
 
@@ -182,7 +184,7 @@ export function generateGame(corpus: CorpusSnapshot, config: GameConfig): GameIn
   const engine = GAME_REGISTRY[config.gameType];
   if (!engine) throw new Error(`Unsupported game type: ${config.gameType}`);
   const instance = engine.generate(corpus, config);
-  const report = engine.validate(instance);
+  const report = validateGame(instance);
   if (!report.valid) {
     throw new Error(`Balidazio akatsa (${config.gameType}): ${report.errors.join(' ')}`);
   }
@@ -190,7 +192,15 @@ export function generateGame(corpus: CorpusSnapshot, config: GameConfig): GameIn
 }
 
 export function validateGame(game: GameInstance): ValidationReport {
-  return GAME_REGISTRY[game.gameType].validate(game);
+  const report = GAME_REGISTRY[game.gameType].validate(game);
+  const errors = [...report.errors];
+  const usesDefinitions = ['gurutzegrama', 'hexahitz', 'osasunmetro', 'hitzkodea', 'hitzeraikuntza', 'osasun_roskoa'].includes(game.gameType);
+  for (const clue of game.clues) {
+    if (!String(clue.clue || '').trim() || (usesDefinitions && !isValidDefinitionClue(clue, clue.answer, game.clueLang))) {
+      errors.push(`Invalid or empty clue: ${clue.id}`);
+    }
+  }
+  return { ...report, valid: errors.length === 0, errors };
 }
 
 export function gradeGame(game: GameInstance, answers: Record<string, string>): GradeResult {
@@ -199,4 +209,23 @@ export function gradeGame(game: GameInstance, answers: Record<string, string>): 
 
 export function countEligibleTerms(corpus: CorpusSnapshot, config: GameConfig): number {
   return GAME_REGISTRY[config.gameType].countEligible(corpus, config);
+}
+
+/** A data-availability check; generation still checks layout-specific constraints. */
+export function getGameAvailability(corpus: CorpusSnapshot, config: GameConfig): {
+  available: boolean; eligibleCount: number; reason_eu?: string; reason_es?: string;
+} {
+  const eligibleCount = countEligibleTerms(corpus, config);
+  const minimum = config.gameType === 'osasun_espedientea' ? 2 : config.gameType === 'hitzeraikuntza' ? 3 : 4;
+  if (eligibleCount >= minimum) return { available: true, eligibleCount };
+  if (config.gameType === 'aditz_zirkuitua') return {
+    available: false, eligibleCount,
+    reason_eu: 'Gutxienez lau aditz-osagarri bikote argitaratu eta esplizituki dokumentatu behar dira. Ez da testutik segmentaziorik asmatzen.',
+    reason_es: 'Se necesitan al menos cuatro pares publicados con verbo y complemento documentados de forma explícita. No se deduce la segmentación del texto.',
+  };
+  return {
+    available: false, eligibleCount,
+    reason_eu: 'Ez dago nahikoa termino egoki hautatutako iragazkiekin. Definizio-jokoek euskarazko pista osoa behar dute.',
+    reason_es: 'No hay suficientes términos aptos con estos filtros. Los juegos de definiciones necesitan una pista completa en euskera.',
+  };
 }

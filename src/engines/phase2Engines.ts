@@ -21,7 +21,9 @@ import {
 } from '../data/oposikAdapter';
 import {
   createSeededRng,
-  formatClueForEntry,
+  buildClueFields,
+  hasUsableDefinition,
+  isValidDefinitionClue,
   normalizeAnswer,
   normalizePhrase,
   shortHash,
@@ -29,7 +31,7 @@ import {
   sortByDifficulty,
 } from './prng';
 
-export const PHASE2_ENGINE_VERSION = '1.0.0';
+export const PHASE2_ENGINE_VERSION = '2.0.0';
 
 /* ============================================================================
  * 02. HITZ MULTZOAK — Conexiones sanitarias (4 groups × 4 unambiguous terms)
@@ -40,6 +42,7 @@ export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConf
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -321,6 +324,7 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -334,7 +338,7 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
       !e.lemma_eu.includes(' ') &&
       !e.lemma_eu.includes('-') &&
       /^[A-Z]{4,13}$/.test(norm) &&
-      Boolean(e.definition_eu) &&
+      hasUsableDefinition(e, config.clueLang, config.difficulty) &&
       !normalizeAnswer(e.definition_eu).includes(norm)
     );
   });
@@ -397,7 +401,7 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
         code: match.code,
         word,
         original: match.lemma_eu,
-        clue: formatClueForEntry(match, config.clueLang, config.difficulty),
+        ...buildClueFields(match, config.clueLang, config.difficulty),
         extractIndex,
         extractedLetter: word[extractIndex],
         meaning_es: match.meaning_es,
@@ -475,6 +479,8 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
       id: r.code,
       label: `${r.index}.`,
       clue: r.clue,
+      definition_eu: r.definition_eu,
+      translation_es: r.translation_es,
       answer: r.word,
       original: r.original,
       explanation: `${r.original} (${r.meaning_es}) → ${r.extractIndex + 1}. letra: ${r.extractedLetter}`,
@@ -517,6 +523,10 @@ export function validateSecretCodeGame(game: GameInstance): ValidationReport {
   }
   const seen = new Set(rows.map((r) => r.word));
   if (seen.size !== rows.length) errors.push('Duplicate clue rows found.');
+  if (!String(game.board.targetDefinition || '').trim()) errors.push('The target word needs a Basque definition.');
+  for (const row of rows) {
+    if (!isValidDefinitionClue(row, row.word, game.clueLang)) errors.push(`Invalid definition clue: ${row.code}`);
+  }
   return { valid: errors.length === 0, errors, warnings };
 }
 
@@ -556,6 +566,17 @@ export function gradeSecretCodeGame(
 /* ============================================================================
  * 07. HITZERAIKUNTZA — Puzle de expresiones (Compound phrase reconstruction)
  * ========================================================================== */
+/** Rebuild the same expression in the validator and interactive fragment bank. */
+export function assembleExpressionFragments(fragments: readonly string[], separator: string = ' '): string {
+  return fragments.reduce((result, fragment, index) => {
+    const raw = String(fragment || '').trim();
+    const previous = index ? String(fragments[index - 1] || '').trim() : '';
+    const continuation = previous.endsWith('…') && raw.startsWith('…');
+    const clean = raw.replace(/^…+|…+$/g, '');
+    return result + (index && !continuation ? separator : '') + clean;
+  }, '').trim();
+}
+
 function splitCompoundExpression(
   original: string,
   difficulty: GameConfig['difficulty']
@@ -568,7 +589,7 @@ function splitCompoundExpression(
     const words = trimmed.split(/\s+/).filter(Boolean);
     if (words.length >= 2 && words.length <= 4) {
       if (difficulty === 'aurreratua' && words.length === 2 && words[1].length >= 7) {
-        // Split longer second word into clean morpheme/syllable halves for advanced difficulty
+        // Visual fragments only; the ellipses indicate continuation of one word.
         const mid = Math.ceil(words[1].length / 2);
         return {
           fragments: [words[0], words[1].slice(0, mid) + '…', '…' + words[1].slice(mid)],
@@ -596,6 +617,7 @@ export function generateExpressionPuzzleGame(
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -608,6 +630,7 @@ export function generateExpressionPuzzleGame(
   const seenNormalized = new Set<string>();
 
   for (const e of entries) {
+    if (!hasUsableDefinition(e, config.clueLang, config.difficulty)) continue;
     const split = splitCompoundExpression(e.lemma_eu, config.difficulty);
     if (!split) continue;
     const norm = normalizePhrase(e.lemma_eu);
@@ -618,7 +641,7 @@ export function generateExpressionPuzzleGame(
       code: e.code,
       original: e.lemma_eu.trim(),
       meaning_es: e.meaning_es,
-      clue: formatClueForEntry(e, config.clueLang, config.difficulty),
+      ...buildClueFields(e, config.clueLang, config.difficulty),
       fragments: split.fragments,
       separator: split.separator,
       source: formatEntryProvenance(e),
@@ -626,10 +649,19 @@ export function generateExpressionPuzzleGame(
   }
 
   // Supplement from validated osasun_items collocations if needed
-  const validItems = getValidItems(corpus).filter(
-    (it) => it.item_type === 'collocation' && it.text_eu && it.text_es
+  const validItems = getValidItems(corpus, config).filter(
+    (it) => it.item_type === 'collocation' && it.text_eu
   );
   for (const it of validItems) {
+    const parent = entries.find((entry) => entry.code === it.entry_code);
+    if (!parent) continue;
+    const sameExpression = normalizePhrase(parent.lemma_eu) === normalizePhrase(it.text_eu);
+    const itemEntry = {
+      ...parent, lemma_eu: it.text_eu,
+      meaning_es: it.text_es || (sameExpression ? parent.meaning_es : ''),
+      definition_eu: it.definition_eu || (sameExpression ? parent.definition_eu : ''),
+    };
+    if (!hasUsableDefinition(itemEntry, config.clueLang, config.difficulty)) continue;
     const split = splitCompoundExpression(it.text_eu, config.difficulty);
     if (!split) continue;
     const norm = normalizePhrase(it.text_eu);
@@ -639,11 +671,8 @@ export function generateExpressionPuzzleGame(
       id: it.id,
       code: it.entry_code,
       original: it.text_eu.trim(),
-      meaning_es: it.text_es,
-      clue:
-        config.clueLang === 'es'
-          ? `Expresión sanitaria: «${it.text_es}»`
-          : `${it.text_es} (${it.clinical_context || 'kolokazio klinikoa'})`,
+      meaning_es: itemEntry.meaning_es,
+      ...buildClueFields(itemEntry, config.clueLang, config.difficulty),
       fragments: split.fragments,
       separator: split.separator,
       source: `${corpus.sourceMode === 'demo' ? 'DEMO' : 'Oposik'} · osasun_items · ${it.id}`,
@@ -717,7 +746,7 @@ export function generateExpressionPuzzleGame(
         code: expr.code,
         lemma_eu: expr.original,
         meaning_es: expr.meaning_es,
-        editorial_state: String(e?.editorial_state || 'approved'),
+        editorial_state: String(e?.editorial_state || 'pending'),
         source: expr.source,
         provisional: provisionalCodes.has(expr.code),
       };
@@ -726,9 +755,11 @@ export function generateExpressionPuzzleGame(
       id: expr.id,
       label: `${idx + 1}.`,
       clue: expr.clue,
+      definition_eu: expr.definition_eu,
+      translation_es: expr.translation_es,
       answer: expr.original,
       original: expr.original,
-      explanation: `${expr.original} — ${expr.meaning_es}`,
+      explanation: expr.definition_eu || expr.clue,
       sourceCode: expr.code,
       source: expr.source,
       meta: { fragments: expr.fragments.length, separator: expr.separator },
@@ -738,7 +769,7 @@ export function generateExpressionPuzzleGame(
     explanations: selected.map((expr) => ({
       code: expr.code,
       term: expr.original,
-      text: expr.meaning_es,
+      text: expr.definition_eu || expr.clue,
       source: expr.source,
     })),
     editorialState: 'draft',
@@ -763,10 +794,8 @@ export function validateExpressionPuzzleGame(game: GameInstance): ValidationRepo
     const norm = normalizePhrase(e.original);
     if (seenOrig.has(norm)) errors.push(`Duplicate expression: ${e.original}`);
     seenOrig.add(norm);
-    const rebuilt = e.fragments
-      .join(e.separator)
-      .replace(/…\s+…/g, '')
-      .replace(/……/g, '');
+    if (!isValidDefinitionClue(e, e.original, game.clueLang)) errors.push(`Invalid definition clue: ${e.id}`);
+    const rebuilt = assembleExpressionFragments(e.fragments, e.separator);
     if (normalizePhrase(rebuilt) !== norm) {
       errors.push(`Fragments for "${e.original}" do not reconstruct original expression.`);
     }

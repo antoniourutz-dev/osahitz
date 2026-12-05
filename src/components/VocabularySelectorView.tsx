@@ -39,6 +39,8 @@ export function VocabularySelectorView({
   const [search, setSearch] = useState('');
   const [specialtyFilter, setSpecialtyFilter] = useState('all');
   const [stateFilter, setStateFilter] = useState('all');
+  const [definitionFilter, setDefinitionFilter] = useState('all');
+  const definitionCount = corpus.entries.filter((entry) => entry.definition_eu.trim()).length;
 
   const assignmentMap = useMemo(() => {
     const map = new Map<string, { code: string; state: string }[]>();
@@ -52,6 +54,8 @@ export function VocabularySelectorView({
 
   const filteredEntries = useMemo(() => {
     return corpus.entries.filter((e) => {
+      if (definitionFilter === 'missing' && e.definition_eu.trim()) return false;
+      if (definitionFilter === 'complete' && !e.definition_eu.trim()) return false;
       if (stateFilter !== 'all' && e.editorial_state !== stateFilter) return false;
       if (specialtyFilter !== 'all') {
         const sps = assignmentMap.get(e.code) || [];
@@ -68,7 +72,7 @@ export function VocabularySelectorView({
       }
       return true;
     });
-  }, [corpus.entries, assignmentMap, stateFilter, specialtyFilter, search]);
+  }, [corpus.entries, assignmentMap, stateFilter, specialtyFilter, search, definitionFilter]);
 
   const handleSubmitConnection = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -89,6 +93,8 @@ export function VocabularySelectorView({
     setConnecting(true);
     try {
       await onConnectOposik({ url: url.trim(), publishableKey: publishableKey.trim() });
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'No se pudo conectar al corpus.');
     } finally {
       setConnecting(false);
     }
@@ -100,12 +106,17 @@ export function VocabularySelectorView({
         <p className="text-xs font-bold text-[#7C3AED]">
           {corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly} ·{' '}
           {corpus.entries.length} {lang === 'eu' ? 'sarrera' : 'entradas'} ·{' '}
-          {corpus.items.length} osasun_items · {corpus.specialties.length}{' '}
+          {corpus.items.length} {lang === 'eu' ? 'adibide eta kolokazio' : 'ejemplos y colocaciones'} · {corpus.specialties.length}{' '}
           {lang === 'eu' ? 'espezialitate' : 'especialidades'}
         </p>
         <h1 className="font-display text-3xl font-extrabold text-[#1B2A32] mt-1">
           {t.sections.vocabulary}
         </h1>
+        <p className="mt-3 text-sm text-[#51646F]">
+          {lang === 'eu'
+            ? `${definitionCount} sarrerak euskarazko azalpena dute; ${corpus.entries.length - definitionCount} sarrerak azalpena falta dute. Gaztelaniazko itzulpena beste eremu batean dago. Azalpenik gabeko sarrerak ez dira definizio-pistak dituzten jokoetan erabiliko.`
+            : `${definitionCount} entradas tienen explicación en euskera; ${corpus.entries.length - definitionCount} están pendientes. La traducción al castellano se conserva en un campo separado. Las entradas sin explicación no se usan en juegos con pistas de definición.`}
+        </p>
       </header>
 
       {/* Oposik Read-Only Connection Panel */}
@@ -129,7 +140,7 @@ export function VocabularySelectorView({
           {corpus.sourceMode === 'oposik' && (
             <button
               type="button"
-              onClick={() => onConnectOposik(null)}
+              onClick={() => onConnectOposik(null).catch((error) => setFormError(error instanceof Error ? error.message : 'No se pudo cambiar el corpus.'))}
               className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] hover:border-[#1B2A32] cursor-pointer"
             >
               {lang === 'eu' ? 'Demo corpusera itzuli' : 'Volver al corpus de demostración'}
@@ -196,6 +207,16 @@ export function VocabularySelectorView({
               className="px-3 py-2 border border-[#DCE2E5] bg-white text-xs w-64"
             />
             <select
+              aria-label={lang === 'eu' ? 'Iragazi azalpenen arabera' : 'Filtrar por explicación en euskera'}
+              value={definitionFilter}
+              onChange={(e) => setDefinitionFilter(e.target.value)}
+              className="px-3 py-2 border border-[#DCE2E5] bg-white text-xs cursor-pointer"
+            >
+              <option value="all">{lang === 'eu' ? 'Azalpen guztiak' : 'Todas las explicaciones'}</option>
+              <option value="complete">{lang === 'eu' ? 'EU azalpenarekin' : 'Con explicación EU'}</option>
+              <option value="missing">{lang === 'eu' ? 'EU azalpena falta da' : 'Sin explicación EU'}</option>
+            </select>
+            <select
               aria-label="Filter specialty"
               value={specialtyFilter}
               onChange={(e) => setSpecialtyFilter(e.target.value)}
@@ -236,8 +257,8 @@ export function VocabularySelectorView({
               <tr className="border-b-2 border-[#F1E8D8] bg-[#FBF7F0] text-[#51646F]">
                 <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Kodea' : 'Código'}</th>
                 <th className="py-3 px-4 font-semibold">Lemma (EU)</th>
-                <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Ordaina (ES)' : 'Equivalente (ES)'}</th>
-                <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Definizioa' : 'Definición'}</th>
+                <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Itzulpena (ES)' : 'Traducción (ES)'}</th>
+                <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Azalpena (EU)' : 'Explicación (EU)'}</th>
                 <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Espezialitateak' : 'Especialidades'}</th>
                 <th className="py-3 px-4 font-semibold">{lang === 'eu' ? 'Egoera' : 'Estado'}</th>
                 <th className="py-3 px-4 font-semibold text-right">{lang === 'eu' ? 'Jokoetan' : 'En juegos'}</th>
@@ -258,7 +279,9 @@ export function VocabularySelectorView({
                     </td>
                     <td className="py-3 px-4 text-[#52626D]">{entry.meaning_es}</td>
                     <td className="py-3 px-4 text-[#172026] max-w-md">
-                      <div>{entry.definition_eu}</div>
+                      <div>{entry.definition_eu.trim() || (
+                        <span className="font-semibold text-[#9A3412]">{lang === 'eu' ? 'Euskarazko azalpena falta da' : 'Pendiente de explicación en euskera'}</span>
+                      )}</div>
                       {entry.editorial_notes && (
                         <div className="text-[11px] text-[#9A3412] mt-1">
                           {entry.editorial_notes}

@@ -28,6 +28,8 @@ import type {
 } from '../types/osasun';
 import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
+import { formatClueText } from '../utils/clueFormatter';
+import { assertGameExportable } from './exportValidation';
 
 export interface WordExportOptions {
   teacher: boolean;
@@ -89,10 +91,16 @@ function buildGameWordBlocks(
   game: GameInstance,
   options: WordExportOptions
 ): (Paragraph | Table)[] {
+  assertGameExportable(game);
   const colors = getWordColors(options.settings.colorMode);
   const dims = pageDimensions(options.settings.format);
   const meta = getGameMeta(game.gameType);
   const diffLabel = UI_COPY[options.lang].difficulty[game.difficulty];
+  const metaParts = [`ID ${game.id}`];
+  if (game.editorialState !== 'approved') metaParts.push(options.lang === 'eu' ? 'ZIRRIBORROA' : 'BORRADOR');
+  if (options.settings.showDifficulty) metaParts.push(diffLabel);
+  if (options.settings.showSpecialty && game.specialties.length) metaParts.push(game.specialties.slice(0, 3).join(', '));
+  if (options.settings.showProvenance) metaParts.push(game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik');
 
   const run = (text: string, opts: Record<string, unknown> = {}) =>
     new TextRun({ text, font: 'Arial', size: 19, color: colors.ink, ...opts });
@@ -123,9 +131,7 @@ function buildGameWordBlocks(
     para(
       [
         run(
-          `ID ${game.id}  ·  ${diffLabel}  ·  ${
-            game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik'
-          }`,
+          metaParts.join('  ·  '),
           { size: 15, color: colors.muted }
         ),
       ],
@@ -147,7 +153,7 @@ function buildGameWordBlocks(
   switch (game.board.kind) {
     case 'gurutzegrama': {
       const board = game.board;
-      const cells = validateCrosswordBoard(board);
+      const cells = validateCrosswordBoard(board, game.clueLang);
       const cellSize = Math.min(
         480,
         Math.max(250, Math.floor((dims.contentWidth - 120) / board.grid_cols))
@@ -225,7 +231,7 @@ function buildGameWordBlocks(
             para(
               [
                 run(`${w.number}. `, { bold: true, color: colors.accent }),
-                run(w.clue),
+                run(formatClueText(w, game.clueLang)),
                 run(` (${w.word.length})`, { size: 16, color: colors.muted }),
                 ...(options.teacher
                   ? [run(`  ·  ${w.word}`, { bold: true, color: colors.answer })]
@@ -429,9 +435,50 @@ function buildGameWordBlocks(
       break;
     }
 
+    case 'hitzkodea': {
+      for (const row of game.board.rows) {
+        blocks.push(para([
+          run(`${row.index}. `, { bold: true }),
+          run(formatClueText(row, game.clueLang)),
+          run(` (${options.lang === 'eu' ? 'hartu letra' : 'extrae la letra'} ${row.extractIndex + 1})`, {
+            size: 16,
+            color: colors.muted,
+          }),
+        ], { keepNext: true, spacing: { before: 150, after: 60 } }));
+        const cellWidth = Math.min(420, Math.floor(dims.contentWidth / row.word.length));
+        blocks.push(new Table({
+          width: { size: cellWidth * row.word.length, type: WidthType.DXA },
+          columnWidths: Array(row.word.length).fill(cellWidth),
+          layout: TableLayoutType.FIXED,
+          rows: [new TableRow({
+            cantSplit: true,
+            height: { value: 380, rule: HeightRule.ATLEAST },
+            children: Array.from(row.word).map((letter, index) => {
+              const marked = index === row.extractIndex;
+              return new TableCell({
+                width: { size: cellWidth, type: WidthType.DXA },
+                borders: fourBorders(solidBorder(colors.ink, marked ? 18 : 9)),
+                shading: { fill: marked ? colors.fillSoft : 'FFFFFF' },
+                verticalAlign: VerticalAlign.CENTER,
+                children: [para([run(options.teacher ? letter : '\u00a0', {
+                  bold: true,
+                  color: colors.ink,
+                })], { alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 } })],
+              });
+            }),
+          })],
+        }));
+      }
+      blocks.push(para([
+        run(options.lang === 'eu' ? 'KODE SEKRETUA: ' : 'PALABRA CLAVE: ', { bold: true }),
+        run(options.teacher ? `${game.board.targetWord} (${game.board.targetMeaningEs})` : '_ '.repeat(game.board.targetWord.length), { bold: true, size: 22 }),
+      ], { spacing: { before: 180 } }));
+      break;
+    }
+
     default: {
       // Structured native Word table for all remaining puzzle mechanics
-      // (Hitzkodea, Hitzeraikuntza, Hexahitz, Osasunmetro, Aditz Zirkuitua, Hitzizarrak, Rosco, Espedientea)
+      // (Hitzeraikuntza, Hexahitz, Osasunmetro, Aditz Zirkuitua, Hitzizarrak, Rosco, Espedientea)
       if (game.board.kind === 'hitzeraikuntza') {
         blocks.push(
           para(
@@ -509,7 +556,7 @@ function buildGameWordBlocks(
                 width: { size: col2, type: WidthType.DXA },
                 borders: fourBorders(border),
                 margins: { top: 60, bottom: 60, left: 80, right: 80 },
-                children: [para([run(cl.clue)])],
+                children: [para([run(formatClueText(cl, game.clueLang))])],
               }),
               new TableCell({
                 width: { size: col3, type: WidthType.DXA },
@@ -538,25 +585,6 @@ function buildGameWordBlocks(
         })
       );
 
-      if (game.board.kind === 'hitzkodea') {
-        blocks.push(
-          para(
-            [
-              run(options.lang === 'eu' ? 'KODE SEKRETUA:  ' : 'PALABRA CLAVE:  ', {
-                bold: true,
-                color: colors.accent,
-              }),
-              run(
-                options.teacher
-                  ? `${game.board.targetWord} (${game.board.targetMeaningEs})`
-                  : '_ '.repeat(game.board.targetWord.length),
-                { bold: true, size: 22 }
-              ),
-            ],
-            { spacing: { before: 180 } }
-          )
-        );
-      }
       break;
     }
   }

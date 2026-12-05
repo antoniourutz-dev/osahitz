@@ -1,3 +1,6 @@
+import { assertGameSnapshot } from './editorialLibrary';
+import { validateGame } from '../engines/registry';
+
 export interface GameDraft {
   gameId: string;
   answers: Record<string, string>;
@@ -11,11 +14,11 @@ export interface GameDraft {
 const DRAFTS_STORAGE_KEY = 'osasun_jokoak_active_drafts_v1';
 const MAX_STORED_DRAFTS = 20;
 
-export function isDraftNonEmpty(draft: Pick<GameDraft, 'answers' | 'solvedConnGroupIds' | 'connMistakesLeft'>): boolean {
+export function isDraftNonEmpty(draft: Pick<GameDraft, 'answers' | 'solvedConnGroupIds' | 'connMistakesLeft'> & Partial<Pick<GameDraft, 'hintsUsed' | 'elapsedSec'>>): boolean {
   const hasAnswer = Object.values(draft.answers || {}).some((v) => String(v || '').trim().length > 0);
   const hasSolvedGroup = Array.isArray(draft.solvedConnGroupIds) && draft.solvedConnGroupIds.length > 0;
   const hasMistake = typeof draft.connMistakesLeft === 'number' && draft.connMistakesLeft < 4;
-  return hasAnswer || hasSolvedGroup || hasMistake;
+  return hasAnswer || hasSolvedGroup || hasMistake || (draft.hintsUsed || 0) > 0 || (draft.elapsedSec || 0) > 0;
 }
 
 export function pruneDraftsMap(
@@ -45,7 +48,7 @@ function writeAllDrafts(map: Record<string, GameDraft>): void {
   try {
     window.localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(pruneDraftsMap(map)));
   } catch {
-    // Gracefully ignore storage quota issues
+    throw new Error('No se pudo guardar la partida en curso. Comprueba el espacio y los permisos del navegador.');
   }
 }
 
@@ -90,7 +93,7 @@ export function saveLastActivePlayGame<T>(game: T | null): void {
       window.localStorage.setItem(LAST_PLAY_GAME_KEY, JSON.stringify(game));
     }
   } catch {
-    // Ignore storage errors
+    throw new Error('No se pudo guardar la última partida en este navegador.');
   }
 }
 
@@ -99,7 +102,10 @@ export function loadLastActivePlayGame<T>(): T | null {
   try {
     const raw = window.localStorage.getItem(LAST_PLAY_GAME_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as T;
+    const parsed: unknown = JSON.parse(raw);
+    assertGameSnapshot(parsed);
+    if (!validateGame(parsed).valid) return null;
+    return parsed as T;
   } catch {
     return null;
   }

@@ -7,6 +7,8 @@ import type {
 } from '../types/osasun';
 import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
+import { formatClueText } from '../utils/clueFormatter';
+import { assertGameExportable } from './exportValidation';
 
 export interface PdfExportOptions {
   teacher: boolean;
@@ -108,6 +110,7 @@ function drawRunningHeaderFooter(
 
   // Clean unboxed metadata separated by typographic middots
   const metaParts: string[] = [`ID ${game.id}`];
+  if (game.editorialState !== 'approved') metaParts.push(options.lang === 'eu' ? 'ZIRRIBORROA' : 'BORRADOR');
   if (options.settings.showDifficulty) metaParts.push(diffLabel);
   if (options.settings.showSpecialty && game.specialties.length) {
     metaParts.push(game.specialties.slice(0, 3).join(', '));
@@ -185,6 +188,7 @@ export function renderGamePageToPdf(
   options: PdfExportOptions,
   startPageNum: number
 ): number {
+  assertGameExportable(game);
   const pal = getPalette(options.settings.colorMode);
   const isA5 = options.settings.format === 'A5';
   const fontBoost = options.settings.fontScale === 'large' ? 1.12 : 1;
@@ -200,18 +204,30 @@ export function renderGamePageToPdf(
 
   const ensureSpace = (neededMm: number) => {
     if (y + neededMm > bottomY) {
+      const font = doc.getFont();
+      const fontSize = doc.getFontSize();
+      const textColor = doc.getTextColor();
+      const drawColor = doc.getDrawColor();
+      const fillColor = doc.getFillColor();
+      const lineWidth = doc.getLineWidth();
       doc.addPage();
       pageNum++;
       const next = drawRunningHeaderFooter(doc, game, options, pal, pageNum);
       y = next.topY;
       bottomY = next.bottomY;
+      doc.setFont(font.fontName, font.fontStyle);
+      doc.setFontSize(fontSize);
+      doc.setTextColor(textColor);
+      doc.setDrawColor(drawColor);
+      doc.setFillColor(fillColor);
+      doc.setLineWidth(lineWidth);
     }
   };
 
   switch (game.board.kind) {
     case 'gurutzegrama': {
       const board = game.board;
-      const cells = validateCrosswordBoard(board);
+      const cells = validateCrosswordBoard(board, game.clueLang);
       const maxBoardH = (bottomY - y) * 0.48;
       const cellSize = Math.min(
         isA5 ? 7.2 : 9.2,
@@ -279,8 +295,8 @@ export function renderGamePageToPdf(
 
         for (const w of list) {
           const lineText = options.teacher
-            ? `${w.number}. ${w.clue} (${w.word.length})  —  ${w.word} [${w.id}]`
-            : `${w.number}. ${w.clue} (${w.word.length})`;
+            ? `${w.number}. ${formatClueText(w, game.clueLang)} (${w.word.length})  —  ${w.word} [${w.id}]`
+            : `${w.number}. ${formatClueText(w, game.clueLang)} (${w.word.length})`;
           const wrapped = doc.splitTextToSize(lineText, contentW);
           ensureSpace(wrapped.length * 3.8 + 1.4);
           doc.text(wrapped, marginX, y);
@@ -413,8 +429,8 @@ export function renderGamePageToPdf(
 
       for (const p of board.petals) {
         const line = options.teacher
-          ? `H${p.index}. ${p.clue} (${p.answer.length}) — ${p.original} (${p.meaning_es})`
-          : `H${p.index}. ${p.clue} (${p.answer.length} letrak)`;
+          ? `H${p.index}. ${formatClueText(p, game.clueLang)} (${p.answer.length}) — ${p.original} (${p.meaning_es})`
+          : `H${p.index}. ${formatClueText(p, game.clueLang)} (${p.answer.length} letrak)`;
         const wrapped = doc.splitTextToSize(line, contentW);
         ensureSpace(wrapped.length * 4 + 3);
         doc.setFont('helvetica', 'normal');
@@ -517,8 +533,8 @@ export function renderGamePageToPdf(
         .forEach((st) => {
           const num = blankNumMap.get(st.id);
           const text = options.teacher
-            ? `#${num} (${st.lineIds.join('+')}) ${st.clue} — ${st.lemma_eu.toUpperCase()} (${st.meaning_es})`
-            : `#${num} (${st.lineIds.join('+')}) ${st.clue} (${st.lemma_eu.length} letrak)  ________________`;
+            ? `#${num} (${st.lineIds.join('+')}) ${formatClueText(st, game.clueLang)} — ${st.lemma_eu.toUpperCase()} (${st.meaning_es})`
+            : `#${num} (${st.lineIds.join('+')}) ${formatClueText(st, game.clueLang)} (${st.lemma_eu.length} letrak)  ________________`;
           const wrapped = doc.splitTextToSize(text, contentW);
           ensureSpace(wrapped.length * 4 + 2);
           doc.setFont('helvetica', 'normal');
@@ -534,7 +550,7 @@ export function renderGamePageToPdf(
       const boxS = isA5 ? 5.6 : 6.8;
 
       for (const row of board.rows) {
-        const clueText = `${row.index}. ${row.clue}`;
+        const clueText = `${row.index}. ${formatClueText(row, game.clueLang)}`;
         const clueLines = doc.splitTextToSize(clueText, contentW);
         ensureSpace(clueLines.length * 3.8 + boxS + 4);
 
@@ -682,7 +698,7 @@ export function renderGamePageToPdf(
       y += bankH + 7;
 
       board.expressions.forEach((expr, idx) => {
-        const clueLines = doc.splitTextToSize(`${idx + 1}. ${expr.clue}`, contentW);
+        const clueLines = doc.splitTextToSize(`${idx + 1}. ${formatClueText(expr, game.clueLang)}`, contentW);
         ensureSpace(clueLines.length * 4 + 10);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize((isA5 ? 8 : 9.2) * fontBoost);
@@ -894,8 +910,8 @@ export function renderGamePageToPdf(
               ? 'Dauka'
               : 'Contiene';
         const line = options.teacher
-          ? `${slot.letter} (${ruleLbl}): ${slot.clue} — ${slot.original.toUpperCase()} (${slot.meaning_es})`
-          : `${slot.letter} (${ruleLbl}): ${slot.clue}  ________________`;
+          ? `${slot.letter} (${ruleLbl}): ${formatClueText(slot, game.clueLang)} — ${slot.original.toUpperCase()} (${slot.meaning_es})`
+          : `${slot.letter} (${ruleLbl}): ${formatClueText(slot, game.clueLang)}  ________________`;
         const wrapped = doc.splitTextToSize(line, contentW);
         ensureSpace(wrapped.length * 4 + 2);
         doc.setFont('helvetica', 'normal');
@@ -1051,67 +1067,85 @@ export function buildMagazinePdfBytes(
     pageH - 40
   );
 
-  // PAGE 2: TABLE OF CONTENTS (SUMARIO)
-  doc.addPage();
-  let pageNum = 2;
-  doc.setFont('times', 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(...pal.ink);
-  doc.text(lang === 'eu' ? 'Aurkibidea' : 'Sumario', margin, margin + 10);
-  doc.setDrawColor(...pal.accent);
-  doc.setLineWidth(0.5);
-  doc.line(margin, margin + 14, pageW - margin, margin + 14);
-
+  // Reserve enough contents pages first; fill their page references only after
+  // the actual puzzle layout (including continuation pages) has been rendered.
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  let tocPage = 2;
   let tocY = margin + 26;
-  games.forEach((g, idx) => {
-    const meta = getGameMeta(g.gameType);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...pal.accent);
-    doc.text(`${String(idx + 1).padStart(2, '0')}.`, margin, tocY);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(...pal.ink);
-    doc.text(`${g.title} (${lang === 'eu' ? meta.name_eu : meta.name_es})`, margin + 10, tocY);
-    doc.setTextColor(...pal.muted);
-    doc.text(`p. ${idx + 3}`, pageW - margin, tocY, { align: 'right' });
-    tocY += 8;
-  });
-
-  if (issue.includeAnswerKey) {
-    tocY += 4;
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...pal.accent);
-    doc.text(
-      lang === 'eu' ? 'Soluzionario osoa (amaieran)' : 'Solucionario completo (al final)',
-      margin,
-      tocY
+  const tocRows = games.map((game, index) => {
+    const meta = getGameMeta(game.gameType);
+    const lines: string[] = doc.splitTextToSize(
+      `${game.title} (${lang === 'eu' ? meta.name_eu : meta.name_es})`,
+      pageW - margin * 2 - 30
     );
+    const height = Math.max(8, lines.length * 4.2 + 3);
+    if (tocY + height > pageH - margin) {
+      tocPage++;
+      tocY = margin + 26;
+    }
+    const row = { index, lines, page: tocPage, y: tocY };
+    tocY += height;
+    return row;
+  });
+  if (issue.includeAnswerKey && tocY + 12 > pageH - margin) {
+    tocPage++;
+    tocY = margin + 26;
   }
+  const answerKeyToc = { page: tocPage, y: tocY + 4 };
+  for (let page = 2; page <= tocPage; page++) doc.addPage();
+  let pageNum = tocPage;
+  const gameStartPages: number[] = [];
 
-  // PUZZLE PAGES (Strictly student mode — zero answers!)
-  for (const g of games) {
+  for (const game of games) {
     doc.addPage();
     pageNum++;
+    gameStartPages.push(pageNum);
     pageNum = renderGamePageToPdf(
-      doc,
-      g,
-      { teacher: false, settings: effectiveSettings, lang },
-      pageNum
+      doc, game, { teacher: false, settings: effectiveSettings, lang }, pageNum
     );
   }
 
-  // CONSOLIDATED ANSWER KEY SECTION
+  const answerKeyStartPage = pageNum + 1;
   if (issue.includeAnswerKey) {
-    for (const g of games) {
+    for (const game of games) {
       doc.addPage();
       pageNum++;
       pageNum = renderGamePageToPdf(
-        doc,
-        g,
-        { teacher: true, settings: effectiveSettings, lang },
-        pageNum
+        doc, game, { teacher: true, settings: effectiveSettings, lang }, pageNum
       );
     }
+  }
+
+  for (let page = 2; page <= tocPage; page++) {
+    doc.setPage(page);
+    doc.setFont('times', 'bold');
+    doc.setFontSize(18);
+    doc.setTextColor(...pal.ink);
+    doc.text(lang === 'eu' ? 'Aurkibidea' : 'Sumario', margin, margin + 10);
+    doc.setDrawColor(...pal.accent);
+    doc.setLineWidth(0.5);
+    doc.line(margin, margin + 14, pageW - margin, margin + 14);
+  }
+  for (const row of tocRows) {
+    doc.setPage(row.page);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(...pal.accent);
+    doc.text(`${String(row.index + 1).padStart(2, '0')}.`, margin, row.y);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...pal.ink);
+    doc.text(row.lines, margin + 10, row.y);
+    doc.setTextColor(...pal.muted);
+    doc.text(`p. ${gameStartPages[row.index]}`, pageW - margin, row.y, { align: 'right' });
+  }
+  if (issue.includeAnswerKey && games.length) {
+    doc.setPage(answerKeyToc.page);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(...pal.accent);
+    doc.text(lang === 'eu' ? 'Soluzionario osoa' : 'Solucionario completo', margin, answerKeyToc.y);
+    doc.text(`p. ${answerKeyStartPage}`, pageW - margin, answerKeyToc.y, { align: 'right' });
   }
 
   return new Uint8Array(doc.output('arraybuffer'));

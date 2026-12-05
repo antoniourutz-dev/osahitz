@@ -31,11 +31,13 @@ import type { PlayerProgress } from '../storage/playerProgress';
 import { formatElapsedTime, getPlayerRank } from '../storage/playerProgress';
 import { allGroupIds, BROAD_SPECIALTY_GROUPS } from '../data/oposikAdapter';
 import { generateGame } from '../engines/registry';
+import { hasVerbCircuitMaterial } from '../utils/boardInteractions';
 import { downloadGamePdf } from '../exporters/pdfExporter';
 import { GAME_CATALOG, getGameMeta, UI_COPY } from '../i18n/translations';
 import {
   buildChallengeInviteText,
   encodeChallengeUrl,
+  createChallengeSpec,
   type ChallengeSpec,
 } from '../utils/challengeLink';
 import {
@@ -56,6 +58,7 @@ interface Props {
   discoveredWords: DiscoveredWordRecord[];
   focusMode: boolean;
   selectedThemeGroupId: string;
+  excludedCodes?: string[];
   incomingChallenge: ChallengeSpec | null;
   marathonRun: MarathonRunState | null;
   onThemeGroupChange: (groupId: string) => void;
@@ -88,6 +91,7 @@ export function PlayOnlineView({
   discoveredWords,
   focusMode,
   selectedThemeGroupId,
+  excludedCodes = [],
   incomingChallenge,
   marathonRun,
   onThemeGroupChange,
@@ -102,6 +106,7 @@ export function PlayOnlineView({
   onToggleWordDifficult,
 }: Props) {
   const t = UI_COPY[lang];
+  const verbCircuitAvailable = hasVerbCircuitMaterial(corpus);
   const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [quickDifficulty, setQuickDifficulty] = useState<DifficultyLevel>(
@@ -119,6 +124,13 @@ export function PlayOnlineView({
   ) => {
     setErrorMsg(null);
     setThemeFallbackNote(null);
+    onDismissChallenge();
+    if (type === 'aditz_zirkuitua' && !verbCircuitAvailable) {
+      setErrorMsg(lang === 'eu'
+        ? 'Corpus honetan ez dago aditz-zirkuiturako behar adina kolokazio berrikusi eta eskuragarri.'
+        : 'El circuito de verbos todavía no tiene suficientes colocaciones revisadas y disponibles en este corpus.');
+      return;
+    }
     if (marathonRun) onExitMarathon();
     const diff = diffOverride || quickDifficulty;
     const themeId = themeOverride !== undefined ? themeOverride : selectedThemeGroupId;
@@ -139,8 +151,8 @@ export function PlayOnlineView({
         wordCount: meta.defaultCount,
         difficulty: diff,
         includePhrases: type === 'hitzeraikuntza',
-        clueLang: lang === 'eu' ? 'eu' : 'bilingual',
-        excludedCodes: [],
+        clueLang: 'eu',
+        excludedCodes,
         includedCodes: [],
         allowProvisionalSpecialties: true,
       });
@@ -170,7 +182,7 @@ export function PlayOnlineView({
   };
 
   const launchRandomGame = () => {
-    const others = GAME_CATALOG.filter((g) => g.id !== activePlayGame?.gameType);
+    const others = GAME_CATALOG.filter((g) => g.id !== activePlayGame?.gameType && (g.id !== 'aditz_zirkuitua' || verbCircuitAvailable));
     const pick = others[Math.floor(Math.random() * others.length)] || GAME_CATALOG[0];
     launchQuickPractice(pick.id);
   };
@@ -182,28 +194,20 @@ export function PlayOnlineView({
       typeof window !== 'undefined'
         ? `${window.location.origin}${window.location.pathname}`
         : 'https://osasun-jokoak.app/';
-    const url = encodeChallengeUrl(baseUrl, {
-      gameType: activePlayGame.gameType,
-      seed: activePlayGame.seed,
-      difficulty: activePlayGame.difficulty,
-      groupId: selectedThemeGroupId !== 'all' ? selectedThemeGroupId : undefined,
-      challengerTimeSec: metrics?.elapsedSec,
-      challengerHints: metrics?.hintsUsed,
-    });
-    const text = buildChallengeInviteText({
-      gameName: lang === 'eu' ? meta.name_eu : meta.name_es,
-      url,
-      lang,
-      challengerTimeSec: metrics?.elapsedSec,
-    });
-
+    setChallengeCopied(false);
     try {
+      const spec = await createChallengeSpec(activePlayGame, corpus, metrics);
+      const url = encodeChallengeUrl(baseUrl, spec);
+      const text = buildChallengeInviteText({
+        gameName: lang === 'eu' ? meta.name_eu : meta.name_es,
+        url, lang, challengerTimeSec: metrics?.elapsedSec,
+      });
       await navigator.clipboard.writeText(text);
-    } catch {
-      // Fallback ignored if clipboard blocked in headless/iframe
+      setChallengeCopied(true);
+      window.setTimeout(() => setChallengeCopied(false), 2600);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'No se pudo copiar el enlace del reto.');
     }
-    setChallengeCopied(true);
-    window.setTimeout(() => setChallengeCopied(false), 2600);
   };
 
   const handleCopyMarathonSummary = async () => {
@@ -212,7 +216,8 @@ export function PlayOnlineView({
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // Ignore clipboard failure
+      setErrorMsg(lang === 'eu' ? 'Ezin izan da laburpena kopiatu.' : 'No se pudo copiar el resumen.');
+      return;
     }
     setMarathonCopied(true);
     window.setTimeout(() => setMarathonCopied(false), 2600);
@@ -264,8 +269,8 @@ export function PlayOnlineView({
                 className="studio-input w-full px-2.5 py-2 text-xs font-extrabold text-[#1B2A32]"
               >
                 {GAME_CATALOG.map((meta) => (
-                  <option key={meta.id} value={meta.id}>
-                    {meta.number}. {lang === 'eu' ? meta.name_eu : meta.name_es}
+                  <option key={meta.id} value={meta.id} disabled={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable}>
+                    {meta.number}. {lang === 'eu' ? meta.name_eu : meta.name_es}{meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? ' · Materiala falta da' : ' · Material pendiente') : ''}
                   </option>
                 ))}
               </select>
@@ -944,6 +949,8 @@ export function PlayOnlineView({
                       key={meta.id}
                       type="button"
                       onClick={() => launchQuickPractice(meta.id)}
+                      disabled={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable}
+                      title={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? 'Kolokazio berrikusiak falta dira.' : 'Faltan colocaciones revisadas disponibles.') : undefined}
                       style={
                         isCurrent
                           ? { backgroundColor: meta.accentHex, color: '#FFFFFF' }
@@ -966,7 +973,7 @@ export function PlayOnlineView({
                         >
                           <GameMotifIcon type={meta.id} className="w-3.5 h-3.5" />
                         </span>
-                        <span className="truncate">{lang === 'eu' ? meta.name_eu : meta.name_es}</span>
+                        <span className="truncate">{lang === 'eu' ? meta.name_eu : meta.name_es}{meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? ' · Zain' : ' · Pendiente') : ''}</span>
                       </span>
                       {wins > 0 && (
                         <Star

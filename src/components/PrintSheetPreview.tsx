@@ -2,12 +2,7 @@ import { useMemo } from 'react';
 import type { GameInstance, PrintSettings, UILang } from '../types/osasun';
 import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
-import { parseClueText } from '../utils/clueFormatter';
-
-function formatPrintableClue(raw: string): string {
-  const { main, helperEs } = parseClueText(raw);
-  return helperEs ? `${main} (${helperEs})` : main;
-}
+import { formatClueText } from '../utils/clueFormatter';
 
 interface Props {
   game: GameInstance;
@@ -18,16 +13,16 @@ interface Props {
 }
 
 /**
- * True-to-scale A4 / A5 printable sheet preview rendered directly from the
+ * Content preview in A4 / A5 proportions, rendered directly from the
  * SAME GameInstance object as the interactive board and PDF/Word exporters.
- * Student mode strictly renders ZERO answers.
+ * Physical pagination is computed by the PDF/Word renderer.
  */
 export function PrintSheetPreview({
   game,
   settings,
   teacher,
   lang,
-  pageNumber = 1,
+  pageNumber,
 }: Props) {
   const { board } = game;
   const meta = getGameMeta(game.gameType);
@@ -38,11 +33,11 @@ export function PrintSheetPreview({
   const crosswordCells = useMemo(() => {
     if (board.kind !== 'gurutzegrama') return null;
     try {
-      return validateCrosswordBoard(board);
+      return validateCrosswordBoard(board, game.clueLang);
     } catch {
       return null;
     }
-  }, [board]);
+  }, [board, game.clueLang]);
 
   const accentText = isBW ? 'text-black' : 'text-[#0E4D52]';
   const accentBorder = isBW ? 'border-black' : 'border-[#0E4D52]';
@@ -79,6 +74,7 @@ export function PrintSheetPreview({
           </h2>
           <p className="text-[11px] text-neutral-600 font-mono">
             ID {game.id}
+            {game.editorialState !== 'approved' ? ` · ${lang === 'eu' ? 'ZIRRIBORROA' : 'BORRADOR'}` : ''}
             {settings.showDifficulty ? ` · ${t.difficulty[game.difficulty]}` : ''}
             {settings.showSpecialty && game.specialties.length
               ? ` · ${game.specialties.slice(0, 3).join(', ')}`
@@ -155,7 +151,7 @@ export function PrintSheetPreview({
                       .map((w) => (
                         <li key={w.id} className="leading-snug">
                           <strong className={accentText}>{w.number}.</strong>{' '}
-                          {formatPrintableClue(w.clue)}{' '}
+                          {formatClueText(w, game.clueLang)}{' '}
                           <span className="text-neutral-500">({w.word.length})</span>
                           {teacher && (
                             <span className={`font-mono font-bold ml-1 ${accentText}`}>
@@ -255,7 +251,7 @@ export function PrintSheetPreview({
             {board.rows.map((r) => (
               <div key={r.code} className="space-y-1">
                 <div>
-                  <strong>{r.index}.</strong> {formatPrintableClue(r.clue)}
+                  <strong>{r.index}.</strong> {formatClueText(r, game.clueLang)}
                 </div>
                 <div className="flex gap-1">
                   {Array.from({ length: r.word.length }, (_, i) => (
@@ -362,7 +358,7 @@ export function PrintSheetPreview({
                         {c.label}
                       </td>
                       <td className="border border-black px-2 py-2 align-top">
-                        {formatPrintableClue(c.clue)}
+                        {formatClueText(c, game.clueLang)}
                       </td>
                       <td
                         className={`border border-black px-2 py-2 font-mono align-top ${
