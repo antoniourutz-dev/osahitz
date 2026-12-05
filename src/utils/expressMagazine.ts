@@ -8,7 +8,8 @@ import type {
   PageFormat,
   UILang,
 } from '../types/osasun';
-import { allGroupIds, BROAD_SPECIALTY_GROUPS } from '../data/oposikAdapter';
+import { resolveStudyScopes, BROAD_SPECIALTY_GROUPS } from '../data/oposikAdapter';
+import { STUDY_AREAS } from '../data/studyAreas';
 import { generateGame } from '../engines/registry';
 import { getGameMeta } from '../i18n/translations';
 
@@ -45,11 +46,13 @@ export function buildExpressMagazineIssue(
 ): ExpressMagazineResult {
   const seedBase =
     opts.seedBase || `EXP-${Date.now().toString(36).toUpperCase().slice(-5)}`;
-  const groupObj = BROAD_SPECIALTY_GROUPS.find((g) => g.id === opts.themeGroupId);
-  const preferredGroups =
-    opts.themeGroupId !== 'all' && groupObj ? [opts.themeGroupId] : allGroupIds();
+  const groupObj = [...STUDY_AREAS, ...BROAD_SPECIALTY_GROUPS].find((g) => g.id === opts.themeGroupId);
+  const detail = opts.themeGroupId.startsWith('sp:') ? corpus.specialties.find((sp) => sp.code === opts.themeGroupId.slice(3)) : undefined;
+  const selection = resolveStudyScopes([opts.themeGroupId]);
+  const themeName = groupObj ? (opts.lang === 'eu' ? groupObj.label_eu : groupObj.label_es) :
+    detail ? (opts.lang === 'eu' ? detail.name_eu : detail.name_es) : '';
 
-  let usedGeneralFallback = false;
+  const usedGeneralFallback = false;
   const games: GameInstance[] = [];
   const usedCodesAccum: string[] = [];
 
@@ -57,18 +60,14 @@ export function buildExpressMagazineIssue(
     const type = EXPRESS_LINEUP[i];
     const meta = getGameMeta(type);
     const seed = `${seedBase}-P${i + 1}`;
-    const title =
-      opts.lang === 'eu'
-        ? `${meta.name_eu}${groupObj ? ` · ${groupObj.label_eu}` : ''}`
-        : `${meta.name_es}${groupObj ? ` · ${groupObj.label_es}` : ''}`;
+    const title = (opts.lang === 'eu' ? meta.name_eu : meta.name_es) + (themeName ? ' · ' + themeName : '');
 
-    const attempt = (groups: string[], excludePrev: boolean) =>
+    const attempt = (excludePrev: boolean) =>
       generateGame(corpus, {
         gameType: type,
         seed,
         title,
-        selectedGroupIds: groups,
-        selectedSpecialtyCodes: [],
+        ...selection,
         wordCount: meta.defaultCount,
         difficulty: opts.difficulty,
         includePhrases: false,
@@ -79,20 +78,11 @@ export function buildExpressMagazineIssue(
       });
 
     let built: GameInstance | null = null;
-    // Try preferred theme with zero overlap first, then preferred theme allowing overlap, then all groups
+    // Repetition can be allowed within the chosen scope, never outside it.
     try {
-      built = attempt(preferredGroups, true);
+      built = attempt(true);
     } catch {
-      try {
-        built = attempt(preferredGroups, false);
-      } catch {
-        usedGeneralFallback = opts.themeGroupId !== 'all';
-        try {
-          built = attempt(allGroupIds(), true);
-        } catch {
-          built = attempt(allGroupIds(), false);
-        }
-      }
+      built = attempt(false);
     }
 
     if (built) {
@@ -111,13 +101,7 @@ export function buildExpressMagazineIssue(
   }
 
   const now = new Date().toISOString();
-  const themeTitle = groupObj
-    ? opts.lang === 'eu'
-      ? groupObj.label_eu
-      : groupObj.label_es
-    : opts.lang === 'eu'
-      ? 'Osasun Hiztegi Orokorra'
-      : 'Mix Clínico General';
+  const themeTitle = themeName || (opts.lang === 'eu' ? 'Osasun Hiztegi Orokorra' : 'Mix Clínico General');
 
   const issue: MagazineIssue = {
     id: `MAG-${seedBase}`,
