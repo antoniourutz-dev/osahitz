@@ -18,7 +18,6 @@ import {
   saveOposikConfig,
 } from './data/oposikAdapter';
 import { generateGame } from './engines/registry';
-import { hasVerbCircuitMaterial } from './utils/boardInteractions';
 import { localEditorialStorage } from './storage/editorialLibrary';
 import {
   findNewlyUnlockedAchievements,
@@ -53,7 +52,8 @@ import {
   createExpressMarathon,
   type MarathonRunState,
 } from './utils/marathonEngine';
-import { GAME_CATALOG, getGameMeta, UI_COPY } from './i18n/translations';
+import { GAME_CATALOG, getGameMeta, isAvailableGame, UI_COPY } from './i18n/translations';
+import { publicSourceText } from './utils/publicText';
 import { AchievementToast } from './components/AchievementToast';
 import { HomeView } from './components/HomeView';
 import { GameGeneratorView } from './components/GameGeneratorView';
@@ -88,10 +88,13 @@ export default function App() {
 
   const [selectedGameType, setSelectedGameType] = useState<GameType>('gurutzegrama');
   const [activeGeneratorGame, setActiveGeneratorGame] = useState<GameInstance | null>(
-    () => savedGames[0] || null
+    () => savedGames.find(game => isAvailableGame(game.gameType)) || null
   );
   const [activePlayGame, setActivePlayGame] = useState<GameInstance | null>(
-    () => loadLastActivePlayGame<GameInstance>() || savedGames[0] || null
+    () => {
+      const last = loadLastActivePlayGame<GameInstance>();
+      return last && isAvailableGame(last.gameType) ? last : savedGames.find(game => isAvailableGame(game.gameType)) || null;
+    }
   );
   const [globalExcludedCodes, setGlobalExcludedCodes] = useState<string[]>([]);
   const [selectedThemeGroupId, setSelectedThemeGroupId] = useState<string>('all');
@@ -132,6 +135,7 @@ export default function App() {
       setConnectionWarning(warning || null);
       if (incomingChallenge) {
         try {
+          if (!isAvailableGame(incomingChallenge.gameType)) throw new Error('Joko hau ez dago erabilgarri / Este juego no está disponible.');
           const restored = await restoreChallengeGame(loaded, incomingChallenge);
           if (!cancelled) setActivePlayGame(restored);
         } catch (error) {
@@ -213,10 +217,13 @@ export default function App() {
   };
 
   const handleConnectOposik = async (config: OposikConnectionConfig | null) => {
-    saveOposikConfig(config);
-    const { corpus: loaded, warning } = await loadCorpus(config);
-    setCorpus(loaded);
-    setConnectionWarning(warning || null);
+    setCorpusLoading(true);
+    try {
+      saveOposikConfig(config);
+      const { corpus: loaded, warning } = await loadCorpus(config);
+      setCorpus(loaded);
+      setConnectionWarning(warning || null);
+    } finally { setCorpusLoading(false); }
   };
 
   const handlePrintSettingsChange = (next: PrintSettings) => {
@@ -483,7 +490,7 @@ export default function App() {
   };
 
   const startSurpriseGame = () => {
-    const available = GAME_CATALOG.filter((game) => game.id !== 'aditz_zirkuitua' || hasVerbCircuitMaterial(corpus));
+    const available = GAME_CATALOG;
     const pick = available[Math.floor(Math.random() * available.length)];
     startPlayFor(pick.id);
   };
@@ -546,12 +553,12 @@ export default function App() {
   const studioSecondaryNav: { id: AppSection; label: string }[] =
     lang === 'eu'
       ? [
-          { id: 'vocabulary', label: 'Hiztegia eta Oposik' },
+          { id: 'vocabulary', label: 'Hiztegiaren kudeaketa' },
           { id: 'review', label: 'Berrikuspen editoriala' },
           { id: 'print', label: 'Inprimaketa-aukerak' },
         ]
       : [
-          { id: 'vocabulary', label: 'Vocabulario y Oposik' },
+          { id: 'vocabulary', label: 'Gestión del vocabulario' },
           { id: 'review', label: 'Revisión editorial' },
           { id: 'print', label: 'Ajustes de impresión' },
         ];
@@ -562,8 +569,8 @@ export default function App() {
         ? 'Demo bilduma'
         : 'Colección demo'
       : lang === 'eu'
-        ? 'Oposik (irakurketa)'
-        : 'Oposik (lectura)';
+        ? 'Osahitz (irakurketa)'
+        : 'Osahitz (lectura)';
 
   const primaryNavItems: [AppSection, string][] = [
     ['home', t.nav.home],
@@ -575,6 +582,7 @@ export default function App() {
   ];
 
   const isFocusActive = focusMode && section === 'play';
+  const availableSavedGames = savedGames.filter(game => isAvailableGame(game.gameType));
 
   return (
     <div className="min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] overflow-x-hidden">
@@ -734,10 +742,10 @@ export default function App() {
         }`}
       >
         {corpusLoading && <p role="status" className="mb-4 text-sm text-[#52626D]">{lang === 'eu' ? 'Hiztegia kargatzen…' : 'Cargando el vocabulario…'}</p>}
-        {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{connectionWarning}</p>}
+        {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{publicSourceText(connectionWarning)}</p>}
         {applicationError && (
           <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
-            {applicationError}
+            {publicSourceText(applicationError)}
             <button type="button" className="ml-3 underline" onClick={() => setApplicationError(null)}>
               {lang === 'eu' ? 'Itxi' : 'Cerrar'}
             </button>
@@ -747,7 +755,7 @@ export default function App() {
           <HomeView
             lang={lang}
             corpus={corpus}
-            games={savedGames}
+            games={availableSavedGames}
             magazines={savedMagazines}
             progress={progress}
             discoveredWords={discoveredWords}
@@ -804,7 +812,7 @@ export default function App() {
             lang={lang}
             corpus={corpus}
             printSettings={printSettings}
-            savedGames={savedGames}
+            savedGames={availableSavedGames}
             activePlayGame={activePlayGame}
             progress={progress}
             discoveredWords={discoveredWords}
@@ -835,7 +843,7 @@ export default function App() {
           <MagazineBuilderView
             lang={lang}
             corpus={corpus}
-            savedGames={savedGames}
+            savedGames={availableSavedGames}
             savedMagazines={savedMagazines}
             printSettings={printSettings}
             onSaveMagazine={handleSaveMagazine}
@@ -847,7 +855,7 @@ export default function App() {
         {section === 'library' && (
           <LibraryView
             lang={lang}
-            games={savedGames}
+            games={availableSavedGames}
             magazines={savedMagazines}
             onOpenInGenerator={(g) => {
               setSelectedGameType(g.gameType);
@@ -888,7 +896,7 @@ export default function App() {
           <EditorialReviewView
             lang={lang}
             corpus={corpus}
-            games={savedGames}
+            games={availableSavedGames}
             onUpdateGameEditorial={handleUpdateEditorial}
           />
         )}

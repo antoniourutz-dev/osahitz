@@ -38,7 +38,6 @@ import {
   type DiscoveredWordRecord,
 } from '../storage/discoveredWords';
 import { GameMotifIcon } from './GameMotifIcon';
-import { hasVerbCircuitMaterial } from '../utils/boardInteractions';
 
 interface Props {
   lang: UILang;
@@ -82,16 +81,13 @@ export function HomeView({
   const [onlyDifficultAlbum, setOnlyDifficultAlbum] = useState(false);
   const [albumLimit, setAlbumLimit] = useState(48);
 
-  const verbCircuitAvailable = hasVerbCircuitMaterial(corpus);
   const difficultCount = discoveredWords.filter((w) => w.difficult).length;
 
   const daily = getDailyChallengeSpec();
   const dailyMeta = getGameMeta(daily.gameType);
   const dailyDone = progress.dailyCompletedDate === getTodayIsoDate();
   const rank = getPlayerRank(progress.totalPoints);
-  const conqueredTypesCount = Object.values(progress.solvedByType || {}).filter(
-    (n) => (n || 0) > 0
-  ).length;
+  const conqueredTypesCount = GAME_CATALOG.filter(game => (progress.solvedByType[game.id] || 0) > 0).length;
   const activityDays = buildLast30DaysActivity(progress.playedDates || []);
   const achievements = evaluatePlayerAchievements(progress);
   const unlockedAchievements = achievements.filter((a) => a.unlocked).length;
@@ -102,7 +98,7 @@ export function HomeView({
       : GAME_CATALOG.filter((g) => g.mood === moodFilter);
 
   const moodTabs: { id: GameMood | 'all'; label_eu: string; label_es: string }[] = [
-    { id: 'all', label_eu: 'Guztiak (12)', label_es: 'Todos (12)' },
+    { id: 'all', label_eu: `Guztiak (${GAME_CATALOG.length})`, label_es: `Todos (${GAME_CATALOG.length})` },
     { id: 'letters', label_eu: 'Letrak', label_es: 'Letras' },
     { id: 'logic', label_eu: 'Logika', label_es: 'Lógica' },
     { id: 'visual', label_eu: 'Bisualak', label_es: 'Visual' },
@@ -119,8 +115,8 @@ export function HomeView({
             <div className="space-y-4">
               <p className="text-sm font-bold text-[#E85D4A]">
                 {lang === 'eu'
-                  ? '12 hitz-joko bizi · Euskara eta gaztelania · Pantailan eta paperean'
-                  : '12 pasatiempos interactivos · Euskera y castellano · En pantalla y en papel'}
+                  ? `${GAME_CATALOG.length} hitz-joko bizi · Euskara eta gaztelania · Pantailan eta paperean`
+                  : `${GAME_CATALOG.length} pasatiempos interactivos · Euskera y castellano · En pantalla y en papel`}
               </p>
 
               <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-[#1B2A32] leading-[1.06] tracking-tight max-w-2xl">
@@ -131,8 +127,8 @@ export function HomeView({
 
               <p className="text-base sm:text-lg text-[#51646F] leading-relaxed max-w-xl">
                 {lang === 'eu'
-                  ? 'Gurutzegramak, 4×4 konexioak, El Rosco, sudokuak eta konstelazioak: ukitu fitxak, kateatu konboak eta bildu 12 izar guztiak.'
-                  : 'Crucigramas, conexiones 4×4, El Rosco giratorio, sudokus táctiles y constelaciones: encadena combos, sube de rango y consigue las 12 estrellas.'}
+                  ? `Gurutzegramak, 4×4 konexioak, El Rosco, sudokuak eta konstelazioak: ukitu fitxak, kateatu konboak eta bildu ${GAME_CATALOG.length} izar guztiak.`
+                  : `Crucigramas, conexiones 4×4, El Rosco giratorio, sudokus táctiles y constelaciones: encadena combos, sube de rango y consigue las ${GAME_CATALOG.length} estrellas.`}
               </p>
             </div>
 
@@ -195,7 +191,7 @@ export function HomeView({
                     <span aria-hidden="true" className="text-[#C8BDA9]">·</span>
                     <span className="inline-flex items-center gap-1 font-bold text-[#51646F] tabular-nums">
                       <Star className="w-4 h-4 text-[#F2A922] fill-[#F2A922]" aria-hidden="true" />
-                      {conqueredTypesCount}/12
+                      {conqueredTypesCount}/{GAME_CATALOG.length}
                     </span>
                   </div>
 
@@ -297,12 +293,12 @@ export function HomeView({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1B2A32]">
-              {lang === 'eu' ? '12 joko zure zain' : '12 juegos listos para engancharte'}
+              {lang === 'eu' ? `${GAME_CATALOG.length} joko zure zain` : `${GAME_CATALOG.length} juegos para aprender`}
             </h2>
             <p className="text-sm text-[#51646F]">
               {lang === 'eu'
                 ? 'Iragazi umorearen arabera, bildu izar guztiak eta gainditu zure denbora.'
-                : 'Filtra por estilo de partida, desbloquea las 12 estrellas y bate tus tiempos.'}
+                : `Filtra por estilo de partida, desbloquea las ${GAME_CATALOG.length} estrellas y bate tus tiempos.`}
             </p>
           </div>
 
@@ -385,13 +381,12 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onStartPlay(meta.id)}
-                      disabled={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable}
-                      title={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? 'Kolokazio berrikusiak falta dira.' : 'Faltan colocaciones revisadas disponibles.') : undefined}
+
                       className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold text-white cursor-pointer whitespace-nowrap"
                       style={{ backgroundColor: meta.accentHex }}
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                      {meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? 'Materiala falta da' : 'Material pendiente') : lang === 'eu' ? 'Jolastu' : 'Jugar'}
+                      {lang === 'eu' ? 'Jolastu' : 'Jugar'}
                     </button>
 
                     <button
@@ -788,16 +783,16 @@ export function HomeView({
           <div className="space-y-1.5">
             <Sparkles className="w-5 h-5 text-[#7C3AED]" aria-hidden="true" />
             <h3 className="font-display text-lg font-extrabold text-[#1B2A32]">
-              {lang === 'eu' ? 'Hiztegia eta Oposik' : 'Vocabulario y Oposik'}
+              {lang === 'eu' ? 'Hiztegiaren kudeaketa' : 'Gestión del vocabulario'}
             </h3>
             <p className="text-sm text-[#51646F]">
               {corpus.sourceMode === 'demo'
                 ? lang === 'eu'
-                  ? 'Orain demo bildumarekin jolasten ari zara; konektatu Oposik nahi duzunean.'
-                  : 'Ahora juegas con la colección demo; conecta tu base Oposik cuando quieras.'
+                  ? 'Orain demo bildumarekin jolasten ari zara; konektatu Osahitz nahi duzunean.'
+                  : 'Ahora juegas con la colección demo; conecta tu base Osahitz cuando quieras.'
                 : lang === 'eu'
-                  ? `${corpus.entries.filter((e) => e.editorial_state !== 'blocked' && e.status === 'published').length} hitz aktibo Oposik datu-basetik (irakurtzeko soilik).`
-                  : `${corpus.entries.filter((e) => e.editorial_state !== 'blocked' && e.status === 'published').length} palabras activas conectadas desde Oposik (solo lectura).`}
+                  ? `${corpus.entries.filter((e) => e.editorial_state !== 'blocked' && e.status === 'published').length} hitz aktibo Osahitz datu-basetik (irakurtzeko soilik).`
+                  : `${corpus.entries.filter((e) => e.editorial_state !== 'blocked' && e.status === 'published').length} palabras activas conectadas desde Osahitz (solo lectura).`}
             </p>
           </div>
           <button

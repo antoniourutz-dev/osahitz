@@ -32,9 +32,8 @@ import { formatElapsedTime, getPlayerRank } from '../storage/playerProgress';
 import { resolveStudyScopes } from '../data/oposikAdapter';
 import { StudyScopeSelect, scopeLabel } from './StudyScopeSelect';
 import { generateGame } from '../engines/registry';
-import { hasVerbCircuitMaterial } from '../utils/boardInteractions';
 import { downloadGamePdf } from '../exporters/pdfExporter';
-import { GAME_CATALOG, getGameMeta, UI_COPY } from '../i18n/translations';
+import { GAME_CATALOG, getGameMeta, isAvailableGame, UI_COPY } from '../i18n/translations';
 import {
   buildChallengeInviteText,
   encodeChallengeUrl,
@@ -107,7 +106,6 @@ export function PlayOnlineView({
   onToggleWordDifficult,
 }: Props) {
   const t = UI_COPY[lang];
-  const verbCircuitAvailable = hasVerbCircuitMaterial(corpus);
   const [showPrintSheet, setShowPrintSheet] = useState(false);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [quickDifficulty, setQuickDifficulty] = useState<DifficultyLevel>(
@@ -124,10 +122,10 @@ export function PlayOnlineView({
   ) => {
     setErrorMsg(null);
     onDismissChallenge();
-    if (type === 'aditz_zirkuitua' && !verbCircuitAvailable) {
+    if (!isAvailableGame(type)) {
       setErrorMsg(lang === 'eu'
-        ? 'Corpus honetan ez dago aditz-zirkuiturako behar adina kolokazio berrikusi eta eskuragarri.'
-        : 'El circuito de verbos todavía no tiene suficientes colocaciones revisadas y disponibles en este corpus.');
+        ? 'Joko hau ez dago erabilgarri. Aukeratu beste joko bat.'
+        : 'Este juego no está disponible. Elige otro juego.');
       return;
     }
     if (marathonRun) onExitMarathon();
@@ -162,7 +160,7 @@ export function PlayOnlineView({
   };
 
   const launchRandomGame = () => {
-    const others = GAME_CATALOG.filter((g) => g.id !== activePlayGame?.gameType && (g.id !== 'aditz_zirkuitua' || verbCircuitAvailable));
+    const others = GAME_CATALOG.filter((g) => g.id !== activePlayGame?.gameType);
     const pick = others[Math.floor(Math.random() * others.length)] || GAME_CATALOG[0];
     launchQuickPractice(pick.id);
   };
@@ -237,7 +235,7 @@ export function PlayOnlineView({
           {!focusMode ? (
             <div className="flex-1 min-w-0">
               <label htmlFor="mobile-play-mechanic" className="sr-only">
-                {lang === 'eu' ? 'Aukeratu jokoa (12)' : 'Elige un juego (12)'}
+                {lang === 'eu' ? `Aukeratu jokoa (${GAME_CATALOG.length})` : `Elige un juego (${GAME_CATALOG.length})`}
               </label>
               <select
                 id="mobile-play-mechanic"
@@ -249,8 +247,8 @@ export function PlayOnlineView({
                 className="studio-input w-full px-2.5 py-2 text-xs font-extrabold text-[#1B2A32]"
               >
                 {GAME_CATALOG.map((meta) => (
-                  <option key={meta.id} value={meta.id} disabled={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable}>
-                    {meta.number}. {lang === 'eu' ? meta.name_eu : meta.name_es}{meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? ' · Materiala falta da' : ' · Material pendiente') : ''}
+                  <option key={meta.id} value={meta.id}>
+                    {meta.number}. {lang === 'eu' ? meta.name_eu : meta.name_es}
                   </option>
                 ))}
               </select>
@@ -866,7 +864,7 @@ export function PlayOnlineView({
             <div className="tile-card p-4 space-y-2.5">
               <div className="flex items-center justify-between px-1">
                 <h2 className="font-display text-base font-extrabold text-[#1B2A32]">
-                  {lang === 'eu' ? '12 jokoak' : 'Los 12 juegos'}
+                  {lang === 'eu' ? `${GAME_CATALOG.length} jokoak` : `Los ${GAME_CATALOG.length} juegos`}
                 </h2>
                 <span className="text-[11px] font-mono font-bold text-[#D97706] tabular-nums">
                   ★ {Object.values(progress.solvedByType || {}).filter((n) => (n || 0) > 0).length}/12
@@ -881,8 +879,7 @@ export function PlayOnlineView({
                       key={meta.id}
                       type="button"
                       onClick={() => launchQuickPractice(meta.id)}
-                      disabled={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable}
-                      title={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? 'Kolokazio berrikusiak falta dira.' : 'Faltan colocaciones revisadas disponibles.') : undefined}
+
                       style={
                         isCurrent
                           ? { backgroundColor: meta.accentHex, color: '#FFFFFF' }
@@ -906,7 +903,7 @@ export function PlayOnlineView({
                           <GameMotifIcon type={meta.id} className="w-3.5 h-3.5" />
                         </span>
                         <span className="min-w-0 break-words">{lang === 'eu' ? meta.name_eu : meta.name_es}
-                          {meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable && <span className="block mt-1 text-[10px] font-normal">{lang === 'eu' ? 'Ez dago kolokazio argitaratu nahikorik' : 'Faltan colocaciones publicadas aptas'}</span>}
+
                         </span>
                       </span>
                       {wins > 0 && (

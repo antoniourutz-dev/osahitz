@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { allGroupIds } from '../src/data/oposikAdapter';
 import { generateGame } from '../src/engines/registry';
-import { GAME_CATALOG } from '../src/i18n/translations';
+import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import { buildExpressMagazineIssue } from '../src/utils/expressMagazine';
 import { formatClueText, getClueParts, parseClueText } from '../src/utils/clueFormatter';
 import { editGameClue } from '../src/components/GameGeneratorView';
@@ -130,7 +130,7 @@ test('an entire imported bundle commits in one write and failed imports change n
 });
 
 test('library JSON round-trips the actual payload of every game engine', () => {
-  for (const meta of GAME_CATALOG) {
+  for (const meta of [...GAME_CATALOG, getGameMeta('aditz_zirkuitua')]) {
     const game = generateGame(corpus, {
       ...config, gameType: meta.id, wordCount: meta.defaultCount,
       seed: `IMPORT-${meta.id}`, includePhrases: meta.id === 'hitzeraikuntza',

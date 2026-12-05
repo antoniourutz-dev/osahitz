@@ -80,8 +80,8 @@ export function VocabularySelectorView({
     if (!url.trim() || !publishableKey.trim()) {
       setFormError(
         lang === 'eu'
-          ? 'Sartu Oposik Supabase URLa eta publishable/anon gako publikoa.'
-          : 'Introduce la URL de Supabase (Oposik) y la clave publishable/anon.'
+          ? 'Sartu Osahitz Supabase URLa eta publishable/anon gako publikoa.'
+          : 'Introduce la URL de Supabase (Osahitz) y la clave publishable/anon.'
       );
       return;
     }
@@ -119,7 +119,7 @@ export function VocabularySelectorView({
         </p>
       </header>
 
-      {/* Oposik Read-Only Connection Panel */}
+      {/* Osahitz Read-Only Connection Panel */}
       <section className="tile-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#F1E8D8] pb-3">
           <div className="flex items-center gap-2.5">
@@ -127,13 +127,13 @@ export function VocabularySelectorView({
             <div>
               <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
                 {lang === 'eu'
-                  ? 'Supabase Oposik konexioa (irakurtzeko soilik)'
-                  : 'Conexión Supabase Oposik (modo solo lectura)'}
+                  ? 'Supabase Osahitz konexioa (irakurtzeko soilik)'
+                  : 'Conexión Supabase Osahitz (modo solo lectura)'}
               </h2>
               <p className="text-xs text-[#51646F]">
                 {lang === 'eu'
                   ? 'Erabili publishable/anon gakoa soilik. Ez dira inoiz taulak edo erregistroak aldatzen.'
-                  : 'Usa únicamente clave publishable/anon con RLS. Nunca se modifican tablas ni registros de Oposik.'}
+                  : 'Usa únicamente clave publishable/anon con RLS. Nunca se modifican tablas ni registros de Osahitz.'}
               </p>
             </div>
           </div>

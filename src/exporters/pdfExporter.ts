@@ -106,7 +106,7 @@ function drawRunningHeaderFooter(
     metaParts.push(scopeLabels.join(', '));
   }
   if (options.settings.showProvenance) {
-    metaParts.push(game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik');
+    metaParts.push(game.sourceMode === 'demo' ? 'Demo corpusa' : 'Osahitz');
   }
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(isA5 ? 7 : 8);

@@ -11,7 +11,7 @@ import { buildClueFields, formatClueForEntry } from '../src/engines/prng';
 import { buildCrosswordCandidate } from '../src/engines/crosswordEngine';
 import { assembleExpressionFragments } from '../src/engines/phase2Engines';
 import { generateGame, getGameAvailability, validateGame } from '../src/engines/registry';
-import { GAME_CATALOG } from '../src/i18n/translations';
+import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 
 const demo = buildDemoCorpus();
 const example: OsasunEntry = {
@@ -24,7 +24,7 @@ const example: OsasunEntry = {
 function config(gameType: GameType, overrides: Partial<GameConfig> = {}): GameConfig {
   return {
     gameType, seed: 'CORE-REGRESSION-20261205', title: '', selectedGroupIds: allGroupIds(),
-    selectedSpecialtyCodes: [], wordCount: GAME_CATALOG.find((game) => game.id === gameType)!.defaultCount,
+    selectedSpecialtyCodes: [], wordCount: getGameMeta(gameType).defaultCount,
     difficulty: 'ertaina', includePhrases: gameType === 'hitzeraikuntza', clueLang: 'eu',
     excludedCodes: [], includedCodes: [], allowProvisionalSpecialties: true, ...overrides,
   };

@@ -103,8 +103,8 @@ export function PrintSettingsView({ lang, settings, onChange }: Props) {
             />
             <span>
               {lang === 'eu'
-                ? 'Erakutsi jatorri-erreferentziak (Oposik / Demo kodeak)'
-                : 'Incluir referencias de procedencia (códigos Oposik / Demo)'}
+                ? 'Erakutsi jatorri-erreferentziak (Osahitz / Demo kodeak)'
+                : 'Incluir referencias de procedencia (códigos Osahitz / Demo)'}
             </span>
           </label>
           <label className="flex items-center gap-2.5 cursor-pointer">

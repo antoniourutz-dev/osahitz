@@ -1,3 +1,4 @@
+import { publicSourceText } from '../utils/publicText';
 import { useMemo, useState } from 'react';
 import {
   Copy,
@@ -810,7 +811,7 @@ export function GameGeneratorView({
                             <span>·</span>
                             <span className="text-[#172026] font-semibold">{cl.original}</span>
                             <span>·</span>
-                            <span>{cl.source}</span>
+                            <span>{publicSourceText(cl.source)}</span>
                             {srcTerm?.provisional && (
                               <>
                                 <span>·</span>

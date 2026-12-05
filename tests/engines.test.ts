@@ -16,13 +16,13 @@ import {
 import { countSudoku4x4Solutions } from '../src/engines/phase3Engines';
 import { normalizeAnswer } from '../src/engines/prng';
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
-import { GAME_CATALOG } from '../src/i18n/translations';
+import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import type { GameConfig, GameType } from '../src/types/osasun';
 
 const corpus = buildDemoCorpus();
 
 function baseConfig(gameType: GameType, seed: string, wordCount?: number): GameConfig {
-  const meta = GAME_CATALOG.find((g) => g.id === gameType)!;
+  const meta = getGameMeta(gameType);
   return {
     gameType,
     seed,
@@ -144,7 +144,7 @@ test('Editorial & security guards: blocks blocked entries, rejected links, and s
 test('All 12 game engines generate reproducibly, pass validation, and grade 100% on true solutions', () => {
   const seeds = ['ALPHA-101', 'BETA-202', 'GAMMA-303'];
 
-  for (const meta of GAME_CATALOG) {
+  for (const meta of [...GAME_CATALOG, getGameMeta('aditz_zirkuitua')]) {
     for (const seed of seeds) {
       const cfg = baseConfig(meta.id, `${meta.id}-${seed}`);
       const gameA = generateGame(corpus, cfg);

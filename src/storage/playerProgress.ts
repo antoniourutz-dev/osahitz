@@ -1,3 +1,4 @@
+import { GAME_CATALOG } from '../i18n/translations';
 import type { DifficultyLevel, GameType, UILang } from '../types/osasun';
 
 export interface PlayerProgress {
@@ -57,7 +58,6 @@ const DAILY_ROTATION: readonly GameType[] = [
   'hexahitz',
   'osasun_roskoa',
   'hitzlabirintoa',
-  'aditz_zirkuitua',
   'hitzeraikuntza',
   'hitzizarrak',
   'osasun_espedientea',
@@ -209,7 +209,7 @@ export function buildLast30DaysActivity(
  * Evaluates 8 concrete, rewarding bilingual player achievements from PlayerProgress.
  */
 export function evaluatePlayerAchievements(progress: PlayerProgress): PlayerAchievement[] {
-  const uniqueGames = Object.values(progress.solvedByType || {}).filter((n) => (n || 0) > 0).length;
+  const uniqueGames = GAME_CATALOG.filter(game => (progress.solvedByType[game.id] || 0) > 0).length;
 
   return [
     {
@@ -275,7 +275,7 @@ export function evaluatePlayerAchievements(progress: PlayerProgress): PlayerAchi
     {
       id: 'explorer_6',
       title_eu: 'Esploratzailea',
-      title_es: 'Explorador 6/12',
+      title_es: 'Explorador',
       desc_eu: 'Lortu izarra 6 joko-mekanika desberdinetan.',
       desc_es: 'Consigue estrella en 6 juegos distintos.',
       unlocked: uniqueGames >= 6,
@@ -284,12 +284,12 @@ export function evaluatePlayerAchievements(progress: PlayerProgress): PlayerAchi
     },
     {
       id: 'legend_12',
-      title_eu: '12/12 Bildumagilea',
-      title_es: 'Maestro 12/12',
-      desc_eu: 'Osatu 12 joko-mekanika guztiak gutxienez behin.',
-      desc_es: 'Consigue las 12 estrellas del catálogo completo.',
-      unlocked: uniqueGames >= 12,
-      progressLabel: `${uniqueGames}/12`,
+      title_eu: `${GAME_CATALOG.length}/${GAME_CATALOG.length} Bildumagilea`,
+      title_es: `Maestro ${GAME_CATALOG.length}/${GAME_CATALOG.length}`,
+      desc_eu: 'Osatu erabilgarri dauden joko guztiak gutxienez behin.',
+      desc_es: 'Consigue las estrellas de todos los juegos disponibles.',
+      unlocked: uniqueGames >= GAME_CATALOG.length,
+      progressLabel: `${uniqueGames}/${GAME_CATALOG.length}`,
       accentHex: '#DB2777',
     },
   ];

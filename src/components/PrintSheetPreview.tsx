@@ -76,7 +76,7 @@ export function PrintSheetPreview({
               ? ` · ${(game.studyScopeLabels?.[lang] || game.specialties).join(', ')}`
               : ''}
             {settings.showProvenance
-              ? ` · ${game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik'}`
+              ? ` · ${game.sourceMode === 'demo' ? 'Demo corpusa' : 'Osahitz'}`
               : ''}
           </p>
           <p className="text-xs text-neutral-800 pt-1 leading-relaxed">

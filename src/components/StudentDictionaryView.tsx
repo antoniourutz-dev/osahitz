@@ -1,3 +1,4 @@
+import { publicSourceText } from '../utils/publicText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
@@ -61,7 +62,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
         </p>
         {corpus.sourceMode === 'demo' && (
           <p role="status" className="rounded-lg bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
-            {eu ? 'Erakustaldi-datuak erabiltzen ari zara. Oposik konektatu benetako hiztegia ikusteko.' : 'Estás viendo el corpus de demostración. Conecta Oposik en las herramientas editoriales para consultar el diccionario real.'}
+            {eu ? 'Erakustaldi-datuak erabiltzen ari zara. Osahitz konektatu benetako hiztegia ikusteko.' : 'Estás viendo el corpus de demostración. Conecta Osahitz en las herramientas editoriales para consultar el diccionario real.'}
           </p>
         )}
       </header>
@@ -130,7 +131,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
           </button>
         </div>
         <p className="text-xs text-[#52626D]" role="status">
-          {total} {eu ? 'sarrera aurkitu dira' : 'entradas encontradas'} · {corpus.sourceMode === 'demo' ? 'DEMO' : 'Oposik'}
+          {total} {eu ? 'sarrera aurkitu dira' : 'entradas encontradas'} · {corpus.sourceMode === 'demo' ? 'DEMO' : 'Osahitz'}
         </p>
       </section>
 
@@ -181,7 +182,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                       {senses.map((sense) => (
                         <p key={sense.id}><span lang="eu">{sense.definition_eu}</span> · <span lang="es">{sense.meaning_es}</span></p>
                       ))}
-                      {entry.source_ref && <p>{eu ? 'Iturria' : 'Fuente'}: {entry.source_ref}</p>}
+                      {entry.source_ref && <p>{eu ? 'Iturria' : 'Fuente'}: {publicSourceText(entry.source_ref)}</p>}
                     </div>
                   </details>
                 )}

@@ -102,7 +102,7 @@ function buildGameWordBlocks(
   if (options.settings.showDifficulty) metaParts.push(diffLabel);
   const scopeLabels = game.studyScopeLabels?.[options.lang] || game.specialties;
   if (options.settings.showSpecialty && scopeLabels.length) metaParts.push(scopeLabels.join(', '));
-  if (options.settings.showProvenance) metaParts.push(game.sourceMode === 'demo' ? 'Demo corpusa' : 'Oposik');
+  if (options.settings.showProvenance) metaParts.push(game.sourceMode === 'demo' ? 'Demo corpusa' : 'Osahitz');
 
   const run = (text: string, opts: Record<string, unknown> = {}) =>
     new TextRun({ text, font: 'Arial', size: 19, color: colors.ink, ...opts });

@@ -133,9 +133,9 @@ export const UI_COPY: Record<
       clearSelection: 'Garbitu',
       onlyThis: 'Hau bakarrik',
       noData: 'Ez dago materialik oraindik.',
-      demoWarning: 'Demo bilduma (Oposik konexiorik gabe)',
-      oposikReadonly: 'Oposik · Irakurtzeko soilik',
-      connectOposik: 'Oposik konektatu',
+      demoWarning: 'Demo bilduma (Osahitz konexiorik gabe)',
+      oposikReadonly: 'Osahitz · Irakurtzeko soilik',
+      connectOposik: 'Osahitz konektatu',
       openInPlayer: 'Jolastu orain',
       openInGenerator: 'Tailerrean editatu',
       addToMagazine: 'Aldizkarira gehitu',
@@ -209,9 +209,9 @@ export const UI_COPY: Record<
       clearSelection: 'Limpiar',
       onlyThis: 'Solo este',
       noData: 'Todavía no hay partidas guardadas.',
-      demoWarning: 'Colección demo (sin conexión Oposik)',
-      oposikReadonly: 'Oposik · Solo lectura',
-      connectOposik: 'Conectar Oposik',
+      demoWarning: 'Colección demo (sin conexión Osahitz)',
+      oposikReadonly: 'Osahitz · Solo lectura',
+      connectOposik: 'Conectar Osahitz',
       openInPlayer: 'Probar partida',
       openInGenerator: 'Editar en taller',
       addToMagazine: 'Añadir a revista',
@@ -242,7 +242,7 @@ export interface GameCatalogMeta {
   motif: string;
 }
 
-export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
+const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'gurutzegrama',
     number: '01',
@@ -437,6 +437,14 @@ export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   },
 ]);
 
+/** Temporarily withdrawn games remain readable in legacy files, but are never offered. */
+export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_CATALOG
+  .filter(game => game.id !== 'aditz_zirkuitua')
+  .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
+export function isAvailableGame(type: GameType): boolean {
+  return GAME_CATALOG.some(game => game.id === type);
+}
+
 export function getGameMeta(type: GameType): GameCatalogMeta {
-  return GAME_CATALOG.find((g) => g.id === type) || GAME_CATALOG[0];
+  return GAME_CATALOG.find((g) => g.id === type) || ALL_GAME_CATALOG.find((g) => g.id === type) || GAME_CATALOG[0];
 }

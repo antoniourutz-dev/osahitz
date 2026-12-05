@@ -296,7 +296,7 @@ export function formatEntryProvenance(entry: OsasunEntry): string {
   if (entry.isDemo || entry.code.startsWith('DEMO-')) {
     return `DEMO · osasun_entries · ${entry.code}`;
   }
-  return `Oposik · osasun_entries · ${entry.code}`;
+  return `Osahitz · osasun_entries · ${entry.code}`;
 }
 
 /**
@@ -466,7 +466,7 @@ export async function fetchPaginated<T>(
 }
 
 /**
- * Loads read-only vocabulary from Oposik Supabase if configured,
+ * Loads read-only vocabulary from Osahitz Supabase if configured,
  * otherwise cleanly returns the clearly labeled Demo Corpus without faking a live connection.
  */
 export async function loadCorpus(
@@ -570,7 +570,7 @@ export async function loadCorpus(
     return {
       corpus: {
         sourceMode: 'oposik',
-        sourceLabel: `Oposik · irakurtzeko soilik (${entries.length} sarrera)`,
+        sourceLabel: `Osahitz · irakurtzeko soilik (${entries.length} sarrera)`,
         loadedAt: new Date().toISOString(),
         entries,
         senses,
@@ -581,13 +581,13 @@ export async function loadCorpus(
         evidence,
         loadWarnings: loadWarnings.sort(),
       },
-      warning: loadWarnings.length ? `Carga parcial de Oposik: ${loadWarnings.join(' · ')}` : undefined,
+      warning: loadWarnings.length ? `Carga parcial de Osahitz: ${loadWarnings.join(' · ')}` : undefined,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Ezin izan da Oposik datu-basera konektatu.';
+    const msg = err instanceof Error ? err.message : 'Ezin izan da Osahitz datu-basera konektatu.';
     return {
       corpus: buildDemoCorpus(),
-      warning: `Oposik konexioa ez dago erabilgarri (${msg}). Demo corpus lokala aktibatu da.`,
+      warning: `Osahitz konexioa ez dago erabilgarri (${msg}). Demo corpus lokala aktibatu da.`,
     };
   }
 }
