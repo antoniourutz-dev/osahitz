@@ -17,6 +17,7 @@ import {
   saveOposikConfig,
 } from './data/oposikAdapter';
 import { generateGame } from './engines/registry';
+import { hasVerbCircuitMaterial } from './utils/boardInteractions';
 import { localEditorialStorage } from './storage/editorialLibrary';
 import {
   findNewlyUnlockedAchievements,
@@ -43,6 +44,7 @@ import {
 } from './storage/gameDrafts';
 import {
   parseChallengeFromSearch,
+  restoreChallengeGame,
   type ChallengeSpec,
 } from './utils/challengeLink';
 import {
@@ -62,80 +64,19 @@ import { VocabularySelectorView } from './components/VocabularySelectorView';
 import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
 
-function buildInitialStarterGames(corpus: CorpusSnapshot): GameInstance[] {
-  try {
-    const g1 = generateGame(corpus, {
-      gameType: 'gurutzegrama',
-      seed: 'STARTER-GUR-2026',
-      title: 'Crucigrama clásico · Edición I',
-      selectedGroupIds: allGroupIds(),
-      selectedSpecialtyCodes: [],
-      wordCount: 10,
-      difficulty: 'ertaina',
-      includePhrases: false,
-      clueLang: 'bilingual',
-      excludedCodes: [],
-      includedCodes: [],
-      allowProvisionalSpecialties: true,
-    });
-    g1.editorialState = 'approved';
-
-    const g2 = generateGame(corpus, {
-      gameType: 'hitz_multzoak',
-      seed: 'STARTER-HMZ-2026',
-      title: 'Conexiones 4×4 · Cuatro familias',
-      selectedGroupIds: allGroupIds(),
-      selectedSpecialtyCodes: [],
-      wordCount: 16,
-      difficulty: 'ertaina',
-      includePhrases: false,
-      clueLang: 'eu',
-      excludedCodes: [],
-      includedCodes: [],
-      allowProvisionalSpecialties: true,
-    });
-    g2.editorialState = 'approved';
-
-    const g3 = generateGame(corpus, {
-      gameType: 'hitzsudokua',
-      seed: 'STARTER-SDK-2026',
-      title: 'Sudoku 4×4 bilingüe',
-      selectedGroupIds: allGroupIds(),
-      selectedSpecialtyCodes: [],
-      wordCount: 4,
-      difficulty: 'ertaina',
-      includePhrases: false,
-      clueLang: 'bilingual',
-      excludedCodes: [],
-      includedCodes: [],
-      allowProvisionalSpecialties: true,
-    });
-    g3.editorialState = 'draft';
-
-    return [g1, g2, g3];
-  } catch {
-    return [];
-  }
-}
-
 export default function App() {
   const [lang, setLang] = useState<UILang>('es');
   const [section, setSection] = useState<AppSection>('home');
   const [focusMode, setFocusMode] = useState(false);
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
+  const [applicationError, setApplicationError] = useState<string | null>(null);
   const [printSettings, setPrintSettings] = useState<PrintSettings>(() =>
     localEditorialStorage.loadPrintSettings()
   );
   const [progress, setProgress] = useState<PlayerProgress>(() => loadPlayerProgress());
 
-  const [savedGames, setSavedGames] = useState<GameInstance[]>(() => {
-    const stored = localEditorialStorage.listGames();
-    if (stored.length > 0) return stored;
-    const starters = buildInitialStarterGames(buildDemoCorpus());
-    starters.forEach((g) => localEditorialStorage.saveGame(g));
-    return starters;
-  });
+  const [savedGames, setSavedGames] = useState<GameInstance[]>(() => localEditorialStorage.listGames());
 
   const [savedMagazines, setSavedMagazines] = useState<MagazineIssue[]>(() =>
     localEditorialStorage.listMagazines()
@@ -166,63 +107,37 @@ export default function App() {
   }, [toastAchievements]);
 
   useEffect(() => {
-    saveLastActivePlayGame(activePlayGame);
+    try { saveLastActivePlayGame(activePlayGame); }
+    catch (error) { setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.'); }
   }, [activePlayGame]);
 
-  const generateFromChallengeSpec = (sourceCorpus: CorpusSnapshot, spec: ChallengeSpec) => {
-    const meta = getGameMeta(spec.gameType);
-    const groups = spec.groupId ? [spec.groupId] : allGroupIds();
-    const build = (grpIds: string[]) =>
-      generateGame(sourceCorpus, {
-        gameType: spec.gameType,
-        seed: spec.seed,
-        title:
-          lang === 'eu'
-            ? `Erronka · ${meta.name_eu}`
-            : `Reto compartido · ${meta.name_es}`,
-        selectedGroupIds: grpIds,
-        selectedSpecialtyCodes: [],
-        wordCount: meta.defaultCount,
-        difficulty: spec.difficulty,
-        includePhrases: spec.gameType === 'hitzeraikuntza',
-        clueLang: lang === 'eu' ? 'eu' : 'bilingual',
-        excludedCodes: [],
-        includedCodes: [],
-        allowProvisionalSpecialties: true,
-      });
-
-    try {
-      return build(groups);
-    } catch {
-      return build(allGroupIds());
-    }
-  };
-
   useEffect(() => {
+    let cancelled = false;
     if (incomingChallenge) {
       setSection('play');
+      setActivePlayGame(null);
       if (incomingChallenge.groupId) setSelectedThemeGroupId(incomingChallenge.groupId);
-      try {
-        setActivePlayGame(generateFromChallengeSpec(corpus, incomingChallenge));
-      } catch {
-        // Ignore if initial demo corpus cannot build rare combination; live load will retry
-      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    loadCorpus().then(({ corpus: loaded, warning }) => {
+    loadCorpus().then(async ({ corpus: loaded, warning }) => {
+      if (cancelled) return;
       setCorpus(loaded);
-      if (warning) setConnectionWarning(warning);
+      setConnectionWarning(warning || null);
       if (incomingChallenge) {
         try {
-          setActivePlayGame(generateFromChallengeSpec(loaded, incomingChallenge));
-        } catch {
-          // Keep current active game
+          const restored = await restoreChallengeGame(loaded, incomingChallenge);
+          if (!cancelled) setActivePlayGame(restored);
+        } catch (error) {
+          if (!cancelled) {
+            setActivePlayGame(null);
+            setApplicationError(error instanceof Error ? error.message : 'No se ha podido verificar este reto.');
+          }
         }
       }
+    }).catch((error) => {
+      if (!cancelled) setApplicationError(error instanceof Error ? error.message : 'No se pudo cargar el corpus.');
     });
+    return () => { cancelled = true; };
+    // The incoming link is read once on initial navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -243,11 +158,8 @@ export default function App() {
   };
 
   const handleRegisterGeneratedGames = (gamesToAdd: GameInstance[]) => {
-    let latest = savedGames;
-    for (const g of gamesToAdd) {
-      latest = localEditorialStorage.saveGame(g);
-    }
-    setSavedGames(latest);
+    const imported = localEditorialStorage.importLibraryBundle(gamesToAdd, []);
+    setSavedGames(imported.games);
   };
 
   const handleDuplicateGame = (game: GameInstance) => {
@@ -266,6 +178,7 @@ export default function App() {
 
   const handleDeleteGame = (id: string) => {
     setSavedGames(localEditorialStorage.deleteGame(id));
+    setSavedMagazines(localEditorialStorage.listMagazines());
   };
 
   const handleSaveMagazine = (issue: MagazineIssue) => {
@@ -297,17 +210,14 @@ export default function App() {
   };
 
   const handlePrintSettingsChange = (next: PrintSettings) => {
-    setPrintSettings(next);
     localEditorialStorage.savePrintSettings(next);
+    setPrintSettings(next);
   };
 
   const handleImportBundle = (games: GameInstance[], magazines: MagazineIssue[]) => {
-    let latestGames = savedGames;
-    for (const g of games) latestGames = localEditorialStorage.saveGame(g);
-    let latestMags = savedMagazines;
-    for (const m of magazines) latestMags = localEditorialStorage.saveMagazine(m);
-    setSavedGames(latestGames);
-    setSavedMagazines(latestMags);
+    const imported = localEditorialStorage.importLibraryBundle(games, magazines);
+    setSavedGames(imported.games);
+    setSavedMagazines(imported.magazines);
   };
 
   const handleGameSolved = (
@@ -327,8 +237,12 @@ export default function App() {
     });
     if (!result.alreadyCounted) {
       const newlyUnlocked = findNewlyUnlockedAchievements(progress, result.next);
+      try { savePlayerProgress(result.next); }
+      catch (error) {
+        setApplicationError(error instanceof Error ? error.message : 'La partida está resuelta, pero no se pudo guardar el progreso.');
+        return { pointsAwarded: 0, isNewBestTime: false };
+      }
       setProgress(result.next);
-      savePlayerProgress(result.next);
       if (newlyUnlocked.length > 0) {
         setToastAchievements(newlyUnlocked);
       }
@@ -337,11 +251,13 @@ export default function App() {
     // Automatically log mastered vocabulary entries into the player's collectible Word Album
     const newlyFound = extractDiscoveredWordsFromGame(game, corpus, getTodayIsoDate());
     if (newlyFound.length > 0) {
-      setDiscoveredWords((prev) => {
-        const merged = mergeDiscoveredWords(prev, newlyFound);
+      const merged = mergeDiscoveredWords(discoveredWords, newlyFound);
+      try {
         saveDiscoveredWords(merged);
-        return merged;
-      });
+        setDiscoveredWords(merged);
+      } catch (error) {
+        setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum de palabras.');
+      }
     }
 
     // Track current round result if inside an active Express Marathon
@@ -390,8 +306,8 @@ export default function App() {
       wordCount: meta.defaultCount,
       difficulty: 'ertaina',
       includePhrases: round.gameType === 'hitzeraikuntza',
-      clueLang: lang === 'eu' ? 'eu' : 'bilingual',
-      excludedCodes: [],
+      clueLang: 'eu',
+      excludedCodes: globalExcludedCodes,
       includedCodes: [],
       allowProvisionalSpecialties: true,
     });
@@ -405,8 +321,9 @@ export default function App() {
     setSection('play');
     try {
       launchMarathonRound(run, 0);
-    } catch {
+    } catch (error) {
       setMarathonRun(null);
+      setApplicationError(error instanceof Error ? error.message : 'No se pudo iniciar el maratón.');
     }
   };
 
@@ -421,8 +338,9 @@ export default function App() {
       setMarathonRun(nextRun);
       try {
         launchMarathonRound(nextRun, nextIdx);
-      } catch {
+      } catch (error) {
         setMarathonRun(null);
+        setApplicationError(error instanceof Error ? error.message : 'No se pudo generar la siguiente ronda.');
       }
     } else {
       const medalAwarded = computeMarathonMedal(marathonRun.results);
@@ -434,8 +352,12 @@ export default function App() {
       setMarathonRun(finished);
       const updatedProgress = recordCompletedMarathon(progress, medalAwarded.bonusPoints);
       const newlyUnlocked = findNewlyUnlockedAchievements(progress, updatedProgress);
+      try { savePlayerProgress(updatedProgress); }
+      catch (error) {
+        setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el resultado del maratón.');
+        return;
+      }
       setProgress(updatedProgress);
-      savePlayerProgress(updatedProgress);
       if (newlyUnlocked.length > 0) {
         setToastAchievements(newlyUnlocked);
       }
@@ -443,17 +365,23 @@ export default function App() {
   };
 
   const handleToggleWordDifficult = (code: string) => {
-    setDiscoveredWords((prev) => {
-      const next = toggleWordDifficult(prev, code);
+    const next = toggleWordDifficult(discoveredWords, code);
+    try {
       saveDiscoveredWords(next);
-      return next;
-    });
+      setDiscoveredWords(next);
+    } catch (error) {
+      setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum.');
+    }
   };
 
   const handleToggleSound = () => {
     const next: PlayerProgress = { ...progress, soundEnabled: !progress.soundEnabled };
-    setProgress(next);
-    savePlayerProgress(next);
+    try {
+      savePlayerProgress(next);
+      setProgress(next);
+    } catch (error) {
+      setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar la preferencia de sonido.');
+    }
   };
 
   const navigateSection = (target: AppSection) => {
@@ -468,6 +396,8 @@ export default function App() {
   };
 
   const startPlayFor = (type: GameType) => {
+    setApplicationError(null);
+    setIncomingChallenge(null);
     setSection('play');
     const meta = getGameMeta(type);
     try {
@@ -480,15 +410,19 @@ export default function App() {
         wordCount: meta.defaultCount,
         difficulty: 'ertaina',
         includePhrases: type === 'hitzeraikuntza',
-        clueLang: lang === 'eu' ? 'eu' : 'bilingual',
-        excludedCodes: [],
+        clueLang: 'eu',
+        excludedCodes: globalExcludedCodes,
         includedCodes: [],
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
-    } catch {
-      const existing = savedGames.find((g) => g.gameType === type);
-      if (existing) setActivePlayGame(existing);
+    } catch (error) {
+      setActivePlayGame(null);
+      setApplicationError(type === 'aditz_zirkuitua'
+        ? lang === 'eu'
+          ? 'Aditz-zirkuiturako ez dago oraindik behar adina kolokazio berrikusi eta eskuragarri corpus honetan.'
+          : 'El circuito de verbos necesita colocaciones revisadas y disponibles. Este corpus todavía no tiene material suficiente para ese juego.'
+        : error instanceof Error ? error.message : 'No se pudo generar la partida.');
     }
   };
 
@@ -509,19 +443,21 @@ export default function App() {
         wordCount: meta.defaultCount,
         difficulty: 'ertaina',
         includePhrases: daily.gameType === 'hitzeraikuntza',
-        clueLang: lang === 'eu' ? 'eu' : 'bilingual',
-        excludedCodes: [],
+        clueLang: 'eu',
+        excludedCodes: globalExcludedCodes,
         includedCodes: [],
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
-    } catch {
-      startPlayFor('gurutzegrama');
+    } catch (error) {
+      setActivePlayGame(null);
+      setApplicationError(error instanceof Error ? error.message : 'El reto de hoy no tiene material suficiente en este corpus.');
     }
   };
 
   const startSurpriseGame = () => {
-    const pick = GAME_CATALOG[Math.floor(Math.random() * GAME_CATALOG.length)];
+    const available = GAME_CATALOG.filter((game) => game.id !== 'aditz_zirkuitua' || hasVerbCircuitMaterial(corpus));
+    const pick = available[Math.floor(Math.random() * available.length)];
     startPlayFor(pick.id);
   };
 
@@ -529,9 +465,15 @@ export default function App() {
     const pool = onlyDifficult
       ? discoveredWords.filter((w) => w.difficult)
       : discoveredWords;
-    const preferredCodes = (pool.length >= 4 ? pool : discoveredWords)
+    const preferredCodes = pool
       .slice(0, 14)
       .map((w) => w.code);
+    if (preferredCodes.length < 4) {
+      setApplicationError(lang === 'eu'
+        ? 'Errepasatzeko, gutxienez lau hitz hautatu behar dira.'
+        : 'El repaso necesita al menos cuatro palabras del grupo elegido.');
+      return;
+    }
     const meta = getGameMeta('gurutzegrama');
     setMarathonRun(null);
     setIncomingChallenge(null);
@@ -549,17 +491,20 @@ export default function App() {
             : 'Repaso de mi álbum de palabras',
         selectedGroupIds: allGroupIds(),
         selectedSpecialtyCodes: [],
-        wordCount: Math.min(meta.defaultCount, Math.max(6, preferredCodes.length)),
+        wordCount: Math.min(meta.defaultCount, preferredCodes.length),
         difficulty: 'ertaina',
         includePhrases: false,
-        clueLang: lang === 'eu' ? 'eu' : 'bilingual',
-        excludedCodes: [],
+        clueLang: 'eu',
+        excludedCodes: globalExcludedCodes,
         includedCodes: preferredCodes,
+        restrictToIncludedCodes: true,
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
-    } catch {
-      startPlayFor('gurutzegrama');
+    } catch (error) {
+      setApplicationError(error instanceof Error ? error.message : (lang === 'eu'
+        ? 'Ezin izan da hautatutako hitzekin errepasoa sortu.'
+        : 'No se ha podido generar el repaso con las palabras seleccionadas.'));
     }
   };
 
@@ -750,6 +695,14 @@ export default function App() {
           isFocusActive ? 'pt-4' : 'pt-6'
         }`}
       >
+        {applicationError && (
+          <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+            {applicationError}
+            <button type="button" className="ml-3 underline" onClick={() => setApplicationError(null)}>
+              {lang === 'eu' ? 'Itxi' : 'Cerrar'}
+            </button>
+          </div>
+        )}
         {section === 'home' && (
           <HomeView
             lang={lang}
@@ -805,6 +758,7 @@ export default function App() {
             discoveredWords={discoveredWords}
             focusMode={focusMode}
             selectedThemeGroupId={selectedThemeGroupId}
+            excludedCodes={globalExcludedCodes}
             incomingChallenge={incomingChallenge}
             marathonRun={marathonRun}
             onThemeGroupChange={setSelectedThemeGroupId}
@@ -813,7 +767,11 @@ export default function App() {
             onAdvanceMarathon={advanceExpressMarathon}
             onExitMarathon={() => setMarathonRun(null)}
             onToggleFocusMode={() => setFocusMode((v) => !v)}
-            onSelectPlayGame={setActivePlayGame}
+            onSelectPlayGame={(game) => {
+              setActivePlayGame(game);
+              setApplicationError(null);
+              setIncomingChallenge(null);
+            }}
             onGameSolved={handleGameSolved}
             onToggleSound={handleToggleSound}
             onToggleWordDifficult={handleToggleWordDifficult}

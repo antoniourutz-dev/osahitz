@@ -36,9 +36,8 @@ const EXPRESS_LINEUP: readonly GameType[] = [
 
 /**
  * Deterministically assembles a complete 4-puzzle printable magazine issue in 1 click.
- * Marks generated games with explicit editorial state 'approved' only when requested;
- * by default marks as 'approved' for instant preview/download when using vetted corpus entries,
- * while preserving full provenance metadata and seed reproducibility.
+ * Leaves games pending editorial review and preserves their source metadata.
+ * UI language changes titles and instructions, never the default clue language.
  */
 export function buildExpressMagazineIssue(
   corpus: CorpusSnapshot,
@@ -73,7 +72,7 @@ export function buildExpressMagazineIssue(
         wordCount: meta.defaultCount,
         difficulty: opts.difficulty,
         includePhrases: false,
-        clueLang: opts.lang === 'eu' ? 'eu' : 'bilingual',
+        clueLang: 'eu',
         excludedCodes: excludePrev ? usedCodesAccum : [],
         includedCodes: [],
         allowProvisionalSpecialties: true,
@@ -97,14 +96,14 @@ export function buildExpressMagazineIssue(
     }
 
     if (built) {
-      // Promote express edition games to ready/approved with clear provenance note so user can export immediately
+      // Express generation prepares material for review; it does not perform linguistic approval.
       const readyGame: GameInstance = {
         ...built,
-        editorialState: 'approved',
+        editorialState: 'pending',
         editorialNotes:
           opts.lang === 'eu'
             ? `Kuaderno Espresa (${seedBase}) · Oposik/Demo corpusetik sortua`
-            : `Cuaderno Exprés (${seedBase}) · Generado desde corpus verificado`,
+            : `Cuaderno Exprés (${seedBase}) · Generado para revisión editorial`,
       };
       games.push(readyGame);
       usedCodesAccum.push(...readyGame.sourceTerms.map((t) => t.code));
@@ -145,7 +144,7 @@ export function buildExpressMagazineIssue(
     includeAnswerKey: true,
     allowPedagogicalRepetition: false,
     gameIds: games.map((g) => g.id),
-    editorialState: 'approved',
+    editorialState: 'pending',
     createdAt: now,
     updatedAt: now,
   };

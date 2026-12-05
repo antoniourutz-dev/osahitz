@@ -160,6 +160,7 @@ export interface FilterCorpusOptions {
   selectedSpecialtyCodes?: string[];
   excludedCodes?: string[];
   includedCodes?: string[];
+  restrictToIncludedCodes?: boolean;
   includeDrafts?: boolean;
   allowProvisionalSpecialties?: boolean;
 }
@@ -176,9 +177,10 @@ export function filterEligibleEntries(
   const forceIncluded = new Set(options.includedCodes || []);
   const allowProvisional = options.allowProvisionalSpecialties !== false;
   const includeDrafts = Boolean(options.includeDrafts);
+  const suggestedCodes = new Set(corpus.assignments.filter((a) => a.review_state === 'suggested').map((a) => a.entry_code));
 
   const validAssignments = corpus.assignments.filter((a) => {
-    if (a.review_state === 'rejected') return false;
+    if (!['approved', 'suggested'].includes(a.review_state)) return false;
     if (!allowProvisional && a.review_state === 'suggested') return false;
     return true;
   });
@@ -195,7 +197,7 @@ export function filterEligibleEntries(
     }
   }
 
-  const chosenGroups = validGroupIds(options.selectedGroupIds);
+  const chosenGroups = options.selectedGroupIds === undefined ? allGroupIds() : validGroupIds(options.selectedGroupIds);
   const explicitSpecialties = new Set(options.selectedSpecialtyCodes || []);
   const useAllGroups =
     explicitSpecialties.size === 0 &&
@@ -207,12 +209,18 @@ export function filterEligibleEntries(
 
   const entries = corpus.entries.filter((entry) => {
     // Hard exclusion: blocked entries never enter puzzles
-    if (entry.editorial_state === 'blocked' || entry.status === 'archived') return false;
+    if (entry.editorial_state === 'blocked' || ['blocked', 'archived'].includes(entry.status)) return false;
     // Draft entries reserved for authorized editorial review unless toggled
     if (!includeDrafts && (entry.editorial_state === 'draft' || entry.status === 'draft')) {
       return false;
     }
+    if (entry.status !== 'published' && !(includeDrafts && entry.status === 'draft')) return false;
     if (excluded.has(entry.code)) return false;
+    if (options.restrictToIncludedCodes && !forceIncluded.has(entry.code)) return false;
+    // Disabling provisional links must also apply when all groups are selected.
+    // A term with an approved link remains usable; a suggested-only term does not.
+    if (!allowProvisional && suggestedCodes.has(entry.code) &&
+        !entrySpecialtiesMap.has(entry.code)) return false;
     if (forceIncluded.has(entry.code)) return true;
 
     if (explicitSpecialties.size > 0) {
@@ -232,14 +240,15 @@ export function filterEligibleEntries(
   return { entries, provisionalCodes, entrySpecialtiesMap };
 }
 
-export function getValidItems(corpus: CorpusSnapshot): OsasunItem[] {
-  const blockedEntryCodes = new Set(
-    corpus.entries.filter((e) => e.editorial_state === 'blocked').map((e) => e.code)
-  );
+export function getValidItems(corpus: CorpusSnapshot, options: FilterCorpusOptions = {}): OsasunItem[] {
+  const eligibleCodes = new Set(filterEligibleEntries(corpus, options).entries.map((e) => e.code));
   return corpus.items.filter(
     (item) =>
-      item.validation_state !== 'rejected' &&
-      !blockedEntryCodes.has(item.entry_code)
+      eligibleCodes.has(item.entry_code) &&
+      (item.status === 'published' || (corpus.sourceMode === 'demo' && !item.status)) &&
+      ['approved', 'reviewed', 'published'].includes(item.validation_state) &&
+      item.validation?.publication_authorized !== false &&
+      item.validation?.published !== false
   );
 }
 
@@ -317,16 +326,88 @@ export function saveOposikConfig(config: OposikConnectionConfig | null): void {
   window.localStorage.setItem(OPOSIK_CONFIG_KEY, JSON.stringify(config));
 }
 
-async function fetchPaginated<T>(
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function textValue(...values: unknown[]): string {
+  return values.find((value) => typeof value === 'string' && value.trim())?.toString().trim() || '';
+}
+
+/** Normalize nullable live columns at the boundary, retaining editorial provenance. */
+export function mapOposikEntry(row: Record<string, unknown>): OsasunEntry {
+  const metadata = asRecord(row.metadata);
+  return {
+    code: textValue(row.code), lemma_eu: textValue(row.lemma_eu), meaning_es: textValue(row.meaning_es),
+    definition_eu: textValue(row.definition_eu), clinical_context: textValue(row.clinical_context),
+    entry_type: textValue(row.entry_type), category_general: textValue(row.category_general), area: textValue(row.area),
+    editorial_state: textValue(row.editorial_state), editorial_notes: textValue(row.editorial_notes, row.note_eu),
+    status: textValue(row.status), source_ref: textValue(row.source_ref, metadata.source_code),
+    source_url: textValue(row.source_url, metadata.source_url), source_locus: textValue(row.source_locus, metadata.source_locus),
+    audit_status: textValue(row.audit_status, metadata.audit_status),
+    need_independent_review: row.need_independent_review === true || metadata.need_independent_review === true,
+    metadata, isDemo: false,
+  };
+}
+
+export function mapOposikItem(row: Record<string, unknown>): OsasunItem {
+  const payload = asRecord(row.payload);
+  const validation = asRecord(row.validation);
+  return {
+    id: textValue(row.code, row.id), entry_code: textValue(row.entry_code), sense_code: textValue(row.sense_code),
+    item_type: textValue(row.item_type, row.type), text_eu: textValue(row.text_eu, payload.text_eu),
+    // payload.meaning_es can describe the parent term, not the full collocation.
+    text_es: textValue(row.text_es, payload.text_es, payload.translation_es),
+    meaning_es: textValue(row.meaning_es, payload.meaning_es),
+    definition_eu: textValue(row.definition_eu, payload.definition_eu),
+    verb_eu: textValue(row.verb_eu, payload.verb_eu) || undefined,
+    complement_eu: textValue(row.complement_eu, payload.complement_eu) || undefined,
+    complement_es: textValue(row.complement_es, payload.complement_es) || undefined,
+    related_entry_code: textValue(row.related_entry_code, payload.related_entry_code) || undefined,
+    clinical_context: textValue(row.clinical_context, payload.clinical_context, payload.context_eu) || undefined,
+    notes: textValue(row.notes, payload.notes) || undefined,
+    validation_state: textValue(row.validation_state, validation.state, validation.status, validation.review_state,
+      validation.review, row.editorial_state, payload.review, row.status === 'published' ? 'published' : 'pending'),
+    status: textValue(row.status), payload, validation,
+  };
+}
+
+export function mapOposikSense(row: Record<string, unknown>): OsasunSense {
+  return {
+    id: textValue(row.code, row.id), entry_code: textValue(row.entry_code),
+    sense_number: Number(row.sense_number) > 0 ? Number(row.sense_number) : 1,
+    definition_eu: textValue(row.definition_eu), meaning_es: textValue(row.meaning_es),
+    domain: textValue(row.domain) || undefined, context_eu: textValue(row.context_eu) || undefined,
+    argument_frame: textValue(row.argument_frame) || undefined, status: textValue(row.status), validation: asRecord(row.validation),
+  };
+}
+
+export function mapOposikEvidence(row: Record<string, unknown>, parentCodes: Map<string, string> = new Map()): OsasunEvidence {
+  const targetType = textValue(row.target_type);
+  const targetCode = textValue(row.target_code, row.entry_code);
+  const entryCode = textValue(row.entry_code) ||
+    (['entry', 'osasun_entries'].includes(targetType) ? targetCode : parentCodes.get(`${targetType}:${targetCode}`) || '');
+  return {
+    id: textValue(row.code, row.id), entry_code: entryCode, source_code: textValue(row.source_code),
+    target_type: targetType, target_code: targetCode, excerpt: textValue(row.excerpt) || undefined,
+    source_url: textValue(row.source_url) || undefined, source_locus: textValue(row.locus, row.source_locus) || undefined,
+  };
+}
+
+export async function fetchPaginated<T>(
   client: SupabaseClient,
   table: string,
   columns: string,
-  orderBy: string,
+  orderBy: string | string[],
   filters?: Record<string, string | boolean>
 ): Promise<T[]> {
   const rows: T[] = [];
-  for (let from = 0; from < 8000; from += 1000) {
-    let query = client.from(table).select(columns).order(orderBy, { ascending: true }).range(from, from + 999);
+  for (let from = 0; ; ) {
+    let query = client.from(table).select(columns);
+    for (const column of Array.isArray(orderBy) ? orderBy : [orderBy]) {
+      query = query.order(column, { ascending: true });
+    }
+    query = query.range(from, from + 999);
     if (filters) {
       for (const [k, v] of Object.entries(filters)) {
         query = query.eq(k, v);
@@ -335,8 +416,11 @@ async function fetchPaginated<T>(
     const { data, error } = await query;
     if (error) throw error;
     const batch = (data || []) as T[];
+    if (!batch.length) break;
     rows.push(...batch);
-    if (batch.length < 1000) break;
+    // Respect servers with a smaller page limit too; a short page is not proof
+    // that the table has ended. The next empty page terminates pagination.
+    from += batch.length;
   }
   return rows;
 }
@@ -363,11 +447,11 @@ export async function loadCorpus(
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const [entries, assignments] = await Promise.all([
-      fetchPaginated<OsasunEntry>(
+    const [rawEntries, assignments] = await Promise.all([
+      fetchPaginated<Record<string, unknown>>(
         client,
         'osasun_entries',
-        'code,lemma_eu,meaning_es,definition_eu,clinical_context,entry_type,category_general,area,editorial_state,status',
+        'code,lemma_eu,meaning_es,definition_eu,clinical_context,entry_type,category_general,area,editorial_state,status,note_eu,metadata',
         'code',
         { status: 'published' }
       ),
@@ -375,17 +459,21 @@ export async function loadCorpus(
         client,
         'osasun_entry_specialties',
         'entry_code,specialty_code,review_state',
-        'entry_code'
+        ['entry_code', 'specialty_code']
       ),
     ]);
 
-    // Optional auxiliary tables loaded gracefully with select('*') to tolerate live schema column variants
+    const entries = rawEntries.map(mapOposikEntry).filter((entry) => entry.code && entry.lemma_eu);
+    const loadWarnings: string[] = [];
+    // Auxiliary failures are recoverable but visible; empty published datasets
+    // remain empty and are never replaced with draft or demonstration materials.
     const safeFetchAny = async (table: string): Promise<Record<string, unknown>[]> => {
       try {
-        const { data, error } = await client.from(table).select('*').range(0, 999);
-        if (error || !Array.isArray(data)) return [];
-        return data as Record<string, unknown>[];
-      } catch {
+        return await fetchPaginated<Record<string, unknown>>(client, table, '*', 'code',
+          table === 'osasun_specialties' ? undefined : { status: 'published' });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : textValue(asRecord(error).message) || 'error de lectura';
+        loadWarnings.push(`${table}: ${detail}`);
         return [];
       }
     };
@@ -408,47 +496,23 @@ export async function loadCorpus(
       }))
       .filter((s) => s.code);
 
-    const items: OsasunItem[] = rawItems
-      .map((r, idx) => ({
-        id: String(r.id ?? `item-${idx}`),
-        entry_code: String(r.entry_code ?? r.code ?? ''),
-        item_type: (String(r.item_type ?? r.type ?? 'example') as OsasunItem['item_type']),
-        text_eu: String(r.text_eu ?? r.content_eu ?? r.example_eu ?? ''),
-        text_es: String(r.text_es ?? r.content_es ?? ''),
-        validation_state: (String(
-          r.validation_state ?? r.editorial_state ?? r.status ?? 'published'
-        ) as OsasunItem['validation_state']),
-        clinical_context: r.clinical_context ? String(r.clinical_context) : undefined,
-      }))
-      .filter((it) => it.entry_code && it.text_eu);
-
-    const senses: OsasunSense[] = rawSenses
-      .map((r, idx) => ({
-        id: String(r.id ?? `sense-${idx}`),
-        entry_code: String(r.entry_code ?? ''),
-        sense_number: Number(r.sense_number ?? idx + 1),
-        definition_eu: String(r.definition_eu ?? ''),
-        meaning_es: String(r.meaning_es ?? ''),
-      }))
-      .filter((s) => s.entry_code);
+    const items = rawItems.map(mapOposikItem).filter((item) => item.id && item.entry_code && item.text_eu);
+    const senses = rawSenses.map(mapOposikSense).filter((sense) => sense.id && sense.entry_code);
 
     const sources: OsasunSource[] = rawSources
-      .map((r, idx) => ({
-        code: String(r.code ?? r.id ?? `src-${idx}`),
+      .map((r) => ({
+        code: textValue(r.code, r.id),
         title: String(r.title ?? r.name ?? ''),
-        organization: r.organization ? String(r.organization) : undefined,
-        year: r.year ? Number(r.year) : undefined,
+        organization: textValue(r.institution, r.organization) || undefined,
+        year: Number(r.year || textValue(r.issued).match(/\b\d{4}\b/)?.[0]) || undefined,
+        url: textValue(r.source_url, r.url) || undefined,
       }))
       .filter((s) => s.code);
 
-    const evidence: OsasunEvidence[] = rawEvidence
-      .map((r, idx) => ({
-        id: String(r.id ?? `ev-${idx}`),
-        entry_code: String(r.entry_code ?? ''),
-        source_code: String(r.source_code ?? ''),
-        excerpt: r.excerpt ? String(r.excerpt) : undefined,
-      }))
-      .filter((e) => e.entry_code);
+    const parentCodes = new Map<string, string>();
+    for (const sense of senses) for (const type of ['sense', 'osasun_senses']) parentCodes.set(`${type}:${sense.id}`, sense.entry_code);
+    for (const item of items) for (const type of ['item', 'osasun_items']) parentCodes.set(`${type}:${item.id}`, item.entry_code);
+    const evidence = rawEvidence.map((row) => mapOposikEvidence(row, parentCodes)).filter((item) => item.id);
 
     // Dynamically derive specialties if osasun_specialties table isn't publicly readable via RLS
     const resolvedSpecialties: OsasunSpecialty[] =
@@ -468,14 +532,16 @@ export async function loadCorpus(
         sourceMode: 'oposik',
         sourceLabel: `Oposik · irakurtzeko soilik (${entries.length} sarrera)`,
         loadedAt: new Date().toISOString(),
-        entries: entries.map((e) => ({ ...e, isDemo: false })),
+        entries,
         senses,
         items,
         specialties: resolvedSpecialties,
         assignments,
         sources,
         evidence,
+        loadWarnings: loadWarnings.sort(),
       },
+      warning: loadWarnings.length ? `Carga parcial de Oposik: ${loadWarnings.join(' · ')}` : undefined,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Ezin izan da Oposik datu-basera konektatu.';

@@ -41,6 +41,12 @@ export function LibraryView({
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
+  const handleLibraryAction = (action: () => void) => {
+    setNotice(null);
+    try { action(); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'No se pudo guardar el cambio.'); }
+  };
+
   const filteredGames = games.filter((g) => {
     if (filterType !== 'all' && g.gameType !== filterType) return false;
     if (filterState !== 'all' && g.editorialState !== filterState) return false;
@@ -246,7 +252,7 @@ export function LibraryView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDuplicateGame(g)}
+                      onClick={() => handleLibraryAction(() => onDuplicateGame(g))}
                       aria-label={`${t.common.duplicate} ${g.title}`}
                       className="p-2 rounded-xl border-2 border-[#E2D9C8] text-[#1B2A32] hover:border-[#1B2A32] cursor-pointer"
                     >
@@ -254,7 +260,7 @@ export function LibraryView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDeleteGame(g.id)}
+                      onClick={() => handleLibraryAction(() => onDeleteGame(g.id))}
                       aria-label={`${t.common.delete} ${g.title}`}
                       className="p-2 rounded-xl border-2 border-[#E2D9C8] text-[#B42318] hover:border-[#B42318] cursor-pointer"
                     >
@@ -284,7 +290,7 @@ export function LibraryView({
               </div>
               <button
                 type="button"
-                onClick={() => onDeleteMagazine(m.id)}
+                onClick={() => handleLibraryAction(() => onDeleteMagazine(m.id))}
                 aria-label={`${t.common.delete} ${m.title}`}
                 className="p-2 border border-[#DCE2E5] text-[#B42318] hover:bg-[#B42318]/5 cursor-pointer"
               >

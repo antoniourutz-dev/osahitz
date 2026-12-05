@@ -34,7 +34,9 @@ import {
 } from '../data/oposikAdapter';
 import {
   createSeededRng,
-  formatClueForEntry,
+  buildClueFields,
+  hasUsableDefinition,
+  isValidDefinitionClue,
   normalizeAnswer,
   normalizePhrase,
   shortHash,
@@ -42,7 +44,7 @@ import {
   sortByDifficulty,
 } from './prng';
 
-export const PHASE3_ENGINE_VERSION = '1.0.0';
+export const PHASE3_ENGINE_VERSION = '2.0.0';
 
 /* ============================================================================
  * 03. HEXAHITZ — Panales lingüísticos (Adaptive outer honeycomb, zero fillers)
@@ -53,6 +55,7 @@ export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig)
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -61,7 +64,7 @@ export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig)
   const rng = createSeededRng(config.seed);
 
   const singleEntries = entries.filter(
-    (e) => !e.lemma_eu.includes(' ') && /^[A-Z]{4,14}$/.test(normalizeAnswer(e.lemma_eu))
+    (e) => hasUsableDefinition(e, config.clueLang, config.difficulty) && !e.lemma_eu.includes(' ') && /^[A-Z]{4,14}$/.test(normalizeAnswer(e.lemma_eu))
   );
 
   // Group by specialty so outer cells are genuinely linked to the central clinical area
@@ -91,7 +94,7 @@ export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig)
     code: e.code,
     answer: normalizeAnswer(e.lemma_eu),
     original: e.lemma_eu,
-    clue: formatClueForEntry(e, config.clueLang, config.difficulty),
+    ...buildClueFields(e, config.clueLang, config.difficulty),
     relation_eu: e.category_general || 'arlo klinikoa',
     relation_es: e.meaning_es,
     meaning_es: e.meaning_es,
@@ -138,6 +141,8 @@ export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig)
       id: p.code,
       label: `H${p.index}`,
       clue: p.clue,
+      definition_eu: p.definition_eu,
+      translation_es: p.translation_es,
       answer: p.answer,
       original: p.original,
       explanation: `${p.original} (${p.meaning_es})`,
@@ -169,13 +174,14 @@ export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConf
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
 
   const rng = createSeededRng(config.seed);
   const singleEntries = entries.filter(
-    (e) => !e.lemma_eu.includes(' ') && /^[A-Z]{4,14}$/.test(normalizeAnswer(e.lemma_eu))
+    (e) => hasUsableDefinition(e, config.clueLang, config.difficulty) && !e.lemma_eu.includes(' ') && /^[A-Z]{4,14}$/.test(normalizeAnswer(e.lemma_eu))
   );
 
   // Build buckets per broad group or specialty and find genuine shared interchange entries
@@ -247,7 +253,7 @@ export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConf
       code: bridgeEntry.code,
       lemma_eu: bridgeEntry.lemma_eu,
       meaning_es: bridgeEntry.meaning_es,
-      clue: formatClueForEntry(bridgeEntry, config.clueLang, config.difficulty),
+      ...buildClueFields(bridgeEntry, config.clueLang, config.difficulty),
       isBlank: true,
       isInterchange: true,
       justification: `Lotune justifikatua: «${bridgeEntry.lemma_eu}» bi arloetan dokumentatuta dago (${sp0} ↔ ${sp1}).`,
@@ -293,7 +299,7 @@ export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConf
         code: entry.code,
         lemma_eu: entry.lemma_eu,
         meaning_es: entry.meaning_es,
-        clue: formatClueForEntry(entry, config.clueLang, config.difficulty),
+        ...buildClueFields(entry, config.clueLang, config.difficulty),
         isBlank,
         isInterchange: false,
         lineIds: [spec.code],
@@ -358,7 +364,7 @@ export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConf
         code: s.code,
         lemma_eu: s.lemma_eu,
         meaning_es: s.meaning_es,
-        editorial_state: String(e?.editorial_state || 'approved'),
+        editorial_state: String(e?.editorial_state || 'pending'),
         source: e ? formatEntryProvenance(e) : s.code,
         provisional: provisionalCodes.has(s.code),
       };
@@ -367,6 +373,8 @@ export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConf
       id: s.code,
       label: `${s.lineIds.join('+')} · #${idx + 1}`,
       clue: s.clue,
+      definition_eu: s.definition_eu,
+      translation_es: s.translation_es,
       answer: normalizeAnswer(s.lemma_eu),
       original: s.lemma_eu,
       explanation: s.justification || `${s.lemma_eu} (${s.meaning_es})`,
@@ -441,6 +449,7 @@ export function generateSudokuGame(corpus: CorpusSnapshot, config: GameConfig): 
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -616,33 +625,34 @@ export function generateSudokuGame(corpus: CorpusSnapshot, config: GameConfig): 
 /* ============================================================================
  * 08. ADITZ ZIRKUITUA — Circuito de verbos (Collocations from osasun_items)
  * ========================================================================== */
-export function generateVerbCircuitGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
+export function selectVerbCircuitItems(corpus: CorpusSnapshot, config: GameConfig) {
   const rng = createSeededRng(config.seed);
   const desired = Math.max(4, Math.min(8, Math.floor(Number(config.wordCount) || 6)));
-
-  const collocations = getValidItems(corpus).filter(
-    (it) => it.item_type === 'collocation' && it.verb_eu && it.complement_eu
+  const collocations = getValidItems(corpus, config).filter(
+    (it) => it.item_type === 'collocation' && String(it.verb_eu || '').trim() && String(it.complement_eu || '').trim()
   );
-
-  if (collocations.length < 4) {
-    throw new Error('Ez dago nahikoa aditz-kolokazio dokumentatu (osasun_items) Aditz Zirkuitua sortzeko.');
-  }
-
-  // Pick pairs with unique verbs when possible to make circuit clear and unambiguous
-  const shuffled = shuffleDeterministic(collocations, rng);
   const picked: typeof collocations = [];
   const usedVerbs = new Set<string>();
-  const usedComps = new Set<string>();
-
-  for (const it of shuffled) {
-    const v = normalizePhrase(it.verb_eu);
-    const c = normalizePhrase(it.complement_eu);
-    if (usedVerbs.has(v) || usedComps.has(c)) continue;
-    usedVerbs.add(v);
-    usedComps.add(c);
-    picked.push(it);
+  const usedComplements = new Set<string>();
+  for (const item of shuffleDeterministic(collocations, rng)) {
+    const verb = normalizePhrase(item.verb_eu);
+    const complement = normalizePhrase(item.complement_eu);
+    if (usedVerbs.has(verb) || usedComplements.has(complement)) continue;
+    usedVerbs.add(verb);
+    usedComplements.add(complement);
+    picked.push(item);
     if (picked.length >= desired) break;
   }
+  return { collocations, picked };
+}
+
+export function generateVerbCircuitGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
+  const { entries, provisionalCodes } = filterEligibleEntries(corpus, config);
+  const { collocations, picked } = selectVerbCircuitItems(corpus, config);
+  if (picked.length < 4) {
+    throw new Error('Ez dago gutxienez lau aditz eta osagarri dokumentatu eta argitaratu hautatutako iragazkiekin / No hay al menos cuatro pares de verbo y complemento publicados y documentados con estos filtros.');
+  }
+  const rng = createSeededRng(`${config.seed}-verb-bank`);
 
   // Compute all linguistically valid verbs from the corpus for each complement
   const pairs: VerbCircuitPair[] = picked.map((it) => {
@@ -670,7 +680,7 @@ export function generateVerbCircuitGame(corpus: CorpusSnapshot, config: GameConf
   });
 
   const verbs = shuffleDeterministic(
-    pairs.map((p) => p.verb_eu),
+    Array.from(new Set(pairs.flatMap((p) => p.acceptedVerbs))),
     rng
   );
 
@@ -707,9 +717,10 @@ export function generateVerbCircuitGame(corpus: CorpusSnapshot, config: GameConf
       code: p.entryCode,
       lemma_eu: p.full_eu,
       meaning_es: p.full_es,
-      editorial_state: 'approved',
+      editorial_state: String(entries.find((entry) => entry.code === p.entryCode)?.editorial_state || 'pending'),
       source: `${corpus.sourceMode === 'demo' ? 'DEMO' : 'Oposik'} · osasun_items · ${p.itemId}`,
       item_ids: [p.itemId],
+      provisional: provisionalCodes.has(p.entryCode),
     })),
     clues: pairs.map((p, idx) => ({
       id: p.id,
@@ -749,6 +760,7 @@ export function generateConstellationsGame(corpus: CorpusSnapshot, config: GameC
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -865,7 +877,7 @@ export function generateConstellationsGame(corpus: CorpusSnapshot, config: GameC
         code: n.code,
         lemma_eu: n.label,
         meaning_es: n.meaning_es,
-        editorial_state: String(e?.editorial_state || 'approved'),
+        editorial_state: String(e?.editorial_state || 'pending'),
         source: e ? formatEntryProvenance(e) : n.code,
         provisional: provisionalCodes.has(n.code),
       };
@@ -966,6 +978,7 @@ export function generateMazeGame(corpus: CorpusSnapshot, config: GameConfig): Ga
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -1087,7 +1100,7 @@ export function generateMazeGame(corpus: CorpusSnapshot, config: GameConfig): Ga
         code: cell.code,
         lemma_eu: cell.lemma_eu,
         meaning_es: cell.meaning_es,
-        editorial_state: String(e?.editorial_state || 'approved'),
+        editorial_state: String(e?.editorial_state || 'pending'),
         source: e ? formatEntryProvenance(e) : cell.code,
         provisional: provisionalCodes.has(cell.code),
       };
@@ -1138,6 +1151,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -1151,7 +1165,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
       return (
         !e.lemma_eu.includes(' ') &&
         /^[A-Z]{4,14}$/.test(norm) &&
-        Boolean(e.definition_eu) &&
+        hasUsableDefinition(e, config.clueLang, config.difficulty) &&
         !normalizeAnswer(e.definition_eu).includes(norm)
       );
     }),
@@ -1186,7 +1200,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
         code: match.code,
         answer: normalizeAnswer(match.lemma_eu),
         original: match.lemma_eu,
-        clue: formatClueForEntry(match, config.clueLang, config.difficulty),
+        ...buildClueFields(match, config.clueLang, config.difficulty),
         meaning_es: match.meaning_es,
         source: formatEntryProvenance(match),
       });
@@ -1231,7 +1245,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
         code: s.code,
         lemma_eu: s.original,
         meaning_es: s.meaning_es,
-        editorial_state: String(e?.editorial_state || 'approved'),
+        editorial_state: String(e?.editorial_state || 'pending'),
         source: s.source,
         provisional: provisionalCodes.has(s.code),
       };
@@ -1240,6 +1254,8 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
       id: s.letter,
       label: `${s.letter} (${s.rule === 'starts' ? 'Hasten da / Empieza' : 'Dauka / Contiene'})`,
       clue: s.clue,
+      definition_eu: s.definition_eu,
+      translation_es: s.translation_es,
       answer: s.answer,
       original: s.original,
       explanation: `${s.original} (${s.meaning_es})`,
@@ -1267,21 +1283,25 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
  * 12. OSASUN ESPEDIENTEA — Expediente misterioso (Strictly linguistic, fictional)
  * ========================================================================== */
 export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
-  const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+  const { entries: filteredEntries, provisionalCodes } = filterEligibleEntries(corpus, {
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
+  const entries = filteredEntries.filter((entry) => hasUsableDefinition(entry, config.clueLang, config.difficulty));
+  const eligibleCodes = new Set(entries.map((entry) => entry.code));
 
   const desired = Math.max(3, Math.min(5, Math.floor(Number(config.wordCount) || 4)));
   const rng = createSeededRng(config.seed);
 
   const reviewedExamples = shuffleDeterministic(
-    getValidItems(corpus).filter(
-      (it) => it.item_type === 'example' && it.text_eu.includes('___')
+    getValidItems(corpus, config).filter(
+      (it) => it.item_type === 'example' && it.text_eu.includes('___') && eligibleCodes.has(it.entry_code) &&
+        !normalizeAnswer(it.text_eu).includes(normalizeAnswer(entries.find((entry) => entry.code === it.entry_code)?.lemma_eu))
     ),
     rng
   );
@@ -1291,8 +1311,8 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
 
   for (const ex of reviewedExamples) {
     if (tasks.length >= desired) break;
-    const entry = corpus.entries.find((e) => e.code === ex.entry_code);
-    if (!entry || entry.editorial_state === 'blocked') continue;
+    const entry = entries.find((e) => e.code === ex.entry_code);
+    if (!entry) continue;
     usedEntryCodes.add(entry.code);
 
     const taskIndex = tasks.length;
@@ -1307,12 +1327,12 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         contextExcerpt_es: ex.text_es,
         answer: entry.lemma_eu,
         acceptableAnswers: [entry.lemma_eu, normalizeAnswer(entry.lemma_eu)],
-        explanation_eu: `«${entry.lemma_eu}» = ${entry.meaning_es}. ${entry.definition_eu}`,
+        explanation_eu: `«${entry.lemma_eu}»: ${entry.definition_eu}`,
         explanation_es: `«${entry.lemma_eu}» equivale a «${entry.meaning_es}».`,
         sourceCode: entry.code,
         itemId: ex.id,
       });
-    } else if (taskIndex % 3 === 1) {
+    } else if (taskIndex % 3 === 1 && config.clueLang === 'es') {
       // Identify/correct Spanish-to-Basque equivalent
       const distractor = entries.find(
         (e) => e.code !== entry.code && !usedEntryCodes.has(e.code)
@@ -1322,11 +1342,11 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         taskType: 'fix_translation',
         prompt_eu: `Zuzendu itzulpen okerra: «${entry.meaning_es}» ez da «${distractor?.lemma_eu || 'termino okerra'}», baizik eta...`,
         prompt_es: `Corrige la traducción errónea: «${entry.meaning_es}» no es «${distractor?.lemma_eu || 'término erróneo'}», sino...`,
-        contextExcerpt_eu: ex.clinical_context || entry.clinical_context || entry.definition_eu,
+        contextExcerpt_eu: entry.definition_eu,
         contextExcerpt_es: ex.text_es,
         answer: entry.lemma_eu,
         acceptableAnswers: [entry.lemma_eu, normalizeAnswer(entry.lemma_eu)],
-        explanation_eu: `Ordain zuzena «${entry.lemma_eu}» da (${entry.meaning_es}).`,
+        explanation_eu: `Ordain zuzena «${entry.lemma_eu}» da. ${entry.definition_eu}`,
         explanation_es: `El equivalente correcto en euskera es «${entry.lemma_eu}».`,
         sourceCode: entry.code,
         itemId: ex.id,
@@ -1347,7 +1367,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         contextExcerpt_es: `ES: ${entry.meaning_es}`,
         answer: entry.lemma_eu,
         acceptableAnswers: [entry.lemma_eu, normalizeAnswer(entry.lemma_eu)],
-        explanation_eu: `Forma osoa: «${entry.lemma_eu}» (${entry.meaning_es}).`,
+        explanation_eu: `Forma osoa: «${entry.lemma_eu}». ${entry.definition_eu}`,
         explanation_es: `Forma completa: «${entry.lemma_eu}» (${entry.meaning_es}).`,
         sourceCode: entry.code,
         itemId: ex.id,
@@ -1356,7 +1376,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
   }
 
   // Fallback if corpus has fewer reviewed examples than desired
-  if (tasks.length < 3) {
+  if (tasks.length < desired) {
     const extraEntries = shuffleDeterministic(
       entries.filter((e) => !usedEntryCodes.has(e.code)),
       rng
@@ -1372,7 +1392,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         contextExcerpt_es: `ES: ${e.meaning_es}`,
         answer: e.lemma_eu,
         acceptableAnswers: [e.lemma_eu, normalizeAnswer(e.lemma_eu)],
-        explanation_eu: `${e.lemma_eu} (${e.meaning_es})`,
+        explanation_eu: `${e.lemma_eu}: ${e.definition_eu}`,
         explanation_es: `${e.lemma_eu} (${e.meaning_es})`,
         sourceCode: e.code,
       });
@@ -1425,7 +1445,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         code: t.sourceCode,
         lemma_eu: e?.lemma_eu || t.answer,
         meaning_es: e?.meaning_es || '',
-        editorial_state: String(e?.editorial_state || 'approved'),
+        editorial_state: String(e?.editorial_state || 'pending'),
         source: e ? formatEntryProvenance(e) : t.sourceCode,
         provisional: provisionalCodes.has(t.sourceCode),
         item_ids: t.itemId ? [t.itemId] : undefined,
@@ -1446,7 +1466,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
     explanations: tasks.map((t, idx) => ({
       code: t.sourceCode,
       term: `${idx + 1}. ${t.answer}`,
-      text: `${t.explanation_eu} (${t.explanation_es})`,
+      text: t.explanation_eu,
       source: `${corpus.sourceMode === 'demo' ? 'DEMO' : 'Oposik'} · ${t.sourceCode}`,
     })),
     editorialState: 'draft',
@@ -1471,12 +1491,16 @@ export function validatePhase3Game(game: GameInstance): ValidationReport {
       }
       const seen = new Set(game.board.petals.map((p) => p.answer));
       if (seen.size !== game.board.petals.length) errors.push('Duplicate petals in Hexahitz.');
+      for (const petal of game.board.petals) {
+        if (!isValidDefinitionClue(petal, petal.answer, game.clueLang)) errors.push(`Invalid definition clue: ${petal.code}`);
+      }
       break;
     }
     case 'osasunmetro': {
       if (game.board.lines.length < 2) errors.push('Osasunmetro requires at least 2 lines.');
       if (!game.board.stations.some((s) => s.isBlank)) errors.push('No blank stations to solve.');
       for (const s of game.board.stations) {
+        if (!isValidDefinitionClue(s, s.lemma_eu, game.clueLang)) errors.push(`Invalid definition clue: ${s.code}`);
         if (s.isInterchange && !s.justification) {
           errors.push(`Interchange station ${s.code} lacks explicit justification.`);
         }
@@ -1494,6 +1518,12 @@ export function validatePhase3Game(game: GameInstance): ValidationReport {
     }
     case 'aditz_zirkuitua': {
       if (game.board.pairs.length < 4) errors.push('Verb circuit needs at least 4 documented pairs.');
+      for (const pair of game.board.pairs) {
+        if (!pair.verb_eu.trim() || !pair.complement_eu.trim() || !pair.acceptedVerbs.length ||
+            !pair.acceptedVerbs.every((verb) => game.board.kind === 'aditz_zirkuitua' && game.board.verbs.includes(verb))) {
+          errors.push(`Verb pair ${pair.id} lacks documented playable alternatives.`);
+        }
+      }
       break;
     }
     case 'hitzizarrak': {
@@ -1511,6 +1541,7 @@ export function validatePhase3Game(game: GameInstance): ValidationReport {
     }
     case 'osasun_roskoa': {
       for (const slot of game.board.slots) {
+        if (!isValidDefinitionClue(slot, slot.answer, game.clueLang)) errors.push(`Invalid definition clue: ${slot.code}`);
         if (slot.rule === 'starts' && !slot.answer.startsWith(slot.letter)) {
           errors.push(`Rosco slot ${slot.letter} does not start with ${slot.letter}.`);
         }
@@ -1522,6 +1553,12 @@ export function validatePhase3Game(game: GameInstance): ValidationReport {
     }
     case 'osasun_espedientea': {
       if (game.board.tasks.length < 2) errors.push('Dossier needs at least 2 linguistic tasks.');
+      for (const task of game.board.tasks) {
+        if (!String(task.prompt_eu || '').trim() ||
+            !isValidDefinitionClue({ clue: task.contextExcerpt_eu }, task.answer, 'eu')) {
+          errors.push(`Dossier task ${task.id} needs a non-empty Basque context without the answer.`);
+        }
+      }
       break;
     }
     default:

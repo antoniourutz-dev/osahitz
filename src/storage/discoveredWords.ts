@@ -145,6 +145,6 @@ export function saveDiscoveredWords(words: DiscoveredWordRecord[]): void {
   try {
     window.localStorage.setItem(DISCOVERED_WORDS_KEY, JSON.stringify(words));
   } catch {
-    // Ignore storage quota errors
+    throw new Error('No se pudo guardar el álbum de palabras en este navegador.');
   }
 }

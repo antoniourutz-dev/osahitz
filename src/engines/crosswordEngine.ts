@@ -1,26 +1,30 @@
 import type {
   CorpusSnapshot,
+  ClueLang,
   CrosswordBoard,
   CrosswordEntry,
   GameConfig,
   GameInstance,
   GradeResult,
   OsasunEntry,
+  StructuredClueFields,
   ValidationReport,
 } from '../types/osasun';
 import { filterEligibleEntries, formatEntryProvenance } from '../data/oposikAdapter';
 import {
   createSeededRng,
-  formatClueForEntry,
+  buildClueFields,
+  hasUsableDefinition,
+  isValidDefinitionClue,
   normalizeAnswer,
   shortHash,
   shuffleDeterministic,
   sortByDifficulty,
 } from './prng';
 
-export const CROSSWORD_ENGINE_VERSION = '2.0.0-sustrai';
+export const CROSSWORD_ENGINE_VERSION = '3.0.0';
 
-export interface CrosswordCandidate {
+export interface CrosswordCandidate extends StructuredClueFields {
   id: string;
   word: string;
   original: string;
@@ -50,10 +54,11 @@ export function buildCrosswordCandidate(
 ): CrosswordCandidate | null {
   const original = String(item.lemma_eu || '').trim();
   const answer = normalizeAnswer(original);
-  const rawClue = opts.clueLang
-    ? formatClueForEntry(item, opts.clueLang, opts.difficulty || 'ertaina')
-    : String(item.definition_eu || '').trim();
-  const clue = rawClue.trim();
+  const clueLang = opts.clueLang || 'eu';
+  const difficulty = opts.difficulty || 'ertaina';
+  if (!hasUsableDefinition(item, clueLang, difficulty)) return null;
+  const fields = buildClueFields(item, clueLang, difficulty);
+  const clue = fields.clue.trim();
 
   if (!item.code || !clue || !/^[A-Z]{4,14}$/.test(answer)) return null;
   if (!opts.phrases && /[\s\-/]/.test(original)) return null;
@@ -64,8 +69,9 @@ export function buildCrosswordCandidate(
     id: String(item.code),
     word: answer,
     original,
+    ...fields,
     clue,
-    explanation: String(item.definition_eu || clue).trim(),
+    explanation: fields.definition_eu!,
     source: formatEntryProvenance(item),
     editorial_state: String(item.editorial_state || ''),
     category_general: String(item.category_general || ''),
@@ -200,7 +206,7 @@ export interface ValidatedCrosswordCell {
  * Exact SUSTRAI structural validator: checks bounds, crossing letter agreement,
  * no same-direction overlap, no duplicates, non-empty clue/source, and full graph connectivity.
  */
-export function validateCrosswordBoard(board: CrosswordBoard): Map<string, ValidatedCrosswordCell> {
+export function validateCrosswordBoard(board: CrosswordBoard, clueLang: ClueLang = board?.clueLang || 'eu'): Map<string, ValidatedCrosswordCell> {
   if (!board || !Array.isArray(board.entries) || !board.entries.length) {
     throw new Error('Taula hutsik dago / El tablero está vacío.');
   }
@@ -211,7 +217,7 @@ export function validateCrosswordBoard(board: CrosswordBoard): Map<string, Valid
   const adjacency = new Map<string, Set<string>>();
 
   for (const w of board.entries) {
-    if (!w.clue || !w.source || seen.has(w.word) || !['H', 'V'].includes(w.dir)) {
+    if (!isValidDefinitionClue(w, w.word, clueLang) || !String(w.source || '').trim() || seen.has(w.word) || !['H', 'V'].includes(w.dir)) {
       throw new Error('Erantzun errepikatua edo pista okerra.');
     }
     seen.add(w.word);
@@ -271,6 +277,7 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
     includedCodes: config.includedCodes,
+    restrictToIncludedCodes: config.restrictToIncludedCodes,
     includeDrafts: config.includeDrafts,
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
@@ -345,6 +352,8 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
     word: w.word,
     original: w.original,
     clue: w.clue,
+    definition_eu: w.definition_eu,
+    translation_es: w.translation_es,
     explanation: w.explanation,
     source: w.source,
     editorial_state: w.editorial_state,
@@ -357,6 +366,7 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
 
   const board: CrosswordBoard = {
     kind: 'gurutzegrama',
+    clueLang: config.clueLang,
     grid_rows: maxRow - minRow + 1,
     grid_cols: maxCol - minCol + 1,
     entries: boardEntries,
@@ -408,6 +418,8 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
         id: e.id,
         label: `${e.number}${e.dir === 'H' ? 'H' : 'V'}`,
         clue: e.clue,
+        definition_eu: e.definition_eu,
+        translation_es: e.translation_es,
         answer: e.word,
         original: e.original,
         explanation: e.explanation,
@@ -438,7 +450,7 @@ export function validateCrosswordGame(game: GameInstance): ValidationReport {
     return { valid: false, errors: ['Board kind mismatch.'], warnings };
   }
   try {
-    const matrix = validateCrosswordBoard(game.board);
+    const matrix = validateCrosswordBoard(game.board, game.clueLang);
     const hasIntersection = [...matrix.values()].some((c) => c.ids.length >= 2);
     if (!hasIntersection && game.board.entries.length > 1) {
       errors.push('No hay intersecciones válidas entre palabras.');

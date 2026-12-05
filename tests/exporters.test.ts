@@ -212,3 +212,107 @@ test('Vector PDF exporter generates valid A4, A5, and full multi-page Magazine P
   assert.equal(Buffer.from(magPdf.slice(0, 5)).toString('ascii'), '%PDF-');
   assert.ok(magPdf.length > a4Bytes.length, 'Magazine PDF should be larger than a single sheet');
 });
+
+function makeExportGame(gameType: 'gurutzegrama' | 'hitzkodea' | 'hitzsudokua', wordCount: number) {
+  return generateGame(corpus, {
+    gameType, seed: `EXPORT-REGRESSION-${gameType}`, title: `EXPORT-${gameType}`,
+    selectedGroupIds: allGroupIds(), selectedSpecialtyCodes: [], wordCount,
+    difficulty: 'ertaina', includePhrases: false, clueLang: 'eu',
+    excludedCodes: [], includedCodes: [], allowProvisionalSpecialties: true,
+  });
+}
+
+/** Read actual PDF page objects and their compressed content, without relying on layout estimates. */
+function readPdfPageStreams(bytes: Uint8Array): string[] {
+  const text = Buffer.from(bytes).toString('latin1');
+  const objects = new Map<number, string>();
+  for (const match of text.matchAll(/^(\d+) 0 obj\r?\n([\s\S]*?)\r?\nendobj/gm)) {
+    objects.set(Number(match[1]), match[2]);
+  }
+  const pages: string[] = [];
+  for (const object of objects.values()) {
+    if (!/\/Type \/Page\b/.test(object)) continue;
+    const reference = object.match(/\/Contents (\d+) 0 R/);
+    assert.ok(reference, 'Page content reference expected');
+    const content = objects.get(Number(reference[1]))!;
+    const offset = content.indexOf('stream\n') + 'stream\n'.length;
+    const length = Number(content.match(/\/Length (\d+)/)![1]);
+    const buffer = Buffer.from(content.slice(offset, offset + length), 'latin1');
+    pages.push((/\/FlateDecode/.test(content) ? zlib.inflateSync(buffer) : buffer).toString('latin1'));
+  }
+  return pages;
+}
+
+test('Hitzkodea DOCX includes one marked letter box per answer and follows changed extraction positions', async () => {
+  const game = makeExportGame('hitzkodea', 6);
+  assert.equal(game.board.kind, 'hitzkodea');
+  const options = { teacher: false, settings: DEFAULT_PRINT_SETTINGS, lang: 'eu' as const };
+  const originalXml = readDocxXml(await buildGameWordBuffer(game, options));
+  const tables = originalXml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? [];
+  assert.equal(tables.length, game.board.rows.length);
+  for (const [index, row] of game.board.rows.entries()) {
+    const cells = tables[index].match(/<w:tc>[\s\S]*?<\/w:tc>/g) ?? [];
+    assert.equal(cells.length, row.word.length);
+    const marked = cells.map((cell, cellIndex) => /w:fill="EEEEEE"/.test(cell) ? cellIndex : -1).filter((value) => value >= 0);
+    assert.deepEqual(marked, [row.extractIndex]);
+    assert.equal(originalXml.includes(`>${row.word}<`), false, 'Student table must stay unsolved');
+  }
+
+  const changed = structuredClone(game);
+  assert.equal(changed.board.kind, 'hitzkodea');
+  const row = changed.board.rows.find((candidate) => Array.from(candidate.word).some((letter, index) => letter === candidate.extractedLetter && index !== candidate.extractIndex));
+  assert.ok(row, 'Fixture must have an alternative position containing the same extracted letter');
+  row.extractIndex = Array.from(row.word).findIndex((letter, index) => letter === row.extractedLetter && index !== row.extractIndex);
+  const clue = changed.clues.find((candidate) => candidate.id === row.code)!;
+  clue.meta = { ...clue.meta, extractPos: row.extractIndex + 1 };
+  const changedXml = readDocxXml(await buildGameWordBuffer(changed, options));
+  assert.notEqual(changedXml, originalXml, 'Changing an extraction position must change the printed puzzle');
+  const changedTables = changedXml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g)!;
+  const changedCells = changedTables[changed.board.rows.indexOf(row)].match(/<w:tc>[\s\S]*?<\/w:tc>/g)!;
+  assert.equal(changedCells.findIndex((cell) => /w:fill="EEEEEE"/.test(cell)), row.extractIndex);
+});
+
+test('PDF contents point to real pages after a long puzzle overflows', () => {
+  const first = makeExportGame('gurutzegrama', 10);
+  const second = makeExportGame('hitzsudokua', 4);
+  first.title = 'FIRST-PAGINATION-FIXTURE';
+  second.title = 'SECOND-PAGINATION-FIXTURE';
+  assert.equal(first.board.kind, 'gurutzegrama');
+  for (const entry of first.board.entries) {
+    entry.definition_eu = `${entry.definition_eu || entry.clue} ${'Hemen azaltzen da hautatutako kontzeptuaren erabilera eta dagokion testuingurua. '.repeat(8)}`;
+    entry.clue = entry.definition_eu;
+    const clue = first.clues.find((candidate) => candidate.id === entry.id)!;
+    clue.clue = entry.clue;
+    clue.definition_eu = entry.definition_eu;
+  }
+  const now = new Date().toISOString();
+  const issue: MagazineIssue = {
+    id: 'PAGINATION', title: 'Pagination', issueNumber: '1', theme: '', subtitle: '',
+    specialties: [], difficulty: 'ertaina', format: 'A5', colorMode: 'bw', includeAnswerKey: true,
+    allowPedagogicalRepetition: false, gameIds: [first.id, second.id], editorialState: 'pending', createdAt: now, updatedAt: now,
+  };
+  const pages = readPdfPageStreams(buildMagazinePdfBytes(issue, [first, second], DEFAULT_PRINT_SETTINGS, 'eu'));
+  const secondStart = pages.findIndex((page, index) => index > 1 && page.includes('SECOND-PAGINATION-FIXTURE')) + 1;
+  assert.ok(secondStart > 4, 'Long crossword must occupy more than one physical page');
+  assert.ok(pages[1].includes(`(p. ${secondStart})`), `Contents must refer to actual page ${secondStart}`);
+  const answerKeyStart = pages.findIndex((page, index) => index >= secondStart && page.includes('FIRST-PAGINATION-FIXTURE')) + 1;
+  assert.ok(pages[1].includes(`(p. ${answerKeyStart})`), 'Contents must point to the actual solution section');
+});
+
+test('student PDF and Word render Spanish translations only in explicitly bilingual games', async () => {
+  const game = makeExportGame('gurutzegrama', 8);
+  assert.equal(game.board.kind, 'gurutzegrama');
+  const marker = 'CASTELLANO-SENTINEL (acepcion)';
+  game.board.entries[0].translation_es = marker;
+  const firstEntryId = game.board.entries[0].id;
+  const clue = game.clues.find((candidate) => candidate.id === firstEntryId)!;
+  clue.translation_es = marker;
+  const options = { teacher: false, settings: DEFAULT_PRINT_SETTINGS, lang: 'es' as const };
+  const euWord = readDocxXml(await buildGameWordBuffer(game, options));
+  const euPdf = readPdfPageStreams(buildGamePdfBytes(game, options)).join('\n');
+  assert.equal(euWord.includes('CASTELLANO-SENTINEL'), false);
+  assert.equal(euPdf.includes('CASTELLANO-SENTINEL'), false);
+  const bilingual = { ...game, clueLang: 'bilingual' as const };
+  assert.ok(readDocxXml(await buildGameWordBuffer(bilingual, options)).includes(marker));
+  assert.ok(readPdfPageStreams(buildGamePdfBytes(bilingual, options)).join('\n').includes('CASTELLANO-SENTINEL'));
+});

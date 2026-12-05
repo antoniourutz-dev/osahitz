@@ -24,7 +24,7 @@ import { countEligibleTerms, generateGame, validateGame } from '../engines/regis
 import { downloadGamePdf } from '../exporters/pdfExporter';
 import { downloadGameWord } from '../exporters/wordExporter';
 import { GAME_CATALOG, getGameMeta, UI_COPY } from '../i18n/translations';
-import { localizeEditorialWarning } from '../utils/clueFormatter';
+import { getClueParts, localizeEditorialWarning, type ClueTextSource } from '../utils/clueFormatter';
 import { GameBoardInteractive } from './GameBoardInteractive';
 import { GameMotifIcon } from './GameMotifIcon';
 import { PrintSheetPreview } from './PrintSheetPreview';
@@ -47,6 +47,38 @@ interface Props {
 function makeFreshSeed(type: GameType): string {
   const num = Math.floor(100000 + Math.random() * 900000);
   return `${type.slice(0, 4).toUpperCase()}-${num}`;
+}
+
+const EDITABLE_CLUE_GAMES = new Set<GameType>([
+  'gurutzegrama', 'hitzkodea', 'hexahitz', 'osasun_roskoa', 'hitzeraikuntza', 'osasunmetro',
+]);
+
+/** Edit the model shared by the player and exporters and invalidate approval. */
+export function editGameClue(game: GameInstance, clueId: string, newText: string): GameInstance {
+  if (!EDITABLE_CLUE_GAMES.has(game.gameType) || !game.clues.some((clue) => clue.id === clueId)) return game;
+  const patch = <T extends ClueTextSource>(clue: T): T => ({
+    ...clue,
+    clue: newText,
+    ...(game.clueLang === 'es'
+      ? { translation_es: newText }
+      : { definition_eu: newText, translation_es: getClueParts(clue, game.clueLang).helperEs ?? undefined }),
+  });
+  let board = game.board;
+  switch (board.kind) {
+    case 'gurutzegrama': board = { ...board, entries: board.entries.map((entry) => entry.id === clueId ? patch(entry) : entry) }; break;
+    case 'hitzkodea': board = { ...board, rows: board.rows.map((row) => row.code === clueId ? patch(row) : row) }; break;
+    case 'hexahitz': board = { ...board, petals: board.petals.map((petal) => petal.code === clueId ? patch(petal) : petal) }; break;
+    case 'osasun_roskoa': board = { ...board, slots: board.slots.map((slot) => slot.letter === clueId ? patch(slot) : slot) }; break;
+    case 'hitzeraikuntza': board = { ...board, expressions: board.expressions.map((expression) => expression.id === clueId ? patch(expression) : expression) }; break;
+    case 'osasunmetro': board = { ...board, stations: board.stations.map((station) => station.code === clueId ? patch(station) : station) }; break;
+  }
+  return {
+    ...game,
+    clues: game.clues.map((clue) => clue.id === clueId ? patch(clue) : clue),
+    board,
+    editorialState: 'pending',
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export function GameGeneratorView({
@@ -173,47 +205,19 @@ export function GameGeneratorView({
 
   const handleEditClue = (clueId: string, newText: string) => {
     if (!activeGame) return;
-    const updatedClues = activeGame.clues.map((c) =>
-      c.id === clueId ? { ...c, clue: newText } : c
-    );
-    let updatedBoard = activeGame.board;
-    if (updatedBoard.kind === 'gurutzegrama') {
-      updatedBoard = {
-        ...updatedBoard,
-        entries: updatedBoard.entries.map((e) =>
-          e.id === clueId ? { ...e, clue: newText } : e
-        ),
-      };
-    } else if (updatedBoard.kind === 'hitzkodea') {
-      updatedBoard = {
-        ...updatedBoard,
-        rows: updatedBoard.rows.map((r) => (r.code === clueId ? { ...r, clue: newText } : r)),
-      };
-    } else if (updatedBoard.kind === 'hexahitz') {
-      updatedBoard = {
-        ...updatedBoard,
-        petals: updatedBoard.petals.map((p) => (p.code === clueId ? { ...p, clue: newText } : p)),
-      };
-    } else if (updatedBoard.kind === 'osasun_roskoa') {
-      updatedBoard = {
-        ...updatedBoard,
-        slots: updatedBoard.slots.map((s) => (s.letter === clueId ? { ...s, clue: newText } : s)),
-      };
-    } else if (updatedBoard.kind === 'hitzeraikuntza') {
-      updatedBoard = {
-        ...updatedBoard,
-        expressions: updatedBoard.expressions.map((e) =>
-          e.id === clueId ? { ...e, clue: newText } : e
-        ),
-      };
-    }
+    onUpdateActiveGame(editGameClue(activeGame, clueId, newText));
+    setStatusMsg(null);
+  };
 
-    onUpdateActiveGame({
-      ...activeGame,
-      clues: updatedClues,
-      board: updatedBoard,
-      updatedAt: new Date().toISOString(),
-    });
+  const runLibraryAction = (action: () => void, success?: string) => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      action();
+      if (success) setStatusMsg(success);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'No se pudo guardar el cambio.');
+    }
   };
 
   const handleExcludeTermAndRegenerate = (code: string) => {
@@ -679,14 +683,10 @@ export function GameGeneratorView({
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        onSaveGame(activeGame);
-                        setStatusMsg(
-                          lang === 'eu'
-                            ? 'Materiala liburutegian gorde da.'
-                            : 'Material guardado en la biblioteca.'
-                        );
-                      }}
+                      onClick={() => runLibraryAction(
+                        () => onSaveGame(activeGame),
+                        lang === 'eu' ? 'Materiala liburutegian gorde da.' : 'Material guardado en la biblioteca.'
+                      )}
                       className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold bg-[#0D7A82] text-white hover:bg-[#095C63] cursor-pointer whitespace-nowrap"
                     >
                       <Save className="w-3.5 h-3.5" aria-hidden="true" />
@@ -694,7 +694,7 @@ export function GameGeneratorView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDuplicateGame(activeGame)}
+                      onClick={() => runLibraryAction(() => onDuplicateGame(activeGame))}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] cursor-pointer whitespace-nowrap"
                     >
                       <Copy className="w-3.5 h-3.5" aria-hidden="true" />
@@ -714,7 +714,7 @@ export function GameGeneratorView({
                 <div className="flex flex-wrap items-center gap-2 pt-3 border-t-2 border-[#F1E8D8]">
                   <button
                     type="button"
-                    disabled={busyExport !== null}
+                    disabled={busyExport !== null || !validation?.valid}
                     onClick={() => handleExportPdf(false)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-[#1B2A32] bg-white text-[#1B2A32] hover:bg-[#FBF7F0] cursor-pointer whitespace-nowrap"
                   >
@@ -723,7 +723,7 @@ export function GameGeneratorView({
                   </button>
                   <button
                     type="button"
-                    disabled={busyExport !== null}
+                    disabled={busyExport !== null || !validation?.valid}
                     onClick={() => handleExportPdf(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] cursor-pointer whitespace-nowrap"
                   >
@@ -732,7 +732,7 @@ export function GameGeneratorView({
                   </button>
                   <button
                     type="button"
-                    disabled={busyExport !== null}
+                    disabled={busyExport !== null || !validation?.valid}
                     onClick={() => handleExportWord(false)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-[#0D7A82] text-[#0D7A82] bg-white hover:bg-[#E6F5F6] cursor-pointer whitespace-nowrap"
                   >
@@ -741,7 +741,7 @@ export function GameGeneratorView({
                   </button>
                   <button
                     type="button"
-                    disabled={busyExport !== null}
+                    disabled={busyExport !== null || !validation?.valid}
                     onClick={() => handleExportWord(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] cursor-pointer whitespace-nowrap"
                   >
@@ -750,6 +750,11 @@ export function GameGeneratorView({
                   </button>
                 </div>
 
+                {validation && !validation.valid && (
+                  <p role="alert" className="text-xs font-semibold text-[#B42318]">
+                    {validation.errors.join(' ')}
+                  </p>
+                )}
                 {validation && validation.warnings.length > 0 && (
                   <p className="text-xs font-semibold text-[#B45309]">
                     {validation.warnings.map((w) => localizeEditorialWarning(w, lang)).join(' ')}
@@ -874,11 +879,16 @@ export function GameGeneratorView({
                   </h3>
                   <span className="text-xs text-[#52626D]">
                     {lang === 'eu'
-                      ? 'Aldaketak berehala islatzen dira taulan, PDFan eta Wordean'
-                      : 'Los cambios se reflejan al instante en tablero, PDF y Word'}
+                      ? 'Definizioen aldaketek berrikuspen editorial berria eskatzen dute.'
+                      : 'Editar una definición vuelve a dejar la partida pendiente de revisión.'}
                   </span>
                 </div>
 
+                {!EDITABLE_CLUE_GAMES.has(activeGame.gameType) && (
+                  <p className="text-xs text-[#52626D]">
+                    {lang === 'eu' ? 'Joko honetako arauak kontsultatzeko dira; birsortu jokoa aldatzeko.' : 'Estos enunciados dependen de las reglas del juego. Regenera la partida para cambiarlos.'}
+                  </p>
+                )}
                 <div className="divide-y divide-[#DCE2E5]">
                   {activeGame.clues.map((cl) => {
                     const srcTerm = activeGame.sourceTerms.find((x) => x.code === cl.sourceCode);
@@ -916,7 +926,8 @@ export function GameGeneratorView({
                         <input
                           id={`clue-edit-${cl.id}`}
                           type="text"
-                          value={cl.clue}
+                          value={getClueParts(cl, activeGame.clueLang).main}
+                          readOnly={!EDITABLE_CLUE_GAMES.has(activeGame.gameType)}
                           onChange={(e) => handleEditClue(cl.id, e.target.value)}
                           className="w-full px-3 py-1.5 border border-[#DCE2E5] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0E4D52]"
                         />

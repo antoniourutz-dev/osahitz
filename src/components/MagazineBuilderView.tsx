@@ -25,6 +25,7 @@ import type {
 import { BROAD_SPECIALTY_GROUPS } from '../data/oposikAdapter';
 import { downloadMagazinePdf } from '../exporters/pdfExporter';
 import { downloadMagazineWord } from '../exporters/wordExporter';
+import { validateGame } from '../engines/registry';
 import { analyzeMagazineTermOverlap } from '../storage/editorialLibrary';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
 import { buildExpressMagazineIssue } from '../utils/expressMagazine';
@@ -84,7 +85,7 @@ export function MagazineBuilderView({
   });
 
   const [onlyApproved, setOnlyApproved] = useState(true);
-  const [previewPageIdx, setPreviewPageIdx] = useState(0);
+  const [previewSectionIdx, setPreviewSectionIdx] = useState(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -103,13 +104,13 @@ export function MagazineBuilderView({
         lang,
       });
       onRegisterGeneratedGames(built.games);
-      setIssue(built.issue);
       onSaveMagazine(built.issue);
-      setPreviewPageIdx(0);
+      setIssue(built.issue);
+      setPreviewSectionIdx(0);
       setStatusMsg(
         lang === 'eu'
-          ? `Kuaderno Espresa sortuta (${built.games.length} pasatiempo + soluzionarioa)! PDF edo Word deskargatzeko prest.`
-          : `¡Cuaderno Exprés generado (${built.games.length} pasatiempos variados + solucionario)! Listo para descargar en PDF o Word.`
+          ? `Kuaderno Espresa sortuta (${built.games.length} pasatiempo + soluzionarioa). Berrikuspen editorialaren zain.`
+          : `Cuaderno Exprés generado (${built.games.length} pasatiempos + solucionario). Pendiente de revisión editorial.`
       );
     } catch (err) {
       setErrorMsg(
@@ -136,10 +137,10 @@ export function MagazineBuilderView({
     [selectedGames]
   );
 
-  // Build ordered preview pages: 0=Cover, 1=TOC, 2..N=Student games, N+1..M=Answer Key
-  const totalPreviewPages =
+  // Content sections are not physical pages; the PDF exporter computes pagination.
+  const totalPreviewSections =
     2 + selectedGames.length + (issue.includeAnswerKey ? selectedGames.length : 0);
-  const safePageIdx = Math.min(previewPageIdx, Math.max(0, totalPreviewPages - 1));
+  const safeSectionIdx = Math.min(previewSectionIdx, Math.max(0, totalPreviewSections - 1));
 
   const addGame = (gameId: string) => {
     if (issue.gameIds.includes(gameId)) return;
@@ -163,16 +164,22 @@ export function MagazineBuilderView({
   const handleSave = () => {
     const saved: MagazineIssue = {
       ...issue,
-      editorialState: unapprovedInIssue.length === 0 && selectedGames.length > 0 ? 'approved' : 'draft',
+      editorialState: unapprovedInIssue.length === 0 && selectedGames.length > 0 && selectedGames.every((game) => validateGame(game).valid) ? 'approved' : 'draft',
       updatedAt: new Date().toISOString(),
     };
-    setIssue(saved);
-    onSaveMagazine(saved);
-    setStatusMsg(
-      lang === 'eu'
-        ? `Aldizkaria liburutegian gorde da (${selectedGames.length} pasatiempo).`
-        : `Revista guardada en la biblioteca (${selectedGames.length} pasatiempos).`
-    );
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      onSaveMagazine(saved);
+      setIssue(saved);
+      setStatusMsg(
+        lang === 'eu'
+          ? `Aldizkaria liburutegian gorde da (${selectedGames.length} pasatiempo).`
+          : `Revista guardada en la biblioteca (${selectedGames.length} pasatiempos).`
+      );
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'No se pudo guardar la revista.');
+    }
   };
 
   const handleDownloadPdf = () => {
@@ -193,12 +200,17 @@ export function MagazineBuilderView({
       );
       return;
     }
-    downloadMagazinePdf(issue, selectedGames, printSettings, lang);
-    setStatusMsg(
-      lang === 'eu'
-        ? 'Aldizkari osoaren PDF bektoriala deskargatu da.'
-        : 'PDF vectorial de la revista completa descargado.'
-    );
+    setStatusMsg(null);
+    try {
+      downloadMagazinePdf(issue, selectedGames, printSettings, lang);
+      setStatusMsg(
+        lang === 'eu'
+          ? 'Aldizkari osoaren PDF bektoriala deskargatu da.'
+          : 'PDF vectorial de la revista completa descargado.'
+      );
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'No se pudo exportar la revista.');
+    }
   };
 
   const handleDownloadWord = async () => {
@@ -526,7 +538,7 @@ export function MagazineBuilderView({
                       <div className="flex items-center gap-2 min-w-0">
                         <GripVertical className="w-4 h-4 text-[#52626D] shrink-0 cursor-grab" aria-hidden="true" />
                         <span className="font-mono text-[#0E4D52] font-semibold">
-                          p.{idx + 3}
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
                         <div className="min-w-0">
                           <div className="font-medium text-[#172026] truncate">{g.title}</div>
@@ -646,18 +658,23 @@ export function MagazineBuilderView({
 
         {/* RIGHT PAGE-BY-PAGE MAGAZINE PREVIEW */}
         <section className="lg:col-span-7 space-y-4">
+          <p className="text-xs text-[#52626D]">
+            {lang === 'eu'
+              ? 'Edukiaren aurrebista, atalka. PDFak kalkulatzen ditu benetako orrialdeak eta aurkibidea.'
+              : 'Vista del contenido por secciones. El PDF calcula las páginas reales y su índice al exportar.'}
+          </p>
           <div className="bg-white border border-[#DCE2E5] px-5 py-3 flex items-center justify-between">
             <span className="text-xs font-mono text-[#52626D] tabular-nums">
-              {lang === 'eu' ? 'Orrialdea' : 'Página'} {safePageIdx + 1} / {totalPreviewPages} ·{' '}
-              {safePageIdx === 0
+              {lang === 'eu' ? 'Atala' : 'Sección'} {safeSectionIdx + 1} / {totalPreviewSections} ·{' '}
+              {safeSectionIdx === 0
                 ? lang === 'eu'
                   ? 'Azala'
                   : 'Portada'
-                : safePageIdx === 1
+                : safeSectionIdx === 1
                   ? lang === 'eu'
                     ? 'Aurkibidea'
                     : 'Sumario'
-                  : safePageIdx < 2 + selectedGames.length
+                  : safeSectionIdx < 2 + selectedGames.length
                     ? lang === 'eu'
                       ? 'Pasatiempoa'
                       : 'Pasatiempo'
@@ -668,18 +685,18 @@ export function MagazineBuilderView({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={safePageIdx === 0}
-                onClick={() => setPreviewPageIdx((i) => Math.max(0, i - 1))}
-                aria-label="Previous page"
+                disabled={safeSectionIdx === 0}
+                onClick={() => setPreviewSectionIdx((i) => Math.max(0, i - 1))}
+                aria-label={lang === 'eu' ? 'Aurreko atala' : 'Sección anterior'}
                 className="p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                disabled={safePageIdx >= totalPreviewPages - 1}
-                onClick={() => setPreviewPageIdx((i) => Math.min(totalPreviewPages - 1, i + 1))}
-                aria-label="Next page"
+                disabled={safeSectionIdx >= totalPreviewSections - 1}
+                onClick={() => setPreviewSectionIdx((i) => Math.min(totalPreviewSections - 1, i + 1))}
+                aria-label={lang === 'eu' ? 'Hurrengo atala' : 'Sección siguiente'}
                 className="p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -688,7 +705,7 @@ export function MagazineBuilderView({
           </div>
 
           {/* Page 0: Editorial Cover */}
-          {safePageIdx === 0 && (
+          {safeSectionIdx === 0 && (
             <article className="bg-white border-2 border-[#1B2A32] rounded-2xl p-8 sm:p-11 min-h-[640px] flex flex-col justify-between shadow-[0_6px_0_0_#1B2A32]">
               <div
                 className={`border-2 p-8 sm:p-10 flex-1 flex flex-col justify-between rounded-xl ${
@@ -740,7 +757,7 @@ export function MagazineBuilderView({
                               <span className="truncate">
                                 {String(i + 1).padStart(2, '0')}. {lang === 'eu' ? gm.name_eu : gm.name_es}
                               </span>
-                              <span className="font-mono text-[10px] text-[#51646F]">p.{i + 3}</span>
+
                             </div>
                           );
                         })}
@@ -768,7 +785,7 @@ export function MagazineBuilderView({
           )}
 
           {/* Page 1: Table of Contents */}
-          {safePageIdx === 1 && (
+          {safeSectionIdx === 1 && (
             <article className="bg-white border border-[#DCE2E5] p-10 min-h-[680px] flex flex-col justify-between shadow-sm">
               <div className="space-y-6">
                 <h2 className="font-serif text-3xl font-semibold text-[#172026] border-b border-[#172026] pb-3">
@@ -783,29 +800,25 @@ export function MagazineBuilderView({
                         </strong>
                         {g.title}
                       </span>
-                      <span className="font-mono text-xs text-[#52626D] tabular-nums">
-                        p. {idx + 3}
-                      </span>
+
                     </li>
                   ))}
                   {issue.includeAnswerKey && (
                     <li className="py-3 flex items-baseline justify-between gap-4 font-semibold text-[#0E4D52]">
                       <span>{lang === 'eu' ? 'Soluzionarioa' : 'Solucionario completo'}</span>
-                      <span className="font-mono text-xs tabular-nums">
-                        p. {selectedGames.length + 3}
-                      </span>
+
                     </li>
                   )}
                 </ol>
               </div>
-              <footer className="text-right font-mono text-xs text-[#52626D]">2</footer>
+
             </article>
           )}
 
           {/* Puzzle Pages & Answer Key Pages */}
-          {safePageIdx >= 2 &&
+          {safeSectionIdx >= 2 &&
             (() => {
-              const offset = safePageIdx - 2;
+              const offset = safeSectionIdx - 2;
               const isAnswerKey = offset >= selectedGames.length;
               const game = selectedGames[isAnswerKey ? offset - selectedGames.length : offset];
               if (!game) return null;
@@ -815,7 +828,6 @@ export function MagazineBuilderView({
                   settings={effectivePrintSettings}
                   teacher={isAnswerKey}
                   lang={lang}
-                  pageNumber={safePageIdx + 1}
                 />
               );
             })()}

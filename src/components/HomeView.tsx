@@ -38,6 +38,7 @@ import {
   type DiscoveredWordRecord,
 } from '../storage/discoveredWords';
 import { GameMotifIcon } from './GameMotifIcon';
+import { hasVerbCircuitMaterial } from '../utils/boardInteractions';
 
 interface Props {
   lang: UILang;
@@ -80,6 +81,7 @@ export function HomeView({
   const [albumQuery, setAlbumQuery] = useState('');
   const [onlyDifficultAlbum, setOnlyDifficultAlbum] = useState(false);
 
+  const verbCircuitAvailable = hasVerbCircuitMaterial(corpus);
   const difficultCount = discoveredWords.filter((w) => w.difficult).length;
 
   const daily = getDailyChallengeSpec();
@@ -383,11 +385,13 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => onStartPlay(meta.id)}
+                      disabled={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable}
+                      title={meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? 'Kolokazio berrikusiak falta dira.' : 'Faltan colocaciones revisadas disponibles.') : undefined}
                       className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold text-white cursor-pointer whitespace-nowrap"
                       style={{ backgroundColor: meta.accentHex }}
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                      {lang === 'eu' ? 'Jolastu' : 'Jugar'}
+                      {meta.id === 'aditz_zirkuitua' && !verbCircuitAvailable ? (lang === 'eu' ? 'Materiala falta da' : 'Material pendiente') : lang === 'eu' ? 'Jolastu' : 'Jugar'}
                     </button>
 
                     <button

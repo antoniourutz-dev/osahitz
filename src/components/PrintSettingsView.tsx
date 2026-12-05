@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ColorMode, PageFormat, PrintSettings, UILang } from '../types/osasun';
 import { UI_COPY } from '../i18n/translations';
 
@@ -9,9 +10,12 @@ interface Props {
 
 export function PrintSettingsView({ lang, settings, onChange }: Props) {
   const t = UI_COPY[lang];
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const update = <K extends keyof PrintSettings>(key: K, value: PrintSettings[K]) => {
-    onChange({ ...settings, [key]: value });
+    setErrorMsg(null);
+    try { onChange({ ...settings, [key]: value }); }
+    catch (error) { setErrorMsg(error instanceof Error ? error.message : 'No se pudo guardar la configuración.'); }
   };
 
   return (
@@ -27,6 +31,7 @@ export function PrintSettingsView({ lang, settings, onChange }: Props) {
         </h1>
       </header>
 
+      {errorMsg && <p role="alert" className="text-sm text-[#B42318]">{errorMsg}</p>}
       <div className="tile-card p-6 space-y-6">
         <div className="space-y-1.5">
           <label htmlFor="print-collection" className="block text-xs font-bold text-[#1B2A32]">

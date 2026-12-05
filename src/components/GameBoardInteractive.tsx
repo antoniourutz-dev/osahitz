@@ -23,8 +23,9 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import type { GameInstance, GradeResult, UILang } from '../types/osasun';
+import type { ClueLang, GameInstance, GradeResult, UILang } from '../types/osasun';
 import { validateCrosswordBoard } from '../engines/crosswordEngine';
+import { assembleExpressionFragments } from '../engines/phase2Engines';
 import { gradeGame } from '../engines/registry';
 import { normalizeAnswer } from '../engines/prng';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
@@ -45,8 +46,11 @@ import {
   findNextUnsolvedRoscoIndex,
   findSudokuConflicts,
   isSingleItemCorrect,
+  getAnswerProgress,
+  getCurrentVerifiedKeys,
+  updateCrosswordAnswer,
 } from '../utils/boardInteractions';
-import { parseClueText } from '../utils/clueFormatter';
+import { getClueParts } from '../utils/clueFormatter';
 import { downloadVictoryCardPng } from '../utils/victoryCard';
 import type { DiscoveredWordRecord } from '../storage/discoveredWords';
 import {
@@ -63,15 +67,21 @@ import {
 
 function ClueText({
   raw,
+  source,
+  clueLang,
   lang,
+  onHelpViewed,
   className = '',
 }: {
   raw: string;
+  source?: { clue: string; definition_eu?: string; translation_es?: string };
+  clueLang: ClueLang;
   lang: UILang;
+  onHelpViewed?: () => void;
   className?: string;
 }) {
   const [showHelper, setShowHelper] = useState(false);
-  const { main, helperEs } = useMemo(() => parseClueText(raw), [raw]);
+  const { main, helperEs } = useMemo(() => getClueParts(source || raw, clueLang), [raw, source, clueLang]);
 
   useEffect(() => {
     setShowHelper(false);
@@ -79,12 +89,15 @@ function ClueText({
 
   return (
     <div className="space-y-1.5">
-      <p className={className}>{main}</p>
-      {helperEs && (
+      <p className={className}>{main || (lang === 'eu' ? 'Euskarazko azalpena falta da.' : 'Falta la explicación en euskera.')}</p>
+      {clueLang === 'bilingual' && helperEs && (
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowHelper((v) => !v)}
+            onClick={() => {
+              if (!showHelper) onHelpViewed?.();
+              setShowHelper((v) => !v);
+            }}
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-[#E2D9C8] bg-white/80 text-[11px] font-bold text-[#0D7A82] hover:border-[#0D7A82] cursor-pointer"
           >
             <Languages className="w-3 h-3" aria-hidden="true" />
@@ -205,13 +218,18 @@ export function GameBoardInteractive({
   const [awardedPoints, setAwardedPoints] = useState<number>(0);
   const [isNewBestTime, setIsNewBestTime] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
 
   // Addictive loop: timer, optional blitz mode, live combo streak, verified items, shake feedback
   const [elapsedSec, setElapsedSec] = useState(0);
   const [blitzMode, setBlitzMode] = useState(false);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
-  const [verifiedCorrectKeys, setVerifiedCorrectKeys] = useState<Set<string>>(() => new Set());
+  const [awardedCorrectKeys, setVerifiedCorrectKeys] = useState<Set<string>>(() => new Set());
+  const verifiedCorrectKeys = useMemo(
+    () => getCurrentVerifiedKeys(game, answers, awardedCorrectKeys),
+    [game, answers, awardedCorrectKeys]
+  );
   const [shakeKey, setShakeKey] = useState<string | null>(null);
   const [floatingPts, setFloatingPts] = useState<{ id: number; text: string } | null>(null);
 
@@ -240,7 +258,7 @@ export function GameBoardInteractive({
 
   const solvedLockRef = useRef(false);
   const draftHydratingRef = useRef(true);
-  const draftKey = `${game.id}::${game.seed}`;
+  const draftKey = `${game.id}::${game.seed}::${game.engineVersion}`;
 
   // Reset or restore interactive draft whenever a different game instance is loaded
   useEffect(() => {
@@ -333,7 +351,7 @@ export function GameBoardInteractive({
 
   useEffect(() => {
     if (draftHydratingRef.current || isVictory) return;
-    saveGameDraft({
+    try { saveGameDraft({
       gameId: draftKey,
       answers,
       solvedConnGroupIds: board.kind === 'hitz_multzoak' ? connSolvedGroupIds : undefined,
@@ -342,7 +360,11 @@ export function GameBoardInteractive({
       hintsUsed,
       updatedAt: Date.now(),
     });
-  }, [answers, connSolvedGroupIds, connMistakesLeft, hintsUsed, draftKey, board.kind, isVictory]);
+      setStorageError(null);
+    } catch (error) {
+      setStorageError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.');
+    }
+  }, [answers, connSolvedGroupIds, connMistakesLeft, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
 
   useEffect(() => {
     if (isVictory || isConnGameOver) return;
@@ -370,6 +392,8 @@ export function GameBoardInteractive({
   };
 
   const awardComboHit = (key: string, labelText?: string) => {
+    // A previously rewarded item cannot be farmed by repeatedly selecting the same answer.
+    if (awardedCorrectKeys.has(key)) return;
     setVerifiedCorrectKeys((prev) => {
       if (prev.has(key)) return prev;
       const nextSet = new Set(prev);
@@ -388,11 +412,16 @@ export function GameBoardInteractive({
     });
   };
 
+  const clearDraftSafely = () => {
+    try { clearGameDraft(draftKey); }
+    catch (error) { setStorageError(error instanceof Error ? error.message : 'No se pudo eliminar la partida en curso.'); }
+  };
+
   const finalizeCheck = (nextAnswers: Record<string, string>) => {
     const result = gradeGame(game, nextAnswers);
     setGrade(result);
     if (result.scorePct === 100) {
-      clearGameDraft(draftKey);
+      clearDraftSafely();
       setDraftRestored(false);
       playVictoryFanfare(soundEnabled);
       if (onSolved && !solvedLockRef.current) {
@@ -416,7 +445,9 @@ export function GameBoardInteractive({
   };
 
   const setField = (key: string, value: string, withTap = false) => {
-    const nextAnswers = { ...answers, [key]: value };
+    const nextAnswers = board.kind === 'gurutzegrama'
+      ? updateCrosswordAnswer(board, answers, key, value)
+      : { ...answers, [key]: value };
     setAnswers(nextAnswers);
     if (grade) setGrade(null);
     if (withTap) playTapSound(soundEnabled);
@@ -474,6 +505,8 @@ export function GameBoardInteractive({
     }
 
     playHintSound(soundEnabled);
+    // Every help request counts, including the first nudge.
+    setHintsUsed((n) => n + 1);
 
     if (result.level === 'nudge') {
       setNudgedKeys((prev) => new Set(prev).add(result.key));
@@ -485,9 +518,10 @@ export function GameBoardInteractive({
     }
 
     const revealValue = result.value ?? '';
-    const nextAnswers = { ...answers, [result.key]: revealValue };
+    const nextAnswers = board.kind === 'gurutzegrama'
+      ? updateCrosswordAnswer(board, answers, result.key, revealValue)
+      : { ...answers, [result.key]: revealValue };
     setAnswers(nextAnswers);
-    setHintsUsed((n) => n + 1);
     setNudgedKeys((prev) => {
       const next = new Set(prev);
       next.delete(result.key);
@@ -519,7 +553,7 @@ export function GameBoardInteractive({
   };
 
   const handleClear = () => {
-    clearGameDraft(draftKey);
+    clearDraftSafely();
     setDraftRestored(false);
     setAnswers({});
     setGrade(null);
@@ -553,31 +587,23 @@ export function GameBoardInteractive({
       playTapSound(soundEnabled);
       window.setTimeout(() => setCopiedShare(false), 2400);
     } catch {
-      setCopiedShare(true);
-      window.setTimeout(() => setCopiedShare(false), 2400);
+      setCopiedShare(false);
+      setLastFeedback({ tone: 'warn', text: lang === 'eu' ? 'Ezin izan da emaitza kopiatu.' : 'No se pudo copiar el resultado.' });
     }
   };
 
   // Momentum bar ratio
-  const progressRatio = useMemo(() => {
-    const filled = Object.values(answers).filter((v) => v && v.trim().length > 0).length;
-    const total = Math.max(1, game.clues.length);
-    return {
-      filled: Math.min(filled, total),
-      total,
-      pct: Math.min(100, Math.round((filled / total) * 100)),
-    };
-  }, [answers, game.clues.length]);
+  const progressRatio = useMemo(() => getAnswerProgress(game, answers), [game, answers]);
 
   // Crossword helpers
   const crosswordCells = useMemo(() => {
     if (board.kind !== 'gurutzegrama') return null;
     try {
-      return validateCrosswordBoard(board);
+      return validateCrosswordBoard(board, game.clueLang);
     } catch {
       return null;
     }
-  }, [board]);
+  }, [board, game.clueLang]);
 
   const crosswordLetterMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -603,30 +629,7 @@ export function GameBoardInteractive({
     if (board.kind !== 'gurutzegrama') return;
     const entry = board.entries.find((e) => e.id === entryId);
     if (!entry) return;
-    const targetR = entry.r + (entry.dir === 'V' ? pos : 0);
-    const targetC = entry.c + (entry.dir === 'H' ? pos : 0);
-
-    // Update this entry AND any crossing entry at (targetR, targetC) so intersections stay consistent!
-    const nextAnswers = { ...answers };
-    for (const w of board.entries) {
-      const idx =
-        w.dir === 'H'
-          ? targetR === w.r && targetC >= w.c && targetC < w.c + w.word.length
-            ? targetC - w.c
-            : -1
-          : targetC === w.c && targetR >= w.r && targetR < w.r + w.word.length
-            ? targetR - w.r
-            : -1;
-      if (idx >= 0) {
-        const chars = Array.from({ length: w.word.length }, (_, i) => {
-          const prevStr = nextAnswers[w.id] || '';
-          return prevStr[i] || ' ';
-        });
-        chars[idx] = letter || ' ';
-        const trimmed = chars.join('').replace(/\s+$/, '');
-        nextAnswers[w.id] = trimmed;
-      }
-    }
+    const nextAnswers = updateCrosswordAnswer(board, answers, entryId, letter, pos);
 
     setAnswers(nextAnswers);
     if (grade) setGrade(null);
@@ -681,6 +684,7 @@ export function GameBoardInteractive({
 
   return (
     <div className="space-y-5" data-testid="interactive-game-board">
+      {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
       <div className="space-y-3 border-b-2 border-[#F1E8D8] pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -705,7 +709,6 @@ export function GameBoardInteractive({
               onClick={() => {
                 playTapSound(soundEnabled);
                 setBlitzMode((v) => !v);
-                setElapsedSec(0);
               }}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border-2 transition-colors cursor-pointer whitespace-nowrap ${
                 blitzMode
@@ -782,7 +785,10 @@ export function GameBoardInteractive({
             {allowRevealSolutions && (
               <button
                 type="button"
-                onClick={() => setShowSolutions((v) => !v)}
+                onClick={() => {
+                  if (!showSolutions) setHintsUsed((n) => n + 1);
+                  setShowSolutions((v) => !v);
+                }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#51646F] hover:text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
               >
                 {showSolutions ? (
@@ -1211,6 +1217,9 @@ export function GameBoardInteractive({
                   </div>
                   <ClueText
                     raw={activeEntry.clue}
+                    source={activeEntry}
+                    clueLang={game.clueLang}
+                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
                     lang={lang}
                     className="font-display text-base font-bold text-[#1B2A32] leading-snug"
                   />
@@ -1409,7 +1418,7 @@ export function GameBoardInteractive({
                                 {w.number}.
                               </span>
                               <span className={isDone ? 'line-through opacity-80' : ''}>
-                                {parseClueText(w.clue).main}
+                                {getClueParts(w, game.clueLang).main}
                               </span>
                               <span className="text-xs text-[#51646F] ml-1.5 tabular-nums">
                                 ({w.word.length})
@@ -1835,6 +1844,9 @@ export function GameBoardInteractive({
                   </div>
                   <ClueText
                     raw={activePetal.clue}
+                    source={activePetal}
+                    clueLang={game.clueLang}
+                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
                     lang={lang}
                     className="font-display text-lg font-bold text-[#1B2A32]"
                   />
@@ -1890,7 +1902,7 @@ export function GameBoardInteractive({
                         <span>{isDone ? '✓' : (answers[p.code] || '').toUpperCase().slice(0, 8)}</span>
                       </div>
                       <p className="text-xs text-[#1B2A32] line-clamp-1 mt-0.5">
-                        {parseClueText(p.clue).main}
+                        {getClueParts(p, game.clueLang).main}
                       </p>
                     </button>
                   );
@@ -2057,6 +2069,9 @@ export function GameBoardInteractive({
                   </div>
                   <ClueText
                     raw={activeStation.clue}
+                    source={activeStation}
+                    clueLang={game.clueLang}
+                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
                     lang={lang}
                     className="font-display text-base font-bold text-[#1B2A32] leading-snug"
                   />
@@ -2111,7 +2126,7 @@ export function GameBoardInteractive({
                         <span>{isDone ? '✓' : (answers[st.code] || '—').toUpperCase().slice(0, 10)}</span>
                       </div>
                       <p className="text-xs text-[#51646F] line-clamp-1 mt-0.5">
-                        {parseClueText(st.clue).main}
+                        {getClueParts(st, game.clueLang).main}
                       </p>
                     </button>
                   );
@@ -2183,6 +2198,9 @@ export function GameBoardInteractive({
                   </div>
                   <ClueText
                     raw={row.clue}
+                    source={row}
+                    clueLang={game.clueLang}
+                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
                     lang={lang}
                     className="text-sm font-semibold text-[#1B2A32]"
                   />
@@ -2420,10 +2438,12 @@ export function GameBoardInteractive({
           board.expressions.find((e) => e.id === activePhraseId) || board.expressions[0];
 
         const syncExprFromFrags = (exprId: string, fragIds: string[]) => {
-          const text = fragIds
+          const expression = board.expressions.find((candidate) => candidate.id === exprId);
+          if (!expression) return;
+          const fragments = fragIds
             .map((id) => board.pool.find((f) => f.id === id)?.text || '')
-            .filter(Boolean)
-            .join(' ');
+            .filter(Boolean);
+          const text = assembleExpressionFragments(fragments, expression.separator);
           const nextAnswers = { ...answers, [exprId]: text };
           setAnswers(nextAnswers);
           if (grade) setGrade(null);
@@ -2567,7 +2587,7 @@ export function GameBoardInteractive({
           setAnswers(nextAnswers);
           if (grade) setGrade(null);
 
-          if (verb === activePair.verb_eu) {
+          if (isSingleItemCorrect(game, activePair.id, verb)) {
             awardComboHit(activePair.id);
             const probe = gradeGame(game, nextAnswers);
             if (probe.scorePct === 100) {
@@ -2998,6 +3018,9 @@ export function GameBoardInteractive({
 
                 <ClueText
                   raw={activeSlot.clue}
+                    source={activeSlot}
+                    clueLang={game.clueLang}
+                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
                   lang={lang}
                   className="font-display text-xl font-bold text-[#1B2A32] leading-snug"
                 />

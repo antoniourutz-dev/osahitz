@@ -460,6 +460,6 @@ export function savePlayerProgress(progress: PlayerProgress): void {
   try {
     window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
   } catch {
-    // Ignore storage quota errors gracefully
+    throw new Error('No se pudo guardar el progreso en este navegador.');
   }
 }
