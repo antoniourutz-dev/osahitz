@@ -166,6 +166,28 @@ export function scopeFromGameConfig(config: { selectedGroupIds: string[]; select
   return !scopes.length ? 'all' : scopes.length === 1 ? scopes[0] : 'mix:' + scopes.join('|');
 }
 
+/** Human-readable scope labels persisted with each new game for print and export. */
+export function describeStudyScopes(corpus: CorpusSnapshot, config: { selectedGroupIds: string[]; selectedSpecialtyCodes: string[] }): { eu: string[]; es: string[] } {
+  const value = scopeFromGameConfig(config);
+  if (value === 'all') return { eu: ['Hitz guztiak'], es: ['Todas las palabras'] };
+  const ids = value.startsWith('mix:') ? value.slice(4).split('|') : [value];
+  const eu: string[] = [];
+  const es: string[] = [];
+  for (const id of ids) {
+    if (id.startsWith('sp:')) {
+      const code = id.slice(3);
+      const sp = corpus.specialties.find((item) => item.code === code);
+      eu.push(sp?.name_eu || code);
+      es.push(sp?.name_es || code);
+    } else {
+      const area = [...STUDY_AREAS, ...BROAD_SPECIALTY_GROUPS].find((item) => item.id === id);
+      eu.push(area?.label_eu || id);
+      es.push(area?.label_es || id);
+    }
+  }
+  return { eu: [...new Set(eu)], es: [...new Set(es)] };
+}
+
 /**
  * Editorial filtering rules (Section 4):
  * - Always excludes 'blocked' entries.

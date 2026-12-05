@@ -67,7 +67,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-3 text-[#52626D]" aria-hidden="true" />
               <input id="lexiko-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder={eu ? 'Adibidez: azkura, pediatria, sukarra...' : 'Por ejemplo: picor, pediatría, fiebre...'}
+                placeholder={eu ? 'Adib.: azkura, osas*, *tze...' : 'Ej.: picor, osas*, *tze...'}
                 className="studio-input w-full pl-9 pr-3 py-2.5 text-sm" />
             </div>
           </div>

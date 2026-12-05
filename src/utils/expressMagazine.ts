@@ -121,7 +121,7 @@ export function buildExpressMagazineIssue(
       opts.lang === 'eu'
         ? 'Paperean zein pantailan ebazteko edizioa'
         : 'Edición lista para resolver en papel o pantalla',
-    specialties: Array.from(new Set(games.flatMap((g) => g.specialties))).slice(0, 4),
+    specialties: Array.from(new Set(games.flatMap((g) => g.studyScopeLabels?.[opts.lang] || g.specialties))),
     difficulty: opts.difficulty,
     format: opts.format,
     colorMode: opts.colorMode,
