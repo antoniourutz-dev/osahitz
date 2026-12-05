@@ -554,5 +554,6 @@ export type AppSection =
   | 'magazine'
   | 'library'
   | 'vocabulary'
+  | 'dictionary'
   | 'review'
   | 'print';

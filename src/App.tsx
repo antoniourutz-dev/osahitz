@@ -61,6 +61,8 @@ import type { SolvedMetrics } from './components/GameBoardInteractive';
 import { MagazineBuilderView } from './components/MagazineBuilderView';
 import { LibraryView } from './components/LibraryView';
 import { VocabularySelectorView } from './components/VocabularySelectorView';
+import { StudentDictionaryView } from './components/StudentDictionaryView';
+import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
 
@@ -98,6 +100,8 @@ export default function App() {
   const [discoveredWords, setDiscoveredWords] = useState<DiscoveredWordRecord[]>(() =>
     loadDiscoveredWords()
   );
+  const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
+  const [dictionaryPracticeSpecialties, setDictionaryPracticeSpecialties] = useState<string[]>([]);
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
 
   useEffect(() => {
@@ -384,6 +388,22 @@ export default function App() {
     }
   };
 
+  const handleToggleLexikoBookmark = (code: string) => {
+    const next = toggleLexikoBookmark(lexikoBookmarks, code);
+    try {
+      saveLexikoBookmarks(next);
+      setLexikoBookmarks(next);
+    } catch (error) {
+      setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar la palabra.');
+    }
+  };
+
+  const practiceDictionarySpecialties = (codes: string[]) => {
+    setDictionaryPracticeSpecialties(codes);
+    setSelectedGameType('gurutzegrama');
+    setSection('generator');
+  };
+
   const navigateSection = (target: AppSection) => {
     setSection(target);
     if (target !== 'play') setFocusMode(false);
@@ -540,6 +560,7 @@ export default function App() {
 
   const primaryNavItems: [AppSection, string][] = [
     ['home', t.nav.home],
+    ['dictionary', lang === 'eu' ? 'Hiztegia' : 'Diccionario'],
     ['play', t.nav.play],
     ['generator', t.nav.studio],
     ['magazine', t.nav.magazine],
@@ -566,7 +587,7 @@ export default function App() {
             {/* Zone 2: 5 concise single-line primary nav links */}
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-7 text-sm font-bold text-[#51646F]"
+              className="hidden md:flex items-center gap-4 text-sm font-bold text-[#51646F]"
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
@@ -722,6 +743,16 @@ export default function App() {
           />
         )}
 
+        {section === 'dictionary' && (
+          <StudentDictionaryView
+            lang={lang}
+            corpus={corpus}
+            savedCodes={lexikoBookmarks}
+            onToggleSaved={handleToggleLexikoBookmark}
+            onPracticeSpecialty={practiceDictionarySpecialties}
+          />
+        )}
+
         {section === 'generator' && (
           <GameGeneratorView
             lang={lang}
@@ -729,6 +760,7 @@ export default function App() {
             printSettings={printSettings}
             activeGame={activeGeneratorGame}
             selectedGameType={selectedGameType}
+            initialSpecialtyCodes={dictionaryPracticeSpecialties}
             globalExcludedCodes={globalExcludedCodes}
             onGameTypeChange={setSelectedGameType}
             onGameGenerated={(g) => setActiveGeneratorGame(g)}
