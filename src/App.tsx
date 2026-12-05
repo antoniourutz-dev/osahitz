@@ -73,6 +73,7 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
+  const [corpusLoading, setCorpusLoading] = useState(true);
   const [applicationError, setApplicationError] = useState<string | null>(null);
   const [printSettings, setPrintSettings] = useState<PrintSettings>(() =>
     localEditorialStorage.loadPrintSettings()
@@ -142,11 +143,13 @@ export default function App() {
       }
     }).catch((error) => {
       if (!cancelled) setApplicationError(error instanceof Error ? error.message : 'No se pudo cargar el corpus.');
-    });
+    }).finally(() => { if (!cancelled) setCorpusLoading(false); });
     return () => { cancelled = true; };
     // The incoming link is read once on initial navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -575,6 +578,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] overflow-x-hidden">
+      <a href="#main-content" className="skip-link no-print">{lang === 'eu' ? 'Edukira joan' : 'Saltar al contenido'}</a>
       {/* UNIFIED STRICT 3-ZONE TOP BAR CONTRACT (hidden during Zen Focus Mode) */}
       {!isFocusActive && (
         <header className="no-print bg-white border-b-2 border-[#1B2A32]">
@@ -583,15 +587,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateSection('home')}
+              aria-label={t.brand}
               className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0D7A82] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {t.brand}
+              <span className="sm:hidden">OSAHITZ</span><span className="hidden sm:inline">{t.brand}</span>
             </button>
 
             {/* Zone 2: 5 concise single-line primary nav links */}
             <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-4 text-sm font-bold text-[#51646F]"
+              aria-label={lang === 'eu' ? 'Nabigazio nagusia' : 'Navegación principal'}
+              className="hidden xl:flex items-center gap-4 text-sm font-bold text-[#51646F]"
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
@@ -602,6 +607,7 @@ export default function App() {
                   <button
                     key={id}
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => navigateSection(id)}
                     className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                       isActive
@@ -625,6 +631,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setLang('eu')}
+                  aria-pressed={lang === 'eu'}
+                  aria-label="Euskara / Euskera"
                   className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold cursor-pointer ${
                     lang === 'eu' ? 'bg-white text-[#0D7A82] shadow-xs' : 'text-[#51646F]'
                   }`}
@@ -634,6 +642,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setLang('es')}
+                  aria-pressed={lang === 'es'}
+                  aria-label="Gaztelania / Castellano"
                   className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold cursor-pointer ${
                     lang === 'es' ? 'bg-white text-[#0D7A82] shadow-xs' : 'text-[#51646F]'
                   }`}
@@ -654,16 +664,17 @@ export default function App() {
 
           {/* Mobile-only compact primary nav row (<md) */}
           <nav
-            aria-label="Mobile navigation"
-            className="md:hidden border-t border-[#EFE6D6] px-4 py-2 flex items-center gap-4 overflow-x-auto text-xs font-bold text-[#51646F]"
+            aria-label={lang === 'eu' ? 'Nabigazio nagusia' : 'Navegación principal'}
+            className="xl:hidden border-t border-[#EFE6D6] px-4 py-2 flex items-center gap-4 overflow-x-auto text-xs font-bold text-[#51646F]"
           >
             {primaryNavItems.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
+                aria-current={section === id || (id === 'generator' && isStudioSection) ? 'page' : undefined}
                 onClick={() => navigateSection(id)}
-                className={`whitespace-nowrap shrink-0 py-0.5 cursor-pointer ${
-                  section === id
+                className={`whitespace-nowrap shrink-0 min-h-10 cursor-pointer ${
+                  section === id || (id === 'generator' && isStudioSection)
                     ? 'text-[#E85D4A] underline underline-offset-4 font-extrabold'
                     : 'hover:text-[#1B2A32]'
                 }`}
@@ -680,8 +691,8 @@ export default function App() {
         <div className="no-print bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
             <nav
-              aria-label="Studio tools"
-              className="flex items-center gap-4 overflow-x-auto font-semibold text-[#51646F]"
+              aria-label={lang === 'eu' ? 'Tailerreko tresnak' : 'Herramientas del taller'}
+              className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto font-semibold text-[#51646F]"
             >
               <span className="font-mono text-[11px] uppercase tracking-wider text-[#82939C]">
                 {lang === 'eu' ? 'Tailerreko tresnak:' : 'Herramientas editoriales:'}
@@ -690,6 +701,7 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={section === item.id ? 'page' : undefined}
                   onClick={() => navigateSection(item.id)}
                   className={`whitespace-nowrap shrink-0 py-0.5 transition-colors cursor-pointer ${
                     section === item.id
@@ -716,10 +728,13 @@ export default function App() {
 
       {/* Main Content Canvas */}
       <main
+        id="main-content" tabIndex={-1} aria-busy={corpusLoading}
         className={`flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-8 ${
           isFocusActive ? 'pt-4' : 'pt-6'
         }`}
       >
+        {corpusLoading && <p role="status" className="mb-4 text-sm text-[#52626D]">{lang === 'eu' ? 'Hiztegia kargatzen…' : 'Cargando el vocabulario…'}</p>}
+        {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{connectionWarning}</p>}
         {applicationError && (
           <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
             {applicationError}

@@ -37,7 +37,25 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  :where(button, a, summary, select, input):focus-visible {
+    outline: 3px solid #0d7a82;
+    outline-offset: 3px;
+  }
 }
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 2px solid #0d7a82;
+  border-radius: 0.5rem;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: translateY(0); }
 
 /* Subtle warm tabletop dot texture for playful depth without visual noise */
 .arcade-backdrop {

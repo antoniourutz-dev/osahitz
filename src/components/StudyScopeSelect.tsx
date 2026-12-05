@@ -41,7 +41,7 @@ export function StudyScopeSelect({ lang, corpus, value, onChange, compact = fals
   const availableArea = STUDY_AREAS.some((area) => area.id === parent);
   const selected = availableArea ? parent! : value === 'all' ? 'all' : value;
   return (
-    <div className={compact ? 'flex flex-wrap gap-1.5 items-center min-w-0' : 'space-y-2'}>
+    <div className={compact ? 'flex flex-wrap gap-1.5 items-center min-w-0 max-w-full' : 'space-y-2 min-w-0'}>
       <div className="min-w-0">
         <label htmlFor={id} className={compact ? 'sr-only' : 'block text-xs font-bold mb-1'}>{eu ? 'Ikasketa-arloa' : 'Ámbito de estudio'}</label>
         <select id={id} value={selected} onChange={(event) => onChange(event.target.value)}
@@ -54,8 +54,8 @@ export function StudyScopeSelect({ lang, corpus, value, onChange, compact = fals
         </select>
       </div>
       {availableArea && details.length > 1 && (
-        <details className={compact ? 'text-xs' : 'text-xs border-l-2 border-[#E2D9C8] pl-3'}>
-          <summary className="cursor-pointer font-semibold text-[#52626D]">{value.startsWith('sp:') ? scopeLabel(value, corpus, lang) : eu ? 'Zehaztu espezialitatea' : 'Afinar especialidad'}</summary>
+        <details key={parent} open={value.startsWith('sp:') ? true : undefined} className={compact ? 'text-xs min-w-0 max-w-full' : 'text-xs border-l-2 border-[#E2D9C8] pl-3'}>
+          <summary className="cursor-pointer font-semibold text-[#52626D] py-2 break-words">{value.startsWith('sp:') ? scopeLabel(value, corpus, lang) : eu ? 'Zehaztu espezialitatea' : 'Afinar especialidad'}</summary>
           <label htmlFor={id + '-detail'} className="sr-only">{eu ? 'Espezialitatea' : 'Especialidad concreta'}</label>
           <select id={id + '-detail'} value={value.startsWith('sp:') ? value : parent} onChange={(event) => onChange(event.target.value)}
             className="studio-input w-full mt-2 px-2 py-2 text-xs">

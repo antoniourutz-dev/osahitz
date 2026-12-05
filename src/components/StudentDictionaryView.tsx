@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { searchLexiko } from '../data/lexikoCore';
@@ -21,6 +21,12 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const [searchLanguage, setSearchLanguage] = useState<'both' | 'eu' | 'es'>('both');
   const [onlySaved, setOnlySaved] = useState(false);
   const [page, setPage] = useState(1);
+  const queryInput = useRef<HTMLInputElement>(null);
+  const hasFilters = Boolean(query || specialty !== 'all' || onlySaved || searchLanguage !== 'both');
+  const resetFilters = () => {
+    setQuery(''); setSpecialty('all'); setOnlySaved(false); setSearchLanguage('both'); setPage(1);
+    queryInput.current?.focus();
+  };
   const counts = useMemo(() => Object.fromEntries(STUDY_AREAS.map((area) => [area.id, filterEligibleEntries(corpus, { selectedGroupIds: [area.id] }).entries.length])), [corpus]);
   const result = useMemo(() => searchLexiko(corpus, {
     query,
@@ -62,33 +68,62 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
 
       <section className="tile-card p-4 sm:p-5 space-y-3" aria-label={eu ? 'Hiztegiaren bilaketa' : 'Búsqueda del diccionario'}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="md:col-span-2 space-y-1">
+          <div className="md:col-span-2 space-y-2 min-w-0">
             <label htmlFor="lexiko-query" className="block text-xs font-bold">{eu ? 'Bilatu hitza edo esanahia' : 'Buscar palabra o significado'}</label>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-3 text-[#52626D]" aria-hidden="true" />
-              <input id="lexiko-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+              <input ref={queryInput} id="lexiko-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-describedby="lexiko-search-help"
                 placeholder={eu ? 'Adib.: azkura, osas*, *tze...' : 'Ej.: picor, osas*, *tze...'}
                 className="studio-input w-full pl-9 pr-3 py-2.5 text-sm" />
             </div>
+            <fieldset className="flex flex-wrap items-center gap-2 text-xs">
+              <legend className="sr-only">Bilaketaren hizkuntza / Idioma de búsqueda</legend>
+              <span aria-hidden="true" className="font-semibold">{eu ? 'Bilatu:' : 'Buscar en:'}</span>
+              <div className="inline-flex rounded-xl border border-[#E2D9C8] bg-[#F3EBDD] p-1">
+                {([
+                  ['eu', 'EU', 'Euskara / Euskera'],
+                  ['es', 'ES', 'Gaztelania / Castellano'],
+                  ['both', 'EU/ES', 'Bi hizkuntzak / Ambos idiomas'],
+                ] as const).map(([value, label, title]) => (
+                  <label key={value} className="cursor-pointer">
+                    <input type="radio" name="lexiko-search-language" value={value} checked={searchLanguage === value}
+                      onChange={() => setSearchLanguage(value)} aria-label={title} className="peer sr-only" />
+                    <span className="flex min-h-10 min-w-12 items-center justify-center rounded-lg px-3 font-bold text-[#52626D] peer-checked:bg-[#0E4D52] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0D7A82]">{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
           <StudyScopeSelect lang={lang} corpus={corpus} value={specialty} onChange={setSpecialty} counts={counts} />
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label htmlFor="lexiko-language" className="font-semibold">{eu ? 'Bilaketaren hizkuntza' : 'Idioma de búsqueda'}</label>
-          <select id="lexiko-language" value={searchLanguage} onChange={(event) => setSearchLanguage(event.target.value as 'both' | 'eu' | 'es')} className="studio-input px-2 py-1.5 text-xs">
-            <option value="both">{eu ? 'Bi hizkuntzak' : 'Ambos idiomas'}</option><option value="eu">Euskara</option><option value="es">Castellano</option>
-          </select>
-          <details className="text-[#52626D]">
-            <summary className="cursor-pointer font-semibold">{eu ? 'Komodinak eta bilaketa zehatza' : 'Comodines y búsqueda exacta'}</summary>
-            <p className="mt-1 leading-relaxed"><code>osas*</code> {eu ? 'hasiera' : 'empieza por'} · <code>*tze</code> {eu ? 'amaiera' : 'termina en'} · <code>*odol*</code> {eu ? 'barnean' : 'contiene'} · <code>h?tz</code> {eu ? 'letra bakarra' : 'una letra'} · <code>"azkura"</code> {eu ? 'zehazki' : 'exacta'}</p>
-            <p>{eu ? 'Komodinak lemari eta itzulpenari aplikatzen zaizkie, ez definizioei.' : 'Los comodines se aplican al término y a la traducción, no a las definiciones.'}</p>
+          <span className="font-semibold">{eu ? 'Probatu:' : 'Prueba:'}</span>
+          {[
+            ['osas*', eu ? 'hasiera' : 'empieza por'],
+            ['*tze', eu ? 'amaiera' : 'termina en'],
+            ['*odol*', eu ? 'barnean' : 'contiene'],
+          ].map(([example, label]) => (
+            <button key={example} type="button" className="min-h-10 rounded-lg border border-[#E2D9C8] px-2 hover:bg-[#F3EBDD]"
+              onClick={() => { setQuery(example); queryInput.current?.focus(); }}>
+              <code className="font-bold">{example}</code> · {label}
+            </button>
+          ))}
+          <details className="text-[#52626D] w-full">
+            <summary className="cursor-pointer font-semibold py-2">{eu ? 'Bilaketarako laguntza' : 'Ayuda de búsqueda'}</summary>
+            <div className="flex flex-wrap gap-2 py-2">
+              {['h?tz', '"azkura"'].map((example) => <button key={example} type="button" className="min-h-10 rounded-lg border px-2"
+                onClick={() => { setQuery(example); queryInput.current?.focus(); }}><code>{example}</code> · {example.includes('?') ? (eu ? 'letra bakarra' : 'una letra') : (eu ? 'zehazki' : 'exacta')}</button>)}
+            </div>
+            <p>{eu ? '*: edozein letra multzo; ?: letra bakarra. Komodinak hitzetan eta itzulpenetan soilik.' : '*: cualquier grupo de letras; ?: una letra. Comodines solo en términos y traducciones.'}</p>
           </details>
         </div>
-        <div className="flex flex-wrap gap-3 items-center justify-between text-xs">
-          <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+        <p id="lexiko-search-help" className="text-xs text-[#52626D]">{eu ? 'Hautatutako hizkuntzan bilatzen du; ez ditu menuen edo pisten hizkuntzak aldatzen.' : 'Busca en el idioma seleccionado; los menús y las pistas conservan su idioma.'}</p>
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:items-center justify-between border-t border-[#EFE6D6] pt-3 text-xs">
+          <label className="inline-flex min-h-10 items-center gap-2 font-semibold cursor-pointer">
             <input type="checkbox" checked={onlySaved} onChange={(event) => setOnlySaved(event.target.checked)} />
             {eu ? 'Gordetako hitzak bakarrik' : 'Solo palabras guardadas'} ({savedCodes.length})
           </label>
+          {hasFilters && <button type="button" onClick={resetFilters} className="min-h-10 text-left font-bold text-[#0E4D52] underline">{eu ? 'Garbitu iragazkiak' : 'Limpiar filtros'}</button>}
           <button type="button" className="text-[#0D7A82] font-bold hover:underline cursor-pointer"
             onClick={() => onPracticeSpecialty([specialty])}>
             {eu ? 'Arlo honekin gurutzegrama sortu' : 'Crear crucigrama de este ámbito'} →
@@ -103,7 +138,8 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
         <div className="tile-card p-10 text-center space-y-2">
           <Search className="w-8 h-8 text-[#82939C] mx-auto" aria-hidden="true" />
           <h2 className="font-bold">{eu ? 'Ez da hitzik aurkitu' : 'No se encontraron términos'}</h2>
-          <p className="text-sm text-[#52626D]">{eu ? 'Aldatu bilaketa edo espezialitatea.' : 'Prueba otra palabra o especialidad.'}</p>
+          <p className="text-sm text-[#52626D]">{onlySaved && savedCodes.length === 0 ? (eu ? 'Gorde hitzak fitxetako laster-markarekin.' : 'Guarda palabras pulsando el marcador de cada ficha.') : (eu ? 'Aldatu bilaketa, hizkuntza edo arloa.' : 'Prueba otra palabra, idioma o ámbito.')}</p>
+          {hasFilters && <button type="button" onClick={resetFilters} className="min-h-10 font-bold text-[#0E4D52] underline">{eu ? 'Garbitu iragazkiak' : 'Limpiar filtros'}</button>}
         </div>
       ) : (
         <section aria-label={eu ? 'Bilaketaren emaitzak' : 'Resultados del diccionario'} className="grid grid-cols-1 lg:grid-cols-2 gap-3">

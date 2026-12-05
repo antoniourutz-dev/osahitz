@@ -81,3 +81,19 @@ Las pruebas con corpus demo no sustituyen la revisión lingüística de las defi
 - El taller permite combinar varios ámbitos. Los juegos y cuadernos nunca amplían el ámbito a todo el corpus cuando no hay candidatos suficientes. El tablero anterior queda intacto si falla una nueva partida.
 - El PDF, Word y vista imprimible usan las etiquetas de ámbito almacenadas con la configuración de cada juego.
 - Esta agrupación de presentación no modifica ni aprueba las asignaciones editoriales de Oposik; las entradas sin relaciones válidas siguen accesibles en Todas las palabras.
+
+## Diccionario y accesibilidad
+
+- EU | ES | EU/ES selecciona exclusivamente el idioma de búsqueda. El control usa radios nativos con nombres bilingües, flechas de teclado y foco visible; no cambia el idioma de la interfaz ni las pistas.
+- Los ejemplos clicables rellenan la consulta conservando el idioma y los filtros. «Limpiar filtros» restablece la búsqueda y devuelve el foco al campo.
+- La especialidad concreta activa queda desplegada en el selector compartido. La navegación usa una segunda fila desplazable también en tabletas y anuncia la sección actual.
+- El álbum permite mostrar más de 48 palabras. Inicio y álbum usan botones de selección con estado accesible; hay enlace para saltar al contenido e indicación de carga del vocabulario.
+- Regresiones de búsqueda, control de idioma y especialidad visible: `tests/dictionaryUx.test.ts`.
+
+## Publicación en Vercel
+
+`vercel.json` establece Vite, salida `dist`, instalación desde `bun.lock` y las tres comprobaciones previas: TypeScript, pruebas y compilación. El proyecto utiliza Node.js 24 y Bun 1.4.5. GitHub Actions también verifica cada actualización de `main`.
+
+Configura `VITE_OPOSIK_SUPABASE_URL` y `VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY` en los entornos correspondientes de Vercel antes de compilar. Solo se utiliza una clave pública/publicable y las lecturas siguen sujetas a RLS. Sin configuración, se indica el modo demo. No se requieren claves de Gemini.
+
+La conexión Git de Vercel despliega la rama de producción; una integración en GitHub no demuestra por sí sola que la web esté publicada. Comprueba el estado READY, el SHA del despliegue y la URL pública. AI Studio mantiene su ciclo independiente.

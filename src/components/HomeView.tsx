@@ -80,6 +80,7 @@ export function HomeView({
   const [passportTab, setPassportTab] = useState<'badges' | 'album'>('badges');
   const [albumQuery, setAlbumQuery] = useState('');
   const [onlyDifficultAlbum, setOnlyDifficultAlbum] = useState(false);
+  const [albumLimit, setAlbumLimit] = useState(48);
 
   const verbCircuitAvailable = hasVerbCircuitMaterial(corpus);
   const difficultCount = discoveredWords.filter((w) => w.difficult).length;
@@ -307,7 +308,7 @@ export function HomeView({
 
           {/* Interactive Mood Filter Bar */}
           <div
-            role="tablist"
+            role="group"
             aria-label={lang === 'eu' ? 'Joko motaren iragazkia' : 'Filtrar por estilo de juego'}
             className="flex flex-wrap items-center gap-1 p-1 bg-[#E9DFCD] rounded-xl"
           >
@@ -317,8 +318,7 @@ export function HomeView({
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => setMoodFilter(tab.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                     active
@@ -444,14 +444,13 @@ export function HomeView({
             </div>
 
             <div
-              role="tablist"
+              role="group"
               aria-label={lang === 'eu' ? 'Pasaportearen atalak' : 'Secciones del pasaporte'}
               className="flex items-center gap-1 p-1 rounded-xl bg-[#EFE6D6]"
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={passportTab === 'badges'}
+                aria-pressed={passportTab === 'badges'}
                 onClick={() => setPassportTab('badges')}
                 className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
                   passportTab === 'badges'
@@ -463,8 +462,7 @@ export function HomeView({
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={passportTab === 'album'}
+                aria-pressed={passportTab === 'album'}
                 onClick={() => setPassportTab('album')}
                 className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                   passportTab === 'album'
@@ -578,7 +576,7 @@ export function HomeView({
                 <input
                   type="search"
                   value={albumQuery}
-                  onChange={(e) => setAlbumQuery(e.target.value)}
+                  onChange={(e) => { setAlbumQuery(e.target.value); setAlbumLimit(48); }}
                   aria-label={lang === 'eu' ? 'Bilatu bildumako hitzak' : 'Buscar en tu álbum de palabras'}
                   placeholder={
                     lang === 'eu'
@@ -594,7 +592,7 @@ export function HomeView({
                   type="button"
                   data-testid="album-difficult-filter"
                   aria-pressed={onlyDifficultAlbum}
-                  onClick={() => setOnlyDifficultAlbum((v) => !v)}
+                  onClick={() => { setOnlyDifficultAlbum((v) => !v); setAlbumLimit(48); }}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                     onlyDifficultAlbum
                       ? 'bg-[#FEF3C7] border-[#1B2A32] text-[#92400E]'
@@ -676,8 +674,10 @@ export function HomeView({
                         : 'Ninguna palabra de tu álbum coincide con esa búsqueda.'}
                   </p>
                 ) : (
+                  <>
+                  <p role="status" className="text-xs text-[#52626D]">{Math.min(albumLimit, matched.length)} / {matched.length} {lang === 'eu' ? 'hitz' : 'palabras'}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[340px] overflow-y-auto pr-1">
-                    {matched.slice(0, 48).map((w) => (
+                    {matched.slice(0, albumLimit).map((w) => (
                       <div
                         key={w.code}
                         className={`p-3.5 rounded-2xl border-2 flex flex-col justify-between gap-1.5 transition-colors ${
@@ -730,6 +730,9 @@ export function HomeView({
                       </div>
                     ))}
                   </div>
+                  {matched.length > albumLimit && <button type="button" onClick={() => setAlbumLimit((value) => value + 48)}
+                    className="min-h-10 text-sm font-bold text-[#0E4D52] underline">{lang === 'eu' ? 'Hitz gehiago erakutsi' : 'Mostrar más palabras'}</button>}
+                  </>
                 );
               })()
             )}

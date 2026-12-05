@@ -29,6 +29,7 @@ export function PrintSettingsView({ lang, settings, onChange }: Props) {
         <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">
           {t.sections.print}
         </h1>
+        <p className="text-sm text-[#52626D]">{lang === 'eu' ? 'Aldaketak automatikoki gordetzen dira. Deskargatu PDF edo Word fitxategia tailerretik edo aldizkaritik; bereizi ikaslearen fitxa eta erantzunak.' : 'Los cambios se guardan automáticamente. Descarga el PDF o Word desde el taller o la revista y elige ficha del alumno o solucionario.'}</p>
       </header>
 
       {errorMsg && <p role="alert" className="text-sm text-[#B42318]">{errorMsg}</p>}
