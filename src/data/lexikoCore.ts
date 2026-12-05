@@ -1,5 +1,5 @@
 import type { CorpusSnapshot, OsasunEntry, OsasunSense, OsasunSpecialty } from '../types/osasun';
-import { filterEligibleEntries, rootSpecialtyCode } from './oposikAdapter';
+import { filterEligibleEntries, rootSpecialtyCode, resolveStudyScopes } from './oposikAdapter';
 
 /**
  * One lexical contract for the student dictionary and the game engines.
@@ -19,6 +19,8 @@ export interface LexikoResult {
 export interface LexikoSearchOptions {
   query?: string;
   specialtyCodes?: string[];
+  studyScopes?: string[];
+  searchLanguage?: 'both' | 'eu' | 'es';
   savedCodes?: string[];
   allowProvisionalSpecialties?: boolean;
   page?: number;
@@ -65,20 +67,45 @@ export function listLexikoSpecialties(corpus: CorpusSnapshot): LexikoSpecialty[]
     .sort((a, b) => a.name_es.localeCompare(b.name_es, 'es'));
 }
 
-function relevance(entry: OsasunEntry, senses: OsasunSense[], query: string): number {
+/** * matches zero or more characters; ? matches one. No user-supplied regex. */
+export function matchesLexikoPattern(value: string, pattern: string): boolean {
+  const text = Array.from(normalizeLexikoText(value));
+  let prev = Array<boolean>(text.length + 1).fill(false);
+  prev[0] = true;
+  for (const token of Array.from(normalizeLexikoText(pattern))) {
+    const next = Array<boolean>(text.length + 1).fill(false);
+    if (token === '*') next[0] = prev[0];
+    for (let j = 1; j <= text.length; j++) {
+      next[j] = token === '*' ? prev[j] || next[j - 1] : prev[j - 1] && (token === '?' || token === text[j - 1]);
+    }
+    prev = next;
+  }
+  return prev[text.length];
+}
+
+function relevance(entry: OsasunEntry, senses: OsasunSense[], query: string, language: 'both' | 'eu' | 'es'): number {
   if (!query) return 1;
   const eu = normalizeLexikoText(entry.lemma_eu);
   const es = normalizeLexikoText(entry.meaning_es);
-  if (eu === query) return 100;
-  if (es === query) return 95;
-  if (eu.startsWith(query)) return 90;
-  if (es.startsWith(query)) return 85;
-  if (eu.includes(query)) return 75;
-  if (es.includes(query)) return 70;
+  const quoted = query.length >= 2 && query.startsWith('"') && query.endsWith('"');
+  if (quoted || /[*?]/.test(query)) {
+    const needle = quoted ? query.slice(1, -1) : query;
+    const match = (form: string) => quoted ? normalizeLexikoText(form) === needle : matchesLexikoPattern(form, needle);
+    if (language !== 'es' && match(eu)) return 100;
+    if (language !== 'eu' && match(es)) return 95;
+    if (language !== 'eu' && senses.some((sense) => match(sense.meaning_es))) return 80;
+    return 0;
+  }
+  if (language !== 'es' && eu === query) return 100;
+  if (language !== 'eu' && es === query) return 95;
+  if (language !== 'es' && eu.startsWith(query)) return 90;
+  if (language !== 'eu' && es.startsWith(query)) return 85;
+  if (language !== 'es' && eu.includes(query)) return 75;
+  if (language !== 'eu' && es.includes(query)) return 70;
   if (senses.some((sense) =>
-    normalizeLexikoText(sense.meaning_es).includes(query) ||
-    normalizeLexikoText(sense.definition_eu).includes(query))) return 50;
-  if (normalizeLexikoText(entry.definition_eu).includes(query)) return 30;
+    (language !== 'eu' && normalizeLexikoText(sense.meaning_es).includes(query)) ||
+    (language !== 'es' && normalizeLexikoText(sense.definition_eu).includes(query)))) return 50;
+  if (language !== 'es' && normalizeLexikoText(entry.definition_eu).includes(query)) return 30;
   return 0;
 }
 
@@ -91,7 +118,7 @@ export function searchLexiko(corpus: CorpusSnapshot, opts: LexikoSearchOptions =
   const query = normalizeLexikoText(opts.query || '');
   const selectedSpecialtyCodes = opts.specialtyCodes?.filter(Boolean) || [];
   const { entries } = filterEligibleEntries(corpus, {
-    selectedSpecialtyCodes,
+    ...(opts.studyScopes ? resolveStudyScopes(opts.studyScopes) : { selectedSpecialtyCodes }),
     allowProvisionalSpecialties: opts.allowProvisionalSpecialties !== false,
   });
   const labels = new Map(corpus.specialties.map((s) => [s.code, s]));
@@ -122,7 +149,7 @@ export function searchLexiko(corpus: CorpusSnapshot, opts: LexikoSearchOptions =
   const saved = opts.savedCodes ? new Set(opts.savedCodes) : null;
   const ranked = entries
     .filter((entry) => !saved || saved.has(entry.code))
-    .map((entry) => ({ entry, rank: relevance(entry, senses.get(entry.code) || [], query) }))
+    .map((entry) => ({ entry, rank: relevance(entry, senses.get(entry.code) || [], query, opts.searchLanguage || 'both') }))
     .filter((item) => item.rank > 0)
     .sort((a, b) =>
       b.rank - a.rank ||
