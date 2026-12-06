@@ -310,12 +310,32 @@ export function PrintSheetPreview({
           </div>
         )}
 
+        {board.kind === 'hitz_loturak' && <div className="space-y-3 text-xs">
+          <div className="border border-black p-3"><strong>{lang==='eu'?'Hasiera':'Inicio'}</strong> · {board.startClue}</div>
+          <p>{lang==='eu'?'Idatzi fitxen ordena edo moztu eta lotu.':'Escribe el orden de las fichas o recórtalas y encadénalas.'}</p>
+          <div className="border border-black p-2 font-mono">{teacher?board.solutionOrder.join(' → '):board.tiles.map(()=> '____').join(' → ')}</div>
+          {(teacher?board.solutionOrder.map(id=>board.tiles.find(t=>t.id===id)!):board.tiles).map(tile=><div key={tile.id} className="grid grid-cols-[2fr_3fr] border border-dashed border-black break-inside-avoid"><div className="p-3 border-r border-black"><span className="block font-mono text-[10px]">{tile.id}</span><strong>{tile.term}</strong></div><div className="p-3">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</div></div>)}
+        </div>}
+        {board.kind === 'kontsulta' && <div className="space-y-4 text-xs">
+          {board.cards.map((card,i)=><section key={card.id} className="border border-black p-3 space-y-2 break-inside-avoid">
+            <h3 className="font-bold">{i+1}. {lang==='eu'?card.title_eu:card.title_es} · {card.level}</h3>
+            <p>{lang==='eu'?card.context_eu:card.context_es}</p>
+            {card.turns.map(turn=><p key={turn.id}><strong>{lang==='eu'?turn.speaker_eu:turn.speaker_es}:</strong> {turn.text_eu}</p>)}
+            <p><strong>{lang==='eu'?card.target_speaker_eu:card.target_speaker_es}:</strong> {teacher?card.answer:'___________________'}</p>
+            <p className="font-bold">{lang==='eu'?card.prompt_eu:card.prompt_es}</p>
+            {card.options.map((o,j)=><p key={o}>{teacher&&o===card.answer?'[X]':'[ ]'} {String.fromCharCode(65+j)}. {o}</p>)}
+            {teacher&&<p>{lang==='eu'?card.explanation_eu:card.explanation_es}</p>}
+            <p className="text-[10px]">{card.source}</p>
+          </section>)}
+        </div>}
+        {board.kind==='hitz_ezkutua'&&<p className="text-xs">{lang==='eu'?'Eguneko jokoa sarean bakarrik dago.':'El reto diario solo está disponible en línea.'}</p>}
+
         {/* Generic clean editorial print layout for remaining structured games */}
         {board.kind !== 'gurutzegrama' &&
           board.kind !== 'hitz_multzoak' &&
           board.kind !== 'hitzsudokua' &&
           board.kind !== 'hitzkodea' &&
-          board.kind !== 'hitzlabirintoa' && (
+          board.kind !== 'hitzlabirintoa' && board.kind !== 'hitz_loturak' && board.kind !== 'kontsulta' && board.kind !== 'hitz_ezkutua' && (
             <div className="space-y-3 text-xs">
               {board.kind === 'hitzeraikuntza' && (
                 <div className="border border-black p-3">

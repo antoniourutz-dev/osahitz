@@ -260,6 +260,8 @@ export function getGameAvailability(corpus: CorpusSnapshot, config: GameConfig):
   const eligibleCount = countEligibleTerms(corpus, config);
   const minimum = config.gameType === 'hitz_ezkutua' ? 1 : config.gameType === 'kontsulta' ? 1 : config.gameType === 'osasun_espedientea' ? 2 : config.gameType === 'hitzeraikuntza' ? 3 : 4;
   if (eligibleCount >= minimum) return { available: true, eligibleCount };
+  if (config.gameType==='kontsulta') return {available:false,eligibleCount,reason_eu:'Ez dago argitaratutako elkarrizketa egokirik.',reason_es:'No hay situaciones comunicativas publicadas para este ámbito.'};
+  if (config.gameType==='hitz_ezkutua') return {available:false,eligibleCount,reason_eu:'Gaurko hitza ez dago argitaratuta.',reason_es:'La palabra de hoy no está publicada.'};
   if (config.gameType === 'aditz_zirkuitua') return {
     available: false, eligibleCount,
     reason_eu: 'Gutxienez lau aditz-osagarri bikote argitaratu eta esplizituki dokumentatu behar dira. Ez da testutik segmentaziorik asmatzen.',

@@ -139,6 +139,33 @@ function buildGameWordBlocks(
   const border = solidBorder('000000', 9);
 
   switch (game.board.kind) {
+    case 'hitz_loturak': {
+      const board=game.board;
+      blocks.push(para([run((options.lang==='eu'?'Hasiera: ':'Inicio: ')+board.startClue,{bold:true})]));
+      blocks.push(para([run(options.teacher?board.solutionOrder.join(' - '):board.tiles.map(()=> '____').join(' - '))]));
+      const tiles=options.teacher?board.solutionOrder.map(id=>board.tiles.find(t=>t.id===id)!):board.tiles;
+      const left=Math.floor(dims.contentWidth*.36);
+      blocks.push(new Table({width:{size:dims.contentWidth,type:WidthType.DXA},columnWidths:[left,dims.contentWidth-left],layout:TableLayoutType.FIXED,
+        rows:tiles.map(tile=>new TableRow({cantSplit:true,children:[
+          new TableCell({borders:fourBorders(border),children:[para([run(tile.id+' · '+tile.term,{bold:true})])]}),
+          new TableCell({borders:fourBorders(border),children:[para([run(tile.nextClue||(options.lang==='eu'?'AMAIERA':'FIN'))])]})
+        ]}))}));
+      break;
+    }
+    case 'kontsulta': {
+      const board=game.board;
+      board.cards.forEach((card,i)=>{
+        blocks.push(para([run((i+1)+'. '+(options.lang==='eu'?card.title_eu:card.title_es)+' · '+card.level,{bold:true})],{keepNext:true,spacing:{before:200,after:90}}));
+        blocks.push(para([run(options.lang==='eu'?card.context_eu:card.context_es)]));
+        card.turns.forEach(t=>blocks.push(para([run((options.lang==='eu'?t.speaker_eu:t.speaker_es)+': ',{bold:true}),run(t.text_eu)])));
+        blocks.push(para([run((options.lang==='eu'?card.target_speaker_eu:card.target_speaker_es)+': ',{bold:true}),run(options.teacher?card.answer:'________________')]));
+        blocks.push(para([run(options.lang==='eu'?card.prompt_eu:card.prompt_es,{bold:true})]));
+        card.options.forEach((o,j)=>blocks.push(para([run((options.teacher&&o===card.answer?'[X] ':'[ ] ')+String.fromCharCode(65+j)+'. '+o)])));
+        if(options.teacher)blocks.push(para([run(options.lang==='eu'?card.explanation_eu:card.explanation_es)]));
+        blocks.push(para([run(card.source,{size:15,color:colors.muted})]));
+      });
+      break;
+    }
     case 'gurutzegrama': {
       const board = game.board;
       const cells = validateCrosswordBoard(board, game.clueLang);

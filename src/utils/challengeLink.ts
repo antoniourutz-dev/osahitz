@@ -15,7 +15,6 @@ const VALID_GAME_TYPES: ReadonlySet<string> = new Set<GameType>([
   'hitzlabirintoa',
   'osasun_roskoa',
   'osasun_espedientea',
-  'hitz_ezkutua',
   'hitz_loturak',
   'kontsulta',
 ]);

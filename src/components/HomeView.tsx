@@ -375,6 +375,7 @@ export function HomeView({
                     <p className="text-sm text-[#51646F] leading-snug">
                       {lang === 'eu' ? meta.tagline_eu : meta.tagline_es}
                     </p>
+                    {meta.id==='kontsulta'&&!corpus.consultations?.length&&<p className="text-xs font-bold text-[#B45309]">{lang==='eu'?'Edukiak argitaratzeko zain':'Pendiente de contenido publicado'}</p>}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#F1E8D8]">

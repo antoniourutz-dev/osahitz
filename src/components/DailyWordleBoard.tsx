@@ -48,7 +48,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const submit=(e:React.FormEvent)=>{
     e.preventDefault();
     if(madridDate()!==board.playDate){setExpired(true);return;}
-    const saved=readSession(board),prev=saved.guesses.length>=current.current.guesses.length?saved:current.current;
+    const saved=readSession(board),prev=saved.guesses.length>current.current.guesses.length?saved:current.current;
     if(prev.result!=='playing')return;
     if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');return;}
     const guesses=[...prev.guesses,guess],result=guess===board.word?'won':guesses.length===6?'lost':'playing';
