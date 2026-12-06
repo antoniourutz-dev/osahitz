@@ -25,9 +25,9 @@ import {
   Zap,
 } from 'lucide-react';
 import type { ClueLang, GameInstance, GradeResult, UILang } from '../types/osasun';
-import { validateCrosswordBoard, validateCrosswordGame } from '../engines/crosswordEngine';
+import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { assembleExpressionFragments } from '../engines/phase2Engines';
-import { gradeGame } from '../engines/registry';
+import { gradeGame, validateGame } from '../engines/registry';
 import { normalizeAnswer } from '../engines/prng';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
 import {
@@ -50,6 +50,8 @@ import {
   getAnswerProgress,
   getCurrentVerifiedKeys,
   updateCrosswordAnswer,
+  restorePhraseSelections,
+  restoreMazeTrail,
 } from '../utils/boardInteractions';
 import { getClueParts } from '../utils/clueFormatter';
 import { downloadVictoryCardPng } from '../utils/victoryCard';
@@ -323,7 +325,7 @@ export function GameBoardInteractive({
     }
     if (board.kind === 'hitzeraikuntza' && board.expressions.length) {
       setActivePhraseId(board.expressions[0].id);
-      setPhraseBankSelections({});
+      setPhraseBankSelections(restorePhraseSelections(board, savedDraft?.answers || {}, savedDraft?.phraseBankSelections));
     }
     if (board.kind === 'aditz_zirkuitua' && board.pairs.length) {
       setActiveVerbPairId(board.pairs[0].id);
@@ -332,7 +334,7 @@ export function GameBoardInteractive({
       setActiveConstellationCluster(board.clusters[0].id);
     }
     if (board.kind === 'hitzlabirintoa') {
-      setMazeTrailOrder([]);
+      setMazeTrailOrder(restoreMazeTrail(board, savedDraft?.answers || {}, savedDraft?.mazeTrailOrder));
     }
     if (board.kind === 'osasun_roskoa') {
       setActiveRoscoIdx(0);
@@ -358,6 +360,8 @@ export function GameBoardInteractive({
       answers,
       solvedConnGroupIds: board.kind === 'hitz_multzoak' ? connSolvedGroupIds : undefined,
       connMistakesLeft: board.kind === 'hitz_multzoak' ? connMistakesLeft : undefined,
+      phraseBankSelections: board.kind === 'hitzeraikuntza' ? phraseBankSelections : undefined,
+      mazeTrailOrder: board.kind === 'hitzlabirintoa' ? mazeTrailOrder : undefined,
       elapsedSec,
       hintsUsed,
       updatedAt: Date.now(),
@@ -366,7 +370,12 @@ export function GameBoardInteractive({
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.');
     }
-  }, [answers, connSolvedGroupIds, connMistakesLeft, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
+  }, [answers, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
+
+  useEffect(() => {
+    if (board.kind === 'hitzeraikuntza') setPhraseBankSelections(previous => restorePhraseSelections(board, answers, previous));
+    if (board.kind === 'hitzlabirintoa') setMazeTrailOrder(previous => restoreMazeTrail(board, answers, previous));
+  }, [answers, board]);
 
   useEffect(() => {
     if (isVictory || isConnGameOver) return;
@@ -598,7 +607,7 @@ export function GameBoardInteractive({
   const progressRatio = useMemo(() => getAnswerProgress(game, answers), [game, answers]);
 
   // Crossword helpers
-  const crosswordValidation = useMemo(() => board.kind === 'gurutzegrama' ? validateCrosswordGame(game) : null, [game, board]);
+  const gameValidation = useMemo(() => validateGame(game), [game, board]);
   const crosswordCells = useMemo(() => {
     if (board.kind !== 'gurutzegrama') return null;
     try {
@@ -685,14 +694,14 @@ export function GameBoardInteractive({
 
   const blitzRemaining = Math.max(0, BLITZ_LIMIT_SEC - elapsedSec);
 
-  if (crosswordValidation && !crosswordValidation.valid) {
+  if (!gameValidation.valid) {
     return <p role="alert" className="rounded-xl border-2 border-[#B42318] bg-red-50 p-4 text-sm text-red-900">
-      {lang === 'eu' ? 'Pistak eta taula ez datoz bat. Sortu berriro gurutzegrama jokatu aurretik.' : 'Las pistas y el tablero no coinciden. Regenera el crucigrama antes de jugar.'}
+      {lang === 'eu' ? 'Jokoaren datuak ez datoz bat. Sortu berriro jokoa jokatu aurretik.' : 'Los datos del juego no coinciden. Regenera la partida antes de jugar.'}
     </p>;
   }
 
   return (
-    <div className="space-y-5" data-testid="interactive-game-board">
+    <div className="space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board">
       {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
       <div className="space-y-3 border-b-2 border-[#F1E8D8] pb-4">
@@ -1520,10 +1529,10 @@ export function GameBoardInteractive({
                 tone: 'warn',
                 text: res.oneAway
                   ? lang === 'eu'
-                    ? `Ia-ia! 4tik 3 talde berekoak dira (${nextMistakesLeft} saiakera geratzen dira).`
+                    ? `Ia-ia! 4tik 3 talde berekoak dira (${nextMistakesLeft} saiakera ${nextMistakesLeft === 1 ? 'geratzen da' : 'geratzen dira'}).`
                     : `¡Casi! 3 de las 4 son de la misma familia (te quedan ${nextMistakesLeft} intentos).`
                   : lang === 'eu'
-                    ? `Ez dator bat — ${nextMistakesLeft} saiakera geratzen dira.`
+                    ? `Ez dator bat — ${nextMistakesLeft} saiakera ${nextMistakesLeft === 1 ? 'geratzen da' : 'geratzen dira'}.`
                     : `Esas 4 fichas no forman familia — te quedan ${nextMistakesLeft} intentos.`,
               });
             }
@@ -1839,7 +1848,8 @@ export function GameBoardInteractive({
                           isDone ? 'fill-[#065F46]' : 'fill-[#1B2A32]'
                         }`}
                       >
-                        {val.slice(0, 10) || '· · ·'}
+                        <title>{val || '· · ·'}</title>
+                        {wrapPanalLabel(val || '· · ·', 9).map((line, i, lines) => <tspan key={i} x={cx} y={cy + 5 + (i - (lines.length - 1) / 2) * 11}>{line}</tspan>)}
                       </text>
                     </g>
                   );
@@ -1883,7 +1893,7 @@ export function GameBoardInteractive({
                           advanceToNextHex();
                         }
                       }}
-                      className="studio-input flex-1 px-3.5 py-2.5 font-mono text-base font-bold uppercase tracking-widest"
+                      className="studio-input min-w-0 flex-1 px-3.5 py-2.5 font-mono text-base font-bold uppercase tracking-widest"
                       placeholder={lang === 'eu' ? 'Idatzi terminoa...' : 'Escribe la palabra...'}
                     />
                     <button
@@ -1920,7 +1930,7 @@ export function GameBoardInteractive({
                     >
                       <div className="flex items-center justify-between text-xs font-mono font-bold text-[#51646F]">
                         <span>H{p.index} ({p.answer.length})</span>
-                        <span>{isDone ? '✓' : (answers[p.code] || '').toUpperCase().slice(0, 8)}</span>
+                        <span className="min-w-0 text-right">{isDone ? '✓' : (answers[p.code] || '').toUpperCase()}</span>
                       </div>
                       <p className="text-xs text-[#1B2A32] line-clamp-1 mt-0.5">
                         {getClueParts(p, game.clueLang).main}
@@ -1992,7 +2002,7 @@ export function GameBoardInteractive({
                   );
                 })}
 
-                {board.stations.map((st) => {
+                {board.stations.map((st, stationIndex) => {
                   const sx = 45 + (st.x / 100) * 510;
                   const sy = 32 + (st.y / 100) * 170;
                   const isSel = st.isBlank && st.code === activeStation?.code;
@@ -2049,13 +2059,22 @@ export function GameBoardInteractive({
                             : 'fill-[#1B2A32]'
                         }`}
                       >
-                        {val.toUpperCase()}
+                        {stationIndex + 1}
                       </text>
                     </g>
                   );
                 })}
               </svg>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" aria-label={lang === 'eu' ? 'Geltokiak' : 'Estaciones'}>
+                {board.stations.map((station, index) => <button key={station.id} type="button"
+                  disabled={!station.isBlank} data-station-id={station.code}
+                  onClick={() => setActiveMetroCode(station.code)}
+                  aria-pressed={station.isBlank ? station.code === activeStation?.code : undefined}
+                  className="min-h-11 min-w-0 rounded-lg border border-[#E2D9C8] p-2 text-left text-xs">
+                  <strong>{index + 1}. </strong>{!station.isBlank || showSolutions ? station.lemma_eu : (answers[station.code] || (lang === 'eu' ? 'Erantzuteko' : 'Por resolver'))}
+                </button>)}
+              </div>
               <div className="flex flex-wrap gap-4 pt-2.5 border-t-2 border-[#F1E8D8] text-xs font-bold">
                 {board.lines.map((l, idx) => (
                   <span key={l.id} className="inline-flex items-center gap-2">
@@ -2099,7 +2118,7 @@ export function GameBoardInteractive({
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      aria-label={`Estación ${activeStation.lineIds.join('+')}`}
+                      aria-label={`${lang === 'eu' ? 'Geltokia' : 'Estación'} ${activeStation.lineIds.join('+')}`}
                       value={showSolutions ? activeStation.lemma_eu : answers[activeStation.code] || ''}
                       onChange={(e) => setField(activeStation.code, e.target.value)}
                       onKeyDown={(e) => {
@@ -2109,7 +2128,7 @@ export function GameBoardInteractive({
                         }
                       }}
                       placeholder={lang === 'eu' ? 'Geltokiaren izena...' : 'Nombre de la estación...'}
-                      className="studio-input flex-1 px-3 py-2 font-mono text-sm font-bold uppercase"
+                      className="studio-input min-w-0 flex-1 px-3 py-2 font-mono text-sm font-bold uppercase"
                     />
                     <button
                       type="button"
@@ -2144,7 +2163,7 @@ export function GameBoardInteractive({
                     >
                       <div className="flex items-center justify-between text-xs font-mono font-bold text-[#2563EB]">
                         <span>#{idx + 1} · {st.lineIds.join('+')}</span>
-                        <span>{isDone ? '✓' : (answers[st.code] || '—').toUpperCase().slice(0, 10)}</span>
+                        <span className="min-w-0 text-right">{isDone ? '✓' : (answers[st.code] || '—').toUpperCase()}</span>
                       </div>
                       <p className="text-xs text-[#51646F] line-clamp-1 mt-0.5">
                         {getClueParts(st, game.clueLang).main}
@@ -2232,7 +2251,7 @@ export function GameBoardInteractive({
                       maxLength={row.word.length}
                       value={showSolutions ? row.word : answers[row.code] || ''}
                       onChange={(e) => setField(row.code, e.target.value)}
-                      className="studio-input w-56 px-3 py-2 font-mono uppercase tracking-widest text-sm font-bold"
+                      className="studio-input w-full sm:w-56 min-w-0 px-3 py-2 font-mono uppercase tracking-widest text-sm font-bold"
                     />
                     <div className="flex flex-wrap gap-1" aria-hidden="true">
                       {Array.from({ length: row.word.length }, (_, i) => (
@@ -2344,7 +2363,7 @@ export function GameBoardInteractive({
                           ? { backgroundColor: cell.given ? '#FBF7F0' : palette.bg }
                           : undefined
                       }
-                      className={`p-2.5 min-h-[86px] flex flex-col items-center justify-center text-center transition-all relative ${borderClasses} ${
+                      className={`min-w-0 p-1 sm:p-2.5 min-h-[86px] flex flex-col items-center justify-center text-center transition-all relative ${borderClasses} ${
                         cell.given
                           ? 'cursor-default'
                           : 'cursor-pointer hover:bg-[#FEF3C7]/45'
@@ -2387,7 +2406,7 @@ export function GameBoardInteractive({
               </div>
               <p className="text-[11px] font-mono text-[#51646F]">
                 {lang === 'eu'
-                  ? 'Aholkua: teklatuko 1–4 teklekin ere jar dezakezu'
+                  ? 'Kontzeptua hautatzeko, teklatuko 1–4 teklak ere erabil ditzakezu.'
                   : 'Atajo rápido: también puedes pulsar las teclas 1–4'}
               </p>
             </div>
@@ -2514,6 +2533,7 @@ export function GameBoardInteractive({
                     <button
                       key={frag.id}
                       type="button"
+                      data-fragment-id={frag.id}
                       disabled={isUsed}
                       onClick={() => addFragToActive(frag.id)}
                       className={`px-3.5 py-2 rounded-xl border-2 font-mono text-sm font-bold transition-all ${
@@ -2580,6 +2600,7 @@ export function GameBoardInteractive({
                     <input
                       type="text"
                       aria-label={`Esamoldea ${idx + 1}`}
+                      onFocus={() => setActivePhraseId(expr.id)}
                       value={showSolutions ? expr.original : answers[expr.id] || ''}
                       onChange={(e) => setField(expr.id, e.target.value)}
                       placeholder={
@@ -2705,6 +2726,10 @@ export function GameBoardInteractive({
 
       {/* ==================== 09. HITZIZARRAK (MIDNIGHT STARFIELD CONSTELLATIONS) ==================== */}
       {board.kind === 'hitzizarrak' && (() => {
+        const toggleNode = (id: string) => {
+          const assigned = answers[id] || '';
+          setField(id, assigned === activeConstellationCluster ? '' : activeConstellationCluster, true);
+        };
         // Compute live player-drawn edges between stars assigned to the same constellation
         const liveEdges: { key: string; ax: number; ay: number; bx: number; by: number; color: string }[] = [];
         board.clusters.forEach((cl, cIdx) => {
@@ -2797,13 +2822,7 @@ export function GameBoardInteractive({
                   return (
                     <g
                       key={node.id}
-                      onClick={() =>
-                        setField(
-                          node.id,
-                          assigned === activeConstellationCluster ? '' : activeConstellationCluster,
-                          true
-                        )
-                      }
+                      onClick={() => toggleNode(node.id)}
                       className="cursor-pointer"
                     >
                       {cIdx >= 0 && (
@@ -2838,6 +2857,18 @@ export function GameBoardInteractive({
                 })}
               </svg>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" aria-label={lang === 'eu' ? 'Konstelazioko hitzak' : 'Palabras de las constelaciones'}>
+              {board.nodes.map(node => {
+                const assigned = answers[node.id] || '';
+                const cluster = board.clusters.find(c => c.id === assigned);
+                return <button key={node.id} type="button" data-node-id={node.id}
+                  aria-pressed={assigned === activeConstellationCluster} onClick={() => toggleNode(node.id)}
+                  className="min-h-11 min-w-0 rounded-xl border-2 border-[#E2D9C8] bg-white px-3 py-2 text-left text-sm">
+                  <span className="block font-bold">{node.label}</span>
+                  <span className="block text-xs text-[#51646F]">{cluster ? (lang === 'eu' ? cluster.title_eu : cluster.title_es) : (lang === 'eu' ? 'Taldea aukeratu goian' : 'Elige un grupo arriba')}</span>
+                </button>;
+              })}
+            </div>
           </div>
         );
       })()}
@@ -2864,6 +2895,8 @@ export function GameBoardInteractive({
                 <button
                   key={key}
                   type="button"
+                  data-maze-cell={key}
+                  aria-pressed={selected}
                   onClick={() => {
                     const nextVal = selected ? '' : '1';
                     setField(key, nextVal, true);
@@ -2875,7 +2908,7 @@ export function GameBoardInteractive({
                         : prev.filter((k) => k !== key)
                     );
                   }}
-                  className={`relative p-3.5 rounded-2xl border-2 text-center min-h-[82px] flex flex-col items-center justify-center transition-all cursor-pointer ${
+                  className={`relative min-w-0 p-1.5 sm:p-3.5 rounded-xl border-2 text-center min-h-[82px] flex flex-col items-center justify-center transition-all cursor-pointer ${
                     revealed || selected
                       ? 'bg-[#15805E] text-white border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] -translate-y-0.5'
                       : cell.isStart || cell.isGoal
@@ -2939,7 +2972,7 @@ export function GameBoardInteractive({
               tone: 'warn',
               text:
                 lang === 'eu'
-                  ? `Ez da «${activeSlot.letter}» hori — saiatu berriro edo sakatu Hitz pasa!`
+                  ? `Erantzuna ez da zuzena. Saiatu berriro edo sakatu «Hitz pasa».`
                   : `Casi — revisa la letra «${activeSlot.letter}» o pulsa ¡Pasapalabra!`,
             });
           }
@@ -2957,7 +2990,7 @@ export function GameBoardInteractive({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
             {/* Circular Rosco Wheel */}
             <div className="lg:col-span-6 flex items-center justify-center">
-              <div className="relative w-[310px] h-[310px] sm:w-[350px] sm:h-[350px] rounded-full bg-[#FCE7F3]/50 border-2 border-[#1B2A32] shadow-[0_5px_0_0_#1B2A32]">
+              <div className="relative w-full max-w-[350px] aspect-square rounded-full bg-[#FCE7F3]/50 [container-type:inline-size] border-2 border-[#1B2A32] shadow-[0_5px_0_0_#1B2A32]">
                 {/* Center Counter */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-14">
                   <span className="font-display text-4xl font-extrabold text-[#DB2777]">
@@ -2995,10 +3028,11 @@ export function GameBoardInteractive({
                       style={{
                         left: `${leftPct}%`,
                         top: `${topPct}%`,
-                        transform: `translate(-50%, -50%) ${isActive ? 'scale(1.22)' : 'scale(1)'}`,
+                        transform: `translate(-50%, -50%) ${isActive ? 'scale(1.12)' : 'scale(1)'}`,
+                        width: `clamp(24px, ${180 / board.slots.length}cqw, 44px)`, height: `clamp(24px, ${180 / board.slots.length}cqw, 44px)`,
                       }}
-                      aria-label={`Letra ${slot.letter}`}
-                      className={`absolute w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 font-mono text-sm font-extrabold flex items-center justify-center transition-all cursor-pointer ${
+                      aria-label={`${lang === 'eu' ? 'Hizkia' : 'Letra'} ${slot.letter}`}
+                      className={`absolute rounded-full border-2 font-mono text-sm font-extrabold flex items-center justify-center transition-all cursor-pointer ${
                         isCorrect
                           ? 'bg-[#15805E] text-white border-[#1B2A32]'
                           : isWrong
@@ -3024,15 +3058,13 @@ export function GameBoardInteractive({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm font-extrabold text-[#DB2777]">
-                    {activeSlot.letter} ·{' '}
                     {activeSlot.rule === 'starts'
                       ? lang === 'eu'
-                        ? 'Hasten da'
-                        : 'Empieza por'
+                        ? `«${activeSlot.letter}» hizkiarekin hasten da`
+                        : `Empieza por «${activeSlot.letter}»`
                       : lang === 'eu'
-                        ? 'Dauka'
-                        : 'Contiene la letra'}{' '}
-                    «{activeSlot.letter}»
+                        ? `«${activeSlot.letter}» hizkia dauka`
+                        : `Contiene la letra «${activeSlot.letter}»`}
                   </span>
                   {statusText(activeSlot.letter)}
                 </div>
@@ -3141,7 +3173,7 @@ export function GameBoardInteractive({
                         }
                       }
                     }}
-                    className={`studio-input flex-1 px-3.5 py-2.5 text-sm font-bold ${
+                    className={`studio-input min-w-0 flex-1 px-3.5 py-2.5 text-sm font-bold ${
                       shakeKey === `case-${task.id}` ? 'animate-shake' : ''
                     }`}
                     placeholder={lang === 'eu' ? 'Idatzi erantzuna...' : 'Escribe la respuesta y pulsa Enter...'}

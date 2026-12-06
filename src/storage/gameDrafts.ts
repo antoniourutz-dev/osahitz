@@ -6,6 +6,8 @@ export interface GameDraft {
   answers: Record<string, string>;
   solvedConnGroupIds?: string[];
   connMistakesLeft?: number;
+  phraseBankSelections?: Record<string, string[]>;
+  mazeTrailOrder?: string[];
   elapsedSec: number;
   hintsUsed: number;
   updatedAt: number;

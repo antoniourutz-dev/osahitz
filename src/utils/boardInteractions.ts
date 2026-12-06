@@ -5,10 +5,44 @@ import type {
   HitzsudokuaBoard,
   CrosswordBoard,
   CorpusSnapshot,
+  HitzeraikuntzaBoard,
+  HitzlabirintoaBoard,
 } from '../types/osasun';
 import { normalizeAnswer, normalizePhrase } from '../engines/prng';
 import { getGameAvailability, gradeGame } from '../engines/registry';
 import { allGroupIds } from '../data/oposikAdapter';
+import { assembleExpressionFragments } from '../engines/phase2Engines';
+
+/** Recover the actual bank pieces, including wrong attempts, only when they agree with the saved answer. */
+export function restorePhraseSelections(board: HitzeraikuntzaBoard, answers: Record<string, string>, saved: Record<string, string[]> = {}) {
+  const result: Record<string, string[]> = {};
+  const used = new Set<string>();
+  for (const expression of board.expressions) {
+    const raw = normalizePhrase(answers[expression.id] || '');
+    if (!raw) continue;
+    const previous = Array.isArray(saved?.[expression.id]) ? saved[expression.id] : [];
+    const fragments = previous.map(id => board.pool.find(fragment => fragment.id === id));
+    let ids: string[] = [];
+    if (previous.length && new Set(previous).size === previous.length && fragments.every(f => f && !used.has(f.id)) &&
+        normalizePhrase(assembleExpressionFragments(fragments.map(f => f!.text), expression.separator)) === raw) {
+      ids = previous;
+    } else {
+      for (let count = 1; count <= expression.fragments.length; count++) {
+        if (normalizePhrase(assembleExpressionFragments(expression.fragments.slice(0, count), expression.separator)) !== raw) continue;
+        const canonical = expression.fragments.slice(0, count).map((_, position) => board.pool.find(f => f.expressionId === expression.id && f.position === position));
+        if (canonical.every(f => f && !used.has(f.id))) ids = canonical.map(f => f!.id);
+      }
+    }
+    result[expression.id] = ids;
+    ids.forEach(id => used.add(id));
+  }
+  return result;
+}
+
+export function restoreMazeTrail(board: HitzlabirintoaBoard, answers: Record<string, string>, saved: string[] = []) {
+  const selected = board.cells.map(c => `${c.r},${c.c}`).filter(key => answers[key] === '1');
+  return [...new Set([...(Array.isArray(saved) ? saved : []).filter(key => selected.includes(key)), ...selected])];
+}
 
 export function hasVerbCircuitMaterial(corpus: CorpusSnapshot): boolean {
   return getGameAvailability(corpus, {
@@ -98,7 +132,7 @@ export function evaluateConnectionsGuess(
   board: ConnectionsBoard,
   selectedCodes: string[]
 ): ConnectionsGuessResult {
-  if (selectedCodes.length !== 4) {
+  if (selectedCodes.length !== 4 || new Set(selectedCodes).size !== 4) {
     return { matchedGroup: null, oneAway: false };
   }
   const counts = new Map<string, number>();

@@ -37,7 +37,7 @@ import {
   gradePhase3Game,
   validatePhase3Game,
 } from './phase3Engines';
-import { hasUsableDefinition, isValidDefinitionClue, normalizeAnswer } from './prng';
+import { hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase } from './prng';
 
 export interface GameEngineAdapter {
   type: GameType;
@@ -198,6 +198,18 @@ export function validateGame(game: GameInstance): ValidationReport {
   for (const clue of game.clues) {
     if (!String(clue.clue || '').trim() || (usesDefinitions && !isValidDefinitionClue(clue, clue.answer, game.clueLang))) {
       errors.push(`Invalid or empty clue: ${clue.id}`);
+    }
+  }
+  // The stored answer key must solve the actual board, not a separate list of clues.
+  if (GAME_REGISTRY[game.gameType].grade(game, game.solutions).scorePct !== 100) {
+    errors.push('Erantzunak eta taula ez datoz bat / Las soluciones no coinciden con el tablero.');
+  }
+  if (['hexahitz', 'osasunmetro', 'hitzkodea', 'hitzeraikuntza', 'osasun_roskoa', 'osasun_espedientea'].includes(game.gameType)) {
+    for (const clue of game.clues) {
+      const clean = game.gameType === 'hitzeraikuntza' || game.gameType === 'osasun_espedientea' ? normalizePhrase : normalizeAnswer;
+      if (game.solutions[clue.id] === undefined || clean(clue.answer) !== clean(game.solutions[clue.id])) {
+        errors.push(`Pista eta erantzuna ez datoz bat / Pista y solución incoherentes: ${clue.id}`);
+      }
     }
   }
   return { ...report, valid: errors.length === 0, errors };

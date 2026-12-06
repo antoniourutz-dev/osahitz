@@ -248,6 +248,10 @@ export function validateConnectionsGame(game: GameInstance): ValidationReport {
   const warnings: string[] = [];
   if (game.board.kind !== 'hitz_multzoak') return { valid: false, errors: ['Board mismatch'], warnings };
   const { groups, tiles } = game.board;
+  if (new Set(tiles.map(tile => tile.code)).size !== tiles.length || tiles.some(tile => {
+    const group = groups.find(g => g.id === tile.groupId);
+    return !group?.terms.some(term => term.code === tile.code && term.lemma_eu === tile.label);
+  })) errors.push('Fitxak eta taldeak ez datoz bat / Las fichas no coinciden con sus grupos.');
   if (groups.length !== 4) errors.push('Must contain exactly 4 groups.');
   if (tiles.length !== 16) errors.push('Must contain exactly 16 tiles.');
   const seenCodes = new Set<string>();
