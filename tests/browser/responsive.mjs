@@ -60,11 +60,12 @@ async function testApp(page,label){
   await page.getByTestId('play-options-panel').waitFor();
   await checkPage(page,label+' options');
   await page.getByTestId('play-options-toggle').click();
-  await page.getByRole('button',{name:'osahitz',exact:true}).first().click().catch(()=>page.getByRole('button',{name:'Inicio',exact:true}).filter({visible:true}).first().click());
+  await page.getByRole('button',{name:'Osahitz',exact:true}).click();
   await page.getByTestId('learning-home').waitFor();
   await page.getByTestId('resume-game').waitFor();
   await page.getByTestId('resume-game').click();
   await field.waitFor();
+  await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
   assert.equal(await field.inputValue(),'A',label+' resume draft');
   await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
   await page.locator('#lexiko-query').fill('osas*');
