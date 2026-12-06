@@ -10,7 +10,10 @@ export const LEARNING_GROUPS: readonly {id:string;title_eu:string;title_es:strin
 export function quickGameCount(type:GameType):number{
   if(type==='gurutzegrama')return 8;
   if(type==='hitz_loturak')return 4;
-  if(type==='kontsulta'||type==='osasun_espedientea'||type==='hitzeraikuntza')return 3;
+  if(type==='kontsulta'||type==='osasun_espedientea')return 3;
+  if(type==='hitzeraikuntza')return 4;
+  if(type==='osasun_roskoa')return 8;
+  if(type==='hitzkodea')return 5;
   return getGameMeta(type).defaultCount;
 }
 export function dailyWordleStatus(date:string, storage?:Pick<Storage,'getItem'>):'new'|'playing'|'won'|'lost'{
