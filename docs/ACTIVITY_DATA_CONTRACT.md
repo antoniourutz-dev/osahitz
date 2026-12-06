@@ -12,7 +12,7 @@ La migración de Oposik `20261206071707_osahitz_daily_wordle_and_kontsulta` est�
 - `status`: draft (por defecto), review, approved, published o blocked.
 - `reviewed_at`: fecha real de revisión; `review_note`: explicación del control editorial (obligatorios para published).
 
-El calendario debe tener una única palabra por fecha. Recomendada la planificación de 365 fechas sin repetir palabras, solo cuando exista material validado. No utilizar el estado publicado del diccionario como prueba automática de auditoría independiente. Congelar el lema, definición y traducción al publicar: no modificar el reto activo. Si hay una incidencia lingüística, bloquear el reto y comunicarla antes de cambiar la solución. RLS solo devuelve la fila publicada de hoy, nunca las futuras. La aplicación no inventa un Wordle alternativo cuando no hay fila.
+El calendario debe tener una única palabra por fecha. Recomendada la planificación de 365 fechas sin repetir palabras, solo cuando exista material validado. No utilizar el estado publicado del diccionario como prueba automática de auditoría independiente. Congelar el lema, definición y traducción al publicar: no modificar el reto activo. Si hay una incidencia lingüística, bloquear el reto y comunicarla antes de cambiar la solución. El guard de base de datos impide cambiar o borrar la solución publicada de hoy o días pasados: se permite bloquearla sin alterar el contenido. RLS solo devuelve la fila publicada de hoy, nunca las futuras. La aplicación no inventa un Wordle alternativo cuando no hay fila.
 
 La primera versión guarda intentos y resultados localmente, sin cuenta. Es un reto de aprendizaje, no una competición antifraude; el cliente conoce la solución del día. No almacenar identificadores de pacientes.
 
@@ -31,7 +31,7 @@ Cada fila es una situación comunicativa reutilizable, no una pregunta de conoci
 - `entry_codes`: lista de códigos del diccionario relacionados; utilizar códigos reales publicados cuando existan.
 - `status`: draft / review / approved / published / blocked. `reviewed_at`, `review_note`, `reuse_checked`: al publicar deben acreditar revisión y reutilización.
 
-No añadir diálogos sin comprobar fuente, contexto, traducción, pertinencia, nivel y validez de distractores. No usar casos de pacientes reales. Los registros incompletos pueden quedar en borrador, con arrays vacíos. Los datos que no cumplen el esquema del lector no se muestran. La app solo consume publicados; no copia automáticamente los 26 diálogos en borrador ni las colocaciones del corpus anterior.
+No añadir diálogos sin comprobar fuente, contexto, traducción, pertinencia, nivel y validez de distractores. No usar casos de pacientes reales. Los registros incompletos pueden quedar en borrador, con arrays vacíos. La migración adicional osahitz_validate_activity_payloads verifica los turnos, tareas y opciones al publicar. Los datos que no cumplen el esquema no se publican ni se muestran. La app solo consume publicados; no copia automáticamente los 26 diálogos en borrador ni las colocaciones del corpus anterior.
 
 ## Estado inicial
 

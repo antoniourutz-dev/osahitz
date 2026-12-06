@@ -1,3 +1,4 @@
+import { activityFixture } from './activityFixture';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
