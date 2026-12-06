@@ -10,10 +10,11 @@ import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { StudentDictionaryView } from '../src/components/StudentDictionaryView';
 
 test('withdrawn game is absent from catalog, daily rotation and every marathon seed', () => {
-  assert.equal(GAME_CATALOG.length, 11);
+  assert.equal(GAME_CATALOG.length, 6);
+  for (const id of ['hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'] as const) assert.equal(isAvailableGame(id), false);
   assert.equal(isAvailableGame('aditz_zirkuitua'), false);
   assert.equal(getGameMeta('aditz_zirkuitua').id, 'aditz_zirkuitua', 'Legacy files keep their correct metadata');
-  assert.deepEqual(GAME_CATALOG.map(g => g.number), Array.from({ length: 11 }, (_, i) => String(i + 1).padStart(2, '0')));
+  assert.deepEqual(GAME_CATALOG.map(g => g.number), Array.from({ length: GAME_CATALOG.length }, (_, i) => String(i + 1).padStart(2, '0')));
   for (let i = 0; i < 365; i++) {
     const date = new Date(Date.UTC(2027, 0, i + 1)).toISOString().slice(0, 10);
     assert.ok(isAvailableGame(getDailyChallengeSpec(date).gameType));
@@ -27,7 +28,7 @@ test('catalog mastery is attainable with available games and excludes retired wi
   for (const game of GAME_CATALOG) progress.solvedByType[game.id] = 1;
   const mastery = evaluatePlayerAchievements(progress).find(a => a.id === 'legend_12')!;
   assert.equal(mastery.unlocked, true);
-  assert.equal(mastery.progressLabel, '11/11');
+  assert.equal(mastery.progressLabel, `${GAME_CATALOG.length}/${GAME_CATALOG.length}`);
   delete progress.solvedByType.gurutzegrama;
   assert.equal(evaluatePlayerAchievements(progress).find(a => a.id === 'legend_12')!.unlocked, false);
 });

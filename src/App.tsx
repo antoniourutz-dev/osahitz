@@ -849,7 +849,7 @@ export default function App() {
           <MagazineBuilderView
             lang={lang}
             corpus={corpus}
-            savedGames={availableSavedGames}
+            savedGames={savedGames.filter(game => game.gameType !== 'aditz_zirkuitua')}
             savedMagazines={savedMagazines}
             printSettings={printSettings}
             onSaveMagazine={handleSaveMagazine}

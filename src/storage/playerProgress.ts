@@ -49,19 +49,7 @@ export interface PlayerRankInfo {
 
 const PROGRESS_KEY = 'osasun_jokoak_player_progress_v1';
 
-const DAILY_ROTATION: readonly GameType[] = [
-  'gurutzegrama',
-  'hitz_multzoak',
-  'hitzsudokua',
-  'hitzkodea',
-  'osasunmetro',
-  'hexahitz',
-  'osasun_roskoa',
-  'hitzlabirintoa',
-  'hitzeraikuntza',
-  'hitzizarrak',
-  'osasun_espedientea',
-];
+const DAILY_ROTATION: readonly GameType[] = GAME_CATALOG.map(game => game.id);
 
 const RANK_TIERS: readonly Omit<PlayerRankInfo, 'nextLevelPoints' | 'pctToNext'>[] = [
   { level: 1, title_eu: 'Kuxkuxeroa', title_es: 'Curioso', minPoints: 0, accentHex: '#0D7A82' },

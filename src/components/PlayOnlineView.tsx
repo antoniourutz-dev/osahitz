@@ -867,7 +867,7 @@ export function PlayOnlineView({
                   {lang === 'eu' ? `${GAME_CATALOG.length} jokoak` : `Los ${GAME_CATALOG.length} juegos`}
                 </h2>
                 <span className="text-[11px] font-mono font-bold text-[#D97706] tabular-nums">
-                  ★ {Object.values(progress.solvedByType || {}).filter((n) => (n || 0) > 0).length}/12
+                  ★ {GAME_CATALOG.filter(g => (progress.solvedByType?.[g.id] || 0) > 0).length}/{GAME_CATALOG.length}
                 </span>
               </div>
               <div className="space-y-1">
@@ -970,8 +970,8 @@ export function PlayOnlineView({
               </h2>
               <p className="text-sm text-[#51646F] max-w-md mx-auto">
                 {lang === 'eu'
-                  ? 'Hautatu 12 jokoetako bat edo sakatu ausazko jokoa hasteko.'
-                  : 'Elige cualquiera de los 12 juegos o pulsa para abrir una partida al azar.'}
+                  ? 'Hautatu joko bat edo sakatu ausazko jokoa hasteko.'
+                  : 'Elige un juego o pulsa para abrir una partida al azar.'}
               </p>
               <button
                 type="button"

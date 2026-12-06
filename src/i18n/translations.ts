@@ -439,8 +439,13 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
 
 /** Temporarily withdrawn games remain readable in legacy files, but are never offered. */
 export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_CATALOG
-  .filter(game => game.id !== 'aditz_zirkuitua')
+  .filter(game => !['aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
   .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
+/** Extra layouts remain available for the print studio, not the online carousel. */
+export const PRINT_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
+  ...GAME_CATALOG,
+  ...ALL_GAME_CATALOG.filter(game => ['hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id)),
+]);
 export function isAvailableGame(type: GameType): boolean {
   return GAME_CATALOG.some(game => game.id === type);
 }

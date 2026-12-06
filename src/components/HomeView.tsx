@@ -127,8 +127,8 @@ export function HomeView({
 
               <p className="text-base sm:text-lg text-[#51646F] leading-relaxed max-w-xl">
                 {lang === 'eu'
-                  ? `Gurutzegramak, 4×4 konexioak, Erroska, sudokuak eta konstelazioak: ukitu fitxak, kateatu konboak eta bildu ${GAME_CATALOG.length} izar guztiak.`
-                  : `Crucigramas, conexiones 4×4, El Rosco giratorio, sudokus táctiles y constelaciones: encadena combos, sube de rango y consigue las ${GAME_CATALOG.length} estrellas.`}
+                  ? `Gurutzegramak, 4×4 konexioak, Erroska eta hizkuntza-erronkak: ukitu fitxak, kateatu konboak eta bildu ${GAME_CATALOG.length} izar guztiak.`
+                  : `Crucigramas, conexiones 4×4, El Rosco y retos lingüísticos: encadena combos, sube de rango y consigue las ${GAME_CATALOG.length} estrellas.`}
               </p>
             </div>
 
