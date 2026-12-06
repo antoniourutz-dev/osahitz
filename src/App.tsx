@@ -41,6 +41,7 @@ import {
 } from './storage/discoveredWords';
 import {
   loadLastActivePlayGame,
+  loadGameDraft,
   saveLastActivePlayGame,
 } from './storage/gameDrafts';
 import {
@@ -58,6 +59,9 @@ import { publicSourceText } from './utils/publicText';
 import { OsahitzLogo } from './components/OsahitzLogo';
 import { AchievementToast } from './components/AchievementToast';
 import { HomeView } from './components/HomeView';
+import { GameCatalogView } from './components/GameCatalogView';
+import { ProgressView } from './components/ProgressView';
+import { chooseResumableGame, quickGameCount } from './utils/learningNavigation';
 import { GameGeneratorView } from './components/GameGeneratorView';
 import { PlayOnlineView } from './components/PlayOnlineView';
 import type { SolvedMetrics } from './components/GameBoardInteractive';
@@ -71,6 +75,7 @@ import { PrintSettingsView } from './components/PrintSettingsView';
 
 export default function App() {
   const dailyRequest = useRef(0);
+  const [dailyLoading, setDailyLoading] = useState(false);
   const [lang, setLang] = useState<UILang>('eu');
   const [section, setSection] = useState<AppSection>('home');
   const [focusMode, setFocusMode] = useState(false);
@@ -341,6 +346,10 @@ export default function App() {
   };
 
   const startExpressMarathon = () => {
+    if(corpusLoading)return;
+    dailyRequest.current++;
+    setDailyLoading(false);
+    setFocusMode(false);
     const run = createExpressMarathon();
     setIncomingChallenge(null);
     setMarathonRun(run);
@@ -429,6 +438,7 @@ export default function App() {
 
   const navigateSection = (target: AppSection) => {
     dailyRequest.current++;
+    setDailyLoading(false);
     setSection(target);
     if (target !== 'play') setFocusMode(false);
   };
@@ -436,6 +446,7 @@ export default function App() {
   const startGeneratorFor = (type: GameType) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
+    setDailyLoading(false);
     setSelectedGameType(type);
     setFocusMode(false);
     setSection('generator');
@@ -444,9 +455,10 @@ export default function App() {
   const startPlayFor = (type: GameType) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
+    setDailyLoading(false);
     setApplicationError(null);
-    setIncomingChallenge(null);
-    setSection('play');
+    if(corpusLoading)return;
+    if(type==='kontsulta'&&!corpus.consultations?.length){setApplicationError(lang==='eu'?'Ez dago argitaratutako egoerarik.':'No hay situaciones comunicativas publicadas.');return;}
     const meta = getGameMeta(type);
     try {
       const fresh = generateGame(corpus, {
@@ -455,7 +467,7 @@ export default function App() {
         title: lang === 'eu' ? meta.name_eu : meta.name_es,
         selectedGroupIds: allGroupIds(),
         selectedSpecialtyCodes: [],
-        wordCount: meta.defaultCount,
+        wordCount: quickGameCount(type),
         difficulty: 'ertaina',
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
@@ -463,9 +475,12 @@ export default function App() {
         includedCodes: [],
         allowProvisionalSpecialties: true,
       });
+      setIncomingChallenge(null);
+      setMarathonRun(null);
+      setFocusMode(false);
       setActivePlayGame(fresh);
+      setSection('play');
     } catch (error) {
-      setActivePlayGame(null);
       setApplicationError(type === 'aditz_zirkuitua'
         ? lang === 'eu'
           ? 'Aditz-zirkuiturako ez dago oraindik behar adina kolokazio berrikusi eta eskuragarri corpus honetan.'
@@ -482,6 +497,8 @@ export default function App() {
     if(corpusLoading){setApplicationError(lang==='eu'?'Hiztegia kargatzen ari da.':'El vocabulario todavía se está cargando.');return;}
     const daily = getDailyChallengeSpec();
     const meta = getGameMeta(daily.gameType);
+    setFocusMode(false);
+    setDailyLoading(true);
     setSection('play');
     try {
       const row = await loadDailyWordle();
@@ -507,9 +524,9 @@ export default function App() {
       setActivePlayGame(fresh);
     } catch (error) {
       if(request !== dailyRequest.current)return;
-      setActivePlayGame(null);
+      setSection('home');
       setApplicationError(error instanceof Error ? error.message : 'El reto de hoy no tiene material suficiente en este corpus.');
-    }
+    } finally { if(request===dailyRequest.current)setDailyLoading(false); }
   };
 
   const startSurpriseGame = () => {
@@ -519,6 +536,9 @@ export default function App() {
   };
 
   const startPracticeDiscoveredWords = (onlyDifficult = false) => {
+    if(corpusLoading)return;
+    dailyRequest.current++;
+    setDailyLoading(false);
     const pool = onlyDifficult
       ? discoveredWords.filter((w) => w.difficult)
       : discoveredWords;
@@ -576,11 +596,15 @@ export default function App() {
   const studioSecondaryNav: { id: AppSection; label: string }[] =
     lang === 'eu'
       ? [
+          { id: 'magazine', label: 'Aldizkariak' },
+          { id: 'library', label: 'Liburutegia' },
           { id: 'vocabulary', label: 'Hiztegiaren kudeaketa' },
           { id: 'review', label: 'Berrikuspen editoriala' },
           { id: 'print', label: 'Inprimaketa-aukerak' },
         ]
       : [
+          { id: 'magazine', label: 'Revistas' },
+          { id: 'library', label: 'Biblioteca' },
           { id: 'vocabulary', label: 'Gestión del vocabulario' },
           { id: 'review', label: 'Revisión editorial' },
           { id: 'print', label: 'Ajustes de impresión' },
@@ -597,13 +621,21 @@ export default function App() {
 
   const primaryNavItems: [AppSection, string][] = [
     ['home', t.nav.home],
+    ['catalog', lang === 'eu' ? 'Jokoak' : 'Juegos'],
     ['dictionary', lang === 'eu' ? 'Hiztegia' : 'Diccionario'],
-    ['play', t.nav.play],
-    ['generator', t.nav.studio],
-    ['magazine', t.nav.magazine],
-    ['library', t.nav.library],
+    ['progress', lang === 'eu' ? 'Aurrerapena' : 'Progreso'],
+    ['generator', lang === 'eu' ? 'Inprimatu' : 'Imprimir'],
   ];
 
+  const resumableGame = chooseResumableGame(activePlayGame,loadLastActivePlayGame<GameInstance>(),progress.solvedGameIds,id=>Boolean(loadGameDraft(id)));
+  const resumeGame = () => {
+    if(!resumableGame)return;
+    if(marathonRun?.rounds[marathonRun.currentRoundIdx]?.seed!==resumableGame.seed)setMarathonRun(null);
+    setApplicationError(null);
+    setIncomingChallenge(null);
+    setActivePlayGame(resumableGame);
+    navigateSection('play');
+  };
   const isFocusActive = focusMode && section === 'play';
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
 
@@ -631,9 +663,7 @@ export default function App() {
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id ||
-                  (id === 'generator' &&
-                    (section === 'vocabulary' || section === 'review' || section === 'print'));
+                  section === id || (id==='catalog'&&section==='play') || (id==='generator'&&isStudioSection);
                 return (
                   <button
                     key={id}
@@ -683,13 +713,6 @@ export default function App() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={startDailyChallenge}
-                className="tile-btn px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-[#E85D4A] text-white hover:bg-[#D64B38] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {t.nav.newGame}
-              </button>
             </div>
           </div>
 
@@ -702,10 +725,10 @@ export default function App() {
               <button
                 key={id}
                 type="button"
-                aria-current={section === id || (id === 'generator' && isStudioSection) ? 'page' : undefined}
+                aria-current={section === id || (id==='catalog'&&section==='play') || (id === 'generator' && isStudioSection) ? 'page' : undefined}
                 onClick={() => navigateSection(id)}
                 className={`whitespace-nowrap shrink-0 min-h-10 cursor-pointer ${
-                  section === id || (id === 'generator' && isStudioSection)
+                  section === id || (id==='catalog'&&section==='play') || (id === 'generator' && isStudioSection)
                     ? 'text-[#E85D4A] underline underline-offset-4 font-extrabold'
                     : 'hover:text-[#1B2A32]'
                 }`}
@@ -774,25 +797,14 @@ export default function App() {
             </button>
           </div>
         )}
-        {section === 'home' && (
-          <HomeView
-            lang={lang}
-            corpus={corpus}
-            games={availableSavedGames}
-            magazines={savedMagazines}
-            progress={progress}
-            discoveredWords={discoveredWords}
-            onNavigate={navigateSection}
-            onStartGenerator={startGeneratorFor}
-            onStartPlay={startPlayFor}
-            onStartDailyChallenge={startDailyChallenge}
-            onStartSurpriseGame={startSurpriseGame}
-            onStartMarathon={startExpressMarathon}
-            onPracticeDiscoveredWords={startPracticeDiscoveredWords}
-            onToggleWordDifficult={handleToggleWordDifficult}
-          />
-        )}
-
+        {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
+          discoveredCount={discoveredWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
+          onNavigate={navigateSection} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame}/>}
+        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
+          onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon}/>}
+        {section === 'progress' && <ProgressView lang={lang} progress={progress} discoveredWords={discoveredWords}
+          onStartDailyChallenge={startDailyChallenge} onPracticeDiscoveredWords={startPracticeDiscoveredWords} onToggleWordDifficult={handleToggleWordDifficult}/>}
+        
         {section === 'dictionary' && (
           <StudentDictionaryView
             lang={lang}
@@ -830,7 +842,8 @@ export default function App() {
           />
         )}
 
-        {section === 'play' && (
+        {section === 'play' && dailyLoading && <div role="status" className="max-w-xl mx-auto rounded-2xl bg-white border border-[#D6DDE0] p-6 text-sm text-[#51646F]">{lang==='eu'?'Gaurko hitza kargatzen…':'Cargando la palabra del día…'}</div>}
+        {section === 'play' && !dailyLoading && (
           <PlayOnlineView
             lang={lang}
             corpus={corpus}
@@ -845,6 +858,7 @@ export default function App() {
             incomingChallenge={incomingChallenge}
             marathonRun={marathonRun}
             onStartDailyWordle={startDailyChallenge}
+            onOpenCatalog={()=>navigateSection('catalog')}
             onThemeGroupChange={setSelectedThemeGroupId}
             onDismissChallenge={() => setIncomingChallenge(null)}
             onStartMarathon={startExpressMarathon}

@@ -588,6 +588,8 @@ export interface OposikConnectionConfig {
 
 export type AppSection =
   | 'home'
+  | 'catalog'
+  | 'progress'
   | 'generator'
   | 'play'
   | 'magazine'
