@@ -110,6 +110,23 @@ export interface SpecialtyGroup {
   roots: string[];
 }
 
+export interface DailyWordleRecord {
+  play_date: string; entry_code: string; word_eu: string; definition_eu: string; meaning_es: string; status: 'published';
+}
+export interface KontsultaTurn {
+  id: string; role: 'professional' | 'patient' | 'family' | 'other'; speaker_eu: string; speaker_es: string; text_eu: string; text_es: string;
+}
+export interface KontsultaTask {
+  id: string; target_turn_id: string; prompt_eu: string; prompt_es: string; options: {id:string;text_eu:string}[];
+  correct_option_id: string; explanation_eu: string; explanation_es: string;
+}
+export interface KontsultaScenario {
+  code: string; specialty_code: string; source_code: string; source_item_code?:string; source_title: string; source_locus: string; source_url: string;
+  origin: 'literal'|'adapted'|'original_from_source'; title_eu:string; title_es:string; context_eu:string; context_es:string;
+  objective_eu:string; objective_es:string; level:string; turns:KontsultaTurn[]; tasks:KontsultaTask[];
+  entry_codes:string[]; status:'published'; reuse_checked:true; reviewed_at:string;
+}
+
 export interface CorpusSnapshot {
   sourceMode: 'demo' | 'oposik';
   sourceLabel: string;
@@ -122,6 +139,8 @@ export interface CorpusSnapshot {
   sources: OsasunSource[];
   evidence: OsasunEvidence[];
   loadWarnings?: string[];
+  dailyWordle?: DailyWordleRecord | null;
+  consultations?: KontsultaScenario[];
 }
 
 export type GameType =
@@ -464,7 +483,7 @@ export interface OsasunEspedienteaBoard {
 }
 
 export interface HitzEzkutuaBoard {
-  kind: 'hitz_ezkutua'; word: string; length: number; attempts: 6; clue: ClueItem;
+  kind: 'hitz_ezkutua'; word: string; length: number; attempts: 6; clue: ClueItem; playDate: string;
 }
 export interface HitzLoturakBoard {
   kind: 'hitz_loturak'; startClue: string;
@@ -473,7 +492,7 @@ export interface HitzLoturakBoard {
 }
 export interface KontsultaBoard {
   kind: 'kontsulta';
-  cards: { id: string; message_es: string; answer: string; options: string[]; explanation_eu: string; explanation_es: string; sourceCode: string; itemId?: string; source: string }[];
+  cards: { id:string; scenarioCode:string; specialtyCode:string; title_eu:string; title_es:string; context_eu:string; context_es:string; level:string; objective_eu:string; objective_es:string; turns:KontsultaTurn[]; target_speaker_eu:string; target_speaker_es:string; prompt_eu:string; prompt_es:string; message_es:string; answer:string; options:string[]; explanation_eu:string; explanation_es:string; sourceCode:string; sourceUrl:string; source:string; origin:KontsultaScenario['origin'] }[];
 }
 
 export type GameBoard =

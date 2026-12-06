@@ -13,6 +13,7 @@ import type {
 } from '../types/osasun';
 import { buildDemoCorpus } from './demoCorpus';
 import { STUDY_AREAS } from './studyAreas';
+import { parseDailyWordle, parseKontsultaScenario } from './activityRecords';
 
 /**
  * Eight broad didactic specialty groups adapted directly from SUSTRAI's
@@ -465,6 +466,16 @@ export async function fetchPaginated<T>(
   return rows;
 }
 
+/** RLS exposes today's published row only. Never fall back to a random word. */
+export async function loadDailyWordle() {
+  const config=getStoredOposikConfig();
+  if(!config || !validatePublishableKey(config.publishableKey).ok)return null;
+  const client=createClient(config.url,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await client.from('osahitz_wordle_daily').select('play_date,entry_code,word_eu,definition_eu,meaning_es,status').maybeSingle();
+  if(error)throw new Error(error.message);
+  return parseDailyWordle(data);
+}
+
 /**
  * Loads read-only vocabulary from Osahitz Supabase if configured,
  * otherwise cleanly returns the clearly labeled Demo Corpus without faking a live connection.
@@ -518,12 +529,13 @@ export async function loadCorpus(
       }
     };
 
-    const [rawSpecialties, rawItems, rawSenses, rawSources, rawEvidence] = await Promise.all([
+    const [rawSpecialties, rawItems, rawSenses, rawSources, rawEvidence, rawConsultations] = await Promise.all([
       safeFetchAny('osasun_specialties'),
       safeFetchAny('osasun_items'),
       safeFetchAny('osasun_senses'),
       safeFetchAny('osasun_sources'),
       safeFetchAny('osasun_evidence'),
+      safeFetchAny('osahitz_kontsulta_scenarios'),
     ]);
 
     const specialties: OsasunSpecialty[] = rawSpecialties
@@ -579,6 +591,7 @@ export async function loadCorpus(
         assignments,
         sources,
         evidence,
+        consultations: rawConsultations.map(parseKontsultaScenario).filter((s): s is NonNullable<typeof s> => s !== null),
         loadWarnings: loadWarnings.sort(),
       },
       warning: loadWarnings.length ? `Carga parcial de Osahitz: ${loadWarnings.join(' · ')}` : undefined,

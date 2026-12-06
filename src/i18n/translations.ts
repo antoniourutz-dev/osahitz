@@ -437,7 +437,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   },
   {
     id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Wordle sanitario',
-    tagline_eu: 'Asmatu osasun-hitza sei saiakeratan.', tagline_es: 'Descubre el término sanitario en seis intentos.',
+    tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
     phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
     accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
   },
@@ -461,7 +461,7 @@ export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_C
   .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
 /** Extra layouts remain available for the print studio, not the online carousel. */
 export const PRINT_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
-  ...GAME_CATALOG,
+  ...GAME_CATALOG.filter(game => game.id !== 'hitz_ezkutua'),
   ...ALL_GAME_CATALOG.filter(game => ['hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id)),
 ]);
 export function isAvailableGame(type: GameType): boolean {
