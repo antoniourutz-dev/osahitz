@@ -644,7 +644,7 @@ export default function App() {
   const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer} as const;
   const isFocusActive = focusMode && section === 'play';
   const phoneNavVisible=phoneLayout&&!isFocusActive&&!keyboardOpen;
-  useEffect(()=>{if(phoneLayout)window.scrollTo(0,0);},[section,phoneLayout]);
+  useEffect(()=>{if(phoneLayout)window.scrollTo({top:0,behavior:'instant'});},[section,phoneLayout]);
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
 
   return (

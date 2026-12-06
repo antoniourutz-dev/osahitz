@@ -125,12 +125,15 @@ async function testApp(page,label){
   await page.getByTestId('learning-progress').waitFor();
   await checkPage(page,label+' progress');
   if(phone){
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    // The global stylesheet enables smooth scrolling. Measure the settled end position.
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+    await page.waitForFunction(()=>Math.abs(document.documentElement.scrollHeight-window.innerHeight-window.scrollY)<=2);
     const box=await nav.boundingBox();
     const main=await page.locator('#main-content').boundingBox();
-    assert.ok(box&&main&&main.y+main.height<=box.y+2,label+' last content not covered by tab bar');
+    assert.ok(box&&main&&main.y+main.height<=box.y+2,label+' last content not covered by tab bar '+JSON.stringify({box,main}));
     await nav.getByRole('button',{name:'Inicio',exact:true}).click();
     await page.getByTestId('learning-home').waitFor();
+    await page.waitForFunction(()=>scrollY<=2);
     assert.ok(await page.evaluate(()=>scrollY<=2),label+' tab navigation resets scroll');
     await checkPage(page,label+' bottom navigation');
   }else{
