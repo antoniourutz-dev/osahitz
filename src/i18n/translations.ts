@@ -260,6 +260,12 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     motif: 'grid',
   },
   {
+    id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Wordle sanitario',
+    tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
+    phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
+    accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
+  },
+  {
     id: 'hitz_multzoak',
     number: '02',
     name_eu: 'Hitz Multzoak',
@@ -434,12 +440,6 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     accentHex: '#B45309',
     softBgHex: '#FEF3C7',
     motif: 'dossier',
-  },
-  {
-    id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Wordle sanitario',
-    tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
-    phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
-    accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
   },
   {
     id: 'hitz_loturak', number: '14', name_eu: 'Hitz Loturak', name_es: 'Dominó lingüístico',
