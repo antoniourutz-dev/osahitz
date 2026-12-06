@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { GAME_CATALOG, getGameMeta, isAvailableGame } from '../src/i18n/translations';
+import { GAME_CATALOG, PRINT_GAME_CATALOG, getGameMeta, isAvailableGame } from '../src/i18n/translations';
 import { getDailyChallengeSpec, loadPlayerProgress, evaluatePlayerAchievements } from '../src/storage/playerProgress';
 import { createExpressMarathon } from '../src/utils/marathonEngine';
 import { publicSourceText } from '../src/utils/publicText';
@@ -11,6 +11,9 @@ import { StudentDictionaryView } from '../src/components/StudentDictionaryView';
 
 test('withdrawn game is absent from catalog, daily rotation and every marathon seed', () => {
   assert.equal(GAME_CATALOG.length, 9);
+  assert.deepEqual(GAME_CATALOG.slice(0, 2).map(g => g.id), ['gurutzegrama', 'hitz_ezkutua']);
+  assert.equal(getGameMeta('hitz_ezkutua').number, '02');
+  assert.equal(PRINT_GAME_CATALOG.some(g => g.id === 'hitz_ezkutua'), false);
   for (const id of ['hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'] as const) assert.equal(isAvailableGame(id), false);
   assert.equal(isAvailableGame('aditz_zirkuitua'), false);
   assert.equal(getGameMeta('aditz_zirkuitua').id, 'aditz_zirkuitua', 'Legacy files keep their correct metadata');
