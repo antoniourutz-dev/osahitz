@@ -212,6 +212,48 @@ export function renderGamePageToPdf(
   };
 
   switch (game.board.kind) {
+    case 'hitz_loturak': {
+      const board=game.board;
+      const line=(value:string,bold=false)=>{
+        doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize((isA5?8:9)*fontBoost);doc.setTextColor(...pal.ink);
+        const lines=doc.splitTextToSize(value,contentW);
+        ensureSpace(lines.length*4+3);doc.text(lines,marginX,y+3);y+=lines.length*4+3;
+      };
+      line((options.lang==='eu'?'Hasiera: ':'Inicio: ')+board.startClue,true);
+      line(options.teacher?board.solutionOrder.join(' - '):board.tiles.map(()=> '____').join(' - '));
+      const tiles=options.teacher?board.solutionOrder.map(id=>board.tiles.find(t=>t.id===id)!):board.tiles;
+      for(const tile of tiles){
+        doc.setFont('helvetica','normal');doc.setFontSize((isA5?8:9)*fontBoost);doc.setTextColor(...pal.ink);
+        const leftW=contentW*.36;
+        const left=doc.splitTextToSize(tile.id+' · '+tile.term,leftW-6);
+        const right=doc.splitTextToSize(tile.nextClue||(options.lang==='eu'?'AMAIERA':'FIN'),contentW-leftW-6);
+        const h=Math.max(16,Math.max(left.length,right.length)*4+7);
+        ensureSpace(h+3);doc.setDrawColor(...pal.borderStrong);doc.rect(marginX,y,contentW,h,'S');doc.line(marginX+leftW,y,marginX+leftW,y+h);
+        doc.text(left,marginX+3,y+5);doc.text(right,marginX+leftW+3,y+5);y+=h+3;
+      }
+      break;
+    }
+    case 'kontsulta': {
+      const board=game.board;
+      const line=(value:string,bold=false)=>{
+        doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize((isA5?8:9)*fontBoost);doc.setTextColor(...pal.ink);
+        const lines=doc.splitTextToSize(value,contentW);
+        // Long dialogue excerpts can span a page safely.
+        for(const row of lines){ensureSpace(5);doc.text(row,marginX,y+3);y+=4;}y+=1;
+      };
+      board.cards.forEach((card,i)=>{
+        ensureSpace(22);
+        line((i+1)+'. '+(options.lang==='eu'?card.title_eu:card.title_es)+' · '+card.level,true);
+        line(options.lang==='eu'?card.context_eu:card.context_es);
+        card.turns.forEach(t=>line((options.lang==='eu'?t.speaker_eu:t.speaker_es)+': '+t.text_eu));
+        line((options.lang==='eu'?card.target_speaker_eu:card.target_speaker_es)+': '+(options.teacher?card.answer:'________________'));
+        line(options.lang==='eu'?card.prompt_eu:card.prompt_es,true);
+        card.options.forEach((o,j)=>line((options.teacher&&o===card.answer?'[X] ':'[ ] ')+String.fromCharCode(65+j)+'. '+o));
+        if(options.teacher)line(options.lang==='eu'?card.explanation_eu:card.explanation_es);
+        line(card.source);y+=4;
+      });
+      break;
+    }
     case 'gurutzegrama': {
       const board = game.board;
       const cells = validateCrosswordBoard(board, game.clueLang);

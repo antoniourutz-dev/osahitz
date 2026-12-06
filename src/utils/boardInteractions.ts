@@ -273,6 +273,10 @@ export function isSingleItemCorrect(
   if (!norm) return false;
 
   switch (b.kind) {
+    case 'hitz_ezkutua':
+    case 'hitz_loturak':
+    case 'kontsulta':
+      return gradeGame(game,{[itemKey]:candidateValue}).itemResults[itemKey]==='correct';
     case 'gurutzegrama': {
       const entry = b.entries.find((e) => e.id === itemKey);
       return Boolean(entry && norm === entry.word);

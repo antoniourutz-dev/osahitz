@@ -17,7 +17,7 @@ import {
   recordCompletedGame,
   recordCompletedMarathon,
 } from '../src/storage/playerProgress';
-import type { GameType } from '../src/types/osasun';
+import { GAME_CATALOG } from '../src/i18n/translations';
 
 test('challengeLink encodes and parses valid challenge URLs and rejects malformed ones', () => {
   const url = encodeChallengeUrl('https://osasun-jokoak.app/?old=1#hash', {
@@ -140,22 +140,9 @@ test('player passport activity heatmap and all 8 achievements unlock accurately'
   let prog = defaultPlayerProgress();
   assert.equal(evaluatePlayerAchievements(prog).filter((a) => a.unlocked).length, 0);
 
-  const allTypes: GameType[] = [
-    'gurutzegrama',
-    'hitz_multzoak',
-    'hexahitz',
-    'osasunmetro',
-    'hitzkodea',
-    'hitzsudokua',
-    'hitzeraikuntza',
-    'aditz_zirkuitua',
-    'hitzizarrak',
-    'hitzlabirintoa',
-    'osasun_roskoa',
-    'osasun_espedientea',
-  ];
+  const allTypes = GAME_CATALOG.map(g=>g.id);
 
-  // Record 3 consecutive days + fast win + no-hint win + combo 4 + all 12 games
+  // Record 3 consecutive days + fast win + no-hint win + combo 4 + all public games
   const days = ['2026-12-02', '2026-12-03', '2026-12-04'];
   allTypes.forEach((gt, idx) => {
     const res = recordCompletedGame(prog, {

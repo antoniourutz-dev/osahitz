@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDemoCorpus } from '../src/data/demoCorpus';
+import { activityFixture } from './activityFixture';
 import { allGroupIds } from '../src/data/oposikAdapter';
 import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
@@ -9,7 +9,7 @@ import { assembleExpressionFragments } from '../src/engines/phase2Engines';
 import { computeHintPatch } from '../src/utils/gameFeel';
 import type { GameType } from '../src/types/osasun';
 
-const corpus = buildDemoCorpus();
+const corpus = activityFixture();
 function make(type: GameType, seed = 'MOBILE-AUDIT') {
   const meta = getGameMeta(type);
   return generateGame(corpus, { gameType: type, seed, title: '', selectedGroupIds: allGroupIds(), selectedSpecialtyCodes: [],
@@ -17,7 +17,7 @@ function make(type: GameType, seed = 'MOBILE-AUDIT') {
     excludedCodes: [], includedCodes: [], allowProvisionalSpecialties: true });
 }
 
-test('all ten remaining games agree on board solutions, grading and completed hints across seeds', () => {
+test('all remaining public games agree on board solutions, grading and completed hints across seeds', () => {
   for (const meta of GAME_CATALOG.filter(m => m.id !== 'gurutzegrama')) for (let seed = 0; seed < 8; seed++) {
     const game = make(meta.id, `REMAINING-${seed}`);
     assert.ok(validateGame(game).valid, meta.id);

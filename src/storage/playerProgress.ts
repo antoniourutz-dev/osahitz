@@ -1,3 +1,4 @@
+import { madridDate } from '../data/activityRecords';
 import { GAME_CATALOG } from '../i18n/translations';
 import type { DifficultyLevel, GameType, UILang } from '../types/osasun';
 
@@ -49,19 +50,6 @@ export interface PlayerRankInfo {
 
 const PROGRESS_KEY = 'osasun_jokoak_player_progress_v1';
 
-const DAILY_ROTATION: readonly GameType[] = [
-  'gurutzegrama',
-  'hitz_multzoak',
-  'hitzsudokua',
-  'hitzkodea',
-  'osasunmetro',
-  'hexahitz',
-  'osasun_roskoa',
-  'hitzlabirintoa',
-  'hitzeraikuntza',
-  'hitzizarrak',
-  'osasun_espedientea',
-];
 
 const RANK_TIERS: readonly Omit<PlayerRankInfo, 'nextLevelPoints' | 'pctToNext'>[] = [
   { level: 1, title_eu: 'Kuxkuxeroa', title_es: 'Curioso', minPoints: 0, accentHex: '#0D7A82' },
@@ -128,10 +116,7 @@ export function buildShareSummary(params: {
 }
 
 export function getTodayIsoDate(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return madridDate(now);
 }
 
 export function getDailyChallengeSpec(dateStr = getTodayIsoDate()): {
@@ -140,11 +125,7 @@ export function getDailyChallengeSpec(dateStr = getTodayIsoDate()): {
   seed: string;
   challengeNumber: number;
 } {
-  let hash = 0;
-  for (let i = 0; i < dateStr.length; i++) {
-    hash = (hash * 31 + dateStr.charCodeAt(i)) >>> 0;
-  }
-  const gameType = DAILY_ROTATION[hash % DAILY_ROTATION.length];
+  const gameType: GameType = 'hitz_ezkutua';
   const epochDay = Math.max(
     1,
     Math.floor((Date.parse(`${dateStr}T00:00:00Z`) - Date.parse('2026-01-01T00:00:00Z')) / 86400000) + 1

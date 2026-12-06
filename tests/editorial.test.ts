@@ -1,3 +1,4 @@
+import { activityFixture } from './activityFixture';
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
@@ -130,8 +131,8 @@ test('an entire imported bundle commits in one write and failed imports change n
 });
 
 test('library JSON round-trips the actual payload of every game engine', () => {
-  for (const meta of [...GAME_CATALOG, getGameMeta('aditz_zirkuitua')]) {
-    const game = generateGame(corpus, {
+  for (const meta of [...GAME_CATALOG, ...(['aditz_zirkuitua','hexahitz','osasunmetro','hitzizarrak','hitzsudokua','hitzlabirintoa'] as const).map(getGameMeta)]) {
+    const game = generateGame(activityFixture(), {
       ...config, gameType: meta.id, wordCount: meta.defaultCount,
       seed: `IMPORT-${meta.id}`, includePhrases: meta.id === 'hitzeraikuntza',
     });

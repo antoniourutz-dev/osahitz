@@ -40,6 +40,8 @@ import {
 } from './phase3Engines';
 import { hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase } from './prng';
 
+import { generateNewGame, validateNewGame, gradeNewGame, countNewGameEligible } from './newGames';
+
 export interface GameEngineAdapter {
   type: GameType;
   generate: (corpus: CorpusSnapshot, config: GameConfig) => GameInstance;
@@ -74,6 +76,9 @@ function definitionEligibleCount(corpus: CorpusSnapshot, config: GameConfig): nu
 }
 
 export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
+  hitz_ezkutua: { type: 'hitz_ezkutua', generate: generateNewGame, validate: validateNewGame, grade: gradeNewGame, countEligible: countNewGameEligible },
+  hitz_loturak: { type: 'hitz_loturak', generate: generateNewGame, validate: validateNewGame, grade: gradeNewGame, countEligible: countNewGameEligible },
+  kontsulta: { type: 'kontsulta', generate: generateNewGame, validate: validateNewGame, grade: gradeNewGame, countEligible: countNewGameEligible },
   gurutzegrama: {
     type: 'gurutzegrama',
     generate: generateCrosswordGame,
@@ -184,7 +189,8 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
 export function generateGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const engine = GAME_REGISTRY[config.gameType];
   if (!engine) throw new Error(`Unsupported game type: ${config.gameType}`);
-  const instance: GameInstance = { ...engine.generate(corpus, config), studyScopeLabels: describeStudyScopes(corpus, config) };
+  const built = engine.generate(corpus, config);
+  const instance: GameInstance = { ...built, studyScopeLabels: describeStudyScopes(corpus, built.configSnapshot) };
   const report = validateGame(instance);
   if (!report.valid) {
     throw new Error(`Balidazio akatsa (${config.gameType}): ${report.errors.join(' ')}`);
@@ -252,8 +258,10 @@ export function getGameAvailability(corpus: CorpusSnapshot, config: GameConfig):
   available: boolean; eligibleCount: number; reason_eu?: string; reason_es?: string;
 } {
   const eligibleCount = countEligibleTerms(corpus, config);
-  const minimum = config.gameType === 'osasun_espedientea' ? 2 : config.gameType === 'hitzeraikuntza' ? 3 : 4;
+  const minimum = config.gameType === 'hitz_ezkutua' ? 1 : config.gameType === 'kontsulta' ? 1 : config.gameType === 'osasun_espedientea' ? 2 : config.gameType === 'hitzeraikuntza' ? 3 : 4;
   if (eligibleCount >= minimum) return { available: true, eligibleCount };
+  if (config.gameType==='kontsulta') return {available:false,eligibleCount,reason_eu:'Ez dago argitaratutako elkarrizketa egokirik.',reason_es:'No hay situaciones comunicativas publicadas para este ámbito.'};
+  if (config.gameType==='hitz_ezkutua') return {available:false,eligibleCount,reason_eu:'Gaurko hitza ez dago argitaratuta.',reason_es:'La palabra de hoy no está publicada.'};
   if (config.gameType === 'aditz_zirkuitua') return {
     available: false, eligibleCount,
     reason_eu: 'Gutxienez lau aditz-osagarri bikote argitaratu eta esplizituki dokumentatu behar dira. Ez da testutik segmentaziorik asmatzen.',

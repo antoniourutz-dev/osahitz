@@ -4,6 +4,7 @@ import { getClueParts } from '../utils/clueFormatter';
 
 /** Recheck the current snapshot, including edits made after generation. */
 export function assertGameExportable(game: GameInstance): void {
+  if(game.gameType==='hitz_ezkutua')throw new Error('El Wordle diario solo está disponible en línea.');
   const validation = validateGame(game);
   const errors = [...validation.errors];
   if (game.clues.some((clue) => !getClueParts(clue, game.clueLang).main)) {

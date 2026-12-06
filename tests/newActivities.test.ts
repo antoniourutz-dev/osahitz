@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { activityFixture } from './activityFixture';
+import { allGroupIds } from '../src/data/oposikAdapter';
+import { madridDate, parseKontsultaScenario } from '../src/data/activityRecords';
+import { wordleFeedback } from '../src/engines/newGames';
+import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
+import { getDailyChallengeSpec } from '../src/storage/playerProgress';
+import { restoreWordleSession } from '../src/components/DailyWordleBoard';
+import { assertGameSnapshot, DEFAULT_PRINT_SETTINGS } from '../src/storage/editorialLibrary';
+import { PrintSheetPreview } from '../src/components/PrintSheetPreview';
+import { buildGamePdfBytes } from '../src/exporters/pdfExporter';
+import type { GameType, GameConfig } from '../src/types/osasun';
+const config=(gameType:GameType,seed='TEST'):GameConfig=>({gameType,seed,title:'Test',selectedGroupIds:allGroupIds(),selectedSpecialtyCodes:[],wordCount:6,difficulty:'ertaina',includePhrases:false,clueLang:'eu',excludedCodes:[],includedCodes:[]});
+test('Madrid day changes at local midnight including DST',()=>{
+  assert.equal(madridDate(new Date('2026-07-01T22:00:00Z')),'2026-07-02');
+  assert.equal(madridDate(new Date('2026-12-01T23:00:00Z')),'2026-12-02');
+  assert.equal(madridDate(new Date('2026-12-01T22:59:59Z')),'2026-12-01');
+  assert.equal(getDailyChallengeSpec('2026-12-06').gameType,'hitz_ezkutua');
+});
+test('Wordle consumes repeated letters exactly once',()=>{
+  assert.deepEqual(wordleFeedback('KAKAO','AAAAA'),['absent','exact','absent','exact','absent']);
+  assert.deepEqual(wordleFeedback('KAKAO','AKKAA'),['present','present','exact','exact','absent']);
+});
+test('daily calendar ignores filters and random seeds; missing or stale calendar fails closed',()=>{
+  const c=activityFixture();
+  const a=generateGame(c,config('hitz_ezkutua','a'));
+  const b=generateGame(c,{...config('hitz_ezkutua','b'),selectedGroupIds:[],excludedCodes:[c.entries[0].code]});
+  assert.equal(a.id,b.id);assert.deepEqual(a.board,b.board);
+  assert.throws(()=>generateGame({...c,dailyWordle:null},config('hitz_ezkutua')));
+  assert.throws(()=>generateGame({...c,dailyWordle:{...c.dailyWordle!,play_date:'2020-01-01'}},config('hitz_ezkutua')));
+  assert.equal(a.board.kind,'hitz_ezkutua');if(a.board.kind!=='hitz_ezkutua')throw Error('wrong board');
+  assert.equal(restoreWordleSession({guesses:[a.board.word,'XXXXXX'],result:'playing'},a.board).result,'won');
+  assert.equal(restoreWordleSession({guesses:Array(8).fill('XXXXXX')},a.board).guesses.length,6);
+  assert.equal(restoreWordleSession({guesses:Array(6).fill('XXXXXX')},a.board).result,'lost');
+  assert.throws(()=>buildGamePdfBytes(a,{teacher:true,settings:DEFAULT_PRINT_SETTINGS,lang:'eu'}));
+});
+test('Consultation rejects drafts and options that do not match the recorded turn',()=>{
+  const c=activityFixture(),s=c.consultations![0];
+  assert.ok(parseKontsultaScenario(s));
+  assert.equal(parseKontsultaScenario({...s,status:'draft'}),null);
+  const broken=structuredClone(s);broken.tasks[0].correct_option_id='C';
+  assert.equal(parseKontsultaScenario(broken),null);
+  assert.throws(()=>generateGame({...c,consultations:[]},config('kontsulta')));
+  assert.throws(()=>generateGame(c,{...config('kontsulta'),selectedGroupIds:[],selectedSpecialtyCodes:['neumologia']}));
+});
+test('Domino and consultation snapshots survive validation and print with options',()=>{
+  const c=activityFixture();
+  for(const type of ['hitz_loturak','kontsulta'] as const){
+    const game=generateGame(c,config(type));assertGameSnapshot(game);
+    assert.ok(validateGame(game).valid);assert.equal(gradeGame(game,game.solutions).scorePct,100);
+    const html=renderToStaticMarkup(createElement(PrintSheetPreview,{game,settings:DEFAULT_PRINT_SETTINGS,teacher:false,lang:'es'}));
+    assert.ok(html.includes('Inicio')||html.includes('Prueba'));
+    const bytes=buildGamePdfBytes(game,{teacher:false,settings:DEFAULT_PRINT_SETTINGS,lang:'es'});
+    assert.ok(bytes.length>1000);
+  }
+});

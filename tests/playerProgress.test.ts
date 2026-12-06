@@ -12,13 +12,15 @@ import {
 } from '../src/storage/playerProgress';
 import type { GameType } from '../src/types/osasun';
 
-test('getDailyChallengeSpec is deterministic per date and rotates across games', () => {
+test('getDailyChallengeSpec is deterministic and uses the daily Wordle', () => {
   const d1 = getDailyChallengeSpec('2026-12-03');
   const d1Again = getDailyChallengeSpec('2026-12-03');
   const d2 = getDailyChallengeSpec('2026-12-04');
 
   assert.deepEqual(d1, d1Again);
   assert.equal(d1.seed, 'DAILY-2026-12-03');
+  assert.equal(d1.gameType,'hitz_ezkutua');
+  assert.equal(d2.gameType,'hitz_ezkutua');
   assert.equal(d2.challengeNumber, d1.challengeNumber + 1);
 });
 

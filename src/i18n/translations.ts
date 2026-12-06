@@ -435,12 +435,35 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     softBgHex: '#FEF3C7',
     motif: 'dossier',
   },
+  {
+    id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Wordle sanitario',
+    tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
+    phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
+    accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
+  },
+  {
+    id: 'hitz_loturak', number: '14', name_eu: 'Hitz Loturak', name_es: 'Dominó lingüístico',
+    tagline_eu: 'Lotu hitzak eta definizioak kate bakarrean.', tagline_es: 'Encadena términos y definiciones en un dominó.',
+    phase: 3, mood: 'logic', defaultCount: 6, countOptions: [4,6,8], supportsPhrases: true,
+    accentHex: '#0D7A82', softBgHex: '#E6F5F6', motif: 'domino',
+  },
+  {
+    id: 'kontsulta', number: '15', name_eu: 'Kontsulta', name_es: 'Consulta sanitaria',
+    tagline_eu: 'Landu osasun-arloko komunikazioa benetako esamoldeekin.', tagline_es: 'Practica la comunicación sanitaria con expresiones documentadas.',
+    phase: 3, mood: 'speed', defaultCount: 4, countOptions: [3,4,6], supportsPhrases: true,
+    accentHex: '#2563EB', softBgHex: '#E8F0FE', motif: 'consultation',
+  },
 ]);
 
 /** Temporarily withdrawn games remain readable in legacy files, but are never offered. */
 export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_CATALOG
-  .filter(game => game.id !== 'aditz_zirkuitua')
+  .filter(game => !['aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
   .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
+/** Extra layouts remain available for the print studio, not the online carousel. */
+export const PRINT_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
+  ...GAME_CATALOG.filter(game => game.id !== 'hitz_ezkutua'),
+  ...ALL_GAME_CATALOG.filter(game => ['hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id)),
+]);
 export function isAvailableGame(type: GameType): boolean {
   return GAME_CATALOG.some(game => game.id === type);
 }

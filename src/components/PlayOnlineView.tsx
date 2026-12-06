@@ -61,6 +61,7 @@ interface Props {
   excludedCodes?: string[];
   incomingChallenge: ChallengeSpec | null;
   marathonRun: MarathonRunState | null;
+  onStartDailyWordle?: () => void;
   onThemeGroupChange: (groupId: string) => void;
   onDismissChallenge: () => void;
   onStartMarathon: () => void;
@@ -94,6 +95,7 @@ export function PlayOnlineView({
   excludedCodes = [],
   incomingChallenge,
   marathonRun,
+  onStartDailyWordle,
   onThemeGroupChange,
   onDismissChallenge,
   onStartMarathon,
@@ -121,6 +123,7 @@ export function PlayOnlineView({
     themeOverride?: string
   ) => {
     setErrorMsg(null);
+    if(type==='hitz_ezkutua'){setShowPrintSheet(false);onStartDailyWordle?.();return;}
     onDismissChallenge();
     if (!isAvailableGame(type)) {
       setErrorMsg(lang === 'eu'
@@ -160,13 +163,13 @@ export function PlayOnlineView({
   };
 
   const launchRandomGame = () => {
-    const others = GAME_CATALOG.filter((g) => g.id !== activePlayGame?.gameType);
+    const others = GAME_CATALOG.filter((g) => g.id !== activePlayGame?.gameType && g.id!=='hitz_ezkutua' && (g.id!=='kontsulta'||Boolean(corpus.consultations?.length)));
     const pick = others[Math.floor(Math.random() * others.length)] || GAME_CATALOG[0];
     launchQuickPractice(pick.id);
   };
 
   const handleShareChallenge = async (metrics?: { elapsedSec: number; hintsUsed: number }) => {
-    if (!activePlayGame) return;
+    if (!activePlayGame || activePlayGame.gameType==='hitz_ezkutua') return;
     const meta = getGameMeta(activePlayGame.gameType);
     const baseUrl =
       typeof window !== 'undefined'
@@ -264,7 +267,7 @@ export function PlayOnlineView({
             </button>
           )}
 
-          {activePlayGame && (
+          {activePlayGame && activePlayGame.gameType!=='hitz_ezkutua' && (
             <button
               type="button"
               onClick={() => launchQuickPractice(activePlayGame.gameType)}
@@ -646,7 +649,7 @@ export function PlayOnlineView({
             </button>
           )}
 
-          {activePlayGame && !focusMode && (
+          {activePlayGame && activePlayGame.gameType!=='hitz_ezkutua' && !focusMode && (
             <button
               type="button"
               onClick={() => handleShareChallenge()}
@@ -867,7 +870,7 @@ export function PlayOnlineView({
                   {lang === 'eu' ? `${GAME_CATALOG.length} jokoak` : `Los ${GAME_CATALOG.length} juegos`}
                 </h2>
                 <span className="text-[11px] font-mono font-bold text-[#D97706] tabular-nums">
-                  ★ {Object.values(progress.solvedByType || {}).filter((n) => (n || 0) > 0).length}/12
+                  ★ {GAME_CATALOG.filter(g => (progress.solvedByType?.[g.id] || 0) > 0).length}/{GAME_CATALOG.length}
                 </span>
               </div>
               <div className="space-y-1">
@@ -970,8 +973,8 @@ export function PlayOnlineView({
               </h2>
               <p className="text-sm text-[#51646F] max-w-md mx-auto">
                 {lang === 'eu'
-                  ? 'Hautatu 12 jokoetako bat edo sakatu ausazko jokoa hasteko.'
-                  : 'Elige cualquiera de los 12 juegos o pulsa para abrir una partida al azar.'}
+                  ? 'Hautatu joko bat edo sakatu ausazko jokoa hasteko.'
+                  : 'Elige un juego o pulsa para abrir una partida al azar.'}
               </p>
               <button
                 type="button"
@@ -981,7 +984,7 @@ export function PlayOnlineView({
                 {lang === 'eu' ? 'Ausazko jokoa hasi' : 'Empezar partida aleatoria'}
               </button>
             </div>
-          ) : showPrintSheet ? (
+          ) : showPrintSheet && activePlayGame.gameType!=='hitz_ezkutua' ? (
             <div className="space-y-4">
               <div className="no-print tile-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#FBF7F0]">
                 <span className="text-xs font-bold text-[#1B2A32]">

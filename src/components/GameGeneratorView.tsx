@@ -26,7 +26,7 @@ import { StudyScopeSelect } from './StudyScopeSelect';
 import { countEligibleTerms, generateGame, validateGame } from '../engines/registry';
 import { downloadGamePdf } from '../exporters/pdfExporter';
 import { downloadGameWord } from '../exporters/wordExporter';
-import { GAME_CATALOG, getGameMeta, UI_COPY } from '../i18n/translations';
+import { PRINT_GAME_CATALOG, getGameMeta, UI_COPY } from '../i18n/translations';
 import { getClueParts, localizeEditorialWarning, type ClueTextSource } from '../utils/clueFormatter';
 import { GameBoardInteractive } from './GameBoardInteractive';
 import { GameMotifIcon } from './GameMotifIcon';
@@ -299,7 +299,7 @@ export function GameGeneratorView({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
-          {GAME_CATALOG.map((g) => {
+          {PRINT_GAME_CATALOG.map((g) => {
             const active = g.id === selectedGameType;
             return (
               <button

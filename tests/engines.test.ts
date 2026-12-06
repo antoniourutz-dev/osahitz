@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDemoCorpus } from '../src/data/demoCorpus';
+import { activityFixture } from './activityFixture';
 import {
   allGroupIds,
   BROAD_SPECIALTY_GROUPS,
@@ -19,7 +19,7 @@ import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import type { GameConfig, GameType } from '../src/types/osasun';
 
-const corpus = buildDemoCorpus();
+const corpus = activityFixture();
 
 function baseConfig(gameType: GameType, seed: string, wordCount?: number): GameConfig {
   const meta = getGameMeta(gameType);
@@ -141,10 +141,10 @@ test('Editorial & security guards: blocks blocked entries, rejected links, and s
   assert.equal(validatePublishableKey(fakeServiceJwt).ok, false);
 });
 
-test('All 12 game engines generate reproducibly, pass validation, and grade 100% on true solutions', () => {
+test('Public and legacy game engines generate reproducibly, pass validation, and grade 100% on true solutions', () => {
   const seeds = ['ALPHA-101', 'BETA-202', 'GAMMA-303'];
 
-  for (const meta of [...GAME_CATALOG, getGameMeta('aditz_zirkuitua')]) {
+  for (const meta of [...GAME_CATALOG, ...(['aditz_zirkuitua','hexahitz','osasunmetro','hitzizarrak','hitzsudokua','hitzlabirintoa'] as const).map(getGameMeta)]) {
     for (const seed of seeds) {
       const cfg = baseConfig(meta.id, `${meta.id}-${seed}`);
       const gameA = generateGame(corpus, cfg);
