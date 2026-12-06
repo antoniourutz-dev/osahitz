@@ -53,6 +53,9 @@ export function buildCrosswordCandidate(
   opts: CrosswordCandidateOptions = {}
 ): CrosswordCandidate | null {
   const original = String(item.lemma_eu || '').trim();
+  // Numbers can distinguish concepts (1/2 motako diabetesa). Dropping them
+  // would turn different answers into the same word in this letters-only grid.
+  if (/\p{N}/u.test(original)) return null;
   const answer = normalizeAnswer(original);
   const clueLang = opts.clueLang || 'eu';
   const difficulty = opts.difficulty || 'ertaina';
@@ -217,6 +220,7 @@ export function validateCrosswordBoard(board: CrosswordBoard, clueLang: ClueLang
   const adjacency = new Map<string, Set<string>>();
 
   for (const w of board.entries) {
+    if (/\p{N}/u.test(w.original)) throw new Error('Zenbakidun erantzuna ezin da letra hutseko taulan erabili / La respuesta contiene números que el tablero no admite.');
     if (!isValidDefinitionClue(w, w.word, clueLang) || !String(w.source || '').trim() || seen.has(w.word) || !['H', 'V'].includes(w.dir)) {
       throw new Error('Erantzun errepikatua edo pista okerra.');
     }

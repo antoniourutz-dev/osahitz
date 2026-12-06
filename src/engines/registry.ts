@@ -5,6 +5,7 @@ import type {
   GameType,
   GradeResult,
   ValidationReport,
+  StructuredClueFields,
 } from '../types/osasun';
 import { filterEligibleEntries, describeStudyScopes } from '../data/oposikAdapter';
 import {
@@ -198,6 +199,29 @@ export function validateGame(game: GameInstance): ValidationReport {
   for (const clue of game.clues) {
     if (!String(clue.clue || '').trim() || (usesDefinitions && !isValidDefinitionClue(clue, clue.answer, game.clueLang))) {
       errors.push(`Invalid or empty clue: ${clue.id}`);
+    }
+  }
+  // Interactive boards and exported clue lists are separate snapshots. Check
+  // every copy, including the language fields, before either can be published.
+  let definitionRows: [string, StructuredClueFields & { clue: string }][] | undefined;
+  switch (game.board.kind) {
+    case 'gurutzegrama': definitionRows = game.board.entries.map(row => [row.id, row]); break;
+    case 'hexahitz': definitionRows = game.board.petals.map(row => [row.code, row]); break;
+    case 'osasunmetro': definitionRows = game.board.stations.filter(row => row.isBlank).map(row => [row.code, row]); break;
+    case 'hitzkodea': definitionRows = game.board.rows.map(row => [row.code, row]); break;
+    case 'hitzeraikuntza': definitionRows = game.board.expressions.map(row => [row.id, row]); break;
+    case 'osasun_roskoa': definitionRows = game.board.slots.map(row => [row.letter, row]); break;
+  }
+  if (definitionRows) {
+    const rows = new Map(definitionRows);
+    if (rows.size !== definitionRows.length || rows.size !== game.clues.length || new Set(game.clues.map(clue => clue.id)).size !== rows.size) {
+      errors.push('Pista-zerrenda eta taula ez datoz bat / La lista de pistas no coincide con el tablero.');
+    }
+    for (const clue of game.clues) {
+      const row = rows.get(clue.id);
+      if (!row || (['clue', 'definition_eu', 'translation_es'] as const).some(field => (row[field] ?? '') !== (clue[field] ?? ''))) {
+        errors.push(`Pistaren kopiak ez datoz bat / Copias de la pista incoherentes: ${clue.id}`);
+      }
     }
   }
   // The stored answer key must solve the actual board, not a separate list of clues.

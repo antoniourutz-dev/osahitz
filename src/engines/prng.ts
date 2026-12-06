@@ -1,4 +1,5 @@
 import type { ClueLang, DifficultyLevel, OsasunEntry, StructuredClueFields } from '../types/osasun';
+import { parseClueText } from '../utils/clueFormatter';
 
 /**
  * Exact normalization compatible with SUSTRAI's admin/gurutzegramak/crossword-engine.js:
@@ -103,9 +104,11 @@ export function isValidDefinitionClue(
   const raw = String(value.clue || '').trim();
   if (!raw || (value.definition_eu !== undefined && !String(value.definition_eu || '').trim())) return false;
   if (clueLang !== 'es' && /^(?:ES\s*:|Equivalente en euskera de\s*:)/i.test(raw)) return false;
-  const legacy = raw.match(/^([\s\S]*?)\s*(?:\(\s*ES\s*:[\s\S]*\)|\[\s*ES\s*:[\s\S]*\])\s*$/i);
-  const main = (legacy ? legacy[1] : raw).trim();
+  const { main } = parseClueText(raw);
   if (!main) return false;
+  // The player and paper exports must use the same definition. A stale copy
+  // must not silently display a different clue just because both are non-empty.
+  if (clueLang !== 'es' && value.definition_eu !== undefined && main !== value.definition_eu.trim()) return false;
   const normalizedAnswer = normalizeAnswer(answer);
   if (!normalizedAnswer || !normalizeAnswer(main) || normalizeAnswer(main).includes(normalizedAnswer)) return false;
   if (clueLang !== 'es' && value.definition_eu !== undefined) {

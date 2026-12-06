@@ -42,6 +42,10 @@ Cuando la conexión no está configurada, la aplicación utiliza el corpus de de
 
 Los juegos basados en definiciones necesitan una definición no vacía que no revele la respuesta. El nivel básico no cambia el idioma de la pista. Los nuevos juegos guardan `definition_eu` y `translation_es` por separado; `clue` mantiene compatibilidad con el formato anterior.
 
+La revisión editorial del 06/12/2026 está en `reviews/lexicon-eu-2026-12-06.json`: ocho correcciones con texto anterior, texto nuevo, motivo y fuentes. Los SQL adyacentes permiten aplicarlas o revertirlas con comprobación del estado anterior, sin cambiar lemas, traducciones, publicación, evidencias originales ni RLS. No se debe ejecutar de nuevo el SQL de aplicación si la revisión ya está aplicada. La base compartida conserva el historial en `metadata.osahitz_definition_reviews`; esto no supone una validación clínica independiente.
+
+Para cribar un volcado de entradas sin modificarlo: `node --import tsx scripts/auditLexicon.ts entradas.json informe.json`. Detecta definiciones vacías, lemas con números, colisiones al normalizar y definiciones compartidas. Los sinónimos y las variantes son candidatos de revisión, no errores automáticos. El cribado de las 4.700 entradas no equivale a una auditoría semántica manual completa. Los crucigramas excluyen expresiones con números porque sus casillas solo admiten letras; el diccionario y los ejercicios de texto conservan las formas completas. Las partidas guardadas mantienen su instantánea; para usar las definiciones corregidas hay que generar una nueva partida.
+
 En modo `eu`, pantalla y documentos muestran la definición en euskera. La traducción puede consultarse como ayuda. El modo `bilingual` añade la traducción de forma explícita al material impreso. El idioma de los menús no cambia por sí solo el idioma de aprendizaje.
 
 ## Edición, documentos y persistencia

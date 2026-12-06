@@ -1,0 +1,95 @@
+{
+  "id": "osahitz-eu-2026-12-06",
+  "date": "2026-12-06",
+  "scope": "Cribado automático de las 4700 entradas publicadas y revisión manual dirigida de candidatos. No es una validación clínica ni una auditoría lingüística independiente de todo el corpus.",
+  "changes": [
+    {
+      "code": "OS-C010",
+      "lemma_eu": "bihotz-maiztasun",
+      "meaning_es": "frecuencia cardíaca",
+      "before": "Bihotzak denbora-tarte batean egiten duen taupada kopurua.",
+      "after": "Bihotzak denbora-tarte batean egiten dituen taupaden kopurua.",
+      "reason": "Redacción de la relación entre el número de latidos y el intervalo; no se confunde frecuencia con ritmo.",
+      "sources": [
+        "https://www.euskadi.eus/web01-a2lurhiz/eu/contenidos/termino/_c03991/eu_m_0366/m0366.html"
+      ]
+    },
+    {
+      "code": "OS-C049",
+      "lemma_eu": "antikoagulatzaile",
+      "meaning_es": "anticoagulante",
+      "before": "Odolaren koagulazio-prozesuan eragiten duen substantzia edo sendagaia.",
+      "after": "Odolaren koagulazioa moteltzen edo eragozten duen substantzia edo sendagaia.",
+      "reason": "La versión anterior decía solo que influye en la coagulación y también podía describir un procoagulante.",
+      "sources": [
+        "https://www.euskadi.eus/eusko-jaurlaritza/-/tratamendu-antikoagulatzailearekin-bizitzea/"
+      ]
+    },
+    {
+      "code": "OS-C083",
+      "lemma_eu": "hezur",
+      "meaning_es": "hueso",
+      "before": "Eskeletoa osatzen duten ehun mineralizatuko egiturak.",
+      "after": "Eskeletoa osatzen duten egitura gogor eta mineralizatuetako bakoitza.",
+      "reason": "La respuesta es un hueso, no el conjunto plural de estructuras; se explicita la unidad.",
+      "sources": [
+        "https://zthiztegia.elhuyar.eus/terminoa/eu/hezur"
+      ]
+    },
+    {
+      "code": "OS-C101",
+      "lemma_eu": "arnas-maiztasun",
+      "meaning_es": "frecuencia respiratoria",
+      "before": "Denbora-unitate batean egiten diren arnasaldi kopurua.",
+      "after": "Denbora-unitate batean egiten diren arnasaldien kopurua.",
+      "reason": "Se hace explícito el genitivo plural de los ciclos que se cuentan.",
+      "sources": [
+        "https://www.elhuyar.eus/sites/default/files/pd/914892b9eff7e7847ab7631236b5b4256849fd80.pdf#page=42"
+      ]
+    },
+    {
+      "code": "OS-C134",
+      "lemma_eu": "pankrea",
+      "meaning_es": "páncreas",
+      "before": "Digestio eta funtzio endokrinoetan parte hartzen duen organoa.",
+      "after": "Digestioan eta hormona-ekoizpenean parte hartzen duen guruin-organoa.",
+      "reason": "Se corrige la coordinación de funciones y se precisa el carácter glandular sin revelar el lema.",
+      "sources": [
+        "https://www.ehu.eus/eeh/cgi/bila?l=p&z=52273"
+      ]
+    },
+    {
+      "code": "OS-C142",
+      "lemma_eu": "dardara",
+      "meaning_es": "temblor",
+      "before": "Gorputz-atal baten mugimendu erritmiko edo errepikakor nahi gabekoa.",
+      "after": "Gorputz-atal baten nahi gabeko mugimendu erritmiko eta errepikakorra.",
+      "reason": "Se aclara que el movimiento involuntario es rítmico y repetido; la disyunción anterior era demasiado amplia.",
+      "sources": [
+        "https://www.euskadi.eus/contenidos/informacion/2018_osteba_publicacion/es_def/adjuntos/E-18-01.pdf#page=9"
+      ]
+    },
+    {
+      "code": "OS-C234",
+      "lemma_eu": "agorafobia",
+      "meaning_es": "agorafobia",
+      "before": "Egoera jakin batzuekiko beldur edo antsietate handiarekin lotutako nahasmendu espezifikoa.",
+      "after": "Ihes egitea edo laguntza jasotzea zaila izan daitekeen egoeretan beldur edo antsietate handia eragiten duen nahasmendua.",
+      "reason": "La pista anterior no distinguía esta respuesta de otras fobias; se añade el rasgo diferencial, sin proponer criterios diagnósticos.",
+      "sources": [
+        "https://medlineplus.gov/spanish/ency/article/000923.htm"
+      ]
+    },
+    {
+      "code": "OS-C368",
+      "lemma_eu": "exudatua",
+      "meaning_es": "exudado de herida",
+      "before": "Zauriaren azalera irten daitekeen jariakin biologikoa.",
+      "after": "Zauriaren gainazalera irten daitekeen jariakin biologikoa.",
+      "reason": "Se corrige la forma del destino: la superficie de la herida, manteniendo el sentido asistencial.",
+      "sources": [
+        "https://www.euskadi.eus/contenidos/informacion/osk_publicaciones/eu_argital/adjuntos/erizaintza/upp_eu.pdf#page=100"
+      ]
+    }
+  ]
+}
