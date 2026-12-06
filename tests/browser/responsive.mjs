@@ -84,7 +84,9 @@ async function testApp(page,label){
   await toggle.click();
   await filters.waitFor();
   await checkPage(page,label+' dictionary filters open');
-  await filters.getByRole('radio',{name:'Euskara / Euskera',exact:true}).check();
+  const euRadio=filters.getByRole('radio',{name:'Euskara / Euskera',exact:true});
+  await filters.locator('label').filter({has:euRadio}).click();
+  assert.ok(await euRadio.isChecked(),label+' visible language selector works');
   await page.getByTestId('dictionary-show-results').click();
   assert.equal(await filters.isVisible(),false);
   await page.getByRole('button',{name:'Quitar filtro de idioma',exact:true}).click();
