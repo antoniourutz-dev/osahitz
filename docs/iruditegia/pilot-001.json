@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-001",
+  "date": "2026-12-06",
+  "status": "candidate_only",
+  "enabled": false,
+  "notes": "Candidate mappings based on current published lexical entries in public.osasun_entries and the official Health Icons catalog. No source SVG has been downloaded or visually verified yet. Lexical publication status is not equivalent to independent editorial validation. Do not expose candidates in gameplay until asset and semantic suitability are checked. The plural anatomy illustrations may require number-neutral labels in games. The digital thermometer is an instance of the general term. Existing lexical records remain unchanged.",
+  "storage": {
+    "target": "public/iruditegia/healthicons",
+    "format": "svg",
+    "serving": "Vite static public directory",
+    "relation_key": "public.osasun_entries.code"
+  },
+  "source": {
+    "name": "Health Icons",
+    "homepage": "https://healthicons.org/",
+    "official_download": "https://healthicons.org/how-to-use",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "package": "healthicons",
+    "candidate_package_version": "3.1.0",
+    "style": "outline",
+    "files_verified": false
+  },
+  "servier_policy": {
+    "homepage": "https://smart.servier.com/",
+    "license": "CC-BY-4.0",
+    "terms": "https://smart.servier.com/terms-of-use/",
+    "import": "official manual downloads only; preserve attribution and modification notices; educational use, not standalone image library"
+  },
+  "items": [
+    {
+      "entry_code": "OS-C079",
+      "lemma_eu": "bihotz",
+      "meaning_es": "corazón",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Heart",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-C080",
+      "lemma_eu": "birika",
+      "meaning_es": "pulmón",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Lungs",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-C086",
+      "lemma_eu": "giltzurrun",
+      "meaning_es": "riñón",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Kidneys",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-EMG26-199913A955B2EC3F",
+      "lemma_eu": "gibel",
+      "meaning_es": "hígado",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Liver",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-EMG26-8D2BA4F781FB65BA",
+      "lemma_eu": "begi",
+      "meaning_es": "ojo",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Eye",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-EMG26-2BDA01CA7A6CE60B",
+      "lemma_eu": "belarri",
+      "meaning_es": "oreja",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Ear",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-EMG26-88B5F62F5708B6BB",
+      "lemma_eu": "sudur",
+      "meaning_es": "nariz",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Nose",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-C083",
+      "lemma_eu": "hezur",
+      "meaning_es": "hueso",
+      "lexical_status_at_selection": "published",
+      "source_category": "body",
+      "source_title": "Bone",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-C250",
+      "lemma_eu": "xiringa",
+      "meaning_es": "jeringa",
+      "lexical_status_at_selection": "published",
+      "source_category": "devices",
+      "source_title": "Syringe",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-G14-CB35BC0301DCBD83AB",
+      "lemma_eu": "termometro",
+      "meaning_es": "termómetro",
+      "lexical_status_at_selection": "published",
+      "source_category": "devices",
+      "source_title": "Thermometer Digital",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    },
+    {
+      "entry_code": "OS-S26DEC01-0027",
+      "lemma_eu": "gurpil-aulki",
+      "meaning_es": "silla de ruedas",
+      "lexical_status_at_selection": "published",
+      "source_category": "devices",
+      "source_title": "Wheelchair",
+      "asset_path": null,
+      "status": "pending_asset_and_visual_review"
+    }
+  ]
+}
