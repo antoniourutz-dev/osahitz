@@ -136,7 +136,10 @@ export type GameType =
   | 'hitzizarrak'
   | 'hitzlabirintoa'
   | 'osasun_roskoa'
-  | 'osasun_espedientea';
+  | 'osasun_espedientea'
+  | 'hitz_ezkutua'
+  | 'hitz_loturak'
+  | 'kontsulta';
 
 export interface GameConfig {
   gameType: GameType;
@@ -460,6 +463,19 @@ export interface OsasunEspedienteaBoard {
   tasks: DossierTask[];
 }
 
+export interface HitzEzkutuaBoard {
+  kind: 'hitz_ezkutua'; word: string; length: number; attempts: 6; clue: ClueItem;
+}
+export interface HitzLoturakBoard {
+  kind: 'hitz_loturak'; startClue: string;
+  tiles: { id: string; term: string; nextClue: string; sourceCode: string }[];
+  solutionOrder: string[];
+}
+export interface KontsultaBoard {
+  kind: 'kontsulta';
+  cards: { id: string; message_es: string; answer: string; options: string[]; explanation_eu: string; explanation_es: string; sourceCode: string; itemId?: string; source: string }[];
+}
+
 export type GameBoard =
   | CrosswordBoard
   | ConnectionsBoard
@@ -472,7 +488,10 @@ export type GameBoard =
   | HitzizarrakBoard
   | HitzlabirintoaBoard
   | OsasunRoskoaBoard
-  | OsasunEspedienteaBoard;
+  | OsasunEspedienteaBoard
+  | HitzEzkutuaBoard
+  | HitzLoturakBoard
+  | KontsultaBoard;
 
 export interface GameInstance {
   id: string;

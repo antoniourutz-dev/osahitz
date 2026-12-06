@@ -435,6 +435,24 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     softBgHex: '#FEF3C7',
     motif: 'dossier',
   },
+  {
+    id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Wordle sanitario',
+    tagline_eu: 'Asmatu osasun-hitza sei saiakeratan.', tagline_es: 'Descubre el término sanitario en seis intentos.',
+    phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
+    accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
+  },
+  {
+    id: 'hitz_loturak', number: '14', name_eu: 'Hitz Loturak', name_es: 'Dominó lingüístico',
+    tagline_eu: 'Lotu hitzak eta definizioak kate bakarrean.', tagline_es: 'Encadena términos y definiciones en un dominó.',
+    phase: 3, mood: 'logic', defaultCount: 6, countOptions: [4,6,8], supportsPhrases: true,
+    accentHex: '#0D7A82', softBgHex: '#E6F5F6', motif: 'domino',
+  },
+  {
+    id: 'kontsulta', number: '15', name_eu: 'Kontsulta', name_es: 'Consulta sanitaria',
+    tagline_eu: 'Landu osasun-arloko komunikazioa benetako esamoldeekin.', tagline_es: 'Practica la comunicación sanitaria con expresiones documentadas.',
+    phase: 3, mood: 'speed', defaultCount: 4, countOptions: [3,4,6], supportsPhrases: true,
+    accentHex: '#2563EB', softBgHex: '#E8F0FE', motif: 'consultation',
+  },
 ]);
 
 /** Temporarily withdrawn games remain readable in legacy files, but are never offered. */

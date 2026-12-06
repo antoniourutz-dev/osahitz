@@ -19,6 +19,14 @@ export function computeHintPatch(
   const b = game.board;
 
   switch (b.kind) {
+    case 'hitz_ezkutua':
+    case 'hitz_loturak':
+    case 'kontsulta': {
+      for (const [key,value] of Object.entries(game.solutions)) {
+        if (!isSingleItemCorrect(game,key,currentAnswers[key]||'')) return {key,value,hintLabel:value};
+      }
+      return null;
+    }
     case 'gurutzegrama': {
       for (const e of b.entries) {
         if (normalizeAnswer(currentAnswers[e.id] || '') !== e.word) {

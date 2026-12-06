@@ -18,6 +18,12 @@ export function GameMotifIcon({ type, className = 'w-6 h-6' }: Props) {
   };
 
   switch (type) {
+    case 'hitz_ezkutua':
+      return <svg {...common}>{[0,1,2,3].map(r=>[0,1,2,3,4].map(c=><rect key={r*5+c} x={2+c*5} y={4+r*5} width="4" height="4" fill={r===2 && c%2===0?'currentColor':'none'}/>))}</svg>;
+    case 'hitz_loturak':
+      return <svg {...common}><rect x="3" y="6" width="11" height="16" rx="2"/><rect x="14" y="6" width="11" height="16" rx="2"/><path d="M3 14h22"/><circle cx="8.5" cy="10" r="1"/><circle cx="19.5" cy="18" r="1"/></svg>;
+    case 'kontsulta':
+      return <svg {...common}><path d="M4 4h20v14H13l-6 6v-6H4z"/><path d="M8 9h12M8 13h8"/></svg>;
     case 'gurutzegrama':
       return (
         <svg {...common}>

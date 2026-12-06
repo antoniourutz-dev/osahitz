@@ -10,7 +10,7 @@ import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { StudentDictionaryView } from '../src/components/StudentDictionaryView';
 
 test('withdrawn game is absent from catalog, daily rotation and every marathon seed', () => {
-  assert.equal(GAME_CATALOG.length, 6);
+  assert.equal(GAME_CATALOG.length, 9);
   for (const id of ['hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'] as const) assert.equal(isAvailableGame(id), false);
   assert.equal(isAvailableGame('aditz_zirkuitua'), false);
   assert.equal(getGameMeta('aditz_zirkuitua').id, 'aditz_zirkuitua', 'Legacy files keep their correct metadata');
