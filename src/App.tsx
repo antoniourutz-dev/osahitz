@@ -14,6 +14,7 @@ import type {
 import { buildDemoCorpus } from './data/demoCorpus';
 import {
   allGroupIds,
+  resolveStudyScopes,
   scopeFromGameConfig,
   loadCorpus,
   loadDailyWordle,
@@ -73,8 +74,11 @@ import { StudentDictionaryView } from './components/StudentDictionaryView';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
+import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
 
 export default function App() {
+  const phoneLayout=usePhoneLayout();
+  const keyboardOpen=useKeyboardOpen(phoneLayout);
   const dailyRequest = useRef(0);
   const [dailyLoading, setDailyLoading] = useState(false);
   const [lang, setLang] = useState<UILang>('eu');
@@ -431,6 +435,7 @@ export default function App() {
   };
 
   const practiceDictionarySpecialties = (codes: string[]) => {
+    if(phoneLayout){startPlayFor('gurutzegrama',codes);return;}
     setDictionaryPracticeScopes(codes);
     setActiveGeneratorGame(null);
     setSelectedGameType('gurutzegrama');
@@ -453,7 +458,7 @@ export default function App() {
     setSection('generator');
   };
 
-  const startPlayFor = (type: GameType) => {
+  const startPlayFor = (type: GameType, scopes?: string[]) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
     setDailyLoading(false);
@@ -466,8 +471,7 @@ export default function App() {
         gameType: type,
         seed: `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
         title: lang === 'eu' ? meta.name_eu : meta.name_es,
-        selectedGroupIds: allGroupIds(),
-        selectedSpecialtyCodes: [],
+        ...resolveStudyScopes(scopes||['all']),
         wordCount: quickGameCount(type),
         difficulty: 'ertaina',
         includePhrases: type === 'hitzeraikuntza',
@@ -639,14 +643,16 @@ export default function App() {
   };
   const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer} as const;
   const isFocusActive = focusMode && section === 'play';
+  const phoneNavVisible=phoneLayout&&!isFocusActive&&!keyboardOpen;
+  useEffect(()=>{if(phoneLayout)window.scrollTo(0,0);},[section,phoneLayout]);
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
 
   return (
-    <div className="min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] min-w-0">
+    <div className={"min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] min-w-0 "+(phoneNavVisible?"phone-nav-space":"")}>
       <a href="#main-content" className="skip-link no-print">{lang === 'eu' ? 'Edukira joan' : 'Saltar al contenido'}</a>
       {/* UNIFIED STRICT 3-ZONE TOP BAR CONTRACT (hidden during Zen Focus Mode) */}
       {!isFocusActive && (
-        <header className="no-print bg-white border-b-2 border-[#1B2A32]">
+        <header className="no-print app-top-header bg-white border-b-2 border-[#1B2A32]">
           <div className="responsive-shell max-w-[1360px] mx-auto px-3 sm:px-8 min-h-14 sm:min-h-16 flex items-center justify-between gap-2 sm:gap-6">
             {/* Zone 1: Single-line brand wordmark */}
             <button
@@ -661,7 +667,7 @@ export default function App() {
             {/* Zone 2: 5 concise single-line primary nav links */}
             <nav
               aria-label={lang === 'eu' ? 'Nabigazio nagusia' : 'Navegación principal'}
-              className="hidden lg:flex items-center gap-4 text-sm font-bold text-[#51646F]"
+              className="desktop-navigation hidden lg:flex items-center gap-4 text-sm font-bold text-[#51646F]"
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
@@ -718,7 +724,7 @@ export default function App() {
             </div>
           </div>
 
-          <nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="responsive-shell lg:hidden grid grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
+          <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
               const active=section===id||(id==='catalog'&&section==='play')||(id==='generator'&&isStudioSection);
@@ -733,7 +739,7 @@ export default function App() {
 
       {/* Contextual Studio-Only Strip (ZERO second bar on Inicio & Jugar!) */}
       {!isFocusActive && isStudioSection && (
-        <div className="no-print bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
+        <div className="no-print phone-hide bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
           <div className="responsive-shell max-w-[1360px] mx-auto px-3 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
             <nav
               aria-label={lang === 'eu' ? 'Tailerreko tresnak' : 'Herramientas del taller'}
@@ -942,7 +948,7 @@ export default function App() {
 
       {/* Quiet Editorial Footer (hidden in Zen Focus Mode) */}
       {!isFocusActive && (
-        <footer className="no-print border-t-2 border-[#E2D9C8] bg-white mt-auto">
+        <footer className="no-print phone-hide border-t-2 border-[#E2D9C8] bg-white mt-auto">
           <div className="responsive-shell max-w-[1360px] mx-auto px-3 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#51646F]">
             <span className="font-medium flex flex-wrap items-center gap-2">
               <OsahitzLogo compact />
@@ -960,6 +966,16 @@ export default function App() {
           </div>
         </footer>
       )}
+      {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
+        {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
+          const Icon=navIcons[id as keyof typeof navIcons];
+          const active=section===id||(id==='catalog'&&section==='play');
+          return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
+            className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
+            <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
+          </button>;
+        })}
+      </nav>}
       <AchievementToast
         achievements={toastAchievements}
         lang={lang}

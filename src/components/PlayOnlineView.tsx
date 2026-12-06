@@ -49,6 +49,7 @@ import { GameBoardInteractive, type SolvedMetrics } from './GameBoardInteractive
 import { GameMotifIcon } from './GameMotifIcon';
 import { PrintSheetPreview } from './PrintSheetPreview';
 import { quickGameCount } from '../utils/learningNavigation';
+import { usePhoneLayout } from '../utils/deviceLayout';
 
 interface Props {
   lang: UILang;
@@ -112,7 +113,9 @@ export function PlayOnlineView({
   onToggleWordDifficult,
 }: Props) {
   const t = UI_COPY[lang];
+  const phoneLayout=usePhoneLayout();
   const [showPrintSheet, setShowPrintSheet] = useState(false);
+  useEffect(()=>{if(phoneLayout)setShowPrintSheet(false);},[phoneLayout]);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [draftScope,setDraftScope]=useState(selectedThemeGroupId);
   const crosswordCount=activePlayGame?.board.kind==='gurutzegrama'?activePlayGame.board.entries.length:quickGameCount('gurutzegrama');
@@ -266,8 +269,8 @@ export function PlayOnlineView({
           {!isMarathonActive&&<button type="button" onClick={()=>{onStartMarathon();setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Zap className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Maratoia':'Maratón'}</button>}
           {activePlayGame&&!isMarathonActive&&<>
             <button type="button" onClick={()=>handleShareChallenge()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Share2 className="w-4 h-4" aria-hidden="true"/>{challengeCopied?(lang==='eu'?'Kopiatuta':'Copiado'):(lang==='eu'?'Erronka':'Retar')}</button>
-            <button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
-            <button type="button" onClick={()=>downloadGamePdf(activePlayGame,{teacher:false,settings:printSettings,lang})} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button>
+            {!phoneLayout&&<><button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
+            <button type="button" onClick={()=>downloadGamePdf(activePlayGame,{teacher:false,settings:printSettings,lang})} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button></>}
           </>}
         </div>
       </section>}
@@ -439,7 +442,7 @@ export function PlayOnlineView({
                 {lang === 'eu' ? 'Joko guztiak' : 'Todos los juegos'}
               </button>
             </div>
-          ) : showPrintSheet && activePlayGame.gameType!=='hitz_ezkutua' ? (
+          ) : !phoneLayout && showPrintSheet && activePlayGame.gameType!=='hitz_ezkutua' ? (
             <div className="space-y-4">
               <div className="no-print tile-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#FBF7F0]">
                 <span className="text-xs font-bold text-[#1B2A32]">

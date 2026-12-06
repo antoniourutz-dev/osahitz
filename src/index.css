@@ -265,3 +265,34 @@
 /* The dictionary provides an explicit, accessible clear action. */
 .lexiko-search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .lexiko-search-input::-ms-clear { display: none; }
+
+
+/* Mobile-first learning navigation, separate from the desktop print studio. */
+.phone-bottom-navigation { display: none; }
+@media screen and (max-width: 767px), screen and (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
+  :root { --phone-nav-height: 64px; --phone-nav-reserve: calc(var(--phone-nav-height) + env(safe-area-inset-bottom, 0px)); }
+  .app-top-header { padding-top: env(safe-area-inset-top, 0px); }
+  .desktop-navigation, .tablet-navigation, .phone-hide { display: none !important; }
+  .phone-bottom-navigation {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: var(--phone-nav-reserve);
+    padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: white;
+    border-top: 1px solid #D6DDE0;
+    box-shadow: 0 -4px 18px #1B2A3210;
+  }
+  .phone-bottom-navigation > button { min-height: 44px; }
+  .phone-nav-space { padding-bottom: var(--phone-nav-reserve); }
+  html:has(.phone-nav-space) { scroll-padding-bottom: calc(var(--phone-nav-reserve) + 12px); }
+  .phone-nav-space [data-testid="achievement-toast"] { bottom: calc(var(--phone-nav-reserve) + 8px); }
+}
+@media screen and (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
+  :root { --phone-nav-height: 54px; }
+  .phone-bottom-navigation > button { flex-direction: row; gap: 6px; }
+}

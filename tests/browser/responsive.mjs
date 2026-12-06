@@ -38,8 +38,17 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
   await checkPage(page,label+' home ES');
   const nav=page.getByTestId('mobile-navigation');
-  if(await nav.isVisible()){
-    assert.equal(await nav.getByRole('button').count(),5);
+  const size=page.viewportSize();
+  const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));
+  assert.equal(await nav.isVisible(),phone,label+' correct phone navigation');
+  if(phone){
+    assert.equal(await nav.getByRole('button').count(),4);
+    assert.deepEqual(await nav.getByRole('button').allTextContents(),['Inicio','Juegos','Diccionario','Progreso']);
+    assert.equal(await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).count(),0);
+    const navBox=await nav.boundingBox();
+    assert.ok(navBox&&Math.abs(navBox.y+navBox.height-size.height)<=2,label+' bottom navigation anchored');
+    assert.equal(await nav.evaluate(el=>getComputedStyle(el).position),'fixed');
+    assert.ok(await nav.getByRole('button',{name:'Inicio',exact:true}).getAttribute('aria-current')==='page');
     for(const button of await nav.getByRole('button').all()){
       const box=await button.boundingBox();assert.ok(box&&box.height>=44,label+' touch navigation');
     }
@@ -58,6 +67,8 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Tablero completo',exact:true}).click();
   await page.getByTestId('play-options-toggle').click();
   await page.getByTestId('play-options-panel').waitFor();
+  assert.equal(await page.getByRole('button',{name:'En papel',exact:true}).filter({visible:true}).count(),phone?0:1);
+  assert.equal(await page.getByRole('button',{name:'PDF',exact:true}).filter({visible:true}).count(),phone?0:1);
   await checkPage(page,label+' options');
   await page.getByTestId('play-options-toggle').click();
   await page.getByRole('button',{name:'Osahitz',exact:true}).click();
@@ -113,9 +124,20 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Progreso',exact:true}).filter({visible:true}).first().click();
   await page.getByTestId('learning-progress').waitFor();
   await checkPage(page,label+' progress');
-  await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
-  await page.locator('#gen-title').waitFor();
-  await checkPage(page,label+' print studio');
+  if(phone){
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    const box=await nav.boundingBox();
+    const main=await page.locator('#main-content').boundingBox();
+    assert.ok(box&&main&&main.y+main.height<=box.y+2,label+' last content not covered by tab bar');
+    await nav.getByRole('button',{name:'Inicio',exact:true}).click();
+    await page.getByTestId('learning-home').waitFor();
+    assert.ok(await page.evaluate(()=>scrollY<=2),label+' tab navigation resets scroll');
+    await checkPage(page,label+' bottom navigation');
+  }else{
+    await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
+    await page.locator('#gen-title').waitFor();
+    await checkPage(page,label+' print studio');
+  }
 }
 async function fixtures(page,label){
   for(const game of ['gurutzegrama','hitz_ezkutua','hitz_multzoak','hitzkodea','hitzeraikuntza','osasun_roskoa','osasun_espedientea','hitz_loturak','kontsulta']){
