@@ -67,6 +67,19 @@ async function testApp(page,label){
   await field.waitFor();
   await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
   assert.equal(await field.inputValue(),'A',label+' resume draft');
+  await page.getByTestId('play-options-toggle').click();
+  assert.equal(await page.getByTestId('crossword-count-8').getAttribute('aria-pressed'),'true');
+  await page.getByTestId('crossword-count-10').click();
+  assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
+  assert.match(await page.getByTestId('crossword-active-count').innerText(),/8 palabras/);
+  await page.getByTestId('apply-play-options').click();
+  await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
+  await checkPage(page,label+' ten-word crossword');
+  await page.getByRole('button',{name:'Nueva',exact:true}).click();
+  await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
+  await page.getByTestId('play-options-toggle').click();
+  assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
+  await page.getByTestId('play-options-toggle').click();
   await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
   const search=page.locator('#lexiko-query');
   const filters=page.getByTestId('dictionary-filters');
@@ -85,7 +98,7 @@ async function testApp(page,label){
   await filters.waitFor();
   await checkPage(page,label+' dictionary filters open');
   const euRadio=filters.getByRole('radio',{name:'Euskara / Euskera',exact:true});
-  await filters.locator('label').filter({has:euRadio}).click();
+  await filters.locator('label').filter({has:page.getByRole('radio',{name:'Euskara / Euskera',exact:true})}).click();
   assert.ok(await euRadio.isChecked(),label+' visible language selector works');
   await page.getByTestId('dictionary-show-results').click();
   assert.equal(await filters.isVisible(),false);
