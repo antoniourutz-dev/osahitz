@@ -2,9 +2,9 @@
   "schema_version": 1,
   "batch": "IRUDITEGIA-001",
   "date": "2026-12-06",
-  "status": "candidate_only",
+  "status": "assets_imported_pending_visual_review",
   "enabled": false,
-  "notes": "Candidate mappings based on current published lexical entries in public.osasun_entries and the official Health Icons catalog. No source SVG has been downloaded or visually verified yet. Lexical publication status is not equivalent to independent editorial validation. Do not expose candidates in gameplay until asset and semantic suitability are checked. The plural anatomy illustrations may require number-neutral labels in games. The digital thermometer is an instance of the general term. Existing lexical records remain unchanged.",
+  "notes": "Eleven original SVGs imported from the pinned official repository. Source paths and Git blob identifiers checked against its tree; visual and semantic suitability remain pending. Do not expose in gameplay before review. Existing lexical records remain unchanged.",
   "storage": {
     "target": "public/iruditegia/healthicons",
     "format": "svg",
@@ -20,7 +20,9 @@
     "package": "healthicons",
     "candidate_package_version": "3.1.0",
     "style": "outline",
-    "files_verified": false
+    "files_verified": true,
+    "source_commit": "df98bb14d121d5584aa8ea325785fe5fd3f213d9",
+    "verification_scope": "source path and Git blob identifier; visual review pending"
   },
   "servier_policy": {
     "homepage": "https://smart.servier.com/",
@@ -36,8 +38,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Heart",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/heart-organ.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/heart-organ",
+      "source_sha": "af739bb04be02c57a4267e8d6c2f30edd471ac3d"
     },
     {
       "entry_code": "OS-C080",
@@ -46,8 +50,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Lungs",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/lungs.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/lungs",
+      "source_sha": "6651458a3e13fd0a2873886f399347133b028aeb"
     },
     {
       "entry_code": "OS-C086",
@@ -56,8 +62,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Kidneys",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/kidneys.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/kidneys",
+      "source_sha": "a6e6d84f3679f9748d51bc4d9aad8ac2516c7ead"
     },
     {
       "entry_code": "OS-EMG26-199913A955B2EC3F",
@@ -66,8 +74,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Liver",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/liver.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/liver",
+      "source_sha": "cf7f55103603362bc618df6623f51f53c3fcd29c"
     },
     {
       "entry_code": "OS-EMG26-8D2BA4F781FB65BA",
@@ -76,8 +86,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Eye",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/eye.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/eye",
+      "source_sha": "d6702a9342568123e959bcf9384e7d10dbc67112"
     },
     {
       "entry_code": "OS-EMG26-2BDA01CA7A6CE60B",
@@ -86,8 +98,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Ear",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/ear.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/ear",
+      "source_sha": "a4db6430abd4ef5b3e7f5d929bed2cddde95c82b"
     },
     {
       "entry_code": "OS-EMG26-88B5F62F5708B6BB",
@@ -96,8 +110,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Nose",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/nose.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/nose",
+      "source_sha": "580043d7f28a99c4dbfb7bf065d433378dd603f9"
     },
     {
       "entry_code": "OS-C083",
@@ -106,8 +122,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "body",
       "source_title": "Bone",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/body/bone.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:body/bone",
+      "source_sha": "a98d07eaa9752783b18f008861578366cc6ed59e"
     },
     {
       "entry_code": "OS-C250",
@@ -116,8 +134,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "devices",
       "source_title": "Syringe",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/devices/syringe.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:devices/syringe",
+      "source_sha": "b916455d4f3ad6d722065c7336eb83ea697d98ac"
     },
     {
       "entry_code": "OS-G14-CB35BC0301DCBD83AB",
@@ -126,8 +146,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "devices",
       "source_title": "Thermometer Digital",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/devices/thermometer-digital.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:devices/thermometer-digital",
+      "source_sha": "a1d66c495ea8a279f076560237270f72fc245fbb"
     },
     {
       "entry_code": "OS-S26DEC01-0027",
@@ -136,8 +158,10 @@
       "lexical_status_at_selection": "published",
       "source_category": "devices",
       "source_title": "Wheelchair",
-      "asset_path": null,
-      "status": "pending_asset_and_visual_review"
+      "asset_path": "/iruditegia/healthicons/outline/devices/wheelchair.svg",
+      "status": "asset_imported_pending_visual_review",
+      "source_id": "healthicons:devices/wheelchair",
+      "source_sha": "542967eefde91f0b95e97e3ea417a043b421a881"
     }
   ]
 }
