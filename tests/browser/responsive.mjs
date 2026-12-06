@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const require=createRequire(path.join(process.env.OSAHITZ_BROWSER_DEPS||process.cwd(),'package.json'));
+const {chromium,webkit}=require('playwright');
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit',env:{...process.env,VITE_OPOSIK_SUPABASE_URL:'',VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY:''}});
+const base='http://127.0.0.1:4173';
+const sizes=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:768,height:1024},{width:1024,height:768},{width:844,height:390},{width:1440,height:900}];
+let count=0;
+async function checkPage(page,label){
+  await page.evaluate(()=>document.fonts.ready);
+  await page.waitForTimeout(100);
+  const metrics=await page.evaluate(()=>{
+    const width=document.documentElement.clientWidth;
+    const scrollers=[...document.querySelectorAll('body *')].filter(e=>{
+      if(!e.getClientRects().length)return false;
+      const r=e.getBoundingClientRect();
+      if(r.right<=width+2&&r.left>=-2)return false;
+      if(e.closest('.board-scroll-region,.overflow-x-auto,.sr-only,.skip-link'))return false;
+      const css=getComputedStyle(e);
+      return css.position!=='absolute'&&css.position!=='fixed'&&css.visibility!=='hidden';
+    }).slice(0,6).map(e=>({tag:e.tagName,text:e.textContent?.slice(0,60),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}));
+    return {width,body:document.body.scrollWidth,doc:document.documentElement.scrollWidth,scrollers};
+  });
+  assert.ok(metrics.doc<=metrics.width+2&&metrics.body<=metrics.width+2,label+' page overflow '+JSON.stringify(metrics));
+  assert.equal(metrics.scrollers.length,0,label+' elements outside viewport '+JSON.stringify(metrics.scrollers));
+  count++;
+}
+async function testApp(page,label){
+  await page.goto(base);
+  await page.getByTestId('learning-home').waitFor();
+  await page.getByTestId('daily-start').waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.getElementById('main-content')?.getAttribute('aria-busy')||document.getElementById('main-content')?.getAttribute('aria-busy')==='false');
+  await checkPage(page,label+' home EU');
+  await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
+  await checkPage(page,label+' home ES');
+  const nav=page.getByTestId('mobile-navigation');
+  const size=page.viewportSize();
+  const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));
+  assert.equal(await nav.isVisible(),phone,label+' correct phone navigation');
+  if(phone){
+    assert.equal(await nav.getByRole('button').count(),4);
+    assert.deepEqual(await nav.getByRole('button').allTextContents(),['Inicio','Juegos','Diccionario','Progreso']);
+    assert.equal(await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).count(),0);
+    const navBox=await nav.boundingBox();
+    assert.ok(navBox&&Math.abs(navBox.y+navBox.height-size.height)<=2,label+' bottom navigation anchored');
+    assert.equal(await nav.evaluate(el=>getComputedStyle(el).position),'fixed');
+    assert.ok(await nav.getByRole('button',{name:'Inicio',exact:true}).getAttribute('aria-current')==='page');
+    for(const button of await nav.getByRole('button').all()){
+      const box=await button.boundingBox();assert.ok(box&&box.height>=44,label+' touch navigation');
+    }
+    assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+' nav overflow');
+  }
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('learning-catalog').waitFor();
+  await checkPage(page,label+' catalog');
+  await page.getByTestId('catalog-gurutzegrama').click();
+  const field=page.locator('#crossword-active-input');
+  await field.waitFor();
+  await field.fill('A');
+  await checkPage(page,label+' crossword');
+  await page.getByRole('button',{name:'Ampliar tablero',exact:true}).click();
+  await checkPage(page,label+' expanded crossword');
+  await page.getByRole('button',{name:'Tablero completo',exact:true}).click();
+  await page.getByTestId('play-options-toggle').click();
+  await page.getByTestId('play-options-panel').waitFor();
+  assert.equal(await page.getByRole('button',{name:'En papel',exact:true}).filter({visible:true}).count(),phone?0:1);
+  assert.equal(await page.getByRole('button',{name:'PDF',exact:true}).filter({visible:true}).count(),phone?0:1);
+  await checkPage(page,label+' options');
+  await page.getByTestId('play-options-toggle').click();
+  await page.getByRole('button',{name:'Osahitz',exact:true}).click();
+  await page.getByTestId('learning-home').waitFor();
+  await page.getByTestId('resume-game').waitFor();
+  await page.getByTestId('resume-game').click();
+  await field.waitFor();
+  await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
+  assert.equal(await field.inputValue(),'A',label+' resume draft');
+  await page.getByTestId('play-options-toggle').click();
+  assert.equal(await page.getByTestId('crossword-count-8').getAttribute('aria-pressed'),'true');
+  await page.getByTestId('crossword-count-10').click();
+  assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
+  assert.match(await page.getByTestId('crossword-active-count').innerText(),/8 palabras/);
+  await page.getByTestId('apply-play-options').click();
+  await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
+  await checkPage(page,label+' ten-word crossword');
+  await page.getByRole('button',{name:'Nueva',exact:true}).click();
+  await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
+  await page.getByTestId('play-options-toggle').click();
+  assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
+  await page.getByTestId('play-options-toggle').click();
+  await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
+  const search=page.locator('#lexiko-query');
+  const filters=page.getByTestId('dictionary-filters');
+  const toggle=page.getByTestId('dictionary-filter-toggle');
+  await search.waitFor();
+  assert.equal(await filters.isVisible(),false,label+' filters collapsed by default');
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  const first=page.getByTestId('dictionary-entry').first();
+  await first.waitFor();
+  const firstBox=await first.boundingBox();
+  const viewport=page.viewportSize();
+  assert.ok(firstBox&&firstBox.y+55<viewport.height,label+' first dictionary word visible without scrolling '+JSON.stringify(firstBox));
+  await search.fill('osas*');
+  await checkPage(page,label+' dictionary');
+  await toggle.click();
+  await filters.waitFor();
+  await checkPage(page,label+' dictionary filters open');
+  const euRadio=filters.getByRole('radio',{name:'Euskara / Euskera',exact:true});
+  await filters.locator('label').filter({has:page.getByRole('radio',{name:'Euskara / Euskera',exact:true})}).click();
+  assert.ok(await euRadio.isChecked(),label+' visible language selector works');
+  await page.getByTestId('dictionary-show-results').click();
+  assert.equal(await filters.isVisible(),false);
+  await page.getByRole('button',{name:'Quitar filtro de idioma',exact:true}).click();
+  assert.equal(await page.getByTestId('dictionary-active-filters').count(),0);
+  await page.getByRole('button',{name:'Borrar búsqueda',exact:true}).click();
+  assert.equal(await search.inputValue(),'');
+  await page.getByTestId('dictionary-entry').first().waitFor();
+  await page.getByRole('button',{name:'Euskara / Euskera',exact:true}).click();
+  await checkPage(page,label+' dictionary EU');
+  await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
+  await page.getByRole('button',{name:'Progreso',exact:true}).filter({visible:true}).first().click();
+  await page.getByTestId('learning-progress').waitFor();
+  await checkPage(page,label+' progress');
+  if(phone){
+    // The global stylesheet enables smooth scrolling. Measure the settled end position.
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+    await page.waitForFunction(()=>Math.abs(document.documentElement.scrollHeight-window.innerHeight-window.scrollY)<=2);
+    const box=await nav.boundingBox();
+    const main=await page.locator('#main-content').boundingBox();
+    assert.ok(box&&main&&main.y+main.height<=box.y+2,label+' last content not covered by tab bar '+JSON.stringify({box,main}));
+    await nav.getByRole('button',{name:'Inicio',exact:true}).click();
+    await page.getByTestId('learning-home').waitFor();
+    await page.waitForFunction(()=>scrollY<=2);
+    assert.ok(await page.evaluate(()=>scrollY<=2),label+' tab navigation resets scroll');
+    await checkPage(page,label+' bottom navigation');
+  }else{
+    await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
+    await page.locator('#gen-title').waitFor();
+    await checkPage(page,label+' print studio');
+  }
+}
+async function fixtures(page,label){
+  for(const game of ['gurutzegrama','hitz_ezkutua','hitz_multzoak','hitzkodea','hitzeraikuntza','osasun_roskoa','osasun_espedientea','hitz_loturak','kontsulta']){
+    await page.goto(base+'/tests/browser/fixture.html?game='+game+'&eight=1');
+    await page.getByTestId(game==='hitz_ezkutua'?'daily-wordle-board':'interactive-game-board').waitFor();
+    await checkPage(page,label+' '+game);
+    if(game==='hitz_ezkutua'){
+      const input=page.getByRole('textbox',{name:'Escribe la palabra'});
+      await input.fill('AAAAAAAA');
+      await page.getByRole('button',{name:'Enviar',exact:true}).click();
+      assert.equal(await input.inputValue(),'');
+      await checkPage(page,label+' wordle feedback');
+    }
+  }
+  await page.goto(base+'/tests/browser/fixture.html?game=gurutzegrama&print=1');
+  await page.getByTestId('print-sheet-student').waitFor();
+  await checkPage(page,label+' printable preview');
+}
+try{
+  let ready=false;
+  for(let i=0;i<60;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await sleep(500);}
+  assert.ok(ready,'Vite did not start');
+  for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7]]]]){
+    const browser=await engine.launch({headless:true});
+    try{
+      for(const size of viewports){
+        const label=name+' '+size.width+'x'+size.height;
+        const mobile=size.width<600||size.height<500;
+        const context=await browser.newContext({viewport:size,hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
+        const page=await context.newPage();
+        const errors=[];
+        page.on('pageerror',err=>errors.push(err.message));
+        await testApp(page,label);
+        if([320,390,768,1440].includes(size.width))await fixtures(page,label);
+        assert.deepEqual(errors,[],label+' JS errors');
+        await context.close();
+        console.log('PASS '+label);
+      }
+    }finally{await browser.close();}
+  }
+  console.log('Responsive browser checks passed: '+count);
+}finally{server.kill();}

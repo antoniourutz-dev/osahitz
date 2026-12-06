@@ -49,6 +49,7 @@ import { GameBoardInteractive, type SolvedMetrics } from './GameBoardInteractive
 import { GameMotifIcon } from './GameMotifIcon';
 import { PrintSheetPreview } from './PrintSheetPreview';
 import { quickGameCount } from '../utils/learningNavigation';
+import { usePhoneLayout } from '../utils/deviceLayout';
 
 interface Props {
   lang: UILang;
@@ -112,9 +113,13 @@ export function PlayOnlineView({
   onToggleWordDifficult,
 }: Props) {
   const t = UI_COPY[lang];
+  const phoneLayout=usePhoneLayout();
   const [showPrintSheet, setShowPrintSheet] = useState(false);
+  useEffect(()=>{if(phoneLayout)setShowPrintSheet(false);},[phoneLayout]);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [draftScope,setDraftScope]=useState(selectedThemeGroupId);
+  const crosswordCount=activePlayGame?.board.kind==='gurutzegrama'?activePlayGame.board.entries.length:quickGameCount('gurutzegrama');
+  const [draftWordCount,setDraftWordCount]=useState(crosswordCount);
   const [quickDifficulty, setQuickDifficulty] = useState<DifficultyLevel>(
     activePlayGame?.difficulty || 'ertaina'
   );
@@ -122,12 +127,13 @@ export function PlayOnlineView({
   const [challengeCopied, setChallengeCopied] = useState(false);
   const [marathonCopied, setMarathonCopied] = useState(false);
   const isDaily=activePlayGame?.gameType==='hitz_ezkutua';
-  useEffect(()=>{setMobileControlsOpen(false);setShowPrintSheet(false);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftScope(selectedThemeGroupId);},[activePlayGame?.id,selectedThemeGroupId]);
+  useEffect(()=>{setMobileControlsOpen(false);setShowPrintSheet(false);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftScope(selectedThemeGroupId);setDraftWordCount(crosswordCount);},[activePlayGame?.id,selectedThemeGroupId,crosswordCount]);
 
   const launchQuickPractice = (
     type: GameType,
     diffOverride?: DifficultyLevel,
-    themeOverride?: string
+    themeOverride?: string,
+    wordCountOverride?: number
   ) => {
     setErrorMsg(null);
     if(type==='hitz_ezkutua'){setShowPrintSheet(false);onStartDailyWordle?.();return;}
@@ -150,7 +156,7 @@ export function PlayOnlineView({
         seed,
         title: (lang === 'eu' ? meta.name_eu : meta.name_es) + groupTitle,
         ...resolveStudyScopes([themeId]),
-        wordCount: quickGameCount(type),
+        wordCount: type==='gurutzegrama'?(wordCountOverride??crosswordCount):quickGameCount(type),
         difficulty: diff,
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
@@ -161,6 +167,7 @@ export function PlayOnlineView({
       onSelectPlayGame(game);
       onThemeGroupChange(themeId);
       setShowPrintSheet(false);
+      setMobileControlsOpen(false);
     } catch (err) {
       const detail = err instanceof Error ? err.message : '';
       setErrorMsg((lang === 'eu'
@@ -232,11 +239,11 @@ export function PlayOnlineView({
 
   return (
     <div className={focusMode ? 'space-y-4 pb-10' : 'space-y-3.5 lg:space-y-5 pb-14'}>
-      <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
         {focusMode?<button type="button" onClick={onToggleFocusMode} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><Minimize2 className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Irten fokutik':'Salir de foco'}</button>:<button type="button" data-testid="back-to-catalog" onClick={onOpenCatalog} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Jokoak':'Juegos'}</button>}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {activePlayGame&&!isDaily&&!isMarathonActive&&<button type="button" onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Berria':'Nueva'}</button>}
-          {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Aukerak':'Opciones'}</button>}
+          {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftWordCount(crosswordCount);setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Aukerak':'Opciones'}</button>}
         </div>
       </header>
       {mobileControlsOpen&&!focusMode&&!isDaily&&<section id="play-options" data-testid="play-options-panel" className="no-print max-w-5xl mx-auto rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-4">
@@ -246,7 +253,13 @@ export function PlayOnlineView({
             <div><label htmlFor="play-difficulty" className="block text-xs font-semibold mb-1 text-[#51646F]">{lang==='eu'?'Zailtasuna':'Dificultad'}</label><select id="play-difficulty" value={quickDifficulty} onChange={e=>setQuickDifficulty(e.target.value as DifficultyLevel)} className="studio-input w-full px-3 py-2 text-sm">
             {(['oinarrizkoa','ertaina','aurreratua'] as DifficultyLevel[]).map(lvl=><option key={lvl} value={lvl}>{t.difficulty[lvl]}</option>)}</select></div>
           </div>
-          <button type="button" data-testid="apply-play-options" onClick={()=>launchQuickPractice(activePlayGame.gameType,quickDifficulty,draftScope)} className="min-h-11 rounded-xl bg-[#0D7A82] text-white px-4 text-sm font-bold cursor-pointer">{lang==='eu'?'Aukera hauekin partida berria':'Nueva partida con estos ajustes'}</button>
+          {activePlayGame.gameType==='gurutzegrama'&&<fieldset className="space-y-2 min-w-0">
+            <legend className="text-xs font-semibold text-[#51646F]">{lang==='eu'?'Hitz kopurua':'Número de palabras'}</legend>
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={lang==='eu'?'Hitz kopurua':'Número de palabras'}>
+              {getGameMeta('gurutzegrama').countOptions.map(n=><button type="button" key={n} data-testid={'crossword-count-'+n} aria-pressed={draftWordCount===n} onClick={()=>setDraftWordCount(n)} className={'min-h-11 rounded-xl border text-sm font-bold tabular-nums cursor-pointer '+(draftWordCount===n?'border-[#0D7A82] bg-[#0D7A82] text-white':'border-[#D6DDE0] bg-white hover:bg-[#E6F5F6]')}>{n}</button>)}
+            </div>
+          </fieldset>}
+          <button type="button" data-testid="apply-play-options" onClick={()=>launchQuickPractice(activePlayGame.gameType,quickDifficulty,draftScope,activePlayGame.gameType==='gurutzegrama'?draftWordCount:undefined)} className="min-h-11 rounded-xl bg-[#0D7A82] text-white px-4 text-sm font-bold cursor-pointer">{lang==='eu'?'Aukera hauekin partida berria':'Nueva partida con estos ajustes'}</button>
           <p className="text-xs text-[#51646F]">{lang==='eu'?'Aldaketek partida berria sortuko dute.':'Aplicar estos ajustes crea una partida nueva.'}</p>
         </>}
         {savedGames.length>0&&!isMarathonActive&&<div><label htmlFor="play-saved" className="block text-xs font-semibold mb-1 text-[#51646F]">{lang==='eu'?'Gordetako partidak':'Partidas guardadas'}</label><select id="play-saved" className="studio-input w-full px-3 py-2 text-sm" value={savedGames.some(g=>g.id===activePlayGame?.id)?activePlayGame?.id||'':''} onChange={e=>{const game=savedGames.find(g=>g.id===e.target.value);if(game){onSelectPlayGame(game);setMobileControlsOpen(false);}}}><option value="">{lang==='eu'?'Ireki gordetakoa':'Abrir guardada'}</option>{savedGames.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></div>}
@@ -256,8 +269,8 @@ export function PlayOnlineView({
           {!isMarathonActive&&<button type="button" onClick={()=>{onStartMarathon();setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Zap className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Maratoia':'Maratón'}</button>}
           {activePlayGame&&!isMarathonActive&&<>
             <button type="button" onClick={()=>handleShareChallenge()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Share2 className="w-4 h-4" aria-hidden="true"/>{challengeCopied?(lang==='eu'?'Kopiatuta':'Copiado'):(lang==='eu'?'Erronka':'Retar')}</button>
-            <button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
-            <button type="button" onClick={()=>downloadGamePdf(activePlayGame,{teacher:false,settings:printSettings,lang})} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button>
+            {!phoneLayout&&<><button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
+            <button type="button" onClick={()=>downloadGamePdf(activePlayGame,{teacher:false,settings:printSettings,lang})} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button></>}
           </>}
         </div>
       </section>}
@@ -353,7 +366,7 @@ export function PlayOnlineView({
               <p className="text-xs font-mono font-bold uppercase text-[#92400E]">
                 {lang === 'eu' ? 'MARATOI ESPRESA OSATUTA (3/3)' : 'MARATÓN EXPRÉS COMPLETADO (3/3)'}
               </p>
-              <h2 className="font-display text-2xl font-extrabold text-[#1B2A32]">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32] break-words">
                 {marathonRun.medalAwarded.medal === 'gold'
                   ? lang === 'eu'
                     ? 'Urrezko Domina!'
@@ -412,7 +425,7 @@ export function PlayOnlineView({
         {/* Active Tactile Game Arena */}
         <div className="w-full">
           {!activePlayGame || !activeMeta ? (
-            <div className="tile-card p-12 text-center space-y-4">
+            <div className="tile-card p-5 sm:p-12 text-center space-y-4">
               <h2 className="font-display text-2xl font-extrabold text-[#1B2A32]">
                 {lang === 'eu' ? 'Prest jolasteko?' : '¿Listo para jugar?'}
               </h2>
@@ -429,7 +442,7 @@ export function PlayOnlineView({
                 {lang === 'eu' ? 'Joko guztiak' : 'Todos los juegos'}
               </button>
             </div>
-          ) : showPrintSheet && activePlayGame.gameType!=='hitz_ezkutua' ? (
+          ) : !phoneLayout && showPrintSheet && activePlayGame.gameType!=='hitz_ezkutua' ? (
             <div className="space-y-4">
               <div className="no-print tile-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#FBF7F0]">
                 <span className="text-xs font-bold text-[#1B2A32]">
@@ -477,11 +490,11 @@ export function PlayOnlineView({
               />
             </div>
           ) : (
-            <div className="tile-card overflow-hidden">
+            <div className="tile-card responsive-board">
               <div className="h-2 w-full" style={{ backgroundColor: activeMeta.accentHex }} />
-              <div className="p-5 sm:p-7 space-y-5">
+              <div className="p-3 sm:p-5 lg:p-7 space-y-4 sm:space-y-5">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
                     <div
                       className="w-12 h-12 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"
                       style={{
@@ -493,7 +506,7 @@ export function PlayOnlineView({
                     </div>
                     <div>
                       <p className="text-xs font-bold text-[#51646F]">
-                        {isDaily?(lang==='eu'?'Gaurko hitza':'Palabra del día'):t.difficulty[activePlayGame.difficulty]}
+                        {isDaily?(lang==='eu'?'Gaurko hitza':'Palabra del día'):t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}
                       </p>
                       <h2 className="font-display text-2xl font-extrabold text-[#1B2A32]">
                         {isDaily?'Hitz Ezkutua':activePlayGame.title}

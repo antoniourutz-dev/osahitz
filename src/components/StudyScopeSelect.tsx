@@ -45,7 +45,7 @@ export function StudyScopeSelect({ lang, corpus, value, onChange, compact = fals
       <div className="min-w-0">
         <label htmlFor={id} className={compact ? 'sr-only' : 'block text-xs font-bold mb-1'}>{eu ? 'Ikasketa-arloa' : 'Ámbito de estudio'}</label>
         <select id={id} value={selected} onChange={(event) => onChange(event.target.value)}
-          className={'studio-input w-full px-3 py-2 text-xs font-semibold ' + (compact ? 'max-w-[250px]' : '')}>
+          className={'studio-input min-h-11 w-full min-w-0 px-3 py-2 text-xs font-semibold ' + (compact ? 'max-w-[250px]' : '')}>
           <option value="all">{scopeLabel('all', corpus, lang)}</option>
           {!availableArea && value !== 'all' && <option value={value}>{scopeLabel(value, corpus, lang)}</option>}
           {STUDY_AREAS.map((area) => <option key={area.id} value={area.id}>
@@ -58,7 +58,7 @@ export function StudyScopeSelect({ lang, corpus, value, onChange, compact = fals
           <summary className="cursor-pointer font-semibold text-[#52626D] py-2 break-words">{value.startsWith('sp:') ? scopeLabel(value, corpus, lang) : eu ? 'Zehaztu espezialitatea' : 'Afinar especialidad'}</summary>
           <label htmlFor={id + '-detail'} className="sr-only">{eu ? 'Espezialitatea' : 'Especialidad concreta'}</label>
           <select id={id + '-detail'} value={value.startsWith('sp:') ? value : parent} onChange={(event) => onChange(event.target.value)}
-            className="studio-input w-full mt-2 px-2 py-2 text-xs">
+            className="studio-input min-h-11 w-full min-w-0 mt-2 px-2 py-2 text-xs">
             <option value={parent}>{eu ? 'Arlo osoa' : 'Todo el ámbito'}</option>
             {details.map((sp) => <option key={sp.code} value={'sp:' + sp.code}>
               {sp.parent_code ? '— ' : ''}{eu ? sp.name_eu : sp.name_es}

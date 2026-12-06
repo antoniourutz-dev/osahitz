@@ -319,7 +319,7 @@ export function MagazineBuilderView({
 
       {/* 1-CLICK EXPRESS MAGAZINE GENERATOR BAR */}
       <section className="tile-card p-5 bg-[#FEF3C7]/45 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-0.5 min-w-[220px]">
+        <div className="space-y-0.5 min-w-0">
           <p className="inline-flex items-center gap-1.5 font-display text-base font-extrabold text-[#1B2A32]">
             <Sparkles className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
             {lang === 'eu'
@@ -358,17 +358,17 @@ export function MagazineBuilderView({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-8 items-start">
         {/* LEFT EDITOR CONTROLS */}
-        <aside className="lg:col-span-5 space-y-6">
+        <aside className="xl:col-span-5 min-w-0 space-y-6">
           {/* Edition Metadata */}
           <div className="tile-card p-5 space-y-4">
             <h2 className="font-display text-lg font-extrabold text-[#1B2A32] border-b-2 border-[#F1E8D8] pb-2">
               {lang === 'eu' ? 'Edizioaren ezarpenak' : 'Datos de la edición'}
             </h2>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2 space-y-1">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
+              <div className="min-[420px]:col-span-2 space-y-1">
                 <label htmlFor="mag-title" className="block text-xs font-semibold">
                   {lang === 'eu' ? 'Aldizkariaren izenburua' : 'Título de la revista'}
                 </label>
@@ -407,7 +407,7 @@ export function MagazineBuilderView({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label htmlFor="mag-format" className="block text-xs font-semibold">
                   {lang === 'eu' ? 'Formatua' : 'Formato'}
@@ -539,7 +539,7 @@ export function MagazineBuilderView({
                           onClick={() => moveGame(idx, idx - 1)}
                           disabled={idx === 0}
                           aria-label={`Move ${g.title} up`}
-                          className="p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
+                          className="touch-target min-w-11 p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -548,7 +548,7 @@ export function MagazineBuilderView({
                           onClick={() => moveGame(idx, idx + 1)}
                           disabled={idx === selectedGames.length - 1}
                           aria-label={`Move ${g.title} down`}
-                          className="p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
+                          className="touch-target min-w-11 p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -556,7 +556,7 @@ export function MagazineBuilderView({
                           type="button"
                           onClick={() => removeGame(g.id)}
                           aria-label={`Remove ${g.title}`}
-                          className="p-1.5 border border-[#DCE2E5] text-[#B42318] hover:bg-[#B42318]/5 cursor-pointer"
+                          className="touch-target min-w-11 p-1.5 border border-[#DCE2E5] text-[#B42318] hover:bg-[#B42318]/5 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -643,7 +643,7 @@ export function MagazineBuilderView({
         </aside>
 
         {/* RIGHT PAGE-BY-PAGE MAGAZINE PREVIEW */}
-        <section className="lg:col-span-7 space-y-4">
+        <section className="xl:col-span-7 min-w-0 space-y-4">
           <p className="text-xs text-[#52626D]">
             {lang === 'eu'
               ? 'Edukiaren aurrebista, atalka. PDFak kalkulatzen ditu benetako orrialdeak eta aurkibidea.'
@@ -674,7 +674,7 @@ export function MagazineBuilderView({
                 disabled={safeSectionIdx === 0}
                 onClick={() => setPreviewSectionIdx((i) => Math.max(0, i - 1))}
                 aria-label={lang === 'eu' ? 'Aurreko atala' : 'Sección anterior'}
-                className="p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
+                className="touch-target min-w-11 p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -683,7 +683,7 @@ export function MagazineBuilderView({
                 disabled={safeSectionIdx >= totalPreviewSections - 1}
                 onClick={() => setPreviewSectionIdx((i) => Math.min(totalPreviewSections - 1, i + 1))}
                 aria-label={lang === 'eu' ? 'Hurrengo atala' : 'Sección siguiente'}
-                className="p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
+                className="touch-target min-w-11 p-1.5 border border-[#DCE2E5] hover:bg-[#FAF8F4] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -692,16 +692,16 @@ export function MagazineBuilderView({
 
           {/* Page 0: Editorial Cover */}
           {safeSectionIdx === 0 && (
-            <article className="bg-white border-2 border-[#1B2A32] rounded-2xl p-8 sm:p-11 min-h-[640px] flex flex-col justify-between shadow-[0_6px_0_0_#1B2A32]">
+            <article className="bg-white border-2 border-[#1B2A32] rounded-2xl p-3 sm:p-11 min-h-[360px] sm:min-h-[640px] flex flex-col justify-between shadow-[0_6px_0_0_#1B2A32]">
               <div
-                className={`border-2 p-8 sm:p-10 flex-1 flex flex-col justify-between rounded-xl ${
+                className={`border-2 p-3 sm:p-10 flex-1 flex flex-col justify-between rounded-xl ${
                   issue.colorMode === 'bw'
                     ? 'border-[#1B2A32] bg-white'
                     : 'border-[#1B2A32] bg-[#FBF7F0]'
                 }`}
               >
                 <div className="space-y-6">
-                  <div className="flex items-center justify-between gap-4 border-b-2 border-[#1B2A32] pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#1B2A32] pb-3">
                     <span
                       className={`text-xs font-mono font-extrabold uppercase tracking-widest ${
                         issue.colorMode === 'bw' ? 'text-black' : 'text-[#0D7A82]'

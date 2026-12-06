@@ -26,6 +26,10 @@ test('dictionary search has one native bilingual radio group, independent of int
     assert.doesNotMatch(html, />Azalpena<|>Definición en euskera</);
     assert.ok(html.includes('lang="eu"'), 'Basque definitions remain marked with their actual language');
     assert.match(html, /aria-describedby="lexiko-search-help"/);
+    assert.match(html, /data-testid="dictionary-filter-toggle" aria-expanded="false"/);
+    assert.match(html, /data-testid="dictionary-filters" hidden=""/);
+    assert.match(html, /data-testid="dictionary-results"/);
+    assert.match(html, /data-testid="dictionary-entry"/);
     for (const example of ['osas*', '*tze', '*odol*']) assert.ok(html.includes(`<code class="font-bold">${example}</code>`));
   }
 });

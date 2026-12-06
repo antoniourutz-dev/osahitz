@@ -69,17 +69,17 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   while(wonDates.has(cursor.toISOString().slice(0,10))){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}
   const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};
   const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
-  return <section data-testid="daily-wordle-board" className="mx-auto max-w-xl space-y-5">
+  return <section data-testid="daily-wordle-board" className="responsive-board mx-auto w-full max-w-xl space-y-3 sm:space-y-5">
     <div className="flex flex-wrap justify-between items-center gap-2 text-sm"><strong>{eu?'Gaurko hitza':'Palabra del día'} · {board.playDate}</strong><span>{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></div>
     <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. Letra bakoitzaren koloreak eta ikurrak kokapena adierazten dute.':'Adivina el término sanitario. Cada letra indica si está en su posición, en otra o si no aparece.'}</p>
-    <div className="mx-auto max-w-[390px] grid gap-1.5" style={{gridTemplateColumns:'repeat('+board.length+', minmax(0,1fr))'}}>
+    <div data-testid="wordle-grid" className="mx-auto w-full max-w-[390px] grid gap-1 sm:gap-1.5" style={{gridTemplateColumns:'repeat('+board.length+', minmax(0,1fr))'}}>
       {Array.from({length:6},(_,r)=>{
         const attempted=session.guesses[r],feedback=attempted?wordleFeedback(board.word,attempted):null;
         const text=attempted||(r===session.guesses.length&&session.result==='playing'?guess:'');
         return Array.from({length:board.length},(_,c)=>{
           const mark=feedback?.[c];
           return <div key={r+'-'+c} aria-label={(text[c]||'—')+(mark?' · '+statusLabel[mark]:'')} className={'aspect-square rounded-md border-2 flex flex-col items-center justify-center font-bold leading-none '+(mark?statusStyle[mark]:'border-[#D6DDE0] bg-white text-[#1B2A32]')}>
-            <span className="text-lg sm:text-xl">{text[c]||''}</span>{mark&&<span className="text-[9px] mt-0.5" aria-hidden="true">{mark==='exact'?'✓':mark==='present'?'↔':'×'}</span>}
+            <span className="text-sm min-[375px]:text-lg sm:text-xl">{text[c]||''}</span>{mark&&<span className="text-[9px] mt-0.5" aria-hidden="true">{mark==='exact'?'✓':mark==='present'?'↔':'×'}</span>}
           </div>;
         });
       })}
@@ -87,10 +87,10 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     <div className="flex flex-wrap justify-center gap-3 text-xs"><span>✓ {statusLabel.exact}</span><span>↔ {statusLabel.present}</span><span>× {statusLabel.absent}</span></div>
     {session.result==='playing'?<>
       <form onSubmit={submit} className="flex gap-2">
-        <input ref={inputRef} aria-label={eu?'Idatzi hitza':'Escribe la palabra'} autoComplete="off" autoCapitalize="characters" spellCheck={false} value={guess} onChange={e=>setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,board.length))} maxLength={board.length} className="studio-input flex-1 min-w-0 px-3 py-3 font-mono font-bold uppercase tracking-widest" />
-        <button type="submit" className="tile-btn px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>
+        <input ref={inputRef} aria-label={eu?'Idatzi hitza':'Escribe la palabra'} inputMode="text" enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={guess} onChange={e=>setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,board.length))} maxLength={board.length} className="studio-input flex-1 min-w-0 px-2 sm:px-3 py-3 text-base font-mono font-bold uppercase tracking-wider" />
+        <button type="submit" className="tile-btn shrink-0 px-3 sm:px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>
       </form>
-      {!session.hint?<button type="button" className="text-sm font-bold text-[#0D7A82] underline" onClick={()=>persist({...current.current,hint:true})}>{eu?'Definizioa ikusi':'Ver definición (pista)'}</button>:<p className="p-3 rounded-xl bg-[#E6F5F6] text-sm">{board.clue.definition_eu}</p>}
+      {!session.hint?<button type="button" className="touch-target text-sm font-bold text-[#0D7A82] underline" onClick={()=>persist({...current.current,hint:true})}>{eu?'Definizioa ikusi':'Ver definición (pista)'}</button>:<p className="p-3 rounded-xl bg-[#E6F5F6] text-sm">{board.clue.definition_eu}</p>}
     </>:<div role="status" className="rounded-2xl border border-[#D6DDE0] bg-[#FBF7F0] p-4 space-y-2">
       <strong className="text-lg">{session.result==='won'?(eu?'Asmatu duzu!':'¡Acertado!'):(eu?'Sei saiakerak amaitu dira.':'Has agotado los seis intentos.')}</strong>
       <p className="text-xl font-bold">{board.clue.original} · {board.clue.translation_es}</p><p className="text-sm">{board.clue.definition_eu}</p>

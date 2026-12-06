@@ -221,3 +221,78 @@
     page-break-after: always;
   }
 }
+
+
+/* Device layout: no page-level horizontal clipping; only large boards and
+   editorial tables may scroll inside their own labelled viewports. */
+@media screen {
+  .responsive-shell {
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+  #main-content > * { min-width: 0; max-width: 100%; }
+  .responsive-board, .responsive-board > * { min-width: 0; max-width: 100%; }
+  .responsive-board { overflow-wrap: anywhere; }
+  .responsive-board input, .responsive-board select, .studio-input { min-width: 0; max-width: 100%; }
+  .board-scroll-region { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .print-sheet { overflow-wrap: anywhere; min-width: 0; }
+  .print-sheet table { table-layout: fixed; }
+  [data-cw-cell]:focus-visible { outline: 2px solid #0d7a82; outline-offset: -2px; }
+}
+@media screen and (min-width: 640px) {
+  .responsive-shell {
+    padding-left: max(2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(2rem, env(safe-area-inset-right, 0px));
+  }
+}
+@media screen and (max-width: 639px) {
+  .responsive-board .game-actions > button { white-space: normal; min-width: 0; }
+  .responsive-board .game-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .print-sheet { padding: 0.75rem; }
+  .print-sheet table th, .print-sheet table td { padding: 0.25rem; }
+  .print-sheet table th:first-child { width: 12%; }
+  .print-sheet table th:last-child { width: 28%; }
+}
+@media screen and (max-width: 767px), screen and (pointer: coarse) {
+  /* Native input font size prevents Safari's unwanted focus zoom. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select {
+    font-size: 16px;
+  }
+  button.tile-btn, .touch-target, .responsive-board .game-actions > button { min-height: 44px; }
+  .tile-btn:hover, .tile-card-hover:hover { transform: none; }
+}
+
+/* The dictionary provides an explicit, accessible clear action. */
+.lexiko-search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.lexiko-search-input::-ms-clear { display: none; }
+
+
+/* Mobile-first learning navigation, separate from the desktop print studio. */
+.phone-bottom-navigation { display: none; }
+@media screen and (max-width: 767px), screen and (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
+  :root { --phone-nav-height: 64px; --phone-nav-reserve: calc(var(--phone-nav-height) + env(safe-area-inset-bottom, 0px)); }
+  .app-top-header { padding-top: env(safe-area-inset-top, 0px); }
+  .desktop-navigation, .tablet-navigation, .phone-hide { display: none !important; }
+  .phone-bottom-navigation {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    height: var(--phone-nav-reserve);
+    padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: white;
+    border-top: 1px solid #D6DDE0;
+    box-shadow: 0 -4px 18px #1B2A3210;
+  }
+  .phone-bottom-navigation > button { min-height: 44px; }
+  .phone-nav-space { padding-bottom: var(--phone-nav-reserve); }
+  html:has(.phone-nav-space) { scroll-padding-bottom: calc(var(--phone-nav-reserve) + 12px); }
+  .phone-nav-space [data-testid="achievement-toast"] { bottom: calc(var(--phone-nav-reserve) + 8px); }
+}
+@media screen and (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
+  :root { --phone-nav-height: 54px; }
+  .phone-bottom-navigation > button { flex-direction: row; gap: 6px; }
+}

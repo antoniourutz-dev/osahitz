@@ -47,7 +47,7 @@ export function PrintSheetPreview({
   return (
     <article
       data-testid={teacher ? 'print-sheet-teacher' : 'print-sheet-student'}
-      className={`print-sheet bg-white text-black border border-[#DCE2E5] shadow-sm mx-auto flex flex-col justify-between ${
+      className={`print-sheet w-full min-w-0 bg-white text-black border border-[#DCE2E5] shadow-sm mx-auto flex flex-col justify-between ${
         isA5 ? 'max-w-[560px] p-6' : 'max-w-[780px] p-9'
       }`}
     >
@@ -314,7 +314,7 @@ export function PrintSheetPreview({
           <div className="border border-black p-3"><strong>{lang==='eu'?'Hasiera':'Inicio'}</strong> · {board.startClue}</div>
           <p>{lang==='eu'?'Idatzi fitxen ordena edo moztu eta lotu.':'Escribe el orden de las fichas o recórtalas y encadénalas.'}</p>
           <div className="border border-black p-2 font-mono">{teacher?board.solutionOrder.join(' → '):board.tiles.map(()=> '____').join(' → ')}</div>
-          {(teacher?board.solutionOrder.map(id=>board.tiles.find(t=>t.id===id)!):board.tiles).map(tile=><div key={tile.id} className="grid grid-cols-[2fr_3fr] border border-dashed border-black break-inside-avoid"><div className="p-3 border-r border-black"><span className="block font-mono text-[10px]">{tile.id}</span><strong>{tile.term}</strong></div><div className="p-3">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</div></div>)}
+          {(teacher?board.solutionOrder.map(id=>board.tiles.find(t=>t.id===id)!):board.tiles).map(tile=><div key={tile.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] border border-dashed border-black break-inside-avoid"><div className="p-3 border-r border-black"><span className="block font-mono text-[10px]">{tile.id}</span><strong>{tile.term}</strong></div><div className="p-3">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</div></div>)}
         </div>}
         {board.kind === 'kontsulta' && <div className="space-y-4 text-xs">
           {board.cards.map((card,i)=><section key={card.id} className="border border-black p-3 space-y-2 break-inside-avoid">

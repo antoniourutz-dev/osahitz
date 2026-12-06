@@ -13,6 +13,11 @@ export interface GameDraft {
   updatedAt: number;
 }
 
+/** Shared key for persistence and the home resume action. */
+export function gameDraftKey(game:{id:string;seed:string;engineVersion:string}):string {
+  return game.id+'::'+game.seed+'::'+game.engineVersion;
+}
+
 const DRAFTS_STORAGE_KEY = 'osasun_jokoak_active_drafts_v1';
 const MAX_STORED_DRAFTS = 20;
 
