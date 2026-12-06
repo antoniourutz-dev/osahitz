@@ -261,3 +261,7 @@
   button.tile-btn, .touch-target, .responsive-board .game-actions > button { min-height: 44px; }
   .tile-btn:hover, .tile-card-hover:hover { transform: none; }
 }
+
+/* The dictionary provides an explicit, accessible clear action. */
+.lexiko-search-input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.lexiko-search-input::-ms-clear { display: none; }
