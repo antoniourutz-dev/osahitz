@@ -1,0 +1,44 @@
+name: Import pinned Health Icons
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-healthicons.yml'
+permissions:
+  contents: write
+concurrency:
+  group: healthicons-import-main
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout OsaHitz
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checkout pinned official SVG source
+        uses: actions/checkout@v4
+        with:
+          repository: resolvetosavelives/healthicons
+          ref: df98bb14d121d5584aa8ea325785fe5fd3f213d9
+          path: .healthicons-upstream
+          sparse-checkout: public/icons/svg/outline
+          persist-credentials: false
+      - name: Verify and import the complete catalog
+        run: |
+          node scripts/importHealthIcons.mjs .healthicons-upstream/public/icons/svg/outline
+          node scripts/importHealthIcons.mjs --check
+      - name: Commit only the verified original SVGs
+        run: |
+          git add -- public/iruditegia/healthicons/outline
+          if git diff --cached --quiet; then
+            echo "All catalog assets already present"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "IRUDITEGIA-002: import all pinned Health Icons outline SVGs"
+          git push origin HEAD:main
