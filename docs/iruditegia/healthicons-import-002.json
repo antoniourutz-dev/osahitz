@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-002",
+  "source_commit": "df98bb14d121d5584aa8ea325785fe5fd3f213d9",
+  "import_commit": "62df0debe6ef7fee697698ed1e1db46a72263920",
+  "verification": "Git blob SHA and byte-size comparison of all files in main against source catalog",
+  "verified_svg_count": 775,
+  "mismatches": 0,
+  "bytes": 2145989,
+  "style": "outline",
+  "gameplay_enabled": false
+}

@@ -1,0 +1,2487 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-002",
+  "status": "low_confidence_editorial_candidates_only",
+  "enabled": false,
+  "source_commit": "df98bb14d121d5584aa8ea325785fe5fd3f213d9",
+  "source_table": "public.osasun_entries",
+  "source_filter": "status = published",
+  "method": "Literal accent/case-normalized matching of official English titles and tags against existing Spanish glosses and Basque lemmas. False friends, broad keywords and multiple meanings may occur; no automatic semantic approval. Separate from curated alias crosswalk.",
+  "coverage": {
+    "inventory_scanned": 775,
+    "metadata_terms_checked": 4931,
+    "literal_matching_relations": 173,
+    "additional_candidate_relations": 161,
+    "additional_candidate_assets": 96,
+    "combined_candidate_assets": 253
+  },
+  "relations": [
+    {
+      "asset_id": "healthicons:blood/blood-a_n",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-a_p",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-ab_n",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-ab_p",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-b_n",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-b_p",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-bag",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-o_n",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-o_p",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-rh_n",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:blood/blood-rh_p",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bacteria",
+      "entry_code": "OS-C301",
+      "lemma_eu": "bakterio",
+      "meaning_es": "bacteria",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Bacteria",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bone-long",
+      "entry_code": "OS-G14-1E34C70D7C5E03E96F",
+      "lemma_eu": "berna-hezur",
+      "meaning_es": "tibia",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tibia",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bone-long",
+      "entry_code": "OS-G14-2A52C3BDD812F0A5BD",
+      "lemma_eu": "izterrezur",
+      "meaning_es": "fémur",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Femur",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bone-long",
+      "entry_code": "OS-G14-D572166907E81EC4EA",
+      "lemma_eu": "femur",
+      "meaning_es": "fémur",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Femur",
+          "language": "es"
+        },
+        {
+          "field": "tag",
+          "term": "Femur",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/eye",
+      "entry_code": "OS-G14-35409EF9E8D8AFE416",
+      "lemma_eu": "ikusmen",
+      "meaning_es": "visión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vision",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/female-reproductive_system",
+      "entry_code": "OS-EMG26-388DB208B2461765",
+      "lemma_eu": "bagina",
+      "meaning_es": "vagina",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vagina",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/pancreas",
+      "entry_code": "OS-C134",
+      "lemma_eu": "pankrea",
+      "meaning_es": "páncreas",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Pancreas",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/pancreas",
+      "entry_code": "OS-G14-4015E9CE43EDFB0668",
+      "lemma_eu": "are",
+      "meaning_es": "páncreas",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Pancreas",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/tumour",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/tumour",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        },
+        {
+          "field": "title",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina",
+      "entry_code": "OS-EMG26-388DB208B2461765",
+      "lemma_eu": "bagina",
+      "meaning_es": "vagina",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vagina",
+          "language": "es"
+        },
+        {
+          "field": "title",
+          "term": "Vagina",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina",
+      "entry_code": "OS-EMG26-6926525FA6AA2C3B",
+      "lemma_eu": "bulba",
+      "meaning_es": "vulva",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vulva",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina",
+      "entry_code": "OS-G14-B9839CF7B6959E0763",
+      "lemma_eu": "alu",
+      "meaning_es": "vulva",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vulva",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina",
+      "entry_code": "OS-G14-CBFA7A0BA0E297DB28",
+      "lemma_eu": "klitori",
+      "meaning_es": "clítoris",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Clitoris",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina-alt",
+      "entry_code": "OS-EMG26-388DB208B2461765",
+      "lemma_eu": "bagina",
+      "meaning_es": "vagina",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vagina",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina-alt",
+      "entry_code": "OS-EMG26-6926525FA6AA2C3B",
+      "lemma_eu": "bulba",
+      "meaning_es": "vulva",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vulva",
+          "language": "es"
+        },
+        {
+          "field": "title",
+          "term": "Vulva",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina-alt",
+      "entry_code": "OS-G14-B9839CF7B6959E0763",
+      "lemma_eu": "alu",
+      "meaning_es": "vulva",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vulva",
+          "language": "es"
+        },
+        {
+          "field": "title",
+          "term": "Vulva",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina-alt",
+      "entry_code": "OS-G14-CBFA7A0BA0E297DB28",
+      "lemma_eu": "klitori",
+      "meaning_es": "clítoris",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Clitoris",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/bladder-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/bladder-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/breast-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/breast-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/cancerous-cell_nuclei",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/cancerous-cell_nuclei",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/cervical-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/chlamydia",
+      "entry_code": "OS-C301",
+      "lemma_eu": "bakterio",
+      "meaning_es": "bacteria",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Bacteria",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/chlamydia-alt",
+      "entry_code": "OS-C301",
+      "lemma_eu": "bakterio",
+      "meaning_es": "bacteria",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Bacteria",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/colorectal-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/colorectal-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/gonorrhea",
+      "entry_code": "OS-C301",
+      "lemma_eu": "bakterio",
+      "meaning_es": "bacteria",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Bacteria",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/gonorrhea-alt",
+      "entry_code": "OS-C301",
+      "lemma_eu": "bakterio",
+      "meaning_es": "bacteria",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Bacteria",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/hpv",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/low-vision",
+      "entry_code": "OS-G14-35409EF9E8D8AFE416",
+      "lemma_eu": "ikusmen",
+      "meaning_es": "visión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vision",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/lymphoma",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/lymphoma",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "entry_code": "OS-C005",
+      "lemma_eu": "goragale",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "entry_code": "OS-G14-1BD82A9D69830761BE",
+      "lemma_eu": "botalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "entry_code": "OS-G14-3FF57173A41D4573F3",
+      "lemma_eu": "botagura",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "entry_code": "OS-G14-661A16F26AA82FB9BC",
+      "lemma_eu": "gonbitalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/oesophagus-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/oesophagus-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/pancreatic-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/pancreatic-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/pneumonia",
+      "entry_code": "OS-S26E-0014",
+      "lemma_eu": "pneumonia",
+      "meaning_es": "neumonía",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Pneumonia",
+          "language": "eu"
+        },
+        {
+          "field": "title",
+          "term": "Pneumonia",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/prostate-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/prostate-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/ribbon",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/skin-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/skin-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/stomach-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/stomach-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/syphilis-alt",
+      "entry_code": "OS-C301",
+      "lemma_eu": "bakterio",
+      "meaning_es": "bacteria",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Bacteria",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/thyroid-cancer",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/thyroid-cancer",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vih",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/viral-lung_infection",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "entry_code": "OS-C005",
+      "lemma_eu": "goragale",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "entry_code": "OS-G14-1BD82A9D69830761BE",
+      "lemma_eu": "botalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "entry_code": "OS-G14-3FF57173A41D4573F3",
+      "lemma_eu": "botagura",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "entry_code": "OS-G14-661A16F26AA82FB9BC",
+      "lemma_eu": "gonbitalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/contact-lenses",
+      "entry_code": "OS-G14-35409EF9E8D8AFE416",
+      "lemma_eu": "ikusmen",
+      "meaning_es": "visión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vision",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/diabetes-measure",
+      "entry_code": "OS-C130",
+      "lemma_eu": "diabetes",
+      "meaning_es": "diabetes mellitus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Diabetes",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/hospitalized",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/inpatient",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/observation",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/patient-band",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/patient-band_alt",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/staples",
+      "entry_code": "OS-AUTO3K-A8865535B33273DE",
+      "lemma_eu": "ebakidura",
+      "meaning_es": "incisión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Incision",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/stethoscope",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/stitches",
+      "entry_code": "OS-AUTO3K-A8865535B33273DE",
+      "lemma_eu": "ebakidura",
+      "meaning_es": "incisión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Incision",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/syringe-vaccine",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/toilet-paper",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/toilet-paper",
+      "entry_code": "OS-G14-A224ADCC1314DA4B7B",
+      "lemma_eu": "fekal",
+      "meaning_es": "fecal",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Fecal",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/virus-lab_research_syringe",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/virus-lab_research_test_tube",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:diagnostics/biopsy",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:diagnostics/biopsy",
+      "entry_code": "OS-S26B-0001",
+      "lemma_eu": "tumore",
+      "meaning_es": "tumor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Tumor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "entry_code": "OS-C005",
+      "lemma_eu": "goragale",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "entry_code": "OS-G14-1BD82A9D69830761BE",
+      "lemma_eu": "botalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "entry_code": "OS-G14-3FF57173A41D4573F3",
+      "lemma_eu": "botagura",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "entry_code": "OS-G14-661A16F26AA82FB9BC",
+      "lemma_eu": "gonbitalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nauseous",
+      "entry_code": "OS-C005",
+      "lemma_eu": "goragale",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nauseous",
+      "entry_code": "OS-G14-1BD82A9D69830761BE",
+      "lemma_eu": "botalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nauseous",
+      "entry_code": "OS-G14-3FF57173A41D4573F3",
+      "lemma_eu": "botagura",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nauseous",
+      "entry_code": "OS-G14-661A16F26AA82FB9BC",
+      "lemma_eu": "gonbitalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-woozy",
+      "entry_code": "OS-C005",
+      "lemma_eu": "goragale",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-woozy",
+      "entry_code": "OS-G14-1BD82A9D69830761BE",
+      "lemma_eu": "botalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-woozy",
+      "entry_code": "OS-G14-3FF57173A41D4573F3",
+      "lemma_eu": "botagura",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-woozy",
+      "entry_code": "OS-G14-661A16F26AA82FB9BC",
+      "lemma_eu": "gonbitalarri",
+      "meaning_es": "náusea",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Nausea",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-cured-decreasing",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-cured-increasing",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-death-rate-decreasing",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-death-rate-increasing",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-death-rate-stable",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-infected-decreasing",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-infected-increasing",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:graphs/chart-infected-stable",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:nutrition/gluten",
+      "entry_code": "OS-G14-1337D38747E659ED83",
+      "lemma_eu": "labore",
+      "meaning_es": "cereal",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cereal",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:nutrition/gluten",
+      "entry_code": "OS-G14-8A82AF4397EA2EAF40",
+      "lemma_eu": "zereal",
+      "meaning_es": "cereal",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cereal",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:nutrition/gluten-free",
+      "entry_code": "OS-G14-1337D38747E659ED83",
+      "lemma_eu": "labore",
+      "meaning_es": "cereal",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cereal",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:nutrition/gluten-free",
+      "entry_code": "OS-G14-8A82AF4397EA2EAF40",
+      "lemma_eu": "zereal",
+      "meaning_es": "cereal",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cereal",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/bandage-adhesive",
+      "entry_code": "OS-C146",
+      "lemma_eu": "kontusio",
+      "meaning_es": "contusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Contusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/bandage-adhesive",
+      "entry_code": "OS-G14-A35C4BCC1876A77993",
+      "lemma_eu": "ubel",
+      "meaning_es": "contusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Contusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/desktop-app",
+      "entry_code": "OS-EMG26-F3E9A296A66A0A08",
+      "lemma_eu": "monitore",
+      "meaning_es": "monitor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Monitor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/health-worker_form",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/health-worker_form",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/i-certificate_paper",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/crisis-response_center_person",
+      "entry_code": "OS-EMG26-F3E9A296A66A0A08",
+      "lemma_eu": "monitore",
+      "meaning_es": "monitor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Monitor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/diabetes",
+      "entry_code": "OS-C130",
+      "lemma_eu": "diabetes",
+      "meaning_es": "diabetes mellitus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Diabetes",
+          "language": "eu"
+        },
+        {
+          "field": "title",
+          "term": "Diabetes",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/doctor",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/doctor-female",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/doctor-male",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/fetus",
+      "entry_code": "OS-G14-BA952731F97FB05803",
+      "lemma_eu": "karen",
+      "meaning_es": "placenta",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Placenta",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/fetus",
+      "entry_code": "OS-S26C-0057",
+      "lemma_eu": "plazenta",
+      "meaning_es": "placenta",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Placenta",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/health-worker",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/outpatient",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/outpatient",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/surveilance-officer",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/ambulatory-clinic",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/hospital",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/ministry-of_health",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/rural-post",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/rural-post_alt",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:ppe/hand-wipe-paper",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:ppe/respirator",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/burn-unit",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/critical-care",
+      "entry_code": "OS-EMG26-F3E9A296A66A0A08",
+      "lemma_eu": "monitore",
+      "meaning_es": "monitor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Monitor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/hepatology",
+      "entry_code": "OS-G14-FEC35336F576DBC8B0",
+      "lemma_eu": "hepatitis",
+      "meaning_es": "hepatitis",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hepatitis",
+          "language": "es"
+        },
+        {
+          "field": "tag",
+          "term": "Hepatitis",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/occupational-therapy",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/oncology",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/opthalmology",
+      "entry_code": "OS-G14-35409EF9E8D8AFE416",
+      "lemma_eu": "ikusmen",
+      "meaning_es": "visión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Vision",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/outpatient-department",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/bio-pharma",
+      "entry_code": "OS-EMG26-DB1CB14B95CCA03B",
+      "lemma_eu": "minbizi",
+      "meaning_es": "cáncer",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Cancer",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/blood-transfusion",
+      "entry_code": "OS-EMG26-0F24E19B31B1B03C",
+      "lemma_eu": "transfusio",
+      "meaning_es": "transfusión",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Transfusion",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/calendar-quarantine",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/clinical-f",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/clinical-fe",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/default",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/diabetes-blood-sample",
+      "entry_code": "OS-C130",
+      "lemma_eu": "diabetes",
+      "meaning_es": "diabetes mellitus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "title",
+          "term": "Diabetes",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/discharge",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/global-pandemic",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/health",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/health-alt",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/heart-cardiogram",
+      "entry_code": "OS-EMG26-F3E9A296A66A0A08",
+      "lemma_eu": "monitore",
+      "meaning_es": "monitor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Monitor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/home-quarantine",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/hospice",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/hospital-symbol",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/i-documents_accepted",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/i-documents_denied",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/i-exam_multiple_choice",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/i-note_action",
+      "entry_code": "OS-G14-7E3F660480AB1640DE",
+      "lemma_eu": "paper",
+      "meaning_es": "volante médico (acepción)",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Paper",
+          "language": "eu"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/provider-fst",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/referral",
+      "entry_code": "OS-G14-80E7D5326A2D717E27",
+      "lemma_eu": "erietxe",
+      "meaning_es": "hospital",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Hospital",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/skin-layers",
+      "entry_code": "OS-C357",
+      "lemma_eu": "dermisa",
+      "meaning_es": "dermis",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Dermis",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/telemedicine",
+      "entry_code": "OS-G14-AD85AFA857E8B849F8",
+      "lemma_eu": "doktore",
+      "meaning_es": "doctor",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Doctor",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": true,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        },
+        {
+          "field": "title",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus-alt",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus-mutation",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus-patient",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus-research",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus-research_alt",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus-shield",
+      "entry_code": "OS-C302",
+      "lemma_eu": "birus",
+      "meaning_es": "virus",
+      "existing_alias_candidate": false,
+      "evidence": [
+        {
+          "field": "tag",
+          "term": "Virus",
+          "language": "es"
+        }
+      ]
+    }
+  ]
+}
