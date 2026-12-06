@@ -44,7 +44,7 @@ test('daily status and resume do not reset a finished challenge or a regular sav
   assert.equal(dailyWordleStatus(date,s({guesses:['ABCDE'],result:'playing'})),'playing');
   assert.equal(dailyWordleStatus(date,s({guesses:Array(6).fill('ABCDE'),result:'lost'})),'lost');
   const game=generateGame(corpus,{gameType:'gurutzegrama',seed:'TEST-RESUME',title:'Test',selectedGroupIds:allGroupIds(),selectedSpecialtyCodes:[],wordCount:8,difficulty:'ertaina',clueLang:'eu',includePhrases:false,excludedCodes:[],includedCodes:[],allowProvisionalSpecialties:true});
-  assert.equal(chooseResumableGame(game,null,[],()=>true)?.id,game.id);
+  assert.equal(chooseResumableGame(game,null,[],key=>key===game.id+'::'+game.seed+'::'+game.engineVersion)?.id,game.id);
   assert.equal(chooseResumableGame(game,null,[game.id],()=>true),null);
   assert.equal(chooseResumableGame(game,null,[],()=>false),null);
   assert.equal(chooseResumableGame(null,game,[],()=>true)?.id,game.id);

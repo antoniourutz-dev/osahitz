@@ -37,6 +37,7 @@ import {
 } from '../storage/playerProgress';
 import {
   clearGameDraft,
+  gameDraftKey,
   loadGameDraft,
   saveGameDraft,
 } from '../storage/gameDrafts';
@@ -271,7 +272,7 @@ function StandardGameBoard({
 
   const solvedLockRef = useRef(false);
   const draftHydratingRef = useRef(true);
-  const draftKey = `${game.id}::${game.seed}::${game.engineVersion}`;
+  const draftKey = gameDraftKey(game);
 
   // Reset or restore interactive draft whenever a different game instance is loaded
   useEffect(() => {
@@ -710,7 +711,7 @@ function StandardGameBoard({
   }
 
   return (
-    <div className="space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board">
+    <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board">
       {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
       <div className="space-y-3 border-b-2 border-[#F1E8D8] pb-4">
@@ -775,7 +776,7 @@ function StandardGameBoard({
           </div>
 
           {/* Right: Core Player Controls */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="game-actions flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCheck}
@@ -1216,11 +1217,11 @@ function StandardGameBoard({
         };
 
         return (
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            <div className="xl:col-span-7 space-y-4">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-start">
+            <div className="xl:col-span-7 min-w-0 space-y-3 sm:space-y-4">
               {/* Spotlight Active Clue Bar right above the grid */}
               {activeEntry && (
-                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/65 p-4 space-y-2.5">
+                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/65 p-3 sm:p-4 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                     <span className="font-mono text-[#0D7A82] tabular-nums">
                       {activeEntry.number}.{' '}
@@ -1233,12 +1234,12 @@ function StandardGameBoard({
                           : 'Vertical'}{' '}
                       · {activeEntry.word.length} {lang === 'eu' ? 'letra' : 'letras'}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {statusText(activeEntry.id)}
                       <span className="text-[11px] font-medium text-[#51646F]">
                         {lang === 'eu'
-                          ? 'Idatzi zuzenean laukiaren gainean'
-                          : 'Escribe directo en las casillas'}
+                          ? 'Hautatu pista eta idatzi hitza'
+                          : 'Selecciona la pista y escribe la palabra'}
                       </span>
                     </div>
                   </div>
@@ -1257,11 +1258,11 @@ function StandardGameBoard({
                     <input
                       ref={crosswordInputRef}
                       id="crossword-active-input"
-                      type="text"
+                      type="text" inputMode="text" enterKeyHint="next" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                       value={answers[activeEntry.id] || ''}
                       onChange={(e) => setField(activeEntry.id, e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === 'Tab') {
+                        if (e.key === 'Enter') {
                           e.preventDefault();
                           const nextId = findNextUnsolvedCrosswordId(
                             board.entries,
@@ -1296,7 +1297,7 @@ function StandardGameBoard({
                         setActiveCrosswordPos(0);
                         crosswordInputRef.current?.focus();
                       }}
-                      className="tile-btn px-3.5 py-2 bg-white text-[#1B2A32] text-xs font-extrabold hover:bg-[#FBF7F0] cursor-pointer whitespace-nowrap"
+                      className="tile-btn shrink-0 px-2 sm:px-3.5 py-2 bg-white text-[#1B2A32] text-xs font-extrabold hover:bg-[#FBF7F0] cursor-pointer whitespace-nowrap"
                     >
                       {lang === 'eu' ? 'Hurrengoa →' : 'Siguiente →'}
                     </button>
@@ -1306,16 +1307,16 @@ function StandardGameBoard({
 
               {/* Tactile Crossword Grid */}
               <div className="flex flex-wrap gap-2 text-xs">
-                <button type="button" aria-pressed={fitCrossword} onClick={() => setFitCrossword(true)} className="studio-input px-3 py-2">{lang === 'eu' ? 'Taula osoa' : 'Tablero completo'}</button>
-                <button type="button" aria-pressed={!fitCrossword} onClick={() => setFitCrossword(false)} className="studio-input px-3 py-2">{lang === 'eu' ? 'Handitu taula' : 'Ampliar tablero'}</button>
+                <button type="button" aria-pressed={fitCrossword} onClick={() => setFitCrossword(true)} className="studio-input touch-target px-3 py-2">{lang === 'eu' ? 'Taula osoa' : 'Tablero completo'}</button>
+                <button type="button" aria-pressed={!fitCrossword} onClick={() => setFitCrossword(false)} className="studio-input touch-target px-3 py-2">{lang === 'eu' ? 'Handitu taula' : 'Ampliar tablero'}</button>
               </div>
-              <div data-testid="crossword-viewport" className="overflow-x-auto bg-[#FBF7F0] border-2 border-[#1B2A32] rounded-2xl p-2 sm:p-5" style={{ containerType: 'inline-size' }}>
+              <div data-testid="crossword-viewport" role="region" tabIndex={0} aria-label={lang==='eu'?'Gurutzegramaren taula':'Tablero del crucigrama'} className="board-scroll-region bg-[#FBF7F0] border-2 border-[#1B2A32] rounded-2xl p-1.5 sm:p-5" style={{ containerType: 'inline-size' }}>
               {!fitCrossword && <p className="text-xs mb-3 text-[#51646F]">{lang === 'eu' ? 'Mugitu taula alboetara lauki guztiak ikusteko.' : 'Desliza el tablero para ver todas las casillas.'}</p>}
                 <div
                   data-testid="crossword-grid" className="grid mx-auto"
                   style={{
-                    gridTemplateColumns: fitCrossword ? `repeat(${board.grid_cols}, minmax(0, 1fr))` : `repeat(${board.grid_cols}, 38px)`,
-                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? board.grid_cols * 44 : undefined, gap: fitCrossword ? 2 : 6,
+                    gridTemplateColumns: fitCrossword ? `repeat(${board.grid_cols}, minmax(0, 1fr))` : `repeat(${board.grid_cols}, 44px)`,
+                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? board.grid_cols * 44 : undefined, gap: fitCrossword ? 2 : 4,
                   }}
                 >
                   {Array.from({ length: board.grid_rows }, (_, r) =>
@@ -1379,8 +1380,9 @@ function StandardGameBoard({
                                 nextEntry.dir === 'H' ? c - nextEntry.c : r - nextEntry.r
                               );
                             }
+                            if(window.matchMedia('(pointer: coarse)').matches)crosswordInputRef.current?.focus();
                           }}
-                          aria-label={`Casilla ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}`}
+                          aria-label={`${lang==='eu'?'Laukia':'Casilla'} ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}`}
                           data-cw-active={inActive ? "true" : undefined}
                           style={{ fontSize: fitCrossword ? `clamp(6px, ${60 / board.grid_cols}cqw, 16px)` : 16 }}
                           className={`relative w-full aspect-square min-w-0 rounded-sm sm:rounded-md border-2 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold transition-all cursor-pointer focus:outline-none ${
@@ -1412,7 +1414,7 @@ function StandardGameBoard({
             </div>
 
             {/* Tactile Clue Deck */}
-            <div className="xl:col-span-5 space-y-5 studio-panel p-5">
+            <div className="xl:col-span-5 min-w-0 space-y-4 studio-panel p-3 sm:p-5">
               {(['H', 'V'] as const).map((dir) => {
                 const list = board.entries
                   .filter((e) => e.dir === dir)
@@ -1440,8 +1442,9 @@ function StandardGameBoard({
                                 playTapSound(soundEnabled);
                                 setActiveCrosswordId(w.id);
                                 setActiveCrosswordPos(0);
+                                if(window.matchMedia('(pointer: coarse)').matches)crosswordInputRef.current?.focus();
                               }}
-                              className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all cursor-pointer border-2 ${
+                              className={`touch-target w-full text-left px-3 py-2 rounded-xl text-sm transition-all cursor-pointer border-2 ${
                                 isDone
                                   ? 'bg-[#E6F6F0] border-[#15805E]/50 text-[#065F46]'
                                   : isSel
@@ -1653,7 +1656,7 @@ function StandardGameBoard({
               orderedTiles.length > 0 && (
                 <>
                   <div
-                    className={`grid grid-cols-2 sm:grid-cols-4 gap-2.5 ${
+                    className={`grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 ${
                       shakeKey === 'conn-grid' ? 'animate-shake' : ''
                     }`}
                   >
@@ -1672,7 +1675,7 @@ function StandardGameBoard({
                               : 'bg-white text-[#1B2A32] border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] hover:bg-[#FEF3C7]/60'
                           }`}
                         >
-                          <span className="font-display font-extrabold text-sm sm:text-base uppercase tracking-wide leading-tight">
+                          <span className="font-display min-w-0 max-w-full break-words font-extrabold text-sm sm:text-base uppercase tracking-wide leading-tight">
                             {tile.label}
                           </span>
                           {showSolutions && trueGroup && (
@@ -3002,12 +3005,12 @@ function StandardGameBoard({
         };
 
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-7 items-center">
             {/* Circular Rosco Wheel */}
-            <div className="lg:col-span-6 flex items-center justify-center">
-              <div className="relative w-full max-w-[350px] aspect-square rounded-full bg-[#FCE7F3]/50 [container-type:inline-size] border-2 border-[#1B2A32] shadow-[0_5px_0_0_#1B2A32]">
+            <div className="lg:col-span-6 min-w-0 flex items-center justify-center">
+              <div className="relative w-full max-w-[230px] sm:max-w-[350px] aspect-square rounded-full bg-[#FCE7F3]/50 [container-type:inline-size] border-2 border-[#1B2A32] shadow-[0_5px_0_0_#1B2A32]">
                 {/* Center Counter */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-14">
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-8 sm:px-14">
                   <span className="font-display text-4xl font-extrabold text-[#DB2777]">
                     {activeSlot?.letter}
                   </span>
@@ -3067,7 +3070,7 @@ function StandardGameBoard({
             {/* Active Letter Spotlight Card */}
             {activeSlot && (
               <div
-                className={`lg:col-span-6 rounded-2xl border-2 border-[#1B2A32] bg-white p-6 space-y-4 shadow-[0_4px_0_0_#1B2A32] ${
+                className={`lg:col-span-6 min-w-0 rounded-2xl border-2 border-[#1B2A32] bg-white p-3 sm:p-6 space-y-3 sm:space-y-4 shadow-[0_4px_0_0_#1B2A32] ${
                   shakeKey === 'rosco-card' ? 'animate-shake' : ''
                 }`}
               >
@@ -3096,7 +3099,7 @@ function StandardGameBoard({
                 <div className="space-y-3">
                   <input
                     ref={roscoInputRef}
-                    type="text"
+                    type="text" inputMode="text" enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                     aria-label={`${lang === 'eu' ? 'Erroska' : 'Rosco'} ${activeSlot.letter}`}
                     value={showSolutions ? activeSlot.original : answers[activeSlot.letter] || ''}
                     onChange={(e) => setField(activeSlot.letter, e.target.value)}
@@ -3146,14 +3149,14 @@ function StandardGameBoard({
         const last = nextPosition===-1;
         return <div className="space-y-4">
           <div className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
-          {placed.length>0&&<div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-3 bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-3 text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div>}
+          {placed.length>0&&<div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-2 sm:p-3 break-words bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-2 sm:p-3 break-words text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div>}
           {!last&&!showSolutions&&<><p className="font-bold text-sm">{lang==='eu'?'Bilatu definizio honi dagokion fitxa:':'Busca la ficha que corresponde a esta definición:'}</p><p className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{remaining.map(tile=><button key={tile.id} type="button" onClick={()=>{
               const key='P'+(nextPosition+1);
               if(tile.id!==board.solutionOrder[nextPosition]){setLastFeedback({tone:'warn',text:lang==='eu'?'Fitxa hori ez dator bat definizioarekin.':'Esa ficha no corresponde a la definición.'});playWrongSound(soundEnabled);return;}
               const next={...answers,[key]:tile.id};setAnswers(next);setGrade(null);awardComboHit(key);setLastFeedback({tone:'good',text:lang==='eu'?'Lotura zuzena.':'Enlace correcto.'});
               if(gradeGame(game,next).scorePct===100)finalizeCheck(next);
-            }} className="text-left grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] rounded-lg border-2 border-[#0D7A82] overflow-hidden hover:ring-2 hover:ring-[#0D7A82] cursor-pointer"><strong className="p-3 bg-[#E6F5F6] text-[#0D7A82]">{tile.term}</strong><span className="p-3 bg-white text-sm">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></button>)}</div>
+            }} className="text-left grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden hover:ring-2 hover:ring-[#0D7A82] cursor-pointer"><strong className="p-2 sm:p-3 break-words bg-[#E6F5F6] text-[#0D7A82]">{tile.term}</strong><span className="p-3 bg-white text-sm">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></button>)}</div>
           </>}
         </div>;
       })()}

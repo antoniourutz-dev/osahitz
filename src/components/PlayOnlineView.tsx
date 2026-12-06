@@ -232,9 +232,9 @@ export function PlayOnlineView({
 
   return (
     <div className={focusMode ? 'space-y-4 pb-10' : 'space-y-3.5 lg:space-y-5 pb-14'}>
-      <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
         {focusMode?<button type="button" onClick={onToggleFocusMode} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><Minimize2 className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Irten fokutik':'Salir de foco'}</button>:<button type="button" data-testid="back-to-catalog" onClick={onOpenCatalog} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Jokoak':'Juegos'}</button>}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {activePlayGame&&!isDaily&&!isMarathonActive&&<button type="button" onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Berria':'Nueva'}</button>}
           {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Aukerak':'Opciones'}</button>}
         </div>
@@ -353,7 +353,7 @@ export function PlayOnlineView({
               <p className="text-xs font-mono font-bold uppercase text-[#92400E]">
                 {lang === 'eu' ? 'MARATOI ESPRESA OSATUTA (3/3)' : 'MARATÓN EXPRÉS COMPLETADO (3/3)'}
               </p>
-              <h2 className="font-display text-2xl font-extrabold text-[#1B2A32]">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32] break-words">
                 {marathonRun.medalAwarded.medal === 'gold'
                   ? lang === 'eu'
                     ? 'Urrezko Domina!'
@@ -412,7 +412,7 @@ export function PlayOnlineView({
         {/* Active Tactile Game Arena */}
         <div className="w-full">
           {!activePlayGame || !activeMeta ? (
-            <div className="tile-card p-12 text-center space-y-4">
+            <div className="tile-card p-5 sm:p-12 text-center space-y-4">
               <h2 className="font-display text-2xl font-extrabold text-[#1B2A32]">
                 {lang === 'eu' ? 'Prest jolasteko?' : '¿Listo para jugar?'}
               </h2>
@@ -477,11 +477,11 @@ export function PlayOnlineView({
               />
             </div>
           ) : (
-            <div className="tile-card overflow-hidden">
+            <div className="tile-card responsive-board">
               <div className="h-2 w-full" style={{ backgroundColor: activeMeta.accentHex }} />
-              <div className="p-5 sm:p-7 space-y-5">
+              <div className="p-3 sm:p-5 lg:p-7 space-y-4 sm:space-y-5">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
                     <div
                       className="w-12 h-12 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"
                       style={{

@@ -1,4 +1,5 @@
 import type { GameType, GameInstance } from '../types/osasun';
+import { gameDraftKey } from '../storage/gameDrafts';
 import { getGameMeta, isAvailableGame } from '../i18n/translations';
 
 export const LEARNING_GROUPS: readonly {id:string;title_eu:string;title_es:string;description_eu:string;description_es:string;games:readonly GameType[]}[] = [
@@ -28,5 +29,5 @@ export function dailyWordleStatus(date:string, storage?:Pick<Storage,'getItem'>)
 }
 export function chooseResumableGame(active:GameInstance|null,previous:GameInstance|null,solvedIds:readonly string[],hasDraft:(id:string)=>boolean):GameInstance|null{
   const candidate=active?.gameType==='hitz_ezkutua'||!active?previous:active;
-  return candidate&&candidate.gameType!=='hitz_ezkutua'&&isAvailableGame(candidate.gameType)&&!solvedIds.includes(candidate.id)&&hasDraft(candidate.id)?candidate:null;
+  return candidate&&candidate.gameType!=='hitz_ezkutua'&&isAvailableGame(candidate.gameType)&&!solvedIds.includes(candidate.id)&&hasDraft(gameDraftKey(candidate))?candidate:null;
 }

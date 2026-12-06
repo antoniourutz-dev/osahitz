@@ -23,7 +23,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
       {[[lang==='eu'?'Hitzak':'Palabras',discoveredWords.length],[lang==='eu'?'Partidak':'Partidas',progress.totalSolved],[lang==='eu'?'Bolada':'Racha',progress.streakDays],[lang==='eu'?'Puntuak':'Puntos',progress.totalPoints]].map(([label,n])=><div key={label} className="rounded-2xl border border-[#D6DDE0] bg-white p-4"><p className="text-xs text-[#51646F]">{label}</p><p className="font-display text-2xl font-extrabold tabular-nums">{n}</p></div>)}
     </div>
     <p className="text-sm font-semibold text-[#0D7A82]">{lang==='eu'?'Maila':'Nivel'} {rank.level} · {lang==='eu'?rank.title_eu:rank.title_es}</p>
-      <section id="player-passport" className="tile-card p-6 sm:p-7 space-y-6">
+      <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#F1E8D8]">
           <div className="space-y-1">
             <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
@@ -59,13 +59,13 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
             <div
               role="group"
               aria-label={lang === 'eu' ? 'Pasaportearen atalak' : 'Secciones del pasaporte'}
-              className="flex items-center gap-1 p-1 rounded-xl bg-[#EFE6D6]"
+              className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#EFE6D6] max-w-full"
             >
               <button
                 type="button"
                 aria-pressed={passportTab === 'badges'}
                 onClick={() => setPassportTab('badges')}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-11 px-2 sm:px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-normal ${
                   passportTab === 'badges'
                     ? 'bg-white text-[#1B2A32] shadow-xs'
                     : 'text-[#51646F] hover:text-[#1B2A32]'
@@ -77,7 +77,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
                 type="button"
                 aria-pressed={passportTab === 'album'}
                 onClick={() => setPassportTab('album')}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                className={`min-h-11 px-2 sm:px-3 py-1 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-normal tabular-nums ${
                   passportTab === 'album'
                     ? 'bg-white text-[#0D7A82] shadow-xs'
                     : 'text-[#51646F] hover:text-[#1B2A32]'
@@ -181,7 +181,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-[220px] max-w-md">
+              <div className="relative flex-1 min-w-0 w-full sm:min-w-[220px] max-w-md">
                 <Search
                   className="w-4 h-4 text-[#51646F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
@@ -246,7 +246,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
             </div>
 
             {discoveredWords.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-[#D6CCBA] bg-[#FBF7F0] p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-2xl border-2 border-dashed border-[#D6CCBA] bg-[#FBF7F0] p-3 sm:p-6 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="font-display text-base font-extrabold text-[#1B2A32]">
                     {lang === 'eu'

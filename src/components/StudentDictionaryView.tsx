@@ -67,13 +67,13 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
         )}
       </header>
 
-      <section className="tile-card p-4 sm:p-5 space-y-3" aria-label={eu ? 'Hiztegiaren bilaketa' : 'Búsqueda del diccionario'}>
+      <section className="tile-card p-3 sm:p-5 space-y-3 min-w-0" aria-label={eu ? 'Hiztegiaren bilaketa' : 'Búsqueda del diccionario'}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2 space-y-2 min-w-0">
             <label htmlFor="lexiko-query" className="block text-xs font-bold">{eu ? 'Bilatu hitza edo esanahia' : 'Buscar palabra o significado'}</label>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-3 text-[#52626D]" aria-hidden="true" />
-              <input ref={queryInput} id="lexiko-query" type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-describedby="lexiko-search-help"
+              <input ref={queryInput} id="lexiko-query" type="search" inputMode="search" enterKeyHint="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-describedby="lexiko-search-help"
                 placeholder={eu ? 'Adib.: azkura, osas*, *tze...' : 'Ej.: picor, osas*, *tze...'}
                 className="studio-input w-full pl-9 pr-3 py-2.5 text-sm" />
             </div>
@@ -89,7 +89,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                   <label key={value} className="cursor-pointer">
                     <input type="radio" name="lexiko-search-language" value={value} checked={searchLanguage === value}
                       onChange={() => setSearchLanguage(value)} aria-label={title} className="peer sr-only" />
-                    <span className="flex min-h-10 min-w-12 items-center justify-center rounded-lg px-3 font-bold text-[#52626D] peer-checked:bg-[#0E4D52] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0D7A82]">{label}</span>
+                    <span className="flex min-h-11 min-w-12 items-center justify-center rounded-lg px-3 font-bold text-[#52626D] peer-checked:bg-[#0E4D52] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0D7A82]">{label}</span>
                   </label>
                 ))}
               </div>
@@ -148,7 +148,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             const saved = savedSet.has(entry.code);
             const areas = STUDY_AREAS.filter((area) => tags.some((tag) => areaForSpecialty(tag.code)?.id === area.id));
             return (
-              <article key={entry.code} className="tile-card p-4 sm:p-5 space-y-3 min-w-0">
+              <article key={entry.code} className="tile-card p-3 sm:p-5 space-y-3 min-w-0 [overflow-wrap:anywhere]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-display text-xl font-extrabold text-[#1B2A32] break-words" lang="eu">{entry.lemma_eu}</h2>

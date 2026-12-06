@@ -221,3 +221,43 @@
     page-break-after: always;
   }
 }
+
+
+/* Device layout: no page-level horizontal clipping; only large boards and
+   editorial tables may scroll inside their own labelled viewports. */
+@media screen {
+  .responsive-shell {
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+  #main-content > * { min-width: 0; max-width: 100%; }
+  .responsive-board, .responsive-board > * { min-width: 0; max-width: 100%; }
+  .responsive-board { overflow-wrap: anywhere; }
+  .responsive-board input, .responsive-board select, .studio-input { min-width: 0; max-width: 100%; }
+  .board-scroll-region { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .print-sheet { overflow-wrap: anywhere; min-width: 0; }
+  .print-sheet table { table-layout: fixed; }
+  [data-cw-cell]:focus-visible { outline: 2px solid #0d7a82; outline-offset: -2px; }
+}
+@media screen and (min-width: 640px) {
+  .responsive-shell {
+    padding-left: max(2rem, env(safe-area-inset-left, 0px));
+    padding-right: max(2rem, env(safe-area-inset-right, 0px));
+  }
+}
+@media screen and (max-width: 639px) {
+  .responsive-board .game-actions > button { white-space: normal; min-width: 0; }
+  .responsive-board .game-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .print-sheet { padding: 0.75rem; }
+  .print-sheet table th, .print-sheet table td { padding: 0.25rem; }
+  .print-sheet table th:first-child { width: 12%; }
+  .print-sheet table th:last-child { width: 28%; }
+}
+@media screen and (max-width: 767px), screen and (pointer: coarse) {
+  /* Native input font size prevents Safari's unwanted focus zoom. */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select {
+    font-size: 16px;
+  }
+  button.tile-btn, .touch-target, .responsive-board .game-actions > button { min-height: 44px; }
+  .tile-btn:hover, .tile-card-hover:hover { transform: none; }
+}

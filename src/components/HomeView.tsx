@@ -24,7 +24,7 @@ export function HomeView({lang,corpus,progress,discoveredCount,loading=false,dai
       <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1B2A32]">{eu?'Zer landuko dugu gaur?':'¿Qué practicamos hoy?'}</h1>
       <p className="max-w-xl text-sm sm:text-base text-[#51646F]">{eu?'Landu osasun-arloko euskara, egunero pixka bat.':'Practica el euskera sanitario, un poco cada día.'}</p>
     </section>
-    <section data-testid="daily-feature" className="rounded-3xl bg-[#E6F5F6] border border-[#BCDDE0] px-5 py-5 sm:px-7 sm:py-7 flex items-center justify-between gap-4 sm:gap-8">
+    <section data-testid="daily-feature" className="rounded-3xl bg-[#E6F5F6] border border-[#BCDDE0] px-4 py-4 sm:px-7 sm:py-7 flex items-center justify-between gap-3 sm:gap-8">
       <div className="min-w-0 flex-1 space-y-2.5">
         <p className="text-xs font-bold tracking-wider uppercase text-[#0D7A82]">{eu?'Gaurko hitza':'Palabra del día'} {completed&&<span className="inline-flex items-center gap-1 ml-2 normal-case tracking-normal"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true"/>{eu?'Amaituta':'Finalizado'}</span>}</p>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1B2A32]">Hitz Ezkutua</h2>
@@ -33,7 +33,7 @@ export function HomeView({lang,corpus,progress,discoveredCount,loading=false,dai
           <Play className="w-4 h-4" aria-hidden="true"/>{dailyLoading?(eu?'Kargatzen…':'Cargando…'):completed?(eu?'Emaitza ikusi':'Ver resultado'):status==='playing'?(eu?'Jarraitu':'Continuar'):(eu?'Jokatu':'Jugar')}
         </button>
       </div>
-      <div aria-hidden="true" className="shrink-0 w-[100px] sm:w-[155px] grid grid-cols-5 gap-1.5">
+      <div aria-hidden="true" className="shrink-0 w-[76px] min-[375px]:w-[100px] sm:w-[155px] grid grid-cols-5 gap-1.5">
         {Array.from({length:25},(_,i)=><span key={i} className={'aspect-square rounded-md border '+(i===0||i===3||i===7||i===8?'bg-[#15805E] border-[#15805E]':i===1||i===5?'bg-[#C58B24] border-[#C58B24]':i<10?'bg-[#9FAFB4] border-[#9FAFB4]':'bg-white border-[#BCDDE0]')}/>)}
       </div>
     </section>

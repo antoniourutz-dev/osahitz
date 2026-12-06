@@ -298,7 +298,7 @@ export function GameGeneratorView({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2.5">
           {PRINT_GAME_CATALOG.map((g) => {
             const active = g.id === selectedGameType;
             return (
@@ -329,7 +329,7 @@ export function GameGeneratorView({
                 </span>
                 <div className="min-w-0">
                   <div className="text-[10px] font-mono opacity-75">{g.number}</div>
-                  <div className="text-xs font-bold truncate">
+                  <div className="text-xs font-bold break-words">
                     {lang === 'eu' ? g.name_eu : g.name_es}
                   </div>
                 </div>
@@ -339,9 +339,9 @@ export function GameGeneratorView({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-8 items-start">
         {/* LEFT CONFIGURATION PANEL */}
-        <aside className="lg:col-span-4 tile-card p-6 space-y-5">
+        <aside className="xl:col-span-4 min-w-0 tile-card p-3 sm:p-6 space-y-5">
           <div className="space-y-1 border-b-2 border-[#F1E8D8] pb-4">
             <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
               {lang === 'eu' ? 'Konfigurazio unibertsala' : 'Ajustes de la partida'}
@@ -367,7 +367,7 @@ export function GameGeneratorView({
           </div>
 
           {/* Count + Difficulty + Clue Language */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label htmlFor="gen-count" className="block text-xs font-bold text-[#1B2A32]">
                 {lang === 'eu' ? 'Tamaina / Hitzak' : 'Tamaño / Términos'}
@@ -537,7 +537,7 @@ export function GameGeneratorView({
         </aside>
 
         {/* RIGHT WORKSPACE: PREVIEW + CLUE EDITOR + EXPORTERS */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="xl:col-span-8 min-w-0 space-y-6">
           {errorMsg && (
             <div
               role="alert"
