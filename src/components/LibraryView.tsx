@@ -154,7 +154,7 @@ export function LibraryView({
               tab === 'games' ? 'bg-white text-[#1B2A32] shadow-xs' : 'text-[#51646F]'
             }`}
           >
-            {lang === 'eu' ? `Pasatiempoak (${games.length})` : `Partidas (${games.length})`}
+            {lang === 'eu' ? `Denborapasak (${games.length})` : `Partidas (${games.length})`}
           </button>
           <button
             type="button"

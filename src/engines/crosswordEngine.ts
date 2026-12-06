@@ -458,6 +458,24 @@ export function validateCrosswordGame(game: GameInstance): ValidationReport {
   } catch (err) {
     errors.push(err instanceof Error ? err.message : 'Error estructural en crucigrama.');
   }
+  const entries = game.board.entries;
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length ||
+      game.clues.length !== entries.length || game.sourceTerms.length !== entries.length) {
+    errors.push('Pistak eta taulako hitzak ez datoz bat / Las pistas y las palabras del tablero no coinciden.');
+  }
+  for (const entry of entries) {
+    const clue = game.clues.find(item => item.id === entry.id);
+    const term = game.sourceTerms.find(item => item.code === entry.id);
+    if (!clue || !term || normalizeAnswer(clue.answer) !== entry.word ||
+        clue.clue !== entry.clue ||
+        normalizeAnswer(term.lemma_eu) !== entry.word || normalizeAnswer(entry.original) !== entry.word ||
+        game.solutions[entry.id] !== entry.word ||
+        (clue.meta?.length !== undefined && clue.meta.length !== entry.word.length) ||
+        (clue.meta?.number !== undefined && clue.meta.number !== entry.number) ||
+        (clue.meta?.dir !== undefined && clue.meta.dir !== entry.dir)) {
+      errors.push(`Pista eta laukiak ez datoz bat / Pista y casillas incoherentes: ${entry.number}.`);
+    }
+  }
   if (game.sourceTerms.some((t) => t.provisional)) {
     warnings.push('Termino batzuek proposatutako espezialitate-sailkapena dute (berrikusi).');
   }

@@ -1208,7 +1208,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
   }
 
   if (slots.length < 5) {
-    throw new Error('Ez dago nahikoa hitz egoki Osasun Roskoa osatzeko. Zabaldu espezialitateak.');
+    throw new Error('Ez dago nahikoa hitz egoki Osasun Erroska osatzeko. Zabaldu espezialitateak.');
   }
 
   const board: OsasunRoskoaBoard = {
@@ -1227,7 +1227,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
     gameType: 'osasun_roskoa',
     seed: config.seed,
     engineVersion: PHASE3_ENGINE_VERSION,
-    title: config.title.trim() || 'Osasun Roskoa · Alfabeto Sanitarioa',
+    title: config.title.trim() || 'Osasun Erroska · Alfabeto Sanitarioa',
     instructions_eu:
       'Erantzun letra bakoitzari dagokion definizioa. Pista bakoitzak berariaz adierazten du hitza letra horrekin hasten den edo hura daukan.',
     instructions_es:

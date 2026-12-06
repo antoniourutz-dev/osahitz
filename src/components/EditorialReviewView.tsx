@@ -62,7 +62,7 @@ export function EditorialReviewView({
         </h1>
         <p className="text-sm text-[#51646F] max-w-3xl">
           {lang === 'eu'
-            ? 'Datu-basean argitaratuta egoteak ez du automatikoki baliozkotze linguistiko independentea bermatzen. Onartu hemen pasatiempoak aldizkari definitiboetan sartu aurretik.'
+            ? 'Datu-basean argitaratuta egoteak ez du automatikoki baliozkotze linguistiko independentea bermatzen. Onartu hemen denborapasak aldizkari definitiboetan sartu aurretik.'
             : 'El estado «published» en la base de datos no garantiza por sí solo validación lingüística independiente. Revisa y aprueba aquí las partidas antes de incorporarlas a revistas definitivas.'}
         </p>
       </header>

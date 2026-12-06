@@ -354,7 +354,7 @@ export function GameGeneratorView({
           {/* Title */}
           <div className="space-y-1.5">
             <label htmlFor="gen-title" className="block text-xs font-bold text-[#1B2A32]">
-              {lang === 'eu' ? 'Pasatiempoaren izenburua' : 'Título del pasatiempo'}
+              {lang === 'eu' ? 'Denborapasaren izenburua' : 'Título del pasatiempo'}
             </label>
             <input
               id="gen-title"

@@ -49,7 +49,7 @@ function createBlankIssue(): MagazineIssue {
     title: 'Osasun Jokoak · Monografiko Sanitarioa',
     issueNumber: '01',
     theme: 'Osakidetza · Hiztegi Klinikoa eta Euskara',
-    subtitle: 'Pasatiempo linguistikoak paperean eta pantailan ebazteko',
+    subtitle: 'Denborapasa linguistikoak paperean eta pantailan ebazteko',
     specialties: ['Kardiologia', 'Erizaintza', 'Larrialdiak'],
     difficulty: 'mixta',
     format: 'A4',
@@ -109,7 +109,7 @@ export function MagazineBuilderView({
       setPreviewSectionIdx(0);
       setStatusMsg(
         lang === 'eu'
-          ? `Kuaderno Espresa sortuta (${built.games.length} pasatiempo + soluzionarioa). Berrikuspen editorialaren zain.`
+          ? `Kuaderno Espresa sortuta (${built.games.length} denborapasa + soluzionarioa). Berrikuspen editorialaren zain.`
           : `Cuaderno Exprés generado (${built.games.length} pasatiempos + solucionario). Pendiente de revisión editorial.`
       );
     } catch (err) {
@@ -174,7 +174,7 @@ export function MagazineBuilderView({
       setIssue(saved);
       setStatusMsg(
         lang === 'eu'
-          ? `Aldizkaria liburutegian gorde da (${selectedGames.length} pasatiempo).`
+          ? `Aldizkaria liburutegian gorde da (${selectedGames.length} denborapasa).`
           : `Revista guardada en la biblioteca (${selectedGames.length} pasatiempos).`
       );
     } catch (error) {
@@ -187,7 +187,7 @@ export function MagazineBuilderView({
     if (!selectedGames.length) {
       setErrorMsg(
         lang === 'eu'
-          ? 'Gehitu gutxienez pasatiempo bat aldizkaria deskargatzeko.'
+          ? 'Gehitu gutxienez denborapasa bat aldizkaria deskargatzeko.'
           : 'Añade al menos un pasatiempo antes de exportar la revista.'
       );
       return;
@@ -218,7 +218,7 @@ export function MagazineBuilderView({
     if (!selectedGames.length) {
       setErrorMsg(
         lang === 'eu'
-          ? 'Gehitu gutxienez pasatiempo bat Word fitxategia sortzeko.'
+          ? 'Gehitu gutxienez denborapasa bat Word fitxategia sortzeko.'
           : 'Añade al menos un pasatiempo antes de exportar.'
       );
       return;
@@ -323,12 +323,12 @@ export function MagazineBuilderView({
           <p className="inline-flex items-center gap-1.5 font-display text-base font-extrabold text-[#1B2A32]">
             <Sparkles className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
             {lang === 'eu'
-              ? 'Kuaderno Espresa (4 pasatiempo klik bakarrean)'
+              ? 'Kuaderno Espresa (4 denborapasa klik bakarrean)'
               : 'Cuaderno Exprés (4 pasatiempos en 1 clic)'}
           </p>
           <p className="text-xs text-[#51646F]">
             {lang === 'eu'
-              ? 'Gurutzegrama + Hitz-multzoak + Hexahitz + Roskoa azal, aurkibide eta soluzionarioarekin.'
+              ? 'Gurutzegrama + Hitz-multzoak + Hexahitz + Erroska azal, aurkibide eta soluzionarioarekin.'
               : 'Crucigrama + Conexiones 4×4 + Panal + El Rosco con portada, sumario y solucionario.'}
           </p>
         </div>
@@ -662,7 +662,7 @@ export function MagazineBuilderView({
                     : 'Sumario'
                   : safeSectionIdx < 2 + selectedGames.length
                     ? lang === 'eu'
-                      ? 'Pasatiempoa'
+                      ? 'Denborapasa'
                       : 'Pasatiempo'
                     : lang === 'eu'
                       ? 'Soluzionarioa'
@@ -755,7 +755,7 @@ export function MagazineBuilderView({
                 <div className="border-t-2 border-[#1B2A32] pt-4 mt-6 flex flex-wrap items-baseline justify-between gap-2 text-xs font-mono font-bold text-[#1B2A32]">
                   <span>
                     {selectedGames.length}{' '}
-                    {lang === 'eu' ? 'pasatiempo sanitario' : 'pasatiempos sanitarios'}
+                    {lang === 'eu' ? 'osasun-denborapasa' : 'pasatiempos sanitarios'}
                     {issue.includeAnswerKey
                       ? lang === 'eu'
                         ? ' + soluzionarioa'

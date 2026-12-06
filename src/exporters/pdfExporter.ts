@@ -1038,7 +1038,7 @@ export function buildMagazinePdfBytes(
   doc.setFontSize(9.5);
   doc.setTextColor(...pal.ink);
   doc.text(
-    `${games.length} ${lang === 'eu' ? 'pasatiempo sanitario' : 'pasatiempos sanitarios'}  ·  ${
+    `${games.length} ${lang === 'eu' ? 'osasun-denborapasa' : 'pasatiempos sanitarios'}  ·  ${
       issue.format
     }  ·  ${issue.colorMode === 'bw' ? 'B/N' : 'Editorial'}`,
     margin + 2,

@@ -115,7 +115,7 @@ export function buildExpressMagazineIssue(
     ),
     theme:
       opts.lang === 'eu'
-        ? `${games.length} pasatiempo inprimagarri · Euskara / Gaztelania`
+        ? `${games.length} denborapasa inprimagarri · Euskara / Gaztelania`
         : `${games.length} pasatiempos imprimibles · Euskera / Castellano`,
     subtitle:
       opts.lang === 'eu'

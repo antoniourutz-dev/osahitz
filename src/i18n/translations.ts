@@ -406,9 +406,9 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'osasun_roskoa',
     number: '11',
-    name_eu: 'Osasun Roskoa',
+    name_eu: 'Osasun Erroska',
     name_es: 'El Rosco',
-    tagline_eu: 'Biratu gurpila letroz letra eta osatu rosko osoa berdez!',
+    tagline_eu: 'Biratu gurpila letroz letra eta osatu erroska osoa berdez!',
     tagline_es: '¡Gira la rueda letra por letra y enciende todo el rosco en verde!',
     phase: 3,
     mood: 'speed',

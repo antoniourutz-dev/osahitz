@@ -25,7 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { ClueLang, GameInstance, GradeResult, UILang } from '../types/osasun';
-import { validateCrosswordBoard } from '../engines/crosswordEngine';
+import { validateCrosswordBoard, validateCrosswordGame } from '../engines/crosswordEngine';
 import { assembleExpressionFragments } from '../engines/phase2Engines';
 import { gradeGame } from '../engines/registry';
 import { normalizeAnswer } from '../engines/prng';
@@ -237,6 +237,7 @@ export function GameBoardInteractive({
   // Per-mechanic interactive focus states
   const [activeCrosswordId, setActiveCrosswordId] = useState<string>('');
   const [activeCrosswordPos, setActiveCrosswordPos] = useState<number>(0);
+  const [fitCrossword, setFitCrossword] = useState(true);
   const crosswordInputRef = useRef<HTMLInputElement | null>(null);
   const roscoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -597,6 +598,7 @@ export function GameBoardInteractive({
   const progressRatio = useMemo(() => getAnswerProgress(game, answers), [game, answers]);
 
   // Crossword helpers
+  const crosswordValidation = useMemo(() => board.kind === 'gurutzegrama' ? validateCrosswordGame(game) : null, [game, board]);
   const crosswordCells = useMemo(() => {
     if (board.kind !== 'gurutzegrama') return null;
     try {
@@ -682,6 +684,12 @@ export function GameBoardInteractive({
   };
 
   const blitzRemaining = Math.max(0, BLITZ_LIMIT_SEC - elapsedSec);
+
+  if (crosswordValidation && !crosswordValidation.valid) {
+    return <p role="alert" className="rounded-xl border-2 border-[#B42318] bg-red-50 p-4 text-sm text-red-900">
+      {lang === 'eu' ? 'Pistak eta taula ez datoz bat. Sortu berriro gurutzegrama jokatu aurretik.' : 'Las pistas y el tablero no coinciden. Regenera el crucigrama antes de jugar.'}
+    </p>;
+  }
 
   return (
     <div className="space-y-5" data-testid="interactive-game-board">
@@ -1253,7 +1261,7 @@ export function GameBoardInteractive({
                           ? `Idatzi hemen (${activeEntry.word.length} letra)...`
                           : `Escribe aquí (${activeEntry.word.length} letras)...`
                       }
-                      className={`studio-input flex-1 px-3.5 py-2 font-mono uppercase tracking-[0.2em] text-sm font-bold ${statusBorder(
+                      className={`studio-input min-w-0 flex-1 px-3.5 py-2 font-mono uppercase tracking-[0.2em] text-sm font-bold ${statusBorder(
                         activeEntry.id
                       )}`}
                     />
@@ -1279,11 +1287,17 @@ export function GameBoardInteractive({
               )}
 
               {/* Tactile Crossword Grid */}
-              <div className="overflow-x-auto bg-[#FBF7F0] border-2 border-[#1B2A32] rounded-2xl p-4 sm:p-5 flex justify-center">
+              <div className="flex flex-wrap gap-2 text-xs">
+                <button type="button" aria-pressed={fitCrossword} onClick={() => setFitCrossword(true)} className="studio-input px-3 py-2">{lang === 'eu' ? 'Taula osoa' : 'Tablero completo'}</button>
+                <button type="button" aria-pressed={!fitCrossword} onClick={() => setFitCrossword(false)} className="studio-input px-3 py-2">{lang === 'eu' ? 'Handitu taula' : 'Ampliar tablero'}</button>
+              </div>
+              <div data-testid="crossword-viewport" className="overflow-x-auto bg-[#FBF7F0] border-2 border-[#1B2A32] rounded-2xl p-2 sm:p-5" style={{ containerType: 'inline-size' }}>
+              {!fitCrossword && <p className="text-xs mb-3 text-[#51646F]">{lang === 'eu' ? 'Mugitu taula alboetara lauki guztiak ikusteko.' : 'Desliza el tablero para ver todas las casillas.'}</p>}
                 <div
-                  className="grid gap-1.5"
+                  data-testid="crossword-grid" className="grid mx-auto"
                   style={{
-                    gridTemplateColumns: `repeat(${board.grid_cols}, minmax(30px, 38px))`,
+                    gridTemplateColumns: fitCrossword ? `repeat(${board.grid_cols}, minmax(0, 1fr))` : `repeat(${board.grid_cols}, 38px)`,
+                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? board.grid_cols * 44 : undefined, gap: fitCrossword ? 2 : 6,
                   }}
                 >
                   {Array.from({ length: board.grid_rows }, (_, r) =>
@@ -1294,7 +1308,7 @@ export function GameBoardInteractive({
                         return (
                           <div
                             key={key}
-                            className="w-[30px] h-[30px] sm:w-[38px] sm:h-[38px]"
+                            className="w-full aspect-square"
                             aria-hidden="true"
                           />
                         );
@@ -1349,7 +1363,9 @@ export function GameBoardInteractive({
                             }
                           }}
                           aria-label={`Casilla ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}`}
-                          className={`relative w-[30px] h-[30px] sm:w-[38px] sm:h-[38px] rounded-lg border-2 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold transition-all cursor-pointer focus:outline-none ${
+                          data-cw-active={inActive ? "true" : undefined}
+                          style={{ fontSize: fitCrossword ? `clamp(6px, ${60 / board.grid_cols}cqw, 16px)` : 16 }}
+                          className={`relative w-full aspect-square min-w-0 rounded-sm sm:rounded-md border-2 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold transition-all cursor-pointer focus:outline-none ${
                             isCursorCell
                               ? 'bg-[#F2A922] border-[#1B2A32] text-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] -translate-y-0.5'
                               : cellSolved
@@ -1364,7 +1380,7 @@ export function GameBoardInteractive({
                           }`}
                         >
                           {cell.number && (
-                            <span className="absolute top-0.5 left-1 text-[9px] leading-none font-sans font-extrabold text-[#51646F]">
+                            <span style={{ fontSize: fitCrossword ? `clamp(4px, ${27 / board.grid_cols}cqw, 9px)` : 9 }} className="absolute top-0 left-0.5 leading-none font-sans font-extrabold text-[#51646F]">
                               {cell.number}
                             </span>
                           )}
@@ -2923,7 +2939,7 @@ export function GameBoardInteractive({
               tone: 'warn',
               text:
                 lang === 'eu'
-                  ? `Ez da «${activeSlot.letter}» hori — saiatu berriro edo sakatu Pasapalabra!`
+                  ? `Ez da «${activeSlot.letter}» hori — saiatu berriro edo sakatu Hitz pasa!`
                   : `Casi — revisa la letra «${activeSlot.letter}» o pulsa ¡Pasapalabra!`,
             });
           }
@@ -3034,7 +3050,7 @@ export function GameBoardInteractive({
                   <input
                     ref={roscoInputRef}
                     type="text"
-                    aria-label={`Roskoa ${activeSlot.letter}`}
+                    aria-label={`${lang === 'eu' ? 'Erroska' : 'Rosco'} ${activeSlot.letter}`}
                     value={showSolutions ? activeSlot.original : answers[activeSlot.letter] || ''}
                     onChange={(e) => setField(activeSlot.letter, e.target.value)}
                     onKeyDown={(e) => {
@@ -3064,7 +3080,7 @@ export function GameBoardInteractive({
                       className="tile-btn inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#F2A922] text-[#1B2A32] text-sm font-extrabold hover:bg-[#E59B14] cursor-pointer"
                     >
                       <SkipForward className="w-4 h-4" aria-hidden="true" />
-                      Pasapalabra
+                      {lang === 'eu' ? 'Hitz pasa' : 'Pasapalabra'}
                     </button>
                   </div>
                 </div>
