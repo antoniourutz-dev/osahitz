@@ -1,0 +1,5648 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-002",
+  "source_commit": "df98bb14d121d5584aa8ea325785fe5fd3f213d9",
+  "source_table": "public.osasun_entries",
+  "source_filter": "status = published",
+  "status": "editorial_candidates_only",
+  "enabled": false,
+  "method": "Exact normalized Spanish glossary match against curated Spanish aliases keyed by official source category and asset ID; semicolon-separated alternatives only. No English tag treated as a validated translation. Multiple entries and alternative drawings retained as candidates. All require visual/semantic verification before gameplay.",
+  "coverage": {
+    "inventory": 775,
+    "assets_with_aliases": 318,
+    "aliases": 402,
+    "matched_assets": 157,
+    "unique_entry_candidates": 124,
+    "multiple_entry_candidates": 33,
+    "unmatched_assets": 618,
+    "distinct_entry_codes": 198,
+    "relations": 205
+  },
+  "aliases": [
+    {
+      "asset_id": "healthicons:body/antibody",
+      "alias": "anticuerpo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/anus",
+      "alias": "ano",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/arm",
+      "alias": "brazo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/bacteria",
+      "alias": "bacteria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/bladder",
+      "alias": "vejiga",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/bladder",
+      "alias": "vejiga urinaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/blood-cells",
+      "alias": "células sanguíneas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/blood-drop",
+      "alias": "gota de sangre",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/blood-vessel",
+      "alias": "vaso sanguíneo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/body",
+      "alias": "cuerpo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/bone",
+      "alias": "hueso",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/bone-long",
+      "alias": "hueso largo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/breast",
+      "alias": "mama",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/breast",
+      "alias": "pecho",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/breasts",
+      "alias": "mamas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/cell-nuclei",
+      "alias": "núcleo celular",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/cell-nuclei",
+      "alias": "núcleos celulares",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/colon",
+      "alias": "colon",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/dna",
+      "alias": "ADN",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/ear",
+      "alias": "oreja",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/ear",
+      "alias": "oído",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/enzyme",
+      "alias": "enzima",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/eye",
+      "alias": "ojo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/female-reproductive_system",
+      "alias": "aparato reproductor femenino",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/fingernail",
+      "alias": "uña",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/foot",
+      "alias": "pie",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/gallbladder",
+      "alias": "vesícula biliar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/hair",
+      "alias": "pelo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/hair",
+      "alias": "cabello",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/head",
+      "alias": "cabeza",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/heart-organ",
+      "alias": "corazón",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/intestine",
+      "alias": "intestino",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/joints",
+      "alias": "articulación",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/joints",
+      "alias": "articulaciones",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/kidneys",
+      "alias": "riñón",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/kidneys",
+      "alias": "riñones",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/leg",
+      "alias": "pierna",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/liver",
+      "alias": "hígado",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/lungs",
+      "alias": "pulmón",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/lungs",
+      "alias": "pulmones",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/lymph-nodes",
+      "alias": "ganglio linfático",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/lymph-nodes",
+      "alias": "ganglios linfáticos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/mouth",
+      "alias": "boca",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/nerve",
+      "alias": "nervio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/nose",
+      "alias": "nariz",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/pancreas",
+      "alias": "páncreas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/penis",
+      "alias": "pene",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/prostate",
+      "alias": "próstata",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/skeleton",
+      "alias": "esqueleto",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/skull",
+      "alias": "cráneo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/spine",
+      "alias": "columna vertebral",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/spleen",
+      "alias": "bazo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/stomach",
+      "alias": "estómago",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/testicles",
+      "alias": "testículo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/testicles",
+      "alias": "testículos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/thyroid",
+      "alias": "tiroides",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/thyroid",
+      "alias": "glándula tiroides",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/tissue",
+      "alias": "tejido",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/tooth",
+      "alias": "diente",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/tumour",
+      "alias": "tumor",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:body/vagina",
+      "alias": "vagina",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/allergies",
+      "alias": "alergia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/allergies",
+      "alias": "alergias",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/autoimmune-disease",
+      "alias": "enfermedad autoinmune",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/back-pain",
+      "alias": "dolor de espalda",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/bladder-cancer",
+      "alias": "cáncer de vejiga",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/breast-cancer",
+      "alias": "cáncer de mama",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/burn",
+      "alias": "quemadura",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/cervical-cancer",
+      "alias": "cáncer de cuello uterino",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/cervical-cancer",
+      "alias": "cáncer de cérvix",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/chemical-burn",
+      "alias": "quemadura química",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/chills",
+      "alias": "escalofríos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/chills",
+      "alias": "escalofrío",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/chlamydia",
+      "alias": "clamidia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/colorectal-cancer",
+      "alias": "cáncer colorrectal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/constipation",
+      "alias": "estreñimiento",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/coughing-alt",
+      "alias": "tos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/deaf",
+      "alias": "sordera",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/diarrhea",
+      "alias": "diarrea",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/dry-eyes",
+      "alias": "ojo seco",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/dry-eyes",
+      "alias": "sequedad ocular",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/dry-mouth",
+      "alias": "boca seca",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/dry-mouth",
+      "alias": "xerostomía",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/gonorrhea",
+      "alias": "gonorrea",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/headache",
+      "alias": "dolor de cabeza",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/headache",
+      "alias": "cefalea",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/hpv",
+      "alias": "VPH",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/hpv",
+      "alias": "virus del papiloma humano",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/intestinal-pain",
+      "alias": "dolor intestinal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/loss-smell",
+      "alias": "anosmia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/loss-smell",
+      "alias": "pérdida del olfato",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/low-vision",
+      "alias": "baja visión",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/lymphoma",
+      "alias": "linfoma",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/malnutrition",
+      "alias": "desnutrición",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/malnutrition",
+      "alias": "malnutrición",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "alias": "náusea",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "alias": "náuseas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/oesophagus-cancer",
+      "alias": "cáncer de esófago",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/overweight",
+      "alias": "sobrepeso",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/pain",
+      "alias": "dolor",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/pancreatic-cancer",
+      "alias": "cáncer de páncreas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/pneumonia",
+      "alias": "neumonía",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/prostate-cancer",
+      "alias": "cáncer de próstata",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/skin-cancer",
+      "alias": "cáncer de piel",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/sti",
+      "alias": "infección de transmisión sexual",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/sti",
+      "alias": "ITS",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/stomach-cancer",
+      "alias": "cáncer de estómago",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/sweating",
+      "alias": "sudoración",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/syphilis-alt",
+      "alias": "sífilis",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/tb",
+      "alias": "tuberculosis",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/thyroid-cancer",
+      "alias": "cáncer de tiroides",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/underweight",
+      "alias": "bajo peso",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/varicose-vein",
+      "alias": "variz",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/varicose-vein",
+      "alias": "varices",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/vih",
+      "alias": "VIH",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/vih",
+      "alias": "virus de la inmunodeficiencia humana",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "alias": "vómito",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "alias": "vómitos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/asthma-inhaler",
+      "alias": "inhalador",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/blood-pressure",
+      "alias": "presión arterial",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/blood-pressure",
+      "alias": "tensión arterial",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/blood-pressure_monitor",
+      "alias": "tensiómetro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/blood-pressure_monitor",
+      "alias": "esfigmomanómetro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/breast-pump",
+      "alias": "sacaleches",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/breast-pump",
+      "alias": "extractor de leche",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/cane",
+      "alias": "bastón",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/cast",
+      "alias": "escayola",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/cast",
+      "alias": "yeso",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/cochlear-implant",
+      "alias": "implante coclear",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/contact-lenses",
+      "alias": "lentillas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/contact-lenses",
+      "alias": "lentes de contacto",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/cpap-machine",
+      "alias": "CPAP",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/crutches",
+      "alias": "muletas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/crutches",
+      "alias": "muleta",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/defibrillator",
+      "alias": "desfibrilador",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/dialysis",
+      "alias": "diálisis",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/ecmo",
+      "alias": "ECMO",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/endotracheal-tube",
+      "alias": "tubo endotraqueal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/eyeglasses",
+      "alias": "gafas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/hearing-aid",
+      "alias": "audífono",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/infusion-pump",
+      "alias": "bomba de infusión",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/intravenous-bag",
+      "alias": "bolsa de suero",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/intravenous-drip",
+      "alias": "perfusión intravenosa",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/intravenous-drip",
+      "alias": "goteo intravenoso",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/laryngoscope",
+      "alias": "laringoscopio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/medical-sample",
+      "alias": "muestra clínica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/medicine-bottle",
+      "alias": "frasco de medicamentos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/microscope",
+      "alias": "microscopio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/oxygen-tank",
+      "alias": "botella de oxígeno",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/oxygen-tank",
+      "alias": "bombona de oxígeno",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/patient-band",
+      "alias": "pulsera identificativa",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/patient-band",
+      "alias": "pulsera de identificación",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/pulse-oximeter",
+      "alias": "pulsioxímetro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/pulse-oximeter",
+      "alias": "oxímetro de pulso",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/sling",
+      "alias": "cabestrillo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/sonogram",
+      "alias": "ecografía",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/stent",
+      "alias": "stent",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/stethoscope",
+      "alias": "estetoscopio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/stethoscope",
+      "alias": "fonendoscopio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/stitches",
+      "alias": "puntos de sutura",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/surgical-sterilization",
+      "alias": "esterilización de instrumental",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/syringe-vaccine",
+      "alias": "vacunación",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/syringe-vaccine",
+      "alias": "vacuna",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/syringe",
+      "alias": "jeringa",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/tac",
+      "alias": "TAC",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/tac",
+      "alias": "tomografía axial computarizada",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/test-tubes",
+      "alias": "tubo de ensayo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/test-tubes",
+      "alias": "tubos de ensayo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/thermometer-digital",
+      "alias": "termómetro digital",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/thermometer-digital",
+      "alias": "termómetro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/thermometer",
+      "alias": "termómetro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/toilet-paper",
+      "alias": "papel higiénico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/ultrasound-scanner",
+      "alias": "ecógrafo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/urine-sample",
+      "alias": "muestra de orina",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/ventilator",
+      "alias": "respirador",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/ventilator",
+      "alias": "ventilador mecánico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/wheelchair",
+      "alias": "silla de ruedas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:devices/xray",
+      "alias": "radiografía",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/contraceptive-diaphragm",
+      "alias": "diafragma anticonceptivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/contraceptive-injection",
+      "alias": "inyección anticonceptiva",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/contraceptive-patch",
+      "alias": "parche anticonceptivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/copper-iud",
+      "alias": "DIU de cobre",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/family-planning",
+      "alias": "planificación familiar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/female-condom",
+      "alias": "preservativo femenino",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/hormonal-ring",
+      "alias": "anillo vaginal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/hormonal-ring",
+      "alias": "anillo anticonceptivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/implant",
+      "alias": "implante anticonceptivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/iud",
+      "alias": "DIU",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/iud",
+      "alias": "dispositivo intrauterino",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/male-condom",
+      "alias": "preservativo masculino",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/male-condom",
+      "alias": "preservativo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/male-condom",
+      "alias": "condón",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/sperm",
+      "alias": "espermatozoide",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:contraceptives/sperm",
+      "alias": "esperma",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:diagnostics/biopsy",
+      "alias": "biopsia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:diagnostics/malaria-testing",
+      "alias": "prueba de malaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-angry",
+      "alias": "enfado",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-angry",
+      "alias": "enfadado",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-calm",
+      "alias": "calma",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-calm",
+      "alias": "tranquilo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-confused",
+      "alias": "confusión",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-coughing",
+      "alias": "toser",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-coughing",
+      "alias": "tos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-crying",
+      "alias": "llorar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-crying",
+      "alias": "llanto",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "alias": "mareo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "alias": "mareado",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-expectorate",
+      "alias": "expectorar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-expectorate",
+      "alias": "expectoración",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-fever",
+      "alias": "fiebre",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-happy",
+      "alias": "alegría",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-happy",
+      "alias": "feliz",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nauseous",
+      "alias": "náuseas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nervous",
+      "alias": "nerviosismo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sad",
+      "alias": "tristeza",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sad",
+      "alias": "triste",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sleepy",
+      "alias": "somnolencia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sweating",
+      "alias": "sudoración",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-tongue",
+      "alias": "lengua",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-vomiting",
+      "alias": "vomitar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:emotions/face-vomiting",
+      "alias": "vómitos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/exercise-bicycle",
+      "alias": "bicicleta estática",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/exercise",
+      "alias": "ejercicio físico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/running",
+      "alias": "correr",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/swim",
+      "alias": "nadar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/swim",
+      "alias": "natación",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/walk-supported",
+      "alias": "marcha asistida",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/walking",
+      "alias": "caminar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/walking",
+      "alias": "andar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:exercise/weights",
+      "alias": "pesas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/drop-medicine",
+      "alias": "gotas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/liquid-medicine",
+      "alias": "medicamento líquido",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/medicines",
+      "alias": "medicamentos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/medicines",
+      "alias": "medicamento",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/pill-1",
+      "alias": "pastilla",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/pill-1",
+      "alias": "comprimido",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/topical-medicine",
+      "alias": "medicación tópica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:medications/topical-medicine",
+      "alias": "medicamento tópico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/alcohol",
+      "alias": "alcohol",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/baby-formula",
+      "alias": "leche de fórmula",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/baby-formula",
+      "alias": "leche artificial",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/carbohydrates",
+      "alias": "hidratos de carbono",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/carbohydrates",
+      "alias": "carbohidratos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/dairy",
+      "alias": "lácteos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/fruits",
+      "alias": "fruta",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/fruits",
+      "alias": "frutas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/gluten-free",
+      "alias": "sin gluten",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/gluten",
+      "alias": "gluten",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/lactose-free",
+      "alias": "sin lactosa",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/lactose",
+      "alias": "lactosa",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/nutrition",
+      "alias": "nutrición",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/sodium-free",
+      "alias": "sin sodio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/sugar-free",
+      "alias": "sin azúcar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/sugar",
+      "alias": "azúcar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/vegetables",
+      "alias": "verduras",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:nutrition/vegetables",
+      "alias": "hortalizas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/bandage-adhesive",
+      "alias": "tirita",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/bandage-adhesive",
+      "alias": "apósito adhesivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/book",
+      "alias": "libro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/calendar",
+      "alias": "calendario",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/cleaning",
+      "alias": "limpieza",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/credit-card",
+      "alias": "tarjeta de crédito",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/insurance-card",
+      "alias": "tarjeta sanitaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/laptop",
+      "alias": "ordenador portátil",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/phone",
+      "alias": "teléfono",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/prescription-document",
+      "alias": "receta médica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/register-book",
+      "alias": "libro de registro",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:objects/running-water",
+      "alias": "agua corriente",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/child-care",
+      "alias": "cuidado infantil",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/clean-hands",
+      "alias": "manos limpias",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/community-healthworker",
+      "alias": "agente comunitario de salud",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/cpr",
+      "alias": "RCP",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/cpr",
+      "alias": "reanimación cardiopulmonar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/doctor",
+      "alias": "médico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/doctor",
+      "alias": "médica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/doctor-female",
+      "alias": "médica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/doctor-male",
+      "alias": "médico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/elderly",
+      "alias": "persona mayor",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/fetus",
+      "alias": "feto",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/health-worker",
+      "alias": "profesional sanitario",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/health-worker",
+      "alias": "personal sanitario",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/lactating",
+      "alias": "lactancia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/mental-disorders",
+      "alias": "trastorno mental",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/mental-disorders",
+      "alias": "trastornos mentales",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/nurse",
+      "alias": "enfermera",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/nurse",
+      "alias": "enfermero",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/outpatient",
+      "alias": "paciente ambulatorio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/pregnant",
+      "alias": "embarazada",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/pregnant",
+      "alias": "mujer embarazada",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/speech-language_therapy",
+      "alias": "logopedia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/wash-hands",
+      "alias": "lavarse las manos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:people/wash-hands",
+      "alias": "lavado de manos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:places/ambulatory-clinic",
+      "alias": "ambulatorio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:places/ambulatory-clinic",
+      "alias": "centro de salud",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:places/home",
+      "alias": "domicilio",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:places/home",
+      "alias": "casa",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:places/hospital",
+      "alias": "hospital",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:places/emergency-post",
+      "alias": "puesto de urgencias",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/disinfecting-wipes",
+      "alias": "toallitas desinfectantes",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/hand-wipe-paper",
+      "alias": "toalla de papel",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-apron",
+      "alias": "delantal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-face_mask",
+      "alias": "mascarilla",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-face_shield",
+      "alias": "pantalla facial",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-face_shield",
+      "alias": "protector facial",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-gloves",
+      "alias": "guantes",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-goggles",
+      "alias": "gafas de protección",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-goggles",
+      "alias": "gafas protectoras",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-gown",
+      "alias": "bata",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-mask_n95",
+      "alias": "mascarilla N95",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-mask",
+      "alias": "mascarilla",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-sanitizer",
+      "alias": "gel hidroalcohólico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-sanitizer",
+      "alias": "desinfectante de manos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-suit",
+      "alias": "traje de protección",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:ppe/respirator",
+      "alias": "respirador",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/accident-and_emergency",
+      "alias": "urgencias",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/admissions",
+      "alias": "admisión",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/biochemistry-laboratory",
+      "alias": "laboratorio de bioquímica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/burn-unit",
+      "alias": "unidad de quemados",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/cardiology",
+      "alias": "cardiología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/coronary-care_unit",
+      "alias": "unidad coronaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/critical-care",
+      "alias": "cuidados críticos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/dermatology",
+      "alias": "dermatología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/endocrinology",
+      "alias": "endocrinología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/gastroenterology",
+      "alias": "gastroenterología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/general-surgery",
+      "alias": "cirugía general",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/geriatrics",
+      "alias": "geriatría",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/gynecology",
+      "alias": "ginecología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/hematology-laboratory",
+      "alias": "laboratorio de hematología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/hematology",
+      "alias": "hematología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/hepatology",
+      "alias": "hepatología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/human-resoruces",
+      "alias": "recursos humanos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/intensive-care_unit",
+      "alias": "unidad de cuidados intensivos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/intensive-care_unit",
+      "alias": "UCI",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/maxillofacial",
+      "alias": "cirugía maxilofacial",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/medical-records",
+      "alias": "historia clínica",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/nephrology",
+      "alias": "nefrología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/obstetricsmonia",
+      "alias": "obstetricia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/occupational-therapy",
+      "alias": "terapia ocupacional",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/oncology",
+      "alias": "oncología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/opthalmology",
+      "alias": "oftalmología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/orthopaedics",
+      "alias": "ortopedia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/outpatient-department",
+      "alias": "consultas externas",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/pain-managment",
+      "alias": "unidad del dolor",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/pediatrics",
+      "alias": "pediatría",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/pharmacy-dept",
+      "alias": "farmacia hospitalaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/physical-therapy",
+      "alias": "fisioterapia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/psychology",
+      "alias": "psicología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/radiology",
+      "alias": "radiología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/respirology",
+      "alias": "neumología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/rheumatology",
+      "alias": "reumatología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/social-work",
+      "alias": "trabajo social",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/sonography",
+      "alias": "ecografía",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/speech-language_therapist",
+      "alias": "logopeda",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/urology",
+      "alias": "urología",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:specialties/vascular-surgery",
+      "alias": "cirugía vascular",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/blood-transfusion",
+      "alias": "transfusión sanguínea",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/blood-transfusion",
+      "alias": "transfusión de sangre",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/body-mass_index",
+      "alias": "índice de masa corporal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/body-mass_index",
+      "alias": "IMC",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/cardiogram",
+      "alias": "electrocardiograma",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/cholera",
+      "alias": "cólera",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/communication",
+      "alias": "comunicación",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/death",
+      "alias": "muerte",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/diabetes-blood-sample",
+      "alias": "glucemia capilar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/discharge",
+      "alias": "alta hospitalaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/egg-cell",
+      "alias": "óvulo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/head-circumference",
+      "alias": "perímetro cefálico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/health",
+      "alias": "salud",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/heartbeat",
+      "alias": "latido cardíaco",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/heartbeat",
+      "alias": "latido",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/height",
+      "alias": "altura",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/height",
+      "alias": "talla",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/home-quarantine",
+      "alias": "cuarentena domiciliaria",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/lactation",
+      "alias": "lactancia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/mammogram",
+      "alias": "mamografía",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/mental-health",
+      "alias": "salud mental",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/nappy-diaper",
+      "alias": "pañal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/outbreak",
+      "alias": "brote epidémico",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/outbreak",
+      "alias": "brote",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/palliative-care",
+      "alias": "cuidados paliativos",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/pharmacy",
+      "alias": "farmacia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/poison",
+      "alias": "veneno",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/referral",
+      "alias": "derivación",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/smoking",
+      "alias": "tabaquismo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/smoking",
+      "alias": "fumar",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/telemedicine",
+      "alias": "telemedicina",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/virus",
+      "alias": "virus",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:symbols/waist-circumference",
+      "alias": "perímetro abdominal",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:vehicles/ambulance",
+      "alias": "ambulancia",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:vehicles/helicopter",
+      "alias": "helicóptero",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:vehicles/mobile-clinic",
+      "alias": "clínica móvil",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:zoonoses/animal-tick",
+      "alias": "garrapata",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:zoonoses/mosquito",
+      "alias": "mosquito",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-bag",
+      "alias": "bolsa de sangre",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-a_n",
+      "alias": "grupo sanguíneo A negativo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-a_p",
+      "alias": "grupo sanguíneo A positivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-b_n",
+      "alias": "grupo sanguíneo B negativo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-b_p",
+      "alias": "grupo sanguíneo B positivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-ab_n",
+      "alias": "grupo sanguíneo AB negativo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-ab_p",
+      "alias": "grupo sanguíneo AB positivo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-o_n",
+      "alias": "grupo sanguíneo O negativo",
+      "basis": "curated_spanish_alias"
+    },
+    {
+      "asset_id": "healthicons:blood/blood-o_p",
+      "alias": "grupo sanguíneo O positivo",
+      "basis": "curated_spanish_alias"
+    }
+  ],
+  "links": [
+    {
+      "asset_id": "healthicons:body/antibody",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C315",
+          "lemma_eu": "antigorputz",
+          "meaning_es": "anticuerpo",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "anticuerpo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/anus",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-81AB4B2800EC1ADA",
+          "lemma_eu": "uzki",
+          "meaning_es": "ano",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "ano"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-EDD8E9B516C0C7A93C",
+          "lemma_eu": "ipurtzulo",
+          "meaning_es": "ano",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "ano"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/arm",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-0F549BB8396B7D9D",
+          "lemma_eu": "beso",
+          "meaning_es": "brazo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "brazo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bacteria",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C301",
+          "lemma_eu": "bakterio",
+          "meaning_es": "bacteria",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "bacteria"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bladder",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-B5C13A390169CAF9",
+          "lemma_eu": "maskuri",
+          "meaning_es": "vejiga",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "vejiga"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-3E760BCB88A2B65594",
+          "lemma_eu": "puxika",
+          "meaning_es": "vejiga urinaria",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "vejiga urinaria"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/blood-drop",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-CA76798543AC9395",
+          "lemma_eu": "odol-tanta",
+          "meaning_es": "gota de sangre",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "gota de sangre"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/bone",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C083",
+          "lemma_eu": "hezur",
+          "meaning_es": "hueso",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "hueso"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/breast",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-7E5B7B14AE937ACD10",
+          "lemma_eu": "papar",
+          "meaning_es": "pecho",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "pecho"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/ear",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-2BDA01CA7A6CE60B",
+          "lemma_eu": "belarri",
+          "meaning_es": "oreja",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "oreja"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/eye",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-8D2BA4F781FB65BA",
+          "lemma_eu": "begi",
+          "meaning_es": "ojo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "ojo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/fingernail",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-31F49E1120E5F23058",
+          "lemma_eu": "azazkal",
+          "meaning_es": "uña",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "uña"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-5599918D7A5C1636B9",
+          "lemma_eu": "atzazal",
+          "meaning_es": "uña",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "uña"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-CD12F846F69BCDB4ED",
+          "lemma_eu": "azkazal",
+          "meaning_es": "uña",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "uña"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/foot",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-4F9A55AD1416AD2B",
+          "lemma_eu": "oin",
+          "meaning_es": "pie",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "pie"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/gallbladder",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-87D2781A86E0D88B",
+          "lemma_eu": "behazun-xixku",
+          "meaning_es": "vesícula biliar",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "vesícula biliar"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/hair",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-BC68B052A814E099",
+          "lemma_eu": "ile",
+          "meaning_es": "cabello",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "cabello"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-1EF7388A392C22620B",
+          "lemma_eu": "bilo",
+          "meaning_es": "pelo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "pelo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/head",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-4D8DFC4E10E41FE1",
+          "lemma_eu": "buru",
+          "meaning_es": "cabeza",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "cabeza"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/heart-organ",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C079",
+          "lemma_eu": "bihotz",
+          "meaning_es": "corazón",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "corazón"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/intestine",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-E7EEE6E6C705147F",
+          "lemma_eu": "heste",
+          "meaning_es": "intestino",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "intestino"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/joints",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C084",
+          "lemma_eu": "giltzadura",
+          "meaning_es": "articulación",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "articulación"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/kidneys",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C086",
+          "lemma_eu": "giltzurrun",
+          "meaning_es": "riñón",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "riñón"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/leg",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-05F372ED4C2E50B087",
+          "lemma_eu": "zango",
+          "meaning_es": "pierna",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "pierna"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/liver",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-199913A955B2EC3F",
+          "lemma_eu": "gibel",
+          "meaning_es": "hígado",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "hígado"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/lungs",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C080",
+          "lemma_eu": "birika",
+          "meaning_es": "pulmón",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "pulmón"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/mouth",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-5311C68B67687D28",
+          "lemma_eu": "aho",
+          "meaning_es": "boca",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "boca"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/nerve",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-B18F916E120CDD64",
+          "lemma_eu": "nerbio",
+          "meaning_es": "nervio",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "nervio"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/nose",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-88B5F62F5708B6BB",
+          "lemma_eu": "sudur",
+          "meaning_es": "nariz",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "nariz"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/pancreas",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C134",
+          "lemma_eu": "pankrea",
+          "meaning_es": "páncreas",
+          "entry_type": "IZEN / SINTAGMA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "páncreas"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-4015E9CE43EDFB0668",
+          "lemma_eu": "are",
+          "meaning_es": "páncreas",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "páncreas"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/penis",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-B1E0B2DD07FFDCE6",
+          "lemma_eu": "zakil",
+          "meaning_es": "pene",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "pene"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/skull",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-AD5F5B6B0F9CB46C",
+          "lemma_eu": "garezur",
+          "meaning_es": "cráneo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "cráneo"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-69A606BD0C23A8E918",
+          "lemma_eu": "burezur",
+          "meaning_es": "cráneo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "cráneo"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-8A5EEFA75B89CC3922",
+          "lemma_eu": "kaskezur",
+          "meaning_es": "cráneo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "cráneo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/spine",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-EE77E42B301B817D",
+          "lemma_eu": "bizkarrezur",
+          "meaning_es": "columna vertebral",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "columna vertebral"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/spleen",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-8604AECAE9EE64A74C",
+          "lemma_eu": "bare",
+          "meaning_es": "bazo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "bazo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/stomach",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26G-0062",
+          "lemma_eu": "urdaila",
+          "meaning_es": "estómago",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "estómago"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/testicles",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-443BC62B226C93DA",
+          "lemma_eu": "barrabil",
+          "meaning_es": "testículo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "testículo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/thyroid",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26B-0064",
+          "lemma_eu": "tiroide-guruina",
+          "meaning_es": "glándula tiroides",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "glándula tiroides"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/tissue",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-021623727E04271A77",
+          "lemma_eu": "ehun",
+          "meaning_es": "tejido",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "tejido"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/tooth",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-633A99E4F4B8C201",
+          "lemma_eu": "hortz",
+          "meaning_es": "diente",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "diente"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/tumour",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26B-0001",
+          "lemma_eu": "tumore",
+          "meaning_es": "tumor",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "tumor"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:body/vagina",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-388DB208B2461765",
+          "lemma_eu": "bagina",
+          "meaning_es": "vagina",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "vagina"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/allergies",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C216",
+          "lemma_eu": "alergia",
+          "meaning_es": "alergia",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "alergia"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/autoimmune-disease",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26I-0014",
+          "lemma_eu": "gaixotasun autoimmunea",
+          "meaning_es": "enfermedad autoinmune",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "enfermedad autoinmune"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/back-pain",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-539FAE71B165CCDD",
+          "lemma_eu": "bizkarreko min",
+          "meaning_es": "dolor de espalda",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "dolor de espalda"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/burn",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-C81277E705F1812B",
+          "lemma_eu": "erredura",
+          "meaning_es": "quemadura",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "quemadura"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/cervical-cancer",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-63BD031E9055731B",
+          "lemma_eu": "umetoki-lepoko minbizi",
+          "meaning_es": "cáncer de cuello uterino",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "cáncer de cuello uterino"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-84C436C4B373EB743E",
+          "lemma_eu": "zerbixeko minbizi",
+          "meaning_es": "cáncer de cuello uterino",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "cáncer de cuello uterino"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/chills",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-AB464EACC33296C030",
+          "lemma_eu": "hotzikara",
+          "meaning_es": "escalofrío",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "escalofrío"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/chlamydia",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-7F6DDC88BC32ADA6FE",
+          "lemma_eu": "klamidia",
+          "meaning_es": "clamidia",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "clamidia"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/constipation",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C008",
+          "lemma_eu": "idorreri",
+          "meaning_es": "estreñimiento",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "estreñimiento"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/coughing-alt",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C003",
+          "lemma_eu": "eztul",
+          "meaning_es": "tos",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "tos"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/deaf",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-705B16B4DA15B82478",
+          "lemma_eu": "gortasun",
+          "meaning_es": "sordera",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "sordera"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-F0C94F1F68A26A4BF9",
+          "lemma_eu": "gorreri",
+          "meaning_es": "sordera",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "sordera"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/diarrhea",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C004",
+          "lemma_eu": "beherako",
+          "meaning_es": "diarrea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "diarrea"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/dry-mouth",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-58EA54C83A5C8E933E",
+          "lemma_eu": "aho lehor",
+          "meaning_es": "boca seca",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "boca seca"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/gonorrhea",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-210D44B5D5ABBB59A5",
+          "lemma_eu": "gonorrea",
+          "meaning_es": "gonorrea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "gonorrea"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/headache",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C219",
+          "lemma_eu": "buruko min",
+          "meaning_es": "dolor de cabeza",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "dolor de cabeza"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-D0C9EC48F1A4E24AA1",
+          "lemma_eu": "zefalea",
+          "meaning_es": "cefalea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "cefalea"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/hpv",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-07EFF12DE165EBBFDA",
+          "lemma_eu": "GPB",
+          "meaning_es": "virus del papiloma humano",
+          "entry_type": "LABURDURA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "virus del papiloma humano"
+          ]
+        },
+        {
+          "entry_code": "OS-S26DEC05-0015",
+          "lemma_eu": "giza papilomaren birus",
+          "meaning_es": "virus del papiloma humano",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "virus del papiloma humano"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/low-vision",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-D52E5A7C1C328732",
+          "lemma_eu": "ikusmen urri",
+          "meaning_es": "baja visión",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Espezialitate sanitarioak",
+          "matched_aliases": [
+            "baja visión"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/lymphoma",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26D-0065",
+          "lemma_eu": "linfoma",
+          "meaning_es": "linfoma",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "linfoma"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/malnutrition",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26C-0023",
+          "lemma_eu": "desnutrizioa",
+          "meaning_es": "desnutrición",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "desnutrición"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/nausea",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C005",
+          "lemma_eu": "goragale",
+          "meaning_es": "náusea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "náusea"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-1BD82A9D69830761BE",
+          "lemma_eu": "botalarri",
+          "meaning_es": "náusea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "náusea"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-3FF57173A41D4573F3",
+          "lemma_eu": "botagura",
+          "meaning_es": "náusea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "náusea"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-661A16F26AA82FB9BC",
+          "lemma_eu": "gonbitalarri",
+          "meaning_es": "náusea",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "náusea"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/pain",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C002",
+          "lemma_eu": "min",
+          "meaning_es": "dolor",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "dolor"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/pneumonia",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-4F72BF3711FBE444FA",
+          "lemma_eu": "alborengo",
+          "meaning_es": "neumonía",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "neumonía"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-733AFE4F997F5B8866",
+          "lemma_eu": "biriketako min",
+          "meaning_es": "neumonía",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "neumonía"
+          ]
+        },
+        {
+          "entry_code": "OS-S26E-0014",
+          "lemma_eu": "pneumonia",
+          "meaning_es": "neumonía",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "neumonía"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/sti",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-B7AEF64988587EF8B7",
+          "lemma_eu": "STI",
+          "meaning_es": "infección de transmisión sexual",
+          "entry_type": "LABURDURA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "infección de transmisión sexual"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-CE8230B5AA79751CE4",
+          "lemma_eu": "sexu-transmisiozko infekzio",
+          "meaning_es": "infección de transmisión sexual",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "infección de transmisión sexual"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/sweating",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-CDD6F9243A72534618",
+          "lemma_eu": "izertza",
+          "meaning_es": "sudoración",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "sudoración"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/syphilis-alt",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-9C626A91F7CD039F12",
+          "lemma_eu": "sifilis",
+          "meaning_es": "sífilis",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "sífilis"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/varicose-vein",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-EDF7F69CEDC65965",
+          "lemma_eu": "barize",
+          "meaning_es": "variz",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "variz"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vih",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-23FB72DB1458CABD2D",
+          "lemma_eu": "GIB",
+          "meaning_es": "virus de la inmunodeficiencia humana",
+          "entry_type": "LABURDURA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "virus de la inmunodeficiencia humana"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:conditions/vomiting",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-146B9712F45B0BFB",
+          "lemma_eu": "gorako",
+          "meaning_es": "vómito",
+          "entry_type": "IZEN",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "vómito"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-019182CD952398589C",
+          "lemma_eu": "goitikin",
+          "meaning_es": "vómito",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "vómito"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-32D68055658D464F26",
+          "lemma_eu": "gonbito",
+          "meaning_es": "vómito",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "vómito"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-DCF80B2416CA823E8D",
+          "lemma_eu": "oka",
+          "meaning_es": "vómito",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "vómito"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-F8FCB2F813376A0804",
+          "lemma_eu": "goitika",
+          "meaning_es": "vómito",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "vómito"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:contraceptives/contraceptive-diaphragm",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-041C42682E4C8E01FA",
+          "lemma_eu": "diafragma",
+          "meaning_es": "diafragma anticonceptivo",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "diafragma anticonceptivo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:contraceptives/family-planning",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-E95D99E4DD991481",
+          "lemma_eu": "familia-plangintza",
+          "meaning_es": "planificación familiar",
+          "entry_type": "IZEN",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "planificación familiar"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:contraceptives/hormonal-ring",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-479545CF551A6DD7C8",
+          "lemma_eu": "baginako eraztun",
+          "meaning_es": "anillo vaginal",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "anillo vaginal"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:contraceptives/iud",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-11113E8CBDE540E46B",
+          "lemma_eu": "utero barneko gailu",
+          "meaning_es": "dispositivo intrauterino",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "dispositivo intrauterino"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-9FAA29F8F03EC0CEC1",
+          "lemma_eu": "UBG",
+          "meaning_es": "dispositivo intrauterino",
+          "entry_type": "LABURDURA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "dispositivo intrauterino"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:contraceptives/male-condom",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-6066933F8DBBEEC565",
+          "lemma_eu": "preserbatibo",
+          "meaning_es": "preservativo",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "preservativo"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-AC6E799BDCDF6D73D5",
+          "lemma_eu": "kondoi",
+          "meaning_es": "condón",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "condón"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:contraceptives/sperm",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-B644AF977B21C52A",
+          "lemma_eu": "espermatozoide",
+          "meaning_es": "espermatozoide",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "espermatozoide"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/asthma-inhaler",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C181",
+          "lemma_eu": "inhalagailu",
+          "meaning_es": "inhalador; dispositivo de inhalación",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "inhalador"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/blood-pressure",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C009",
+          "lemma_eu": "tentsio arterial",
+          "meaning_es": "tensión arterial",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "tensión arterial"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-B2A84D6DAE73952907",
+          "lemma_eu": "presio arterial",
+          "meaning_es": "presión arterial",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "presión arterial"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-FEC8F2A3F2E808CCB1",
+          "lemma_eu": "TA",
+          "meaning_es": "tensión arterial",
+          "entry_type": "LABURDURA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "tensión arterial"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/blood-pressure_monitor",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26G-0027",
+          "lemma_eu": "tentsiometroa",
+          "meaning_es": "tensiómetro",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "tensiómetro"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/breast-pump",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-23D93D9BA028B40B",
+          "lemma_eu": "esnea ateratzeko tresna",
+          "meaning_es": "extractor de leche",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "extractor de leche"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/cane",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26DEC04-0050",
+          "lemma_eu": "bastoi",
+          "meaning_es": "bastón",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "bastón"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/cochlear-implant",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-64EE91F5F0044AF9",
+          "lemma_eu": "kokleako inplante",
+          "meaning_es": "implante coclear",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Espezialitate sanitarioak",
+          "matched_aliases": [
+            "implante coclear"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/crutches",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-4B0B93F32191974B",
+          "lemma_eu": "makulu",
+          "meaning_es": "muleta",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "muleta"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/defibrillator",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C163",
+          "lemma_eu": "desfibrilagailu",
+          "meaning_es": "desfibrilador",
+          "entry_type": "IZENA / IZENDAPENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "desfibrilador"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-8566A0F8767E64F8CA",
+          "lemma_eu": "desfibriladore",
+          "meaning_es": "desfibrilador",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "desfibrilador"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/dialysis",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26B-0039",
+          "lemma_eu": "dialisia",
+          "meaning_es": "diálisis",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "diálisis"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/infusion-pump",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-4C761775D1E99D262C",
+          "lemma_eu": "infusio-ponpa",
+          "meaning_es": "bomba de infusión",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "bomba de infusión"
+          ]
+        },
+        {
+          "entry_code": "OS-S26D-0043",
+          "lemma_eu": "perfusio-ponpa",
+          "meaning_es": "bomba de infusión",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "bomba de infusión"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/microscope",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-1287798A983315CA1E",
+          "lemma_eu": "mikroskopio",
+          "meaning_es": "microscopio",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "microscopio"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/patient-band",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26DEC01-0044",
+          "lemma_eu": "identifikazio-eskumuturreko",
+          "meaning_es": "pulsera de identificación",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Prebentzioa eta osasun publikoa",
+          "matched_aliases": [
+            "pulsera de identificación"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/pulse-oximeter",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26G-0025",
+          "lemma_eu": "pultsioximetroa",
+          "meaning_es": "pulsioxímetro",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "pulsioxímetro"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/sonogram",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C013",
+          "lemma_eu": "ekografia",
+          "meaning_es": "ecografía",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "ecografía"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/syringe",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C250",
+          "lemma_eu": "xiringa",
+          "meaning_es": "jeringa",
+          "entry_type": "IZENA",
+          "category_general": "Sendagaiak eta farmazia",
+          "matched_aliases": [
+            "jeringa"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/syringe-vaccine",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C019",
+          "lemma_eu": "txerto",
+          "meaning_es": "vacuna",
+          "entry_type": "IZENA",
+          "category_general": "Prebentzioa eta osasun publikoa",
+          "matched_aliases": [
+            "vacuna"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-C1947D35B9E30E10BF",
+          "lemma_eu": "txertaketa",
+          "meaning_es": "vacunación",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "vacunación"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/tac",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-40B4240E1B3F756F8A",
+          "lemma_eu": "ordenagailu bidezko tomografia axial",
+          "meaning_es": "tomografía axial computarizada",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "tomografía axial computarizada"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-D3A363C7C510598897",
+          "lemma_eu": "OTA",
+          "meaning_es": "tomografía axial computarizada",
+          "entry_type": "LABURDURA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "tomografía axial computarizada"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/thermometer",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-CB35BC0301DCBD83AB",
+          "lemma_eu": "termometro",
+          "meaning_es": "termómetro",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "termómetro"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/thermometer-digital",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-CB35BC0301DCBD83AB",
+          "lemma_eu": "termometro",
+          "meaning_es": "termómetro",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "termómetro"
+          ]
+        },
+        {
+          "entry_code": "OS-S26G-0026",
+          "lemma_eu": "termometro digitala",
+          "meaning_es": "termómetro digital",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "termómetro digital"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/ultrasound-scanner",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-4BF87C11042D922105",
+          "lemma_eu": "ekografo",
+          "meaning_es": "ecógrafo",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "ecógrafo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/urine-sample",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26D-0075",
+          "lemma_eu": "gernu-lagina",
+          "meaning_es": "muestra de orina",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "muestra de orina"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/ventilator",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-829A265A077AF0E530",
+          "lemma_eu": "arnasgailu",
+          "meaning_es": "respirador",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "respirador"
+          ]
+        },
+        {
+          "entry_code": "OS-S26G-0002",
+          "lemma_eu": "arnasgailu mekanikoa",
+          "meaning_es": "ventilador mecánico",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "ventilador mecánico"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/wheelchair",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26DEC01-0027",
+          "lemma_eu": "gurpil-aulki",
+          "meaning_es": "silla de ruedas",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "silla de ruedas"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:devices/xray",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-D68916E6594F8A27",
+          "lemma_eu": "erradiografia",
+          "meaning_es": "radiografía",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "radiografía"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:diagnostics/biopsy",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26B-0002",
+          "lemma_eu": "biopsia",
+          "meaning_es": "biopsia",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "biopsia"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-coughing",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C003",
+          "lemma_eu": "eztul",
+          "meaning_es": "tos",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "tos"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-28838E26CB1C990294",
+          "lemma_eu": "eztul egin",
+          "meaning_es": "toser",
+          "entry_type": "ADITZA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "toser"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-dizzy",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C006",
+          "lemma_eu": "zorabio",
+          "meaning_es": "mareo",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "mareo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-expectorate",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C176",
+          "lemma_eu": "espektorazio",
+          "meaning_es": "expectoración",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "expectoración"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-fever",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C001",
+          "lemma_eu": "sukar",
+          "meaning_es": "fiebre",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "fiebre"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-304874C010F089F5EB",
+          "lemma_eu": "kalentura",
+          "meaning_es": "fiebre",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "fiebre"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-nervous",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-0E4FF014A99CFD5918",
+          "lemma_eu": "urduritasun",
+          "meaning_es": "nerviosismo",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "nerviosismo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sad",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-803EE99357519ADD47",
+          "lemma_eu": "tristura",
+          "meaning_es": "tristeza",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "tristeza"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sleepy",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C188",
+          "lemma_eu": "logura",
+          "meaning_es": "somnolencia",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "somnolencia"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-B5A6BD8465FF9AD19F",
+          "lemma_eu": "logale",
+          "meaning_es": "somnolencia",
+          "entry_type": "IZENA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "somnolencia"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-sweating",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-CDD6F9243A72534618",
+          "lemma_eu": "izertza",
+          "meaning_es": "sudoración",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "sudoración"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-tongue",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-FE96A6AE91AED511E5",
+          "lemma_eu": "mingain",
+          "meaning_es": "lengua",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "lengua"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:emotions/face-vomiting",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-298700B7BA86FBB9EB",
+          "lemma_eu": "gonbitoka egin",
+          "meaning_es": "vomitar",
+          "entry_type": "ADITZA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "vomitar"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-C02C3BFEA7C571DB53",
+          "lemma_eu": "oka egin",
+          "meaning_es": "vomitar",
+          "entry_type": "ADITZA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "vomitar"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-C35B4CDBA1BC5D015C",
+          "lemma_eu": "goitika egin",
+          "meaning_es": "vomitar",
+          "entry_type": "ADITZA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "vomitar"
+          ]
+        },
+        {
+          "entry_code": "OS-V021",
+          "lemma_eu": "botaka egin",
+          "meaning_es": "vomitar",
+          "entry_type": "ADITZA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "vomitar"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:exercise/exercise",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-562395CCCF6B81FDD2",
+          "lemma_eu": "ariketa fisiko",
+          "meaning_es": "ejercicio físico",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Prebentzioa eta osasun publikoa",
+          "matched_aliases": [
+            "ejercicio físico"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:exercise/walking",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-98D228593914B8010C",
+          "lemma_eu": "oinez ibili",
+          "meaning_es": "caminar",
+          "entry_type": "ADITZA",
+          "category_general": "Funtzionaltasuna eta autonomia",
+          "matched_aliases": [
+            "caminar"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:medications/medicines",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C020",
+          "lemma_eu": "sendagai",
+          "meaning_es": "medicamento",
+          "entry_type": "IZENA",
+          "category_general": "Sendagaiak eta farmazia",
+          "matched_aliases": [
+            "medicamento"
+          ]
+        },
+        {
+          "entry_code": "OS-C235",
+          "lemma_eu": "medikamentu",
+          "meaning_es": "medicamento",
+          "entry_type": "IZENA",
+          "category_general": "Sendagaiak eta farmazia",
+          "matched_aliases": [
+            "medicamento"
+          ]
+        },
+        {
+          "entry_code": "OS-C236",
+          "lemma_eu": "botika",
+          "meaning_es": "medicamento; fármaco en uso general",
+          "entry_type": "IZENA",
+          "category_general": "Sendagaiak eta farmazia",
+          "matched_aliases": [
+            "medicamento"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-E9934DB11BAF1AD991",
+          "lemma_eu": "medikamendu",
+          "meaning_es": "medicamento",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "medicamento"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:medications/pill-1",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C244",
+          "lemma_eu": "konprimatu",
+          "meaning_es": "comprimido",
+          "entry_type": "IZENA",
+          "category_general": "Sendagaiak eta farmazia",
+          "matched_aliases": [
+            "comprimido"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:nutrition/baby-formula",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26DEC02-0022",
+          "lemma_eu": "formula-esne",
+          "meaning_es": "leche de fórmula",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "leche de fórmula"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:nutrition/lactose",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-0C21D239C30A6A56",
+          "lemma_eu": "laktosa",
+          "meaning_es": "lactosa",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "lactosa"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/calendar",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-21AB5E233C3E2785E4",
+          "lemma_eu": "egutegi",
+          "meaning_es": "calendario",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "calendario"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/cleaning",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C350",
+          "lemma_eu": "garbiketa",
+          "meaning_es": "limpieza",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "limpieza"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/phone",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-7B95A2AC8713CD7A3F",
+          "lemma_eu": "tel.",
+          "meaning_es": "teléfono",
+          "entry_type": "LABURDURA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "teléfono"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:objects/prescription-document",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-CDC8FBB37D32B769",
+          "lemma_eu": "mediku-errezeta",
+          "meaning_es": "receta médica",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "receta médica"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/cpr",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C095",
+          "lemma_eu": "bihotz-biriketako bizkortzea",
+          "meaning_es": "reanimación cardiopulmonar",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "reanimación cardiopulmonar"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-2303633C3E330F1AE5",
+          "lemma_eu": "bihotz-biriken berpizketa",
+          "meaning_es": "reanimación cardiopulmonar",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "reanimación cardiopulmonar"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-C78CB5868570882D23",
+          "lemma_eu": "bihotz-biriketako berpizte",
+          "meaning_es": "reanimación cardiopulmonar",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "reanimación cardiopulmonar"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/doctor",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-50100C3917ECA6BFEB",
+          "lemma_eu": "sendagile",
+          "meaning_es": "médico",
+          "entry_type": "IZENA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "médico"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/doctor-male",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-50100C3917ECA6BFEB",
+          "lemma_eu": "sendagile",
+          "meaning_es": "médico",
+          "entry_type": "IZENA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "médico"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/elderly",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-1C3CF1510BA437E111",
+          "lemma_eu": "adindu",
+          "meaning_es": "persona mayor",
+          "entry_type": "IZENA",
+          "category_general": "Funtzionaltasuna eta autonomia",
+          "matched_aliases": [
+            "persona mayor"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/fetus",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-932791C595BCEF3608",
+          "lemma_eu": "umeki",
+          "meaning_es": "feto",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "feto"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/health-worker",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C229",
+          "lemma_eu": "osasun-langile",
+          "meaning_es": "profesional sanitario; trabajador de salud",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "profesional sanitario"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/mental-disorders",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C233",
+          "lemma_eu": "nahasmendu mental",
+          "meaning_es": "trastorno mental",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "trastorno mental"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-90897C1490B0595F14",
+          "lemma_eu": "buruko nahasmendu",
+          "meaning_es": "trastorno mental",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Sintomak eta gaixotasunak",
+          "matched_aliases": [
+            "trastorno mental"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/nurse",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-981D078F2F998E7FD9",
+          "lemma_eu": "erizain",
+          "meaning_es": "enfermero",
+          "entry_type": "IZENA",
+          "category_general": "Espezialitate sanitarioak",
+          "matched_aliases": [
+            "enfermero"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/pregnant",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-A11F86282F2EAC00",
+          "lemma_eu": "haurdun",
+          "meaning_es": "embarazada",
+          "entry_type": "IZENONDOA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "embarazada"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:people/wash-hands",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-C326",
+          "lemma_eu": "eskuak garbitzea",
+          "meaning_es": "lavado de manos",
+          "entry_type": "IZENA",
+          "category_general": "Prebentzioa eta osasun publikoa",
+          "matched_aliases": [
+            "lavado de manos"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-F001B1B7AA8421860E",
+          "lemma_eu": "eskuak garbitu",
+          "meaning_es": "lavarse las manos",
+          "entry_type": "ADITZA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "lavarse las manos"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/ambulatory-clinic",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-E40A59B3811029C7",
+          "lemma_eu": "anbulatorio",
+          "meaning_es": "ambulatorio",
+          "entry_type": "IZEN",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "ambulatorio"
+          ]
+        },
+        {
+          "entry_code": "OS-G14-CC938D2A2BD2696921",
+          "lemma_eu": "osasun-etxe",
+          "meaning_es": "centro de salud",
+          "entry_type": "IZENA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "centro de salud"
+          ]
+        },
+        {
+          "entry_code": "OS-S26C-0027",
+          "lemma_eu": "osasun-zentroa",
+          "meaning_es": "centro de salud",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "centro de salud"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:places/hospital",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-80E7D5326A2D717E27",
+          "lemma_eu": "erietxe",
+          "meaning_es": "hospital",
+          "entry_type": "IZENA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "hospital"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-face_mask",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-D509BF194524F0B224",
+          "lemma_eu": "mozorro",
+          "meaning_es": "mascarilla",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "mascarilla"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-goggles",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26G-0013",
+          "lemma_eu": "babes-betaurrekoak",
+          "meaning_es": "gafas de protección",
+          "entry_type": "IZENA",
+          "category_general": "Prebentzioa eta osasun publikoa",
+          "matched_aliases": [
+            "gafas de protección"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:ppe/ppe-mask",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-D509BF194524F0B224",
+          "lemma_eu": "mozorro",
+          "meaning_es": "mascarilla",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "mascarilla"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:ppe/respirator",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-829A265A077AF0E530",
+          "lemma_eu": "arnasgailu",
+          "meaning_es": "respirador",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "respirador"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/admissions",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-514F65D3BFEFB787D2",
+          "lemma_eu": "onarpen",
+          "meaning_es": "admisión",
+          "entry_type": "IZENA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "admisión"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/intensive-care_unit",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26G-0001",
+          "lemma_eu": "zainketa intentsiboetako unitatea",
+          "meaning_es": "unidad de cuidados intensivos",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "unidad de cuidados intensivos"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/maxillofacial",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-859E00E88EF4CDCB10",
+          "lemma_eu": "aurpegi-masailetako kirurgia",
+          "meaning_es": "cirugía maxilofacial",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Espezialitate sanitarioak",
+          "matched_aliases": [
+            "cirugía maxilofacial"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/medical-records",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-BFCE02A0A9916B0E71",
+          "lemma_eu": "historia kliniko",
+          "meaning_es": "historia clínica",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "historia clínica"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/occupational-therapy",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-11382B49CF0DCF1076",
+          "lemma_eu": "terapia okupazional",
+          "meaning_es": "terapia ocupacional",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "terapia ocupacional"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/pain-managment",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-97ABA2B42D1D2ED8CA",
+          "lemma_eu": "minaren unitate",
+          "meaning_es": "unidad del dolor",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "unidad del dolor"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/pediatrics",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26-0001",
+          "lemma_eu": "pediatria",
+          "meaning_es": "pediatría",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "pediatría"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/pharmacy-dept",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-AUTO3K-80AC915E938C56F4",
+          "lemma_eu": "ospitaleko farmazia",
+          "meaning_es": "farmacia hospitalaria",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "farmacia hospitalaria"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/physical-therapy",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26B-0031",
+          "lemma_eu": "fisioterapia",
+          "meaning_es": "fisioterapia",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "fisioterapia"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/social-work",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-9841E56DCD82EF3E4D",
+          "lemma_eu": "gizarte-lan",
+          "meaning_es": "trabajo social",
+          "entry_type": "IZENA",
+          "category_general": "Osasun-antolaketa eta dokumentazioa",
+          "matched_aliases": [
+            "trabajo social"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/sonography",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C013",
+          "lemma_eu": "ekografia",
+          "meaning_es": "ecografía",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "ecografía"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:specialties/vascular-surgery",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-9EBFDA8D4D639CC3FD",
+          "lemma_eu": "kirurgia baskular",
+          "meaning_es": "cirugía vascular",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Espezialitate sanitarioak",
+          "matched_aliases": [
+            "cirugía vascular"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/blood-transfusion",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26D-0063",
+          "lemma_eu": "odol-transfusioa",
+          "meaning_es": "transfusión sanguínea",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "transfusión sanguínea"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/body-mass_index",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26C-0024",
+          "lemma_eu": "gorputz-masaren indizea",
+          "meaning_es": "índice de masa corporal",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "índice de masa corporal"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/cardiogram",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C077",
+          "lemma_eu": "elektrokardiograma",
+          "meaning_es": "electrocardiograma",
+          "entry_type": "IZENA / ESAPIDEA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "electrocardiograma"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/diabetes-blood-sample",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C103",
+          "lemma_eu": "gluzemia kapilar",
+          "meaning_es": "glucemia capilar",
+          "entry_type": "IZEN / SINTAGMA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "glucemia capilar"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/discharge",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26C-0034",
+          "lemma_eu": "ospitaleko alta",
+          "meaning_es": "alta hospitalaria",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "alta hospitalaria"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/egg-cell",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-B89DE8228BA4A9D5",
+          "lemma_eu": "obulu",
+          "meaning_es": "óvulo",
+          "entry_type": "IZENA",
+          "category_general": "Gorputza eta funtzioak",
+          "matched_aliases": [
+            "óvulo"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/heartbeat",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-3071EE01D65429F1",
+          "lemma_eu": "bihotzaren taupada",
+          "meaning_es": "latido cardíaco",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "latido cardíaco"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/mammogram",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-EMG26-E0D7B30E0393752C",
+          "lemma_eu": "mamografia",
+          "meaning_es": "mamografía",
+          "entry_type": "IZENA",
+          "category_general": "Probak eta diagnostikoa",
+          "matched_aliases": [
+            "mamografía"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/nappy-diaper",
+      "status": "candidate_multiple_entries",
+      "entries": [
+        {
+          "entry_code": "OS-G14-1D23A4F0599E518883",
+          "lemma_eu": "pardel",
+          "meaning_es": "pañal",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "pañal"
+          ]
+        },
+        {
+          "entry_code": "OS-S26DEC01-0018",
+          "lemma_eu": "pixoihal",
+          "meaning_es": "pañal",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "pañal"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/outbreak",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26E-0050",
+          "lemma_eu": "agerraldi epidemikoa",
+          "meaning_es": "brote epidémico",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Prebentzioa eta osasun publikoa",
+          "matched_aliases": [
+            "brote epidémico"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/palliative-care",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-S26B-0006",
+          "lemma_eu": "zainketa aringarriak",
+          "meaning_es": "cuidados paliativos",
+          "entry_type": "IZEN-SINTAGMA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "cuidados paliativos"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/pharmacy",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C260",
+          "lemma_eu": "farmazia",
+          "meaning_es": "farmacia",
+          "entry_type": "IZENA",
+          "category_general": "Sendagaiak eta farmazia",
+          "matched_aliases": [
+            "farmacia"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/referral",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-G14-907344B924EEC2DAF6",
+          "lemma_eu": "deribazio",
+          "meaning_es": "derivación",
+          "entry_type": "IZENA",
+          "category_general": "Komunikazioa eta kudeaketa",
+          "matched_aliases": [
+            "derivación"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "healthicons:symbols/virus",
+      "status": "candidate_exact_gloss",
+      "entries": [
+        {
+          "entry_code": "OS-C302",
+          "lemma_eu": "birus",
+          "meaning_es": "virus",
+          "entry_type": "IZENA",
+          "category_general": "Tratamenduak eta zainketak",
+          "matched_aliases": [
+            "virus"
+          ]
+        }
+      ]
+    }
+  ],
+  "unmatched_asset_ids": [
+    "healthicons:blood/blood-a_n",
+    "healthicons:blood/blood-a_p",
+    "healthicons:blood/blood-ab_n",
+    "healthicons:blood/blood-ab_p",
+    "healthicons:blood/blood-b_n",
+    "healthicons:blood/blood-b_p",
+    "healthicons:blood/blood-bag",
+    "healthicons:blood/blood-o_n",
+    "healthicons:blood/blood-o_p",
+    "healthicons:blood/blood-rh_n",
+    "healthicons:blood/blood-rh_p",
+    "healthicons:body/blood-cells",
+    "healthicons:body/blood-vessel",
+    "healthicons:body/body",
+    "healthicons:body/bone-long",
+    "healthicons:body/breasts",
+    "healthicons:body/cell-nuclei",
+    "healthicons:body/colon",
+    "healthicons:body/dna",
+    "healthicons:body/enzyme",
+    "healthicons:body/female-reproductive_system",
+    "healthicons:body/liver-alt",
+    "healthicons:body/lymph-nodes",
+    "healthicons:body/neurology",
+    "healthicons:body/penis-alt",
+    "healthicons:body/prostate",
+    "healthicons:body/skeleton",
+    "healthicons:body/vagina-alt",
+    "healthicons:conditions/bladder-cancer",
+    "healthicons:conditions/breast-cancer",
+    "healthicons:conditions/cancerous-cell_nuclei",
+    "healthicons:conditions/chemical-burn",
+    "healthicons:conditions/chills-fever",
+    "healthicons:conditions/chlamydia-alt",
+    "healthicons:conditions/colorectal-cancer",
+    "healthicons:conditions/dry-eyes",
+    "healthicons:conditions/gonorrhea-alt",
+    "healthicons:conditions/hiv-ind",
+    "healthicons:conditions/hiv-neg",
+    "healthicons:conditions/hiv-pos",
+    "healthicons:conditions/intestinal-pain",
+    "healthicons:conditions/loss-smell",
+    "healthicons:conditions/oesophagus-cancer",
+    "healthicons:conditions/overweight",
+    "healthicons:conditions/pancreatic-cancer",
+    "healthicons:conditions/prostate-cancer",
+    "healthicons:conditions/ribbon",
+    "healthicons:conditions/skin-cancer",
+    "healthicons:conditions/stomach-cancer",
+    "healthicons:conditions/tb",
+    "healthicons:conditions/thyroid-cancer",
+    "healthicons:conditions/underweight",
+    "healthicons:conditions/viral-lung_infection",
+    "healthicons:contraceptives/contraceptive-injection",
+    "healthicons:contraceptives/contraceptive-patch",
+    "healthicons:contraceptives/contraceptive-voucher",
+    "healthicons:contraceptives/copper-iud",
+    "healthicons:contraceptives/female-condom",
+    "healthicons:contraceptives/implant",
+    "healthicons:contraceptives/oral-contraception_pillsx21",
+    "healthicons:contraceptives/oral-contraception_pillsx28",
+    "healthicons:contraceptives/sayana-press",
+    "healthicons:devices/blood-pressure_2",
+    "healthicons:devices/braces",
+    "healthicons:devices/cast",
+    "healthicons:devices/clinical-a",
+    "healthicons:devices/cold-chain",
+    "healthicons:devices/contact-lenses",
+    "healthicons:devices/cpap-machine",
+    "healthicons:devices/cpap-masks",
+    "healthicons:devices/cpap-tubes",
+    "healthicons:devices/dental-hygiene",
+    "healthicons:devices/diabetes-measure",
+    "healthicons:devices/dialysis-alt",
+    "healthicons:devices/ecmo",
+    "healthicons:devices/endotracheal-tube",
+    "healthicons:devices/eyeglasses",
+    "healthicons:devices/hearing-aid",
+    "healthicons:devices/high-temp",
+    "healthicons:devices/hospitalized",
+    "healthicons:devices/inpatient",
+    "healthicons:devices/intravenous-bag",
+    "healthicons:devices/intravenous-drip",
+    "healthicons:devices/laryngoscope",
+    "healthicons:devices/llin",
+    "healthicons:devices/medical-sample",
+    "healthicons:devices/medicine-bottle",
+    "healthicons:devices/medicine-mortar",
+    "healthicons:devices/microscope-with_specimen",
+    "healthicons:devices/mobile",
+    "healthicons:devices/observation",
+    "healthicons:devices/odontology-implant",
+    "healthicons:devices/odontology",
+    "healthicons:devices/orthotics",
+    "healthicons:devices/oxygen-tank",
+    "healthicons:devices/patient-band_alt",
+    "healthicons:devices/ppe-sanitizer_alt",
+    "healthicons:devices/pulse-oximeter_alt",
+    "healthicons:devices/sling",
+    "healthicons:devices/spray",
+    "healthicons:devices/staples",
+    "healthicons:devices/stent",
+    "healthicons:devices/stethoscope",
+    "healthicons:devices/stitches",
+    "healthicons:devices/surgical-sterilization",
+    "healthicons:devices/test-tubes",
+    "healthicons:devices/toilet-paper",
+    "healthicons:devices/treated-water",
+    "healthicons:devices/ventilator-alt",
+    "healthicons:devices/virus-lab_research_syringe",
+    "healthicons:devices/virus-lab_research_test_tube",
+    "healthicons:devices/virus-sanitizer-spray",
+    "healthicons:devices/weight",
+    "healthicons:devices/wheelchair-alt",
+    "healthicons:diagnostics/cone-test_on_nets",
+    "healthicons:diagnostics/cone-test_on_walls",
+    "healthicons:diagnostics/discriminating-concentration_bioassays",
+    "healthicons:diagnostics/hiv-self_test",
+    "healthicons:diagnostics/intensity-concentration_bioassays",
+    "healthicons:diagnostics/malaria-microscope",
+    "healthicons:diagnostics/malaria-mixed_microscope",
+    "healthicons:diagnostics/malaria-pf_microscope",
+    "healthicons:diagnostics/malaria-pv_microscope",
+    "healthicons:diagnostics/malaria-testing",
+    "healthicons:diagnostics/mosquito-collection",
+    "healthicons:diagnostics/rdt-result_invalid",
+    "healthicons:diagnostics/rdt-result_mixed_invalid_rectangular",
+    "healthicons:diagnostics/rdt-result_mixed_invalid",
+    "healthicons:diagnostics/rdt-result_mixed_rectangular",
+    "healthicons:diagnostics/rdt-result_mixed",
+    "healthicons:diagnostics/rdt-result_neg_invalid_rectangular",
+    "healthicons:diagnostics/rdt-result_neg_invalid",
+    "healthicons:diagnostics/rdt-result_neg_rectangular",
+    "healthicons:diagnostics/rdt-result_neg",
+    "healthicons:diagnostics/rdt-result_no_test",
+    "healthicons:diagnostics/rdt-result_pf_invalid_rectangular",
+    "healthicons:diagnostics/rdt-result_pf_invalid",
+    "healthicons:diagnostics/rdt-result_pf_rectangular",
+    "healthicons:diagnostics/rdt-result_pf",
+    "healthicons:diagnostics/rdt-result_positive",
+    "healthicons:diagnostics/rdt-result_pv_invalid_rectangular",
+    "healthicons:diagnostics/rdt-result_pv_invalid",
+    "healthicons:diagnostics/rdt-result_pv_rectangular",
+    "healthicons:diagnostics/rdt-result_pv",
+    "healthicons:diagnostics/rdt-result",
+    "healthicons:diagnostics/synergist-insecticide_bioassays",
+    "healthicons:emotions/face-angry",
+    "healthicons:emotions/face-bandaged",
+    "healthicons:emotions/face-calm",
+    "healthicons:emotions/face-confused",
+    "healthicons:emotions/face-crying",
+    "healthicons:emotions/face-eyeglasses",
+    "healthicons:emotions/face-happy",
+    "healthicons:emotions/face-loudly-crying",
+    "healthicons:emotions/face-masked",
+    "healthicons:emotions/face-measles",
+    "healthicons:emotions/face-nauseous",
+    "healthicons:emotions/face-neutral",
+    "healthicons:emotions/face-not-ok",
+    "healthicons:emotions/face-ok",
+    "healthicons:emotions/face-woozy",
+    "healthicons:emotions/happy-sleepy",
+    "healthicons:exercise/exercise-bicycle",
+    "healthicons:exercise/running",
+    "healthicons:exercise/swim",
+    "healthicons:exercise/walk-supported",
+    "healthicons:exercise/weights",
+    "healthicons:graphs/chart-bar_stacked",
+    "healthicons:graphs/chart-bar",
+    "healthicons:graphs/chart-cured-decreasing",
+    "healthicons:graphs/chart-cured-increasing",
+    "healthicons:graphs/chart-death-rate-decreasing",
+    "healthicons:graphs/chart-death-rate-increasing",
+    "healthicons:graphs/chart-death-rate-stable",
+    "healthicons:graphs/chart-infected-decreasing",
+    "healthicons:graphs/chart-infected-increasing",
+    "healthicons:graphs/chart-infected-stable",
+    "healthicons:graphs/chart-line_stacked",
+    "healthicons:graphs/chart-line",
+    "healthicons:graphs/chart-pie",
+    "healthicons:medications/blister-pills_oval_x1",
+    "healthicons:medications/blister-pills_oval_x14",
+    "healthicons:medications/blister-pills_oval_x16",
+    "healthicons:medications/blister-pills_oval_x4",
+    "healthicons:medications/blister-pills_round_x1",
+    "healthicons:medications/blister-pills_round_x14",
+    "healthicons:medications/blister-pills_round_x16",
+    "healthicons:medications/blister-pills_round_x4",
+    "healthicons:medications/drop-medicine",
+    "healthicons:medications/liquid-medicine",
+    "healthicons:medications/pills-2",
+    "healthicons:medications/pills-3",
+    "healthicons:medications/pills-4",
+    "healthicons:medications/topical-medicine",
+    "healthicons:nutrition/alcohol-cessation",
+    "healthicons:nutrition/alcohol",
+    "healthicons:nutrition/carbohydrates",
+    "healthicons:nutrition/dairy",
+    "healthicons:nutrition/fruits",
+    "healthicons:nutrition/gluten-free",
+    "healthicons:nutrition/gluten",
+    "healthicons:nutrition/hot-meal",
+    "healthicons:nutrition/lactose-free",
+    "healthicons:nutrition/nutrition",
+    "healthicons:nutrition/sodium-free",
+    "healthicons:nutrition/sugar-alt",
+    "healthicons:nutrition/sugar-free",
+    "healthicons:nutrition/sugar",
+    "healthicons:nutrition/unhealthy-food",
+    "healthicons:nutrition/vegetables",
+    "healthicons:objects/award-trophy",
+    "healthicons:objects/bandage-adhesive",
+    "healthicons:objects/bills",
+    "healthicons:objects/book",
+    "healthicons:objects/coins",
+    "healthicons:objects/construction",
+    "healthicons:objects/credit-card",
+    "healthicons:objects/desktop-app",
+    "healthicons:objects/health-worker_form",
+    "healthicons:objects/i-certificate_paper",
+    "healthicons:objects/i-utensils",
+    "healthicons:objects/insurance-card",
+    "healthicons:objects/justice",
+    "healthicons:objects/laptop",
+    "healthicons:objects/megaphone",
+    "healthicons:objects/money-bag",
+    "healthicons:objects/rdt-result_out_stock",
+    "healthicons:objects/register-book",
+    "healthicons:objects/running-water",
+    "healthicons:objects/spreadsheets",
+    "healthicons:objects/stock-out",
+    "healthicons:objects/umbrella",
+    "healthicons:people/agriculture-worker_alt",
+    "healthicons:people/agriculture-worker",
+    "healthicons:people/agriculture",
+    "healthicons:people/ancv",
+    "healthicons:people/asthma",
+    "healthicons:people/baby-0203_alt",
+    "healthicons:people/baby-0203m",
+    "healthicons:people/baby-0306m",
+    "healthicons:people/baby-female_0203m_alt",
+    "healthicons:people/baby-female_0306m",
+    "healthicons:people/baby-female_0609m",
+    "healthicons:people/baby-male_0203m_alt",
+    "healthicons:people/baby-male_0306m",
+    "healthicons:people/baby-male_0609m",
+    "healthicons:people/boy-0105y",
+    "healthicons:people/boy-1015y",
+    "healthicons:people/call-centre",
+    "healthicons:people/child-care",
+    "healthicons:people/child-cognition",
+    "healthicons:people/child-program",
+    "healthicons:people/city-worker",
+    "healthicons:people/clean-hands",
+    "healthicons:people/community-healthworker",
+    "healthicons:people/construction-worker",
+    "healthicons:people/crisis-response_center_person",
+    "healthicons:people/diabetes",
+    "healthicons:people/doctor-female",
+    "healthicons:people/domestic-worker_alt",
+    "healthicons:people/domestic-worker",
+    "healthicons:people/exercise-yoga",
+    "healthicons:people/factory-worker",
+    "healthicons:people/female-and_male",
+    "healthicons:people/female-sex_worker",
+    "healthicons:people/girl-0105y",
+    "healthicons:people/girl-1015y",
+    "healthicons:people/group-discussion_meeting",
+    "healthicons:people/group-discussion_meetingx3",
+    "healthicons:people/i-groups_perspective_crowd",
+    "healthicons:people/i-training_class",
+    "healthicons:people/lactating",
+    "healthicons:people/male-and_female",
+    "healthicons:people/male-sex_worker",
+    "healthicons:people/man",
+    "healthicons:people/military-worker",
+    "healthicons:people/miner-worker_alt",
+    "healthicons:people/miner-worker",
+    "healthicons:people/msm",
+    "healthicons:people/neuro-surgery",
+    "healthicons:people/officer",
+    "healthicons:people/old-man",
+    "healthicons:people/old-woman",
+    "healthicons:people/outpatient",
+    "healthicons:people/pediatric-surgery",
+    "healthicons:people/people",
+    "healthicons:people/person",
+    "healthicons:people/plantation-worker_alt",
+    "healthicons:people/plantation-worker",
+    "healthicons:people/pregnant-0812w",
+    "healthicons:people/pregnant-2426w",
+    "healthicons:people/pregnant-32w",
+    "healthicons:people/pregnant-3638w",
+    "healthicons:people/prisoner",
+    "healthicons:people/pwid",
+    "healthicons:people/refused",
+    "healthicons:people/regular-patient",
+    "healthicons:people/rmnh",
+    "healthicons:people/security-worker",
+    "healthicons:people/speech-language_therapy",
+    "healthicons:people/spraying",
+    "healthicons:people/surveilance-officer",
+    "healthicons:people/symptom",
+    "healthicons:people/traumatism",
+    "healthicons:people/travel-alt",
+    "healthicons:people/travel",
+    "healthicons:people/truck-driver",
+    "healthicons:people/water-sanitation",
+    "healthicons:people/woman",
+    "healthicons:people/world-care",
+    "healthicons:people/young-people",
+    "healthicons:places/church",
+    "healthicons:places/city",
+    "healthicons:places/emergency-operations_center",
+    "healthicons:places/emergency-post",
+    "healthicons:places/forest-persons",
+    "healthicons:places/forest",
+    "healthicons:places/home-alt",
+    "healthicons:places/home",
+    "healthicons:places/letrina-alt",
+    "healthicons:places/letrina",
+    "healthicons:places/market-stall",
+    "healthicons:places/ministry-of_health",
+    "healthicons:places/mosque",
+    "healthicons:places/palm-branches_roof",
+    "healthicons:places/proper-roof",
+    "healthicons:places/rural-post_alt",
+    "healthicons:places/rural-post",
+    "healthicons:places/temple-alt",
+    "healthicons:places/temple",
+    "healthicons:places/village",
+    "healthicons:ppe/disinfecting-wipes",
+    "healthicons:ppe/hand-wipe-paper",
+    "healthicons:ppe/ppe-apron",
+    "healthicons:ppe/ppe-face_shield",
+    "healthicons:ppe/ppe-face-shield-alt",
+    "healthicons:ppe/ppe-gloves",
+    "healthicons:ppe/ppe-gown",
+    "healthicons:ppe/ppe-mask_n95",
+    "healthicons:ppe/ppe-sanitizer",
+    "healthicons:ppe/ppe-suit",
+    "healthicons:shapes/circle-large",
+    "healthicons:shapes/circle-medium",
+    "healthicons:shapes/circle-small",
+    "healthicons:shapes/information-campaign",
+    "healthicons:shapes/square-large",
+    "healthicons:shapes/square-medium",
+    "healthicons:shapes/square-small",
+    "healthicons:shapes/star-large",
+    "healthicons:shapes/star-medium",
+    "healthicons:shapes/star-small",
+    "healthicons:shapes/triangle-inverted_large",
+    "healthicons:shapes/triangle-inverted_medium",
+    "healthicons:shapes/triangle-inverted_small",
+    "healthicons:shapes/triangle-large",
+    "healthicons:shapes/triangle-medium",
+    "healthicons:shapes/triangle-small",
+    "healthicons:specialties/accident-and_emergency",
+    "healthicons:specialties/biochemistry-laboratory",
+    "healthicons:specialties/burn-unit",
+    "healthicons:specialties/cardiology",
+    "healthicons:specialties/chaplaincy",
+    "healthicons:specialties/coronary-care_unit",
+    "healthicons:specialties/critical-care",
+    "healthicons:specialties/dermatology",
+    "healthicons:specialties/discharge-lounge",
+    "healthicons:specialties/ears-nose_and_throat",
+    "healthicons:specialties/endocrinology",
+    "healthicons:specialties/finance-dept",
+    "healthicons:specialties/gastroenterology",
+    "healthicons:specialties/general-surgery",
+    "healthicons:specialties/geriatrics",
+    "healthicons:specialties/gym",
+    "healthicons:specialties/gynecology",
+    "healthicons:specialties/hematology-laboratory",
+    "healthicons:specialties/hematology",
+    "healthicons:specialties/hepatology",
+    "healthicons:specialties/human-resoruces",
+    "healthicons:specialties/nephrology",
+    "healthicons:specialties/obstetricsmonia",
+    "healthicons:specialties/oncology",
+    "healthicons:specialties/opthalmology",
+    "healthicons:specialties/orthopaedics",
+    "healthicons:specialties/outpatient-department",
+    "healthicons:specialties/psychology",
+    "healthicons:specialties/radiology",
+    "healthicons:specialties/respirology",
+    "healthicons:specialties/rheumatology",
+    "healthicons:specialties/speech-language_therapist",
+    "healthicons:specialties/urology",
+    "healthicons:symbols/2g",
+    "healthicons:symbols/3g",
+    "healthicons:symbols/acupuncture-1",
+    "healthicons:symbols/acupuncture-2",
+    "healthicons:symbols/acupuncture-3",
+    "healthicons:symbols/acupuncture-4",
+    "healthicons:symbols/alert-circle",
+    "healthicons:symbols/alert-triangle",
+    "healthicons:symbols/alert",
+    "healthicons:symbols/american-sign-language",
+    "healthicons:symbols/arm-circumference",
+    "healthicons:symbols/artificial-intelligence",
+    "healthicons:symbols/assembly-point",
+    "healthicons:symbols/award-ribbon",
+    "healthicons:symbols/bio-pharma",
+    "healthicons:symbols/biomarker",
+    "healthicons:symbols/breeding-sites",
+    "healthicons:symbols/calendar-quarantine",
+    "healthicons:symbols/camera",
+    "healthicons:symbols/cancel",
+    "healthicons:symbols/cannabis",
+    "healthicons:symbols/cardiogram-e",
+    "healthicons:symbols/cholera",
+    "healthicons:symbols/clinical-f",
+    "healthicons:symbols/clinical-fe",
+    "healthicons:symbols/close-policy_gaps_alt",
+    "healthicons:symbols/close-policy_gaps",
+    "healthicons:symbols/communication",
+    "healthicons:symbols/community-meeting",
+    "healthicons:symbols/contact-support",
+    "healthicons:symbols/database",
+    "healthicons:symbols/death-alt",
+    "healthicons:symbols/death-alt2",
+    "healthicons:symbols/death",
+    "healthicons:symbols/default",
+    "healthicons:symbols/dhis2-logo",
+    "healthicons:symbols/diagnostics",
+    "healthicons:symbols/ear-nose-throat",
+    "healthicons:symbols/eco-care",
+    "healthicons:symbols/electricity",
+    "healthicons:symbols/entry",
+    "healthicons:symbols/excel-logo",
+    "healthicons:symbols/female",
+    "healthicons:symbols/FHIR-logo",
+    "healthicons:symbols/fingerprint",
+    "healthicons:symbols/forum",
+    "healthicons:symbols/geo-location",
+    "healthicons:symbols/global-pandemic",
+    "healthicons:symbols/globe",
+    "healthicons:symbols/guide-dog",
+    "healthicons:symbols/hazardous",
+    "healthicons:symbols/head-circumference",
+    "healthicons:symbols/health-alt",
+    "healthicons:symbols/health-data_security",
+    "healthicons:symbols/health-data_sync",
+    "healthicons:symbols/health-literacy",
+    "healthicons:symbols/health-vulnerability_through_social_determinants",
+    "healthicons:symbols/health",
+    "healthicons:symbols/healthcare-it",
+    "healthicons:symbols/heart-cardiogram",
+    "healthicons:symbols/heart",
+    "healthicons:symbols/heat-therapy",
+    "healthicons:symbols/height",
+    "healthicons:symbols/high-bars",
+    "healthicons:symbols/high-level",
+    "healthicons:symbols/HL7v2-logo",
+    "healthicons:symbols/home-quarantine",
+    "healthicons:symbols/hospice",
+    "healthicons:symbols/hospital-symbol",
+    "healthicons:symbols/i-documents_accepted",
+    "healthicons:symbols/i-documents_denied",
+    "healthicons:symbols/i-exam_multiple_choice",
+    "healthicons:symbols/i-exam_qualification",
+    "healthicons:symbols/i-note_action",
+    "healthicons:symbols/i-schedule_school_date_time",
+    "healthicons:symbols/icd-10",
+    "healthicons:symbols/icd-11",
+    "healthicons:symbols/icd-9",
+    "healthicons:symbols/icd",
+    "healthicons:symbols/info",
+    "healthicons:symbols/insecticide-resistance",
+    "healthicons:symbols/integrated-data_and_research",
+    "healthicons:symbols/interoperability",
+    "healthicons:symbols/job-status-level",
+    "healthicons:symbols/lab-search",
+    "healthicons:symbols/lactation",
+    "healthicons:symbols/life-science",
+    "healthicons:symbols/loinc",
+    "healthicons:symbols/low-bars",
+    "healthicons:symbols/low-income-level",
+    "healthicons:symbols/low-level",
+    "healthicons:symbols/magic-wand",
+    "healthicons:symbols/magnifying-glass",
+    "healthicons:symbols/male",
+    "healthicons:symbols/medical-advice",
+    "healthicons:symbols/medical-search",
+    "healthicons:symbols/medium-bars",
+    "healthicons:symbols/medium-level",
+    "healthicons:symbols/mental-health-therapy",
+    "healthicons:symbols/mental-health",
+    "healthicons:symbols/negative",
+    "healthicons:symbols/network-4g",
+    "healthicons:symbols/network-5g",
+    "healthicons:symbols/no",
+    "healthicons:symbols/openMRS-logo",
+    "healthicons:symbols/paved-road_alt",
+    "healthicons:symbols/paved-road",
+    "healthicons:symbols/peace",
+    "healthicons:symbols/pharmacy-alt",
+    "healthicons:symbols/poison",
+    "healthicons:symbols/polygon",
+    "healthicons:symbols/positive",
+    "healthicons:symbols/provider-fst",
+    "healthicons:symbols/qr-code",
+    "healthicons:symbols/question-circle",
+    "healthicons:symbols/question-triangle",
+    "healthicons:symbols/question",
+    "healthicons:symbols/resilient-and_migration_sensitive_health_system",
+    "healthicons:symbols/risk-analysis",
+    "healthicons:symbols/running-water_alt",
+    "healthicons:symbols/rx",
+    "healthicons:symbols/secure-communication",
+    "healthicons:symbols/sexual-reproductive_health",
+    "healthicons:symbols/simple-logo",
+    "healthicons:symbols/skin-layers",
+    "healthicons:symbols/smoking-cessation_alt",
+    "healthicons:symbols/smoking-cessation",
+    "healthicons:symbols/smoking",
+    "healthicons:symbols/social-distancing_alt",
+    "healthicons:symbols/social-distancing",
+    "healthicons:symbols/stop",
+    "healthicons:symbols/tally",
+    "healthicons:symbols/telemedicine",
+    "healthicons:symbols/transgender",
+    "healthicons:symbols/ui-folder_family",
+    "healthicons:symbols/ui-folder",
+    "healthicons:symbols/ui-menu_grid",
+    "healthicons:symbols/ui-menu",
+    "healthicons:symbols/ui-preferences",
+    "healthicons:symbols/ui-secure",
+    "healthicons:symbols/ui-settings",
+    "healthicons:symbols/ui-user_profile",
+    "healthicons:symbols/ui-zoom_in",
+    "healthicons:symbols/ui-zoom_out",
+    "healthicons:symbols/ui-zoom",
+    "healthicons:symbols/un-paved_road",
+    "healthicons:symbols/video",
+    "healthicons:symbols/virus-alt",
+    "healthicons:symbols/virus-mutation",
+    "healthicons:symbols/virus-patient",
+    "healthicons:symbols/virus-research_alt",
+    "healthicons:symbols/virus-research",
+    "healthicons:symbols/virus-shield",
+    "healthicons:symbols/waist-circumference",
+    "healthicons:symbols/water-treatment",
+    "healthicons:symbols/yes",
+    "healthicons:typography/!",
+    "healthicons:typography/0",
+    "healthicons:typography/1",
+    "healthicons:typography/2",
+    "healthicons:typography/3",
+    "healthicons:typography/4",
+    "healthicons:typography/5",
+    "healthicons:typography/6",
+    "healthicons:typography/7",
+    "healthicons:typography/8",
+    "healthicons:typography/9",
+    "healthicons:typography/A",
+    "healthicons:typography/B",
+    "healthicons:typography/C",
+    "healthicons:typography/D",
+    "healthicons:typography/dollar",
+    "healthicons:typography/E",
+    "healthicons:typography/euro",
+    "healthicons:typography/F",
+    "healthicons:typography/G",
+    "healthicons:typography/ghana",
+    "healthicons:typography/H",
+    "healthicons:typography/I",
+    "healthicons:typography/J",
+    "healthicons:typography/K",
+    "healthicons:typography/L",
+    "healthicons:typography/M",
+    "healthicons:typography/N",
+    "healthicons:typography/naira",
+    "healthicons:typography/O",
+    "healthicons:typography/P",
+    "healthicons:typography/peso",
+    "healthicons:typography/pound",
+    "healthicons:typography/Q",
+    "healthicons:typography/question-mark",
+    "healthicons:typography/R",
+    "healthicons:typography/ruble",
+    "healthicons:typography/rupee",
+    "healthicons:typography/S",
+    "healthicons:typography/T",
+    "healthicons:typography/U",
+    "healthicons:typography/V",
+    "healthicons:typography/W",
+    "healthicons:typography/won",
+    "healthicons:typography/X",
+    "healthicons:typography/Y",
+    "healthicons:typography/yen",
+    "healthicons:typography/Z",
+    "healthicons:vehicles/4x4",
+    "healthicons:vehicles/ambulance",
+    "healthicons:vehicles/basic-motorcycle",
+    "healthicons:vehicles/bike",
+    "healthicons:vehicles/cross-country_motorcycle",
+    "healthicons:vehicles/drone",
+    "healthicons:vehicles/helicopter",
+    "healthicons:vehicles/machinery",
+    "healthicons:vehicles/mobile-clinic",
+    "healthicons:vehicles/small-plane",
+    "healthicons:vehicles/vespa-motorcycle",
+    "healthicons:vehicles/war",
+    "healthicons:zoonoses/animal-bat",
+    "healthicons:zoonoses/animal-chicken",
+    "healthicons:zoonoses/animal-cow",
+    "healthicons:zoonoses/animal-donkey",
+    "healthicons:zoonoses/animal-mosquitos",
+    "healthicons:zoonoses/animal-pig",
+    "healthicons:zoonoses/animal-rat",
+    "healthicons:zoonoses/animal-snake",
+    "healthicons:zoonoses/animal-spider",
+    "healthicons:zoonoses/animal-tick",
+    "healthicons:zoonoses/duck",
+    "healthicons:zoonoses/mosquito"
+  ],
+  "invalid_alias_ids": []
+}
