@@ -257,6 +257,7 @@ export function GameBoardInteractive({
   const [activeVerbPairId, setActiveVerbPairId] = useState<string>('');
   const [activeConstellationCluster, setActiveConstellationCluster] = useState<string>('');
   const [mazeTrailOrder, setMazeTrailOrder] = useState<string[]>([]);
+  const [expandMaze, setExpandMaze] = useState(false);
   const [activeRoscoIdx, setActiveRoscoIdx] = useState<number>(0);
   const [roscoWrongLetters, setRoscoWrongLetters] = useState<Set<string>>(() => new Set());
 
@@ -2882,9 +2883,14 @@ export function GameBoardInteractive({
               {mazeTrailOrder.length} {lang === 'eu' ? 'urrats' : 'pasos'}
             </span>
           </div>
+          <button type="button" aria-pressed={expandMaze} onClick={() => setExpandMaze(value => !value)} className="studio-input px-3 py-2 text-xs font-bold">
+            {expandMaze ? (lang === 'eu' ? 'Taula osoa ikusi' : 'Ver tablero completo') : (lang === 'eu' ? 'Hitzak handiago ikusi' : 'Ampliar palabras')}
+          </button>
+          {expandMaze && <p className="text-xs text-[#51646F]">{lang === 'eu' ? 'Mugitu taula alboetara hitz guztiak ikusteko.' : 'Desliza el tablero para ver todas las palabras.'}</p>}
+          <div className="overflow-x-auto" data-testid="maze-viewport">
           <div
             className="grid gap-2.5"
-            style={{ gridTemplateColumns: `repeat(${board.cols}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${board.cols}, minmax(0, 1fr))`, minWidth: expandMaze ? board.cols * 112 : undefined }}
           >
             {board.cells.map((cell) => {
               const key = `${cell.r},${cell.c}`;
@@ -2931,10 +2937,11 @@ export function GameBoardInteractive({
                       ★ {lang === 'eu' ? 'HELMUGA' : 'META'}
                     </span>
                   )}
-                  <span className="text-sm font-extrabold mt-0.5 leading-tight">{cell.lemma_eu}</span>
+                  <span className="text-xs sm:text-sm font-extrabold mt-0.5 leading-tight">{cell.lemma_eu}</span>
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
       )}
