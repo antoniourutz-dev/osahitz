@@ -89,9 +89,9 @@ export function PrintSheetPreview({
         {/* Printable Mechanics */}
         {board.kind === 'gurutzegrama' && crosswordCells && (
           <div className="space-y-5">
-            <div className="flex justify-center overflow-x-auto py-1">
+            <div className="overflow-x-auto py-1">
               <div
-                className="grid gap-0"
+                className="grid gap-0 w-max mx-auto"
                 style={{
                   gridTemplateColumns: `repeat(${board.grid_cols}, ${isA5 ? '22px' : '28px'})`,
                 }}
