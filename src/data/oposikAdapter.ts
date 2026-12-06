@@ -579,6 +579,8 @@ export async function loadCorpus(
               active: true,
             }));
 
+    const consultations = rawConsultations.map(parseKontsultaScenario).filter((s): s is NonNullable<typeof s> => s !== null);
+    if(consultations.length!==rawConsultations.length)loadWarnings.push('Kontsulta: '+(rawConsultations.length-consultations.length)+' registros publicados con estructura inválida.');
     return {
       corpus: {
         sourceMode: 'oposik',
@@ -591,7 +593,7 @@ export async function loadCorpus(
         assignments,
         sources,
         evidence,
-        consultations: rawConsultations.map(parseKontsultaScenario).filter((s): s is NonNullable<typeof s> => s !== null),
+        consultations,
         loadWarnings: loadWarnings.sort(),
       },
       warning: loadWarnings.length ? `Carga parcial de Osahitz: ${loadWarnings.join(' · ')}` : undefined,
