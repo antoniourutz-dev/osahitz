@@ -1,3 +1,4 @@
+import { DailyWordleBoard } from './DailyWordleBoard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { wrapPanalLabel } from '../utils/printPresentation';
 import {
@@ -186,7 +187,14 @@ const CONSTELLATION_COLORS = ['#F2A922', '#E85D4A', '#38BDF8', '#A78BFA'];
 const CONFETTI_COLORS = ['#E85D4A', '#F2A922', '#15805E', '#2563EB', '#7C3AED', '#DB2777'];
 const BLITZ_LIMIT_SEC = 180;
 
-export function GameBoardInteractive({
+export function GameBoardInteractive(props: Props) {
+  if(props.game.board.kind==='hitz_ezkutua'){
+    if(!validateGame(props.game).valid)return <p role="alert">{props.lang==='eu'?'Gaurko hitzaren datuak baliogabeak dira.':'Los datos de la palabra diaria no son válidos.'}</p>;
+    return <DailyWordleBoard key={props.game.board.playDate} board={props.game.board} lang={props.lang} onSolved={props.onSolved} onRefresh={props.onPlayAnother}/>;
+  }
+  return <StandardGameBoard {...props}/>;
+}
+function StandardGameBoard({
   game,
   lang,
   allowRevealSolutions = true,
@@ -3128,6 +3136,49 @@ export function GameBoardInteractive({
           </div>
         );
       })()}
+
+      {/* Hitz Loturak: build one continuous chain of actual definitions. */}
+      {board.kind === 'hitz_loturak' && (() => {
+        const placed = board.solutionOrder.filter((id,i)=>showSolutions || answers['P'+(i+1)]===id);
+        const nextPosition = board.solutionOrder.findIndex((id,i)=>answers['P'+(i+1)]!==id);
+        const prev = nextPosition>0 ? board.tiles.find(t=>t.id===board.solutionOrder[nextPosition-1]) : undefined;
+        const remaining = board.tiles.filter(t=>!placed.includes(t.id));
+        const last = nextPosition===-1;
+        return <div className="space-y-4">
+          <div className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
+          {placed.length>0&&<div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-3 bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-3 text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div>}
+          {!last&&!showSolutions&&<><p className="font-bold text-sm">{lang==='eu'?'Bilatu definizio honi dagokion fitxa:':'Busca la ficha que corresponde a esta definición:'}</p><p className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{remaining.map(tile=><button key={tile.id} type="button" onClick={()=>{
+              const key='P'+(nextPosition+1);
+              if(tile.id!==board.solutionOrder[nextPosition]){setLastFeedback({tone:'warn',text:lang==='eu'?'Fitxa hori ez dator bat definizioarekin.':'Esa ficha no corresponde a la definición.'});playWrongSound(soundEnabled);return;}
+              const next={...answers,[key]:tile.id};setAnswers(next);setGrade(null);awardComboHit(key);setLastFeedback({tone:'good',text:lang==='eu'?'Lotura zuzena.':'Enlace correcto.'});
+              if(gradeGame(game,next).scorePct===100)finalizeCheck(next);
+            }} className="text-left grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] rounded-lg border-2 border-[#0D7A82] overflow-hidden hover:ring-2 hover:ring-[#0D7A82] cursor-pointer"><strong className="p-3 bg-[#E6F5F6] text-[#0D7A82]">{tile.term}</strong><span className="p-3 bg-white text-sm">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></button>)}</div>
+          </>}
+        </div>;
+      })()}
+      {/* Kontsulta: editorially selected turns and distractors, never clinical decisions. */}
+      {board.kind === 'kontsulta' && <div className="space-y-5">
+        {board.cards.map((card,idx)=>{
+          const correct=isSingleItemCorrect(game,card.id,answers[card.id]||'');
+          return <section key={card.id} className={'rounded-2xl border-2 p-4 sm:p-5 space-y-3 '+(correct?'border-[#15805E]':'border-[#DCE2E5]')}>
+            <header><p className="text-xs font-bold text-[#0D7A82]">{idx+1}/{board.cards.length} · {card.level}</p><h3 className="text-lg font-bold">{lang==='eu'?card.title_eu:card.title_es}</h3><p className="text-sm text-[#51646F]">{lang==='eu'?card.context_eu:card.context_es}</p></header>
+            {card.turns.map(turn=><div key={turn.id} className={'max-w-[95%] p-3 rounded-xl '+(turn.role==='professional'?'ml-auto bg-[#E6F5F6]':'bg-[#FBF7F0]')}><p className="text-xs font-bold text-[#51646F]">{lang==='eu'?turn.speaker_eu:turn.speaker_es}</p><p>{turn.text_eu}</p></div>)}
+            <div className="ml-auto max-w-[95%] rounded-xl border border-dashed border-[#0D7A82] p-3"><p className="text-xs font-bold text-[#0D7A82]">{lang==='eu'?card.target_speaker_eu:card.target_speaker_es}</p>{correct||showSolutions?card.answer:'…'}</div>
+            <p className="font-bold">{lang==='eu'?card.prompt_eu:card.prompt_es}</p>
+            <div className="space-y-2">{card.options.map((option,i)=>{
+              const picked=answers[card.id]===option,ok=option===card.answer;
+              return <button key={option} type="button" aria-pressed={picked} disabled={correct||showSolutions} onClick={()=>{
+                const next={...answers,[card.id]:option};setAnswers(next);setGrade(null);
+                if(ok){awardComboHit(card.id);setLastFeedback({tone:'good',text:lang==='eu'?'Erantzun zuzena.':'Respuesta correcta.'});if(gradeGame(game,next).scorePct===100)finalizeCheck(next);}
+                else{setLastFeedback({tone:'warn',text:lang==='eu'?'Berrikusi galderaren helburua.':'Revisa el objetivo comunicativo.'});playWrongSound(soundEnabled);}
+              }} className={'w-full text-left rounded-xl border-2 px-4 py-3 flex gap-2 '+((correct||showSolutions)&&ok?'border-[#15805E] bg-[#E6F6F0]':picked?'border-[#B45309] bg-[#FEF3C7]':'border-[#DCE2E5] bg-white hover:border-[#0D7A82]')}><strong>{String.fromCharCode(65+i)}.</strong><span>{option}</span>{(correct||showSolutions)&&ok&&<span aria-label={lang==='eu'?'Zuzena':'Correcta'}>✓</span>}{picked&&!ok&&<span aria-label={lang==='eu'?'Okerra':'Incorrecta'}>×</span>}</button>;
+            })}</div>
+            {(correct||showSolutions)&&<div className="rounded-lg p-3 bg-[#E6F6F0] text-sm"><strong>{lang==='eu'?'Azalpena':'Explicación lingüística'}</strong><p>{lang==='eu'?card.explanation_eu:card.explanation_es}</p></div>}
+            <p className="text-xs text-[#51646F]"><a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{card.source}</a> · {card.origin==='literal'?(lang==='eu'?'Literala':'Literal'):(lang==='eu'?'Egokitua':'Adaptado')}</p>
+          </section>;
+        })}
+      </div>}
 
       {/* ==================== 12. OSASUN ESPEDIENTEA (DETECTIVE CASE FILE) ==================== */}
       {board.kind === 'osasun_espedientea' && (

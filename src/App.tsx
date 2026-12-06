@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   AppSection,
   CorpusSnapshot,
@@ -15,6 +15,7 @@ import {
   allGroupIds,
   scopeFromGameConfig,
   loadCorpus,
+  loadDailyWordle,
   saveOposikConfig,
 } from './data/oposikAdapter';
 import { generateGame } from './engines/registry';
@@ -69,6 +70,7 @@ import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
 
 export default function App() {
+  const dailyRequest = useRef(0);
   const [lang, setLang] = useState<UILang>('eu');
   const [section, setSection] = useState<AppSection>('home');
   const [focusMode, setFocusMode] = useState(false);
@@ -94,7 +96,7 @@ export default function App() {
   const [activePlayGame, setActivePlayGame] = useState<GameInstance | null>(
     () => {
       const last = loadLastActivePlayGame<GameInstance>();
-      return last && isAvailableGame(last.gameType) ? last : savedGames.find(game => isAvailableGame(game.gameType)) || null;
+      return last && last.gameType !== 'hitz_ezkutua' && isAvailableGame(last.gameType) ? last : savedGames.find(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType)) || null;
     }
   );
   const [globalExcludedCodes, setGlobalExcludedCodes] = useState<string[]>([]);
@@ -117,6 +119,7 @@ export default function App() {
   }, [toastAchievements]);
 
   useEffect(() => {
+    if (activePlayGame?.gameType === 'hitz_ezkutua') return; // Daily answers are loaded afresh, not stored as a reusable game.
     if (activePlayGame?.configSnapshot) setSelectedThemeGroupId(scopeFromGameConfig(activePlayGame.configSnapshot));
     // Hiding a retired draft must not erase it from local storage.
     if (!activePlayGame) {
@@ -141,7 +144,7 @@ export default function App() {
       setConnectionWarning(warning || null);
       if (incomingChallenge) {
         try {
-          if (!isAvailableGame(incomingChallenge.gameType)) throw new Error('Joko hau ez dago erabilgarri / Este juego no está disponible.');
+          if (incomingChallenge.gameType === 'hitz_ezkutua' || !isAvailableGame(incomingChallenge.gameType)) throw new Error('Joko hau ez dago erabilgarri / Este juego no está disponible.');
           const restored = await restoreChallengeGame(loaded, incomingChallenge);
           if (!cancelled) setActivePlayGame(restored);
         } catch (error) {
@@ -425,17 +428,22 @@ export default function App() {
   };
 
   const navigateSection = (target: AppSection) => {
+    dailyRequest.current++;
     setSection(target);
     if (target !== 'play') setFocusMode(false);
   };
 
   const startGeneratorFor = (type: GameType) => {
+    if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
+    dailyRequest.current++;
     setSelectedGameType(type);
     setFocusMode(false);
     setSection('generator');
   };
 
   const startPlayFor = (type: GameType) => {
+    if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
+    dailyRequest.current++;
     setApplicationError(null);
     setIncomingChallenge(null);
     setSection('play');
@@ -466,12 +474,20 @@ export default function App() {
     }
   };
 
-  const startDailyChallenge = () => {
+  const startDailyChallenge = async () => {
+    const request = ++dailyRequest.current;
+    setApplicationError(null);
+    setIncomingChallenge(null);
+    setMarathonRun(null);
+    if(corpusLoading){setApplicationError(lang==='eu'?'Hiztegia kargatzen ari da.':'El vocabulario todavía se está cargando.');return;}
     const daily = getDailyChallengeSpec();
     const meta = getGameMeta(daily.gameType);
     setSection('play');
     try {
-      const fresh = generateGame(corpus, {
+      const row = await loadDailyWordle();
+      if(request !== dailyRequest.current)return;
+      if(!row)throw new Error(lang==='eu'?'Gaurko hitza ez dago argitaratuta.':'La palabra de hoy todavía no está publicada.');
+      const fresh = generateGame({...corpus,dailyWordle:row}, {
         gameType: daily.gameType,
         seed: daily.seed,
         title:
@@ -490,13 +506,14 @@ export default function App() {
       });
       setActivePlayGame(fresh);
     } catch (error) {
+      if(request !== dailyRequest.current)return;
       setActivePlayGame(null);
       setApplicationError(error instanceof Error ? error.message : 'El reto de hoy no tiene material suficiente en este corpus.');
     }
   };
 
   const startSurpriseGame = () => {
-    const available = GAME_CATALOG;
+    const available = GAME_CATALOG.filter(g=>g.id !== 'hitz_ezkutua' && (g.id !== 'kontsulta' || Boolean(corpus.consultations?.length)));
     const pick = available[Math.floor(Math.random() * available.length)];
     startPlayFor(pick.id);
   };
@@ -588,7 +605,7 @@ export default function App() {
   ];
 
   const isFocusActive = focusMode && section === 'play';
-  const availableSavedGames = savedGames.filter(game => isAvailableGame(game.gameType));
+  const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
 
   return (
     <div className="min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] overflow-x-hidden">
@@ -827,6 +844,7 @@ export default function App() {
             excludedCodes={globalExcludedCodes}
             incomingChallenge={incomingChallenge}
             marathonRun={marathonRun}
+            onStartDailyWordle={startDailyChallenge}
             onThemeGroupChange={setSelectedThemeGroupId}
             onDismissChallenge={() => setIncomingChallenge(null)}
             onStartMarathon={startExpressMarathon}
@@ -834,6 +852,7 @@ export default function App() {
             onExitMarathon={() => setMarathonRun(null)}
             onToggleFocusMode={() => setFocusMode((v) => !v)}
             onSelectPlayGame={(game) => {
+              dailyRequest.current++;
               setActivePlayGame(game);
               setSelectedThemeGroupId(scopeFromGameConfig(game.configSnapshot));
               setApplicationError(null);

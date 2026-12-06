@@ -389,13 +389,13 @@ export function HomeView({
                       {lang === 'eu' ? 'Jolastu' : 'Jugar'}
                     </button>
 
-                    <button
+                    {meta.id!=='hitz_ezkutua' && <button
                       type="button"
                       onClick={() => onStartGenerator(meta.id)}
                       className="text-xs font-bold text-[#51646F] hover:text-[#1B2A32] hover:underline whitespace-nowrap cursor-pointer"
                     >
                       {lang === 'eu' ? 'Pertsonalizatu →' : 'Personalizar →'}
-                    </button>
+                    </button>}
                   </div>
                 </div>
               </article>

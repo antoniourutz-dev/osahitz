@@ -20,7 +20,11 @@ export function computeHintPatch(
 
   switch (b.kind) {
     case 'hitz_ezkutua':
-    case 'hitz_loturak':
+      return null; // Only the daily board may offer a definition, never its answer.
+    case 'hitz_loturak': {
+      for(const [key,value] of Object.entries(game.solutions))if(!isSingleItemCorrect(game,key,currentAnswers[key]||''))return {key,value,hintLabel:b.tiles.find(t=>t.id===value)?.term||''};
+      return null;
+    }
     case 'kontsulta': {
       for (const [key,value] of Object.entries(game.solutions)) {
         if (!isSingleItemCorrect(game,key,currentAnswers[key]||'')) return {key,value,hintLabel:value};
@@ -295,6 +299,10 @@ export function computeProgressiveHint(
     };
   }
 
+  if (b.kind==='hitz_loturak') {
+    const first=target.hintLabel.slice(0,1).toUpperCase();
+    return {level:'nudge',key:target.key,hintLabel:first,nudge_eu:'Hitzaren lehen letra: '+first,nudge_es:'Primera letra del término: '+first};
+  }
   // Stage 1: Gentle non-spoiling nudge tailored to each mechanic
   if (b.kind === 'hitz_multzoak') {
     const tile = b.tiles.find((t) => t.code === target.key);

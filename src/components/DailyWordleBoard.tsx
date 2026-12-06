@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from 'react';
+import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
+import { madridDate } from '../data/activityRecords';
+import { wordleFeedback } from '../engines/newGames';
+import type { SolvedMetrics } from './GameBoardInteractive';
+
+export interface WordleSession { guesses:string[]; hint:boolean; startedAt:number; result:'playing'|'won'|'lost' }
+const STORAGE='osahitz_wordle_v1:';
+export function emptyWordleSession():WordleSession{return {guesses:[],hint:false,startedAt:Date.now(),result:'playing'};}
+export function restoreWordleSession(raw:unknown,board:HitzEzkutuaBoard):WordleSession{
+  if(!raw||typeof raw!=='object')return emptyWordleSession();
+  const r=raw as Partial<WordleSession>;
+  const guesses:string[]=[];
+  if(Array.isArray(r.guesses))for(const guess of r.guesses){
+    if(guesses.length===6||guesses.includes(board.word))break;
+    if(typeof guess==='string'&&new RegExp('^[A-Z]{'+board.length+'}$').test(guess))guesses.push(guess);
+  }
+  return {guesses,hint:r.hint===true,startedAt:typeof r.startedAt==='number'&&Number.isFinite(r.startedAt)?Math.min(Date.now(),Math.max(0,r.startedAt)):Date.now(),result:guesses.includes(board.word)?'won':guesses.length===6?'lost':'playing'};
+}
+function readSession(board:HitzEzkutuaBoard):WordleSession{
+  try{return restoreWordleSession(JSON.parse(localStorage.getItem(STORAGE+board.playDate)||'null'),board);}
+  catch{return emptyWordleSession();}
+}
+function history():{date:string;result:string}[]{
+  try{return Object.keys(localStorage).filter(k=>k.startsWith(STORAGE)).map(k=>({date:k.slice(STORAGE.length),result:JSON.parse(localStorage.getItem(k)||'{}')?.result})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['won','lost'].includes(x.result));}catch{return [];}
+}
+interface Props{board:HitzEzkutuaBoard;lang:UILang;onSolved?:(metrics:SolvedMetrics)=>unknown;onRefresh?:()=>void}
+export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
+  const eu=lang==='eu';
+  const [session,setSession]=useState(()=>readSession(board));
+  const [guess,setGuess]=useState('');
+  const [notice,setNotice]=useState('');
+  const [expired,setExpired]=useState(()=>madridDate()!==board.playDate);
+  const [storageOK,setStorageOK]=useState(true);
+  const inputRef=useRef<HTMLInputElement>(null);
+  const current=useRef(session);
+  useEffect(()=>{
+    const sync=()=>{setExpired(madridDate()!==board.playDate);};
+    sync();const timer=window.setInterval(sync,15000);
+    const onStorage=(e:StorageEvent)=>{if(e.key===STORAGE+board.playDate||e.key===null){const next=readSession(board);current.current=next;setSession(next);}};
+    window.addEventListener('storage',onStorage);window.addEventListener('focus',sync);
+    return()=>{window.clearInterval(timer);window.removeEventListener('storage',onStorage);window.removeEventListener('focus',sync);};
+  },[board]);
+  const persist=(next:WordleSession)=>{
+    current.current=next;setSession(next);
+    try{localStorage.setItem(STORAGE+board.playDate,JSON.stringify(next));setStorageOK(true);}catch{setStorageOK(false);}
+  };
+  const submit=(e:React.FormEvent)=>{
+    e.preventDefault();
+    if(madridDate()!==board.playDate){setExpired(true);return;}
+    const saved=readSession(board),prev=saved.guesses.length>=current.current.guesses.length?saved:current.current;
+    if(prev.result!=='playing')return;
+    if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');return;}
+    const guesses=[...prev.guesses,guess],result=guess===board.word?'won':guesses.length===6?'lost':'playing';
+    const next:WordleSession={...prev,hint:prev.hint||current.current.hint,guesses,result};
+    persist(next);setGuess('');setNotice('');
+    if(result==='won')onSolved?.({hintsUsed:next.hint?1:0,elapsedSec:Math.max(1,Math.round((Date.now()-next.startedAt)/1000)),maxCombo:0,blitzMode:false});
+  };
+  const share=async()=>{
+    const marks={exact:'🟩',present:'🟨',absent:'⬜'};
+    const text='OSAHITZ · Hitz Ezkutua '+board.playDate+'\n'+(session.result==='won'?session.guesses.length:'X')+'/6\n'+session.guesses.map(g=>wordleFeedback(board.word,g).map(m=>marks[m]).join('')).join('\n');
+    try{await navigator.clipboard.writeText(text);setNotice(eu?'Kopiatuta.':'Resultado copiado.');}catch{setNotice(eu?'Ezin izan da kopiatu.':'No se pudo copiar.');}
+  };
+  if(expired)return <div role="status" className="p-5 rounded-2xl bg-[#FBF7F0] space-y-3"><p>{eu?'Eguneko hitza aldatu da.':'El reto ha cambiado de fecha.'}</p><button className="tile-btn px-4 py-2 bg-[#0D7A82] text-white" onClick={onRefresh}>{eu?'Gaurko hitza ireki':'Abrir palabra de hoy'}</button></div>;
+  const stats=history(),wins=stats.filter(x=>x.result==='won').length;
+  const wonDates=new Set(stats.filter(x=>x.result==='won').map(x=>x.date));
+  let streak=0;let cursor=new Date(board.playDate+'T12:00:00Z');
+  if(session.result==='playing')cursor.setUTCDate(cursor.getUTCDate()-1);
+  while(wonDates.has(cursor.toISOString().slice(0,10))){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}
+  const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};
+  const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
+  return <section data-testid="daily-wordle-board" className="mx-auto max-w-xl space-y-5">
+    <div className="flex flex-wrap justify-between items-center gap-2 text-sm"><strong>{eu?'Gaurko hitza':'Palabra del día'} · {board.playDate}</strong><span>{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></div>
+    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. Letra bakoitzaren koloreak eta ikurrak kokapena adierazten dute.':'Adivina el término sanitario. Cada letra indica si está en su posición, en otra o si no aparece.'}</p>
+    <div className="mx-auto max-w-[390px] grid gap-1.5" style={{gridTemplateColumns:'repeat('+board.length+', minmax(0,1fr))'}}>
+      {Array.from({length:6},(_,r)=>{
+        const attempted=session.guesses[r],feedback=attempted?wordleFeedback(board.word,attempted):null;
+        const text=attempted||(r===session.guesses.length&&session.result==='playing'?guess:'');
+        return Array.from({length:board.length},(_,c)=>{
+          const mark=feedback?.[c];
+          return <div key={r+'-'+c} aria-label={(text[c]||'—')+(mark?' · '+statusLabel[mark]:'')} className={'aspect-square rounded-md border-2 flex flex-col items-center justify-center font-bold leading-none '+(mark?statusStyle[mark]:'border-[#D6DDE0] bg-white text-[#1B2A32]')}>
+            <span className="text-lg sm:text-xl">{text[c]||''}</span>{mark&&<span className="text-[9px] mt-0.5" aria-hidden="true">{mark==='exact'?'✓':mark==='present'?'↔':'×'}</span>}
+          </div>;
+        });
+      })}
+    </div>
+    <div className="flex flex-wrap justify-center gap-3 text-xs"><span>✓ {statusLabel.exact}</span><span>↔ {statusLabel.present}</span><span>× {statusLabel.absent}</span></div>
+    {session.result==='playing'?<>
+      <form onSubmit={submit} className="flex gap-2">
+        <input ref={inputRef} aria-label={eu?'Idatzi hitza':'Escribe la palabra'} autoComplete="off" autoCapitalize="characters" spellCheck={false} value={guess} onChange={e=>setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,board.length))} maxLength={board.length} className="studio-input flex-1 min-w-0 px-3 py-3 font-mono font-bold uppercase tracking-widest" />
+        <button type="submit" className="tile-btn px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>
+      </form>
+      {!session.hint?<button type="button" className="text-sm font-bold text-[#0D7A82] underline" onClick={()=>persist({...current.current,hint:true})}>{eu?'Definizioa ikusi':'Ver definición (pista)'}</button>:<p className="p-3 rounded-xl bg-[#E6F5F6] text-sm">{board.clue.definition_eu}</p>}
+    </>:<div role="status" className="rounded-2xl border border-[#D6DDE0] bg-[#FBF7F0] p-4 space-y-2">
+      <strong className="text-lg">{session.result==='won'?(eu?'Asmatu duzu!':'¡Acertado!'):(eu?'Sei saiakerak amaitu dira.':'Has agotado los seis intentos.')}</strong>
+      <p className="text-xl font-bold">{board.clue.original} · {board.clue.translation_es}</p><p className="text-sm">{board.clue.definition_eu}</p>
+      <p className="text-sm text-[#51646F]">{eu?'Hurrengo hitza bihar.':'Mañana habrá una nueva palabra.'}</p>
+      <button type="button" onClick={share} className="tile-btn px-4 py-2 bg-[#0D7A82] text-white font-bold">{eu?'Emaitza partekatu':'Compartir resultado'}</button>
+    </div>}
+    {!storageOK&&<p role="alert" className="text-sm text-[#B45309]">{eu?'Ezin izan da aurrerapena gorde.':'No se ha podido guardar el progreso en este navegador.'}</p>}
+    {notice&&<p role="status" className="text-sm">{notice}</p>}
+    <div className="grid grid-cols-3 gap-2 border-t border-[#D6DDE0] pt-3 text-center">
+      {[[eu?'Jokatuta':'Jugadas',stats.length],[eu?'Asmatuta':'Victorias',wins],[eu?'Bolada':'Racha',streak]].map(([label,n])=><div key={label} className="space-y-1"><p className="text-xs text-[#51646F]">{label}</p><p className="text-xl font-bold tabular-nums">{n}</p></div>)}
+    </div>
+    <p className="text-xs text-[#51646F]">{eu?'Estatistikak gailu honetako nabigatzailean gordetzen dira.':'Las estadísticas se guardan en este navegador.'}</p>
+  </section>;
+}
