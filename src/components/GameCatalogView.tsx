@@ -1,18 +1,19 @@
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, Dice5, Zap } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Dice5, Image, Zap } from 'lucide-react';
 import type { CorpusSnapshot, GameType, UILang } from '../types/osasun';
 import { LEARNING_GROUPS } from '../utils/learningNavigation';
 import { getGameMeta } from '../i18n/translations';
 import { GameMotifIcon } from './GameMotifIcon';
 interface Props{
-  lang:UILang;corpus:CorpusSnapshot;loading?:boolean;onBack:()=>void;onStartPlay:(type:GameType)=>void;onSurprise:()=>void;onMarathon:()=>void;
+  lang:UILang;corpus:CorpusSnapshot;loading?:boolean;onBack:()=>void;onStartPlay:(type:GameType)=>void;onSurprise:()=>void;onMarathon:()=>void;onOpenVisual?:()=>void;
 }
-export function GameCatalogView({lang,corpus,loading=false,onBack,onStartPlay,onSurprise,onMarathon}:Props){
+export function GameCatalogView({lang,corpus,loading=false,onBack,onStartPlay,onSurprise,onMarathon,onOpenVisual}:Props){
   const eu=lang==='eu';
   const [open,setOpen]=useState<string|null>('words');
   return <div data-testid="learning-catalog" className="max-w-4xl mx-auto space-y-6 pb-12">
     <button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-10 text-sm font-semibold text-[#0D7A82] cursor-pointer"><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{eu?'Hasiera':'Inicio'}</button>
     <header className="space-y-2"><h1 className="font-display text-3xl font-extrabold">{eu?'Joko guztiak':'Todos los juegos'}</h1><p className="text-sm text-[#51646F]">{eu?'Aukeratu zer landu nahi duzun. Jokoa zuzenean hasiko da.':'Elige qué quieres practicar. La partida empieza directamente.'}</p></header>
+    {onOpenVisual&&<button type="button" data-testid="catalog-visual" onClick={onOpenVisual} className="w-full rounded-2xl border border-[#BCDDE0] bg-[#E6F5F6] p-4 flex items-center gap-3 text-left cursor-pointer hover:border-[#0D7A82]"><Image className="w-7 h-7 shrink-0 text-[#0D7A82]" aria-hidden="true"/><span className="min-w-0 flex-1"><strong className="block">{eu?'Irudi-jokoak':'Juegos visuales'}</strong><span className="text-xs text-[#51646F]">{eu?'Irudia eta hitza, bikoteak eta gurutzegramak':'Identifica imágenes, asocia parejas y resuelve crucigramas'}</span></span><ChevronRight className="w-5 h-5 shrink-0 text-[#0D7A82]" aria-hidden="true"/></button>}
     <div className="space-y-3">
       {LEARNING_GROUPS.map(group=><section key={group.id} data-testid={'learning-group-'+group.id} className="rounded-2xl border border-[#D6DDE0] bg-white overflow-hidden">
         <button type="button" aria-expanded={open===group.id} aria-controls={'group-'+group.id} onClick={()=>setOpen(v=>v===group.id?null:group.id)} className="w-full flex items-center gap-3 px-4 sm:px-5 py-4 text-left cursor-pointer hover:bg-[#F4F9F9]">

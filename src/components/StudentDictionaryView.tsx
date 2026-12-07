@@ -1,6 +1,6 @@
 import { publicSourceText } from '../utils/publicText';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Image, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { searchLexiko } from '../data/lexikoCore';
 import { filterEligibleEntries } from '../data/oposikAdapter';
@@ -13,9 +13,10 @@ interface Props {
   savedCodes: string[];
   onToggleSaved: (code: string) => void;
   onPracticeSpecialty: (codes: string[]) => void;
+  onOpenVisual?:()=>void;
 }
 
-export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty }: Props) {
+export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual }: Props) {
   const eu = lang === 'eu';
   const [query, setQuery] = useState('');
   const [specialty, setSpecialty] = useState('all');
@@ -54,9 +55,10 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
 
   return (
     <div data-testid="student-dictionary" className="space-y-3 sm:space-y-4 pb-12">
-      <header className="flex items-center gap-2 min-w-0">
+      <header className="flex flex-wrap items-center gap-2 min-w-0">
         <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-[#0D7A82]" aria-hidden="true"/>
         <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Osasun Hiztegia':'Diccionario sanitario'}</h1>
+        {onOpenVisual&&<button data-testid="dictionary-visual" type="button" onClick={onOpenVisual} className="ml-auto shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2 text-xs font-bold text-[#095C63] cursor-pointer"><Image className="w-4 h-4" aria-hidden="true"/><span>Iruditegia</span></button>}
       </header>
 
       <section aria-label={eu?'Hiztegiaren bilaketa':'Búsqueda del diccionario'} className="space-y-2 min-w-0">

@@ -596,5 +596,6 @@ export type AppSection =
   | 'library'
   | 'vocabulary'
   | 'dictionary'
+  | 'visual'
   | 'review'
   | 'print';

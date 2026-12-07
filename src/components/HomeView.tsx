@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, Clock3, Grid3X3, Play } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, Clock3, Grid3X3, Image, Play } from 'lucide-react';
 import type { AppSection, CorpusSnapshot, GameInstance, GameType, UILang } from '../types/osasun';
 import { getTodayIsoDate, type PlayerProgress } from '../storage/playerProgress';
 import { getGameMeta } from '../i18n/translations';
@@ -8,11 +8,11 @@ import { dailyWordleStatus, quickGameCount } from '../utils/learningNavigation';
 interface Props {
   lang: UILang; corpus: CorpusSnapshot; progress: PlayerProgress; discoveredCount: number;
   loading?: boolean; dailyLoading?: boolean; resumableGame?: GameInstance | null;
-  onNavigate: (section: AppSection) => void; onStartPlay: (type: GameType) => void;
+  onNavigate: (section: AppSection) => void; onOpenVisual?:()=>void; onStartPlay: (type: GameType) => void;
   onStartDailyChallenge: () => void; onResume: () => void;
 }
 
-export function HomeView({lang,corpus,progress,discoveredCount,loading=false,dailyLoading=false,resumableGame,onNavigate,onStartPlay,onStartDailyChallenge,onResume}:Props) {
+export function HomeView({lang,corpus,progress,discoveredCount,loading=false,dailyLoading=false,resumableGame,onNavigate,onOpenVisual,onStartPlay,onStartDailyChallenge,onResume}:Props) {
   const eu=lang==='eu', day=getTodayIsoDate();
   const status=dailyWordleStatus(day);
   const completed=status==='won'||status==='lost'||progress.dailyCompletedDate===day;
@@ -54,6 +54,7 @@ export function HomeView({lang,corpus,progress,discoveredCount,loading=false,dai
           </button>
         })}
       </div>
+      {onOpenVisual&&<button type="button" data-testid="home-visual" onClick={onOpenVisual} className="w-full rounded-2xl border border-[#BCDDE0] bg-white px-4 py-4 flex items-center gap-3 text-left hover:border-[#0D7A82] cursor-pointer"><span className="w-11 h-11 rounded-xl bg-[#E6F5F6] flex items-center justify-center shrink-0"><Image className="w-6 h-6 text-[#0D7A82]" aria-hidden="true"/></span><span className="min-w-0 flex-1"><strong className="block text-sm">Iruditegia</strong><span className="text-xs text-[#51646F]">{eu?'Osasun-hitzak irudien bidez':'Vocabulario sanitario con imágenes'}</span></span><ChevronRight className="w-5 h-5 text-[#0D7A82] shrink-0" aria-hidden="true"/></button>}
       <button type="button" data-testid="open-catalog" onClick={()=>onNavigate('catalog')} className="w-full rounded-2xl border border-[#D6DDE0] bg-white px-4 py-4 flex items-center gap-3 text-left hover:border-[#0D7A82] cursor-pointer">
         <Grid3X3 className="w-6 h-6 text-[#0D7A82] shrink-0" aria-hidden="true"/>
         <span className="flex-1"><strong className="block text-sm">{eu?'Joko guztiak':'Todos los juegos'}</strong><span className="text-xs text-[#51646F]">{eu?'Hitzak, loturak eta euskara lanean':'Vocabulario, asociaciones y euskera profesional'}</span></span>

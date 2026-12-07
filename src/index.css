@@ -296,3 +296,38 @@
   :root { --phone-nav-height: 54px; }
   .phone-bottom-navigation > button { flex-direction: row; gap: 6px; }
 }
+
+/* Iruditegia: the screen preview and paper use the same local SVG assets. */
+.visual-print-only { display: none; }
+.visual-paper-heading { margin-bottom: 12px; }
+.visual-paper-heading h1 { font-weight: 800; font-size: 1.2rem; }
+.visual-paper-heading p { font-size: .82rem; margin-top: 4px; }
+.visual-paper-cards { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.visual-paper-card { position:relative; border: 1px solid #D6DDE0; border-radius: 12px; padding: 10px 6px; min-width:0; text-align:center; }
+.visual-paper-number { position:absolute; top:6px; left:8px; font-size:11px; color:#51646F; }
+.visual-paper-picture { width:68px; height:68px; margin:4px auto; }
+.visual-paper-answer { min-height:32px; display:flex; flex-direction:column; justify-content:center; font-size:12px; overflow-wrap:anywhere; }
+.visual-paper-answer small { font-size:10px; }
+.visual-paper-credit { font-size:10px; color:#51646F; text-align:center; margin-top:12px; }
+.visual-paper-clues { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4mm; margin-top:6mm; }
+.visual-paper-clue { display:flex; align-items:center; gap:2mm; font-size:10pt; min-width:0; }
+@media screen and (min-width:640px) {
+  .visual-paper-picture { width:92px; height:92px; }
+  .visual-paper-cards { gap:12px; }
+}
+@media print {
+  body:has(.visual-print-sheet) #main-content { padding:0 !important; max-width:none; }
+  body:has(.visual-print-sheet) #main-content > :not([data-testid="visual-library"]) { display:none !important; }
+  body:has(.visual-print-sheet) [data-testid="visual-library"] { padding:0 !important; max-width:none; margin:0 !important; }
+  .visual-print-only { display:block !important; }
+  .visual-print-sheet { padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; color:#000 !important; }
+  .visual-paper-heading h1 { font-size:17pt; }
+  .visual-paper-heading p { font-size:10pt; }
+  .visual-paper-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3mm; }
+  .visual-paper-card { break-inside:avoid; border:1px solid #888; border-radius:2mm; padding:2mm; height:47mm; }
+  .visual-paper-picture { width:27mm; height:27mm; margin:0 auto 1mm; }
+  .visual-paper-answer { min-height:10mm; font-size:10pt; }
+  .visual-paper-credit { color:#333; font-size:8pt; }
+  .visual-print-grid { margin:5mm 0; break-inside:avoid; }
+  .visual-paper-clue { break-inside:avoid; }
+}

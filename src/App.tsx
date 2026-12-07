@@ -71,6 +71,7 @@ import { MagazineBuilderView } from './components/MagazineBuilderView';
 import { LibraryView } from './components/LibraryView';
 import { VocabularySelectorView } from './components/VocabularySelectorView';
 import { StudentDictionaryView } from './components/StudentDictionaryView';
+import { VisualLibraryView } from './components/VisualLibraryView';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
@@ -83,6 +84,8 @@ export default function App() {
   const [dailyLoading, setDailyLoading] = useState(false);
   const [lang, setLang] = useState<UILang>('eu');
   const [section, setSection] = useState<AppSection>('home');
+  const [visualStart, setVisualStart] = useState<'dictionary'|'identify'>('dictionary');
+  const [visualReturn, setVisualReturn] = useState<AppSection>('dictionary');
   const [focusMode, setFocusMode] = useState(false);
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
@@ -449,6 +452,10 @@ export default function App() {
     if (target !== 'play') setFocusMode(false);
   };
 
+  const openVisual = (from: AppSection, mode:'dictionary'|'identify'='dictionary') => {
+    setVisualReturn(from); setVisualStart(mode); navigateSection('visual');
+  };
+
   const startGeneratorFor = (type: GameType) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
@@ -671,7 +678,7 @@ export default function App() {
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='catalog'&&section==='play') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 return (
                   <button
                     key={id}
@@ -727,7 +734,7 @@ export default function App() {
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='catalog'&&section==='play')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
@@ -796,9 +803,9 @@ export default function App() {
         )}
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
-          onNavigate={navigateSection} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame}/>}
+          onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame}/>}
         {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
-          onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon}/>}
+          onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && <ProgressView lang={lang} progress={progress} discoveredWords={discoveredWords}
           onStartDailyChallenge={startDailyChallenge} onPracticeDiscoveredWords={startPracticeDiscoveredWords} onToggleWordDifficult={handleToggleWordDifficult}/>}
         
@@ -809,8 +816,11 @@ export default function App() {
             savedCodes={lexikoBookmarks}
             onToggleSaved={handleToggleLexikoBookmark}
             onPracticeSpecialty={practiceDictionarySpecialties}
+            onOpenVisual={()=>openVisual('dictionary')}
           />
         )}
+
+        {section === 'visual' && <VisualLibraryView lang={lang} corpus={corpus} initialMode={visualStart} onBack={()=>navigateSection(visualReturn)}/>}
 
         {section === 'generator' && (
           <GameGeneratorView
@@ -969,7 +979,7 @@ export default function App() {
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='catalog'&&section==='play');
+          const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
