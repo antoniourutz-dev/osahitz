@@ -6,18 +6,18 @@
   "attribution": "Servier Medical Art (https://smart.servier.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Original embedded media extracted from official PowerPoint files. Editorial candidates; not validated or enabled for gameplay.",
   "counts": {
     "requested_kits": 49,
-    "extracted_kits": 42,
-    "failed_kits": 7,
-    "priority_kits_extracted": 5,
-    "total_slides": 850,
-    "slides_with_embedded_media": 57,
-    "slides_with_native_objects": 808,
-    "native_groups": 3784,
-    "unique_embedded_media": 227,
-    "web_candidate_media": 106,
-    "media_references": 270,
+    "extracted_kits": 49,
+    "failed_kits": 0,
+    "priority_kits_extracted": 6,
+    "total_slides": 991,
+    "slides_with_embedded_media": 62,
+    "slides_with_native_objects": 942,
+    "native_groups": 4237,
+    "unique_embedded_media": 234,
+    "web_candidate_media": 108,
+    "media_references": 277,
     "duplicate_references_removed": 43,
-    "unique_media_bytes": 26327999
+    "unique_media_bytes": 30629222
   },
   "kits": [
     {
@@ -1657,6 +1657,88 @@
       ]
     },
     {
+      "filename": "SMART-Dermatology.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Dermatology.pptx",
+      "sha256": "e36c011e573fbb1f4057a99119377cd0a1ef1ff582aff9235434dc28a76adc19",
+      "bytes": 10280589,
+      "drive_inventory_bytes": 10290260,
+      "same_size_as_drive_inventory": false,
+      "priority": false,
+      "slides": 11,
+      "slides_with_embedded_media": 0,
+      "slides_with_native_objects": 10,
+      "native_groups": 34,
+      "unique_embedded_media": 0,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 6,
+          "native_groups": 2
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 60,
+          "native_groups": 10
+        },
+        {
+          "slide": 6,
+          "referenced_media": 0,
+          "native_shapes": 4,
+          "native_groups": 1
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 13,
+          "native_groups": 1
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 30,
+          "native_groups": 6
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 24,
+          "native_groups": 3
+        },
+        {
+          "slide": 10,
+          "referenced_media": 0,
+          "native_shapes": 48,
+          "native_groups": 4
+        },
+        {
+          "slide": 11,
+          "referenced_media": 0,
+          "native_shapes": 13,
+          "native_groups": 3
+        }
+      ]
+    },
+    {
       "filename": "SMART-Diabetes.pptx",
       "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Diabetes.pptx",
       "sha256": "d8d427bf8c76c38d9661d4188d6e1d4e831650a15b736a3e2b5575087d28eb61",
@@ -1747,6 +1829,232 @@
           "referenced_media": 0,
           "native_shapes": 3,
           "native_groups": 2
+        }
+      ]
+    },
+    {
+      "filename": "SMART-Dietetics.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Dietetics.pptx",
+      "sha256": "a0ef0ee48bdf59d629ee1136c460c0f9425a46820af177f58975dc2b1035404c",
+      "bytes": 5832950,
+      "drive_inventory_bytes": 5842889,
+      "same_size_as_drive_inventory": false,
+      "priority": false,
+      "slides": 35,
+      "slides_with_embedded_media": 1,
+      "slides_with_native_objects": 34,
+      "native_groups": 145,
+      "unique_embedded_media": 1,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 7
+        },
+        {
+          "slide": 6,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 10,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 11,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 12,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 13,
+          "referenced_media": 1,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 14,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 15,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 16,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 5
+        },
+        {
+          "slide": 17,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 18,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 19,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 20,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 21,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 22,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 23,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 24,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 25,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 26,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 7
+        },
+        {
+          "slide": 27,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 28,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 29,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 6
+        },
+        {
+          "slide": 30,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 7
+        },
+        {
+          "slide": 31,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 7
+        },
+        {
+          "slide": 32,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 5
+        },
+        {
+          "slide": 33,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 12
+        },
+        {
+          "slide": 34,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 35,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 8
         }
       ]
     },
@@ -2349,6 +2657,106 @@
           "referenced_media": 2,
           "native_shapes": 1,
           "native_groups": 0
+        }
+      ]
+    },
+    {
+      "filename": "SMART-Endocrinology.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Endocrinology.pptx",
+      "sha256": "de06d6de1532b423925e8ef22176d9a82800016fc16281b8725e4a6d9acd2b9b",
+      "bytes": 4043293,
+      "drive_inventory_bytes": 4053005,
+      "same_size_as_drive_inventory": false,
+      "priority": false,
+      "slides": 14,
+      "slides_with_embedded_media": 0,
+      "slides_with_native_objects": 13,
+      "native_groups": 31,
+      "unique_embedded_media": 0,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 8,
+          "native_groups": 2
+        },
+        {
+          "slide": 6,
+          "referenced_media": 0,
+          "native_shapes": 3,
+          "native_groups": 2
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 2,
+          "native_groups": 1
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 3,
+          "native_groups": 7
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 10,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 11,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 12,
+          "referenced_media": 0,
+          "native_shapes": 2,
+          "native_groups": 2
+        },
+        {
+          "slide": 13,
+          "referenced_media": 0,
+          "native_shapes": 4,
+          "native_groups": 7
+        },
+        {
+          "slide": 14,
+          "referenced_media": 0,
+          "native_shapes": 44,
+          "native_groups": 2
         }
       ]
     },
@@ -3215,6 +3623,82 @@
       ]
     },
     {
+      "filename": "SMART-Lipids.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Lipids.pptx",
+      "sha256": "e1c8199c9a302267e8cee20f9eb8159279b9cb4054c6e566f6764e862f864557",
+      "bytes": 2099440,
+      "drive_inventory_bytes": 2109099,
+      "same_size_as_drive_inventory": false,
+      "priority": false,
+      "slides": 10,
+      "slides_with_embedded_media": 0,
+      "slides_with_native_objects": 9,
+      "native_groups": 44,
+      "unique_embedded_media": 0,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 11,
+          "native_groups": 1
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 6,
+          "native_groups": 10
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 8
+        },
+        {
+          "slide": 6,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 8
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 8
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 7
+        },
+        {
+          "slide": 10,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        }
+      ]
+    },
+    {
       "filename": "SMART-Lymphatic-system.pptx",
       "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Lymphatic-system.pptx",
       "sha256": "7161b51ab4c80dac1da3bca6cad9cf23735fec6140f1d45931f932fb8288f6af",
@@ -3701,6 +4185,94 @@
           "referenced_media": 0,
           "native_shapes": 17,
           "native_groups": 14
+        }
+      ]
+    },
+    {
+      "filename": "SMART-Muscles.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Muscles.pptx",
+      "sha256": "ad8e04e0b98f99d9196ef3966c2228137e18ed0afda9a85996d2e4116cb66d68",
+      "bytes": 3583969,
+      "drive_inventory_bytes": 3593605,
+      "same_size_as_drive_inventory": false,
+      "priority": true,
+      "slides": 12,
+      "slides_with_embedded_media": 1,
+      "slides_with_native_objects": 11,
+      "native_groups": 35,
+      "unique_embedded_media": 2,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 6,
+          "referenced_media": 0,
+          "native_shapes": 11,
+          "native_groups": 4
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 19,
+          "native_groups": 1
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 10,
+          "native_groups": 3
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 10,
+          "referenced_media": 2,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 11,
+          "referenced_media": 0,
+          "native_shapes": 9,
+          "native_groups": 14
+        },
+        {
+          "slide": 12,
+          "referenced_media": 0,
+          "native_shapes": 11,
+          "native_groups": 4
         }
       ]
     },
@@ -4387,6 +4959,172 @@
           "referenced_media": 0,
           "native_shapes": 9,
           "native_groups": 6
+        }
+      ]
+    },
+    {
+      "filename": "SMART-Paraclinical-exams.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Paraclinical-exams.pptx",
+      "sha256": "eea5ba6525d0ed6587782bea3ad1cd0702e9bf2ea22c90305565144232cb69d8",
+      "bytes": 4818104,
+      "drive_inventory_bytes": 4827927,
+      "same_size_as_drive_inventory": false,
+      "priority": false,
+      "slides": 25,
+      "slides_with_embedded_media": 2,
+      "slides_with_native_objects": 24,
+      "native_groups": 96,
+      "unique_embedded_media": 2,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 6,
+          "referenced_media": 1,
+          "native_shapes": 21,
+          "native_groups": 24
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 6,
+          "native_groups": 10
+        },
+        {
+          "slide": 10,
+          "referenced_media": 0,
+          "native_shapes": 7,
+          "native_groups": 11
+        },
+        {
+          "slide": 11,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 12,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 13,
+          "referenced_media": 0,
+          "native_shapes": 2,
+          "native_groups": 3
+        },
+        {
+          "slide": 14,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 15,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 16,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 10
+        },
+        {
+          "slide": 17,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 18,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 19,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 20,
+          "referenced_media": 1,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 21,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 22,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 23,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 24,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 25,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
         }
       ]
     },
@@ -5699,6 +6437,226 @@
       ]
     },
     {
+      "filename": "SMART-Veins.pptx",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Veins.pptx",
+      "sha256": "bbee46af63bbc714c57c75e005c3c97015f3ce242285e6a1dd81174f09aedf0c",
+      "bytes": 15490380,
+      "drive_inventory_bytes": 15500293,
+      "same_size_as_drive_inventory": false,
+      "priority": false,
+      "slides": 34,
+      "slides_with_embedded_media": 1,
+      "slides_with_native_objects": 33,
+      "native_groups": 68,
+      "unique_embedded_media": 2,
+      "slide_inventory": [
+        {
+          "slide": 1,
+          "referenced_media": 0,
+          "native_shapes": 0,
+          "native_groups": 0
+        },
+        {
+          "slide": 2,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 0
+        },
+        {
+          "slide": 3,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 4,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 5,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 6,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 7,
+          "referenced_media": 0,
+          "native_shapes": 3,
+          "native_groups": 3
+        },
+        {
+          "slide": 8,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 9,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 10,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 11,
+          "referenced_media": 0,
+          "native_shapes": 9,
+          "native_groups": 1
+        },
+        {
+          "slide": 12,
+          "referenced_media": 0,
+          "native_shapes": 19,
+          "native_groups": 2
+        },
+        {
+          "slide": 13,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 14,
+          "referenced_media": 0,
+          "native_shapes": 27,
+          "native_groups": 1
+        },
+        {
+          "slide": 15,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 16,
+          "referenced_media": 0,
+          "native_shapes": 13,
+          "native_groups": 1
+        },
+        {
+          "slide": 17,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 18,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 19,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 20,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 21,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 22,
+          "referenced_media": 0,
+          "native_shapes": 6,
+          "native_groups": 6
+        },
+        {
+          "slide": 23,
+          "referenced_media": 0,
+          "native_shapes": 9,
+          "native_groups": 1
+        },
+        {
+          "slide": 24,
+          "referenced_media": 0,
+          "native_shapes": 4,
+          "native_groups": 3
+        },
+        {
+          "slide": 25,
+          "referenced_media": 2,
+          "native_shapes": 4,
+          "native_groups": 3
+        },
+        {
+          "slide": 26,
+          "referenced_media": 0,
+          "native_shapes": 4,
+          "native_groups": 3
+        },
+        {
+          "slide": 27,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 28,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 1
+        },
+        {
+          "slide": 29,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        },
+        {
+          "slide": 30,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 2
+        },
+        {
+          "slide": 31,
+          "referenced_media": 0,
+          "native_shapes": 3,
+          "native_groups": 2
+        },
+        {
+          "slide": 32,
+          "referenced_media": 0,
+          "native_shapes": 5,
+          "native_groups": 2
+        },
+        {
+          "slide": 33,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 4
+        },
+        {
+          "slide": 34,
+          "referenced_media": 0,
+          "native_shapes": 1,
+          "native_groups": 3
+        }
+      ]
+    },
+    {
       "filename": "SMART-World-maps.pptx",
       "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-World-maps.pptx",
       "sha256": "7fd7d4187948fce5ce266d0826acc57fa970879e88994ffb6820ff59a0b4efdf",
@@ -5793,36 +6751,7 @@
       ]
     }
   ],
-  "failed": [
-    {
-      "filename": "SMART-Muscles.pptx",
-      "error": "XML exceeds limit"
-    },
-    {
-      "filename": "SMART-Dermatology.pptx",
-      "error": "XML exceeds limit"
-    },
-    {
-      "filename": "SMART-Dietetics.pptx",
-      "error": "XML exceeds limit"
-    },
-    {
-      "filename": "SMART-Endocrinology.pptx",
-      "error": "XML exceeds limit"
-    },
-    {
-      "filename": "SMART-Lipids.pptx",
-      "error": "XML exceeds limit"
-    },
-    {
-      "filename": "SMART-Paraclinical-exams.pptx",
-      "error": "XML exceeds limit"
-    },
-    {
-      "filename": "SMART-Veins.pptx",
-      "error": "XML exceeds limit"
-    }
-  ],
+  "failed": [],
   "assets": [
     {
       "sha256": "002a5231064e556ce5719e9038aa1d91f5287321cc6b82e3b5a7135b3a54db52",
@@ -5996,6 +6925,34 @@
         }
       ],
       "archive_path": "original-media/0955ec83fa700ff015994ce43013dcd1c9b8ba4094a3008d9dec18e8d4808880.svg"
+    },
+    {
+      "sha256": "0c5b789e18fc01aff26f955b944e9004b638904a3ade8f1af401ec9010a4e1ea",
+      "ext": ".emf",
+      "bytes": 6572,
+      "web_candidate": false,
+      "origins": [
+        {
+          "kit": "SMART-Dietetics.pptx",
+          "slide": 13,
+          "media": "ppt/media/image6.emf"
+        }
+      ],
+      "archive_path": "original-media/0c5b789e18fc01aff26f955b944e9004b638904a3ade8f1af401ec9010a4e1ea.emf"
+    },
+    {
+      "sha256": "0c8202db2b7ba3bf06dd7b4e8d2146fd460b9f56ab1a2a8425cf8561e5c34ed6",
+      "ext": ".emf",
+      "bytes": 2063748,
+      "web_candidate": false,
+      "origins": [
+        {
+          "kit": "SMART-Muscles.pptx",
+          "slide": 10,
+          "media": "ppt/media/image7.emf"
+        }
+      ],
+      "archive_path": "original-media/0c8202db2b7ba3bf06dd7b4e8d2146fd460b9f56ab1a2a8425cf8561e5c34ed6.emf"
     },
     {
       "sha256": "0da82474c0abaaf39e40cbad690efe78de832089f09ff82d3f9874f5596f6c50",
@@ -6235,6 +7192,20 @@
         }
       ],
       "archive_path": "original-media/1a5510b73a21df9cea66d9fc72dee5fe47aee3621b8f18c2d91a3edd800b9131.png"
+    },
+    {
+      "sha256": "1b7c4c16d14666e14f0dc1024e36e97147ee444c45ce513484acbcca32905c59",
+      "ext": ".png",
+      "bytes": 1485,
+      "web_candidate": true,
+      "origins": [
+        {
+          "kit": "SMART-Veins.pptx",
+          "slide": 25,
+          "media": "ppt/media/image6.png"
+        }
+      ],
+      "archive_path": "original-media/1b7c4c16d14666e14f0dc1024e36e97147ee444c45ce513484acbcca32905c59.png"
     },
     {
       "sha256": "1d1b1d157036ef7de0994bb26647367de662eb3fd9b6aa71b6b912cc3b702a0e",
@@ -6769,6 +7740,20 @@
         }
       ],
       "archive_path": "original-media/472940c9787d9607b1927534d7048078b3d27895fa524df9a3b64eb0c86e5098.emf"
+    },
+    {
+      "sha256": "47b05630720d705051143472f4e1be3d07b0994b6662d67c0ee56e627df72ecf",
+      "ext": ".emf",
+      "bytes": 23448,
+      "web_candidate": false,
+      "origins": [
+        {
+          "kit": "SMART-Paraclinical-exams.pptx",
+          "slide": 20,
+          "media": "ppt/media/image7.emf"
+        }
+      ],
+      "archive_path": "original-media/47b05630720d705051143472f4e1be3d07b0994b6662d67c0ee56e627df72ecf.emf"
     },
     {
       "sha256": "492b50aa1d5fd79de72720e211d4103d3acee55f018583db5308c146cfcbdb34",
@@ -7759,6 +8744,20 @@
       "archive_path": "original-media/94e7d1d3bbe0bd0146c959b0a295a0516a8f7c8b9bd24cbb54e15ce105908eca.png"
     },
     {
+      "sha256": "956dd1c52cce31d86f800c353115e4e80f2612de27d48ac0302e769847742811",
+      "ext": ".emf",
+      "bytes": 1969652,
+      "web_candidate": false,
+      "origins": [
+        {
+          "kit": "SMART-Muscles.pptx",
+          "slide": 10,
+          "media": "ppt/media/image6.emf"
+        }
+      ],
+      "archive_path": "original-media/956dd1c52cce31d86f800c353115e4e80f2612de27d48ac0302e769847742811.emf"
+    },
+    {
       "sha256": "966e96221cb93d88e0c4b420d28bce39c29a6a742975eb2329cea763a0a83a9a",
       "ext": ".emf",
       "bytes": 28136,
@@ -8411,6 +9410,20 @@
       "archive_path": "original-media/bd83661b3afd81ff04e62db7e9783c2be783f3671bfc8973bff4b9532b04ae65.emf"
     },
     {
+      "sha256": "be15936babb9495b927ec2ef7ef83d2b827b6847d0cb33ec153e5ebf145af656",
+      "ext": ".emf",
+      "bytes": 234608,
+      "web_candidate": false,
+      "origins": [
+        {
+          "kit": "SMART-Paraclinical-exams.pptx",
+          "slide": 6,
+          "media": "ppt/media/image6.emf"
+        }
+      ],
+      "archive_path": "original-media/be15936babb9495b927ec2ef7ef83d2b827b6847d0cb33ec153e5ebf145af656.emf"
+    },
+    {
       "sha256": "bed7848e971279580ed65fedae5ebb465d886c070c4ed529917c570607a95e34",
       "ext": ".svg",
       "bytes": 411258,
@@ -8873,6 +9886,20 @@
         }
       ],
       "archive_path": "original-media/e42b8875c19aa037bd014855f1166612e57c5913355fff88a51af5756730cea6.png"
+    },
+    {
+      "sha256": "e4af5ef8ab333dcd60b34fd4e7ded11312a9dbb1c6b5b8278935707b534d9bd5",
+      "ext": ".png",
+      "bytes": 1710,
+      "web_candidate": true,
+      "origins": [
+        {
+          "kit": "SMART-Veins.pptx",
+          "slide": 25,
+          "media": "ppt/media/image7.png"
+        }
+      ],
+      "archive_path": "original-media/e4af5ef8ab333dcd60b34fd4e7ded11312a9dbb1c6b5b8278935707b534d9bd5.png"
     },
     {
       "sha256": "e79fe01aff7711f27dfadbf7d6efd08698a122326793ab888f238d07b086da84",
