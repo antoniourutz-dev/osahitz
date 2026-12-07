@@ -30,6 +30,10 @@ import { analyzeMagazineTermOverlap } from '../storage/editorialLibrary';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
 import { buildExpressMagazineIssue } from '../utils/expressMagazine';
 import { PrintSheetPreview } from './PrintSheetPreview';
+import { VisualMagazinePreview } from './VisualMagazinePreview';
+import { createVisualMagazinePage, validateVisualMagazinePages, visualPageTitle } from '../data/visualMagazine';
+import { visualCards, searchVisualCards, practiceVisualCards, VISUAL_GROUPS, newVisualSeed } from '../data/visualLexicon';
+import type { VisualGroup } from '../data/visualPilot';
 
 interface Props {
   lang: UILang;
@@ -92,6 +96,8 @@ export function MagazineBuilderView({
   const [busyExport, setBusyExport] = useState(false);
   const [expressTheme, setExpressTheme] = useState<string>('all');
   const [expressDiff, setExpressDiff] = useState<DifficultyLevel>('ertaina');
+  const [visualGroup,setVisualGroup]=useState<VisualGroup|'all'>('all');
+  const visualCatalogue=useMemo(()=>practiceVisualCards(visualCards(corpus)),[corpus]);
 
   const handleGenerateExpressIssue = () => {
     setErrorMsg(null);
@@ -127,6 +133,21 @@ export function MagazineBuilderView({
     [issue.gameIds, savedGames]
   );
 
+  const visualPages=issue.visualPages||[];
+  const totalActivities=selectedGames.length+visualPages.length;
+  const addVisualPage=(kind:'sheet'|'crossword')=>{
+    setErrorMsg(null);setStatusMsg(null);
+    try{
+      if(visualPages.length>=24)throw Error(lang==='eu'?'24 irudi-orri gehienez.':'Máximo 24 páginas visuales.');
+      const used=new Set([...selectedGames.flatMap(g=>g.sourceTerms.map(t=>t.code)),...visualPages.flatMap(p=>p.terms.map(t=>t.code))]);
+      const pool=searchVisualCards(visualCatalogue,'',visualGroup).filter(c=>issue.allowPedagogicalRepetition||!used.has(c.code));
+      const page=createVisualMagazinePage(pool,kind,newVisualSeed());
+      setIssue(prev=>({...prev,visualPages:[...(prev.visualPages||[]),page],editorialState:'draft'}));
+      setPreviewSectionIdx(2+selectedGames.length+visualPages.length);
+    }catch(error){setErrorMsg(error instanceof Error?error.message:'Error al generar la página visual.');}
+  };
+  const removeVisualPage=(id:string)=>setIssue(prev=>({...prev,visualPages:(prev.visualPages||[]).filter(p=>p.id!==id),editorialState:'draft'}));
+  const moveVisualPage=(index:number,delta:number)=>setIssue(prev=>{const pages=[...(prev.visualPages||[])],target=index+delta;if(target<0||target>=pages.length)return prev;[pages[index],pages[target]]=[pages[target],pages[index]];return {...prev,visualPages:pages,editorialState:'draft'};});
   const unapprovedInIssue = useMemo(
     () => selectedGames.filter((g) => g.editorialState !== 'approved'),
     [selectedGames]
@@ -139,7 +160,7 @@ export function MagazineBuilderView({
 
   // Content sections are not physical pages; the PDF exporter computes pagination.
   const totalPreviewSections =
-    2 + selectedGames.length + (issue.includeAnswerKey ? selectedGames.length : 0);
+    2 + totalActivities + (issue.includeAnswerKey ? totalActivities : 0);
   const safeSectionIdx = Math.min(previewSectionIdx, Math.max(0, totalPreviewSections - 1));
 
   const addGame = (gameId: string) => {
@@ -164,27 +185,28 @@ export function MagazineBuilderView({
   const handleSave = () => {
     const saved: MagazineIssue = {
       ...issue,
-      editorialState: unapprovedInIssue.length === 0 && selectedGames.length > 0 && selectedGames.every((game) => validateGame(game).valid) ? 'approved' : 'draft',
+      editorialState: visualPages.length === 0 && unapprovedInIssue.length === 0 && selectedGames.length > 0 && selectedGames.every((game) => validateGame(game).valid) ? 'approved' : 'draft',
       updatedAt: new Date().toISOString(),
     };
     setErrorMsg(null);
     setStatusMsg(null);
     try {
+      validateVisualMagazinePages(saved.visualPages,visualCatalogue);
       onSaveMagazine(saved);
       setIssue(saved);
       setStatusMsg(
         lang === 'eu'
-          ? `Aldizkaria liburutegian gorde da (${selectedGames.length} denborapasa).`
-          : `Revista guardada en la biblioteca (${selectedGames.length} pasatiempos).`
+          ? `Aldizkaria liburutegian gorde da (${totalActivities} denborapasa).`
+          : `Revista guardada en la biblioteca (${totalActivities} pasatiempos).`
       );
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'No se pudo guardar la revista.');
     }
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     setErrorMsg(null);
-    if (!selectedGames.length) {
+    if (!totalActivities) {
       setErrorMsg(
         lang === 'eu'
           ? 'Gehitu gutxienez denborapasa bat aldizkaria deskargatzeko.'
@@ -200,22 +222,23 @@ export function MagazineBuilderView({
       );
       return;
     }
-    setStatusMsg(null);
+    setStatusMsg(null);setBusyExport(true);
     try {
-      downloadMagazinePdf(issue, selectedGames, printSettings, lang);
+      validateVisualMagazinePages(issue.visualPages,visualCatalogue);
+      await downloadMagazinePdf(issue, selectedGames, printSettings, lang);
       setStatusMsg(
         lang === 'eu'
           ? 'Aldizkari osoaren PDF bektoriala deskargatu da.'
-          : 'PDF vectorial de la revista completa descargado.'
+          : 'PDF de la revista completa descargado.'
       );
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'No se pudo exportar la revista.');
-    }
+    } finally {setBusyExport(false);}
   };
 
   const handleDownloadWord = async () => {
     setErrorMsg(null);
-    if (!selectedGames.length) {
+    if (!totalActivities) {
       setErrorMsg(
         lang === 'eu'
           ? 'Gehitu gutxienez denborapasa bat Word fitxategia sortzeko.'
@@ -233,6 +256,7 @@ export function MagazineBuilderView({
     }
     setBusyExport(true);
     try {
+      validateVisualMagazinePages(issue.visualPages,visualCatalogue);
       await downloadMagazineWord(issue, selectedGames, printSettings, lang);
       setStatusMsg(
         lang === 'eu'
@@ -278,6 +302,7 @@ export function MagazineBuilderView({
           </button>
           <button
             type="button"
+            disabled={busyExport}
             onClick={handleDownloadPdf}
             className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold bg-[#E85D4A] text-white hover:bg-[#D64B38] cursor-pointer"
           >
@@ -594,6 +619,17 @@ export function MagazineBuilderView({
             )}
           </div>
 
+          <div className="studio-panel p-4 sm:p-5 space-y-3" data-testid="visual-magazine-builder">
+            <h2 className="font-display text-lg font-extrabold">{lang==='eu'?'Iruditegia · irudi-orriak':'Iruditegia · páginas visuales'}</h2>
+            <p className="text-xs text-[#51646F]">{lang==='eu'?'Gehitu irudi bidezko fitxak eta gurutzegramak. Laneko zirriborroa: berrikuspen bisuala egiteke.':'Añade fichas y crucigramas con imágenes. Borrador didáctico: revisión visual pendiente.'}</p>
+            <label className="block text-xs font-bold" htmlFor="magazine-visual-group">{lang==='eu'?'Arloa':'Categoría visual'}</label>
+            <select id="magazine-visual-group" value={visualGroup} onChange={e=>setVisualGroup(e.target.value as VisualGroup|'all')} className="studio-input w-full min-h-11 px-2">
+              <option value="all">{lang==='eu'?'Arlo guztiak':'Todas las categorías'} ({visualCatalogue.length})</option>
+              {VISUAL_GROUPS.filter(g=>visualCatalogue.some(c=>c.group===g.id)).map(g=><option key={g.id} value={g.id}>{lang==='eu'?g.eu:g.es} ({visualCatalogue.filter(c=>c.group===g.id).length})</option>)}
+            </select>
+            <div className="flex flex-wrap gap-2"><button type="button" data-testid="magazine-add-visual-sheet" onClick={()=>addVisualPage('sheet')} className="tile-btn min-h-11 px-3 py-2 text-xs font-bold bg-[#E6F5F6] cursor-pointer">+ {lang==='eu'?'Irudi-fitxa':'Ficha visual'}</button><button type="button" data-testid="magazine-add-visual-crossword" onClick={()=>addVisualPage('crossword')} className="tile-btn min-h-11 px-3 py-2 text-xs font-bold bg-[#E6F5F6] cursor-pointer">+ {lang==='eu'?'Irudi-gurutzegrama':'Crucigrama visual'}</button></div>
+            {visualPages.length>0&&<div className="space-y-2"><p className="text-xs text-[#51646F]">{lang==='eu'?'Ohiko jokoen ondoren':'Después de los pasatiempos habituales'} · {visualPages.length}</p>{visualPages.map((page,index)=><div key={page.id} className="flex flex-wrap items-center gap-1 border-t border-[#D6DDE0] pt-2"><button type="button" className="text-left min-w-0 flex-1 text-xs font-bold text-[#0D7A82] min-h-11" onClick={()=>setPreviewSectionIdx(2+selectedGames.length+index)}>{visualPageTitle(page,lang)} · {page.terms.length}</button><button aria-label={lang==='eu'?'Gora':'Subir'} disabled={index===0} onClick={()=>moveVisualPage(index,-1)} className="min-w-11 min-h-11 disabled:opacity-40"><ArrowUp className="w-4 h-4 mx-auto"/></button><button aria-label={lang==='eu'?'Behera':'Bajar'} disabled={index===visualPages.length-1} onClick={()=>moveVisualPage(index,1)} className="min-w-11 min-h-11 disabled:opacity-40"><ArrowDown className="w-4 h-4 mx-auto"/></button><button aria-label={lang==='eu'?'Kendu irudi-orria':'Eliminar página visual'} onClick={()=>removeVisualPage(page.id)} className="min-w-11 min-h-11 text-[#B42318]"><Trash2 className="w-4 h-4 mx-auto"/></button></div>)}</div>}
+          </div>
           {/* Available Games Picker */}
           <div className="studio-panel p-5 space-y-3">
             <div className="flex items-center justify-between border-b-2 border-[#F1E8D8] pb-2">
@@ -660,7 +696,7 @@ export function MagazineBuilderView({
                   ? lang === 'eu'
                     ? 'Aurkibidea'
                     : 'Sumario'
-                  : safeSectionIdx < 2 + selectedGames.length
+                  : safeSectionIdx < 2 + totalActivities
                     ? lang === 'eu'
                       ? 'Denborapasa'
                       : 'Pasatiempo'
@@ -727,7 +763,7 @@ export function MagazineBuilderView({
                     <p className="text-base font-semibold text-[#51646F]">{issue.theme}</p>
                   </div>
 
-                  {selectedGames.length > 0 && (
+                  {totalActivities > 0 && (
                     <div className="pt-4 space-y-2">
                       <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#51646F]">
                         {lang === 'eu' ? 'Edizio honetan barne' : 'Incluye en esta edición'}
@@ -747,6 +783,7 @@ export function MagazineBuilderView({
                             </div>
                           );
                         })}
+                        {visualPages.slice(0,Math.max(0,6-selectedGames.length)).map((p,i)=><div key={p.id} className="px-3 py-2 rounded-lg border bg-white text-xs font-bold">{String(selectedGames.length+i+1).padStart(2,'0')}. {visualPageTitle(p,lang)}</div>)}
                       </div>
                     </div>
                   )}
@@ -754,7 +791,7 @@ export function MagazineBuilderView({
 
                 <div className="border-t-2 border-[#1B2A32] pt-4 mt-6 flex flex-wrap items-baseline justify-between gap-2 text-xs font-mono font-bold text-[#1B2A32]">
                   <span>
-                    {selectedGames.length}{' '}
+                    {totalActivities}{' '}
                     {lang === 'eu' ? 'osasun-denborapasa' : 'pasatiempos sanitarios'}
                     {issue.includeAnswerKey
                       ? lang === 'eu'
@@ -789,6 +826,7 @@ export function MagazineBuilderView({
 
                     </li>
                   ))}
+                  {visualPages.map((p,i)=><li key={p.id} className="py-3 text-sm"><strong className="font-mono text-[#0E4D52] mr-3">{String(selectedGames.length+i+1).padStart(2,'0')}.</strong>{visualPageTitle(p,lang)}</li>)}
                   {issue.includeAnswerKey && (
                     <li className="py-3 flex items-baseline justify-between gap-4 font-semibold text-[#0E4D52]">
                       <span>{lang === 'eu' ? 'Soluzionarioa' : 'Solucionario completo'}</span>
@@ -805,8 +843,10 @@ export function MagazineBuilderView({
           {safeSectionIdx >= 2 &&
             (() => {
               const offset = safeSectionIdx - 2;
-              const isAnswerKey = offset >= selectedGames.length;
-              const game = selectedGames[isAnswerKey ? offset - selectedGames.length : offset];
+              const isAnswerKey = offset >= totalActivities;
+              const itemIndex=isAnswerKey?offset-totalActivities:offset;
+              if(itemIndex>=selectedGames.length){const page=visualPages[itemIndex-selectedGames.length];return page?<VisualMagazinePreview page={page} settings={effectivePrintSettings} teacher={isAnswerKey} lang={lang}/>:null;}
+              const game = selectedGames[itemIndex];
               if (!game) return null;
               return (
                 <PrintSheetPreview

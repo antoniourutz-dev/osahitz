@@ -283,7 +283,7 @@ export function LibraryView({
               <div className="space-y-1">
                 <div className="text-xs font-mono text-[#52626D]">
                   N.º {m.issueNumber} · {m.format} · {m.colorMode === 'bw' ? 'B/N' : 'Editorial'} ·{' '}
-                  {m.gameIds.length} {lang === 'eu' ? 'joko' : 'juegos'}
+                  {m.gameIds.length+(m.visualPages?.length||0)} {lang === 'eu' ? 'joko' : 'juegos'}
                 </div>
                 <h2 className="font-serif text-lg font-semibold text-[#172026]">{m.title}</h2>
                 <p className="text-xs text-[#52626D]">{m.theme}</p>

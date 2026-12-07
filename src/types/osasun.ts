@@ -563,6 +563,13 @@ export interface PrintSettings {
   issuePrefix: string;
 }
 
+/** Frozen visual magazine content. Images are resolved only against the bundled allowlist. */
+export interface VisualMagazineTerm { id:string; code:string; eu:string; es:string; sha:string; }
+export interface VisualMagazinePage {
+  id:string; version:1; kind:'sheet'|'crossword'; terms:VisualMagazineTerm[];
+  grid?:{rows:number;cols:number;placements:{id:string;row:number;col:number;dir:'H'|'V';number:number}[]};
+}
+
 export interface MagazineIssue {
   id: string;
   title: string;
@@ -576,6 +583,7 @@ export interface MagazineIssue {
   includeAnswerKey: boolean;
   allowPedagogicalRepetition: boolean;
   gameIds: string[];
+  visualPages?: VisualMagazinePage[];
   editorialState: EditorialState;
   createdAt: string;
   updatedAt: string;

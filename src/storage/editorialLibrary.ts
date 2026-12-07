@@ -4,6 +4,7 @@ import type {
   PrintSettings,
 } from '../types/osasun';
 import { validateGame } from '../engines/registry';
+import { validateVisualMagazinePages } from '../data/visualMagazine';
 
 export interface LibraryBundle {
   games: GameInstance[];
@@ -157,6 +158,7 @@ export function assertGameSnapshot(value: unknown, path = 'juego'): asserts valu
 function assertMagazine(value: unknown, path: string): asserts value is MagazineIssue {
   requireShape(value, { id: 'string', title: 'string', issueNumber: 'string', theme: 'string', subtitle: 'string', specialties: strings, difficulty: 'string', format: 'string', colorMode: 'string', includeAnswerKey: 'boolean', allowPedagogicalRepetition: 'boolean', gameIds: strings, editorialState: 'string', createdAt: 'string', updatedAt: 'string' }, path);
   const issue = value as MagazineIssue;
+  validateVisualMagazinePages(issue.visualPages);
   if (!issue.id.trim() || !editorialStates.has(issue.editorialState) || !['A4', 'A5'].includes(issue.format) ||
       !['bw', 'editorial'].includes(issue.colorMode) || (!difficulties.has(issue.difficulty) && issue.difficulty !== 'mixta') ||
       !Number.isFinite(Date.parse(issue.createdAt)) || !Number.isFinite(Date.parse(issue.updatedAt)) ||

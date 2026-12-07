@@ -7,6 +7,7 @@ import {
   Header,
   HeadingLevel,
   HeightRule,
+  ImageRun,
   LineRuleType,
   Packer,
   PageBreak,
@@ -31,6 +32,10 @@ import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
 import { formatClueText } from '../utils/clueFormatter';
 import { assertGameExportable } from './exportValidation';
+import type { VisualMagazinePage } from '../types/osasun';
+import { resolveVisualMagazinePage, validateVisualMagazinePages, visualPageTitle } from '../data/visualMagazine';
+import { crosswordCells as visualCells } from '../data/visualLexicon';
+import { loadVisualMagazineImages, visualImage, type VisualImageMap } from './visualImages';
 
 export interface WordExportOptions {
   teacher: boolean;
@@ -703,12 +708,43 @@ export async function downloadGameWord(
 /**
  * Exports a complete editable Word Magazine (.docx) with cover, TOC, student puzzles, and answer key.
  */
-export async function downloadMagazineWord(
+function buildVisualWordBlocks(page:VisualMagazinePage,settings:PrintSettings,lang:UILang,teacher:boolean,images?:VisualImageMap):(Paragraph|Table)[]{
+ const {cards,board}=resolveVisualMagazinePage(page),dims=pageDimensions(settings.format),a5=settings.format==='A5',colors=getWordColors(settings.colorMode);
+ const blocks:(Paragraph|Table)[]=[new Paragraph({children:[new TextRun({text:settings.collectionName+' · '+visualPageTitle(page,lang),bold:true,size:24,color:colors.ink})],spacing:{after:100}}),new Paragraph({children:[new TextRun({text:(teacher?(lang==='eu'?'Erantzunak':'Soluciones'):(lang==='eu'?'Idatzi hitzak euskaraz':'Escribe las palabras en euskera'))+' · '+(lang==='eu'?'Laneko zirriborroa':'Borrador didáctico'),size:17,color:colors.muted})],spacing:{after:100}})];
+ const border=fourBorders(solidBorder('555555',4));
+ if(board){
+  const cells=visualCells(board,{},teacher),width=Math.min(a5?255:340,Math.floor(dims.contentWidth/board.cols));
+  const rows=Array.from({length:board.rows},(_,r)=>new TableRow({cantSplit:true,height:{value:width,rule:HeightRule.EXACT},children:Array.from({length:board.cols},(_,c)=>{
+   const cell=cells.get(r+','+c);return new TableCell({width:{size:width,type:WidthType.DXA},borders:cell?border:fourBorders(NONE_BORDER),margins:{top:0,bottom:0,left:5,right:5},verticalAlign:VerticalAlign.CENTER,children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:(cell?.number?String(cell.number)+' ':'')+(teacher?cell?.letter||'':''),size:11})],spacing:{before:0,after:0}})]});
+  })}));
+  blocks.push(new Table({rows,columnWidths:Array(board.cols).fill(width),width:{size:width*board.cols,type:WidthType.DXA},layout:TableLayoutType.FIXED,borders:NO_TABLE_BORDERS}));
+ }
+ const items=board?board.entries.map(e=>({card:e.card,label:e.number+' '+e.dir})):cards.map((card,i)=>({card,label:String(i+1)}));
+ const img=board?(a5?42:62):(a5?67:88),width=Math.floor(dims.contentWidth/2);
+ const rows:TableRow[]=[];for(let i=0;i<items.length;i+=2){
+  rows.push(new TableRow({cantSplit:true,children:Array.from({length:2},(_,j)=>{
+   const item=items[i+j];if(!item)return new TableCell({children:[new Paragraph('')],borders:fourBorders(NONE_BORDER),width:{size:width,type:WidthType.DXA}});
+   return new TableCell({width:{size:width,type:WidthType.DXA},borders:border,margins:{top:50,bottom:50,left:80,right:80},children:[
+    new Paragraph({children:[new TextRun({text:item.label,size:14,bold:true})],spacing:{after:0}}),
+    new Paragraph({alignment:AlignmentType.CENTER,children:[new ImageRun({type:'png',data:visualImage(images,item.card.id),transformation:{width:img,height:img}})],spacing:{before:0,after:0}}),
+    new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:teacher?item.card.eu:'____________________',size:18,bold:teacher})],spacing:{before:0,after:20}})
+   ]});
+  })}));
+ }
+ blocks.push(new Table({rows,columnWidths:[width,width],width:{size:dims.contentWidth,type:WidthType.DXA},layout:TableLayoutType.FIXED,borders:NO_TABLE_BORDERS}));
+ blocks.push(new Paragraph({children:[new TextRun({text:'Health Icons · CC0 1.0',size:14,color:colors.muted})],spacing:{before:100}}));
+ return blocks;
+}
+
+export function buildMagazineWordDocument(
   issue: MagazineIssue,
   games: GameInstance[],
   settings: PrintSettings,
-  lang: UILang
-): Promise<void> {
+  lang: UILang,
+  visualImages?:VisualImageMap
+): Document {
+  const visualPages=issue.visualPages||[];validateVisualMagazinePages(issue.visualPages);
+  for(const p of visualPages)for(const card of resolveVisualMagazinePage(p).cards)visualImage(visualImages,card.id);
   const effectiveSettings: PrintSettings = {
     ...settings,
     format: issue.format,
@@ -780,6 +816,8 @@ export async function downloadMagazineWord(
           spacing: { after: 100 },
         })
     ),
+    ...visualPages.map((p,i)=>new Paragraph({children:[new TextRun({text:String(games.length+i+1).padStart(2,'0')+'.  '+visualPageTitle(p,lang),size:20})],spacing:{after:100}})),
+    ...(issue.includeAnswerKey?[new Paragraph({children:[new TextRun({text:lang==='eu'?'Soluzionarioa':'Solucionario',bold:true,size:20})]})]:[]),
   ];
 
   // Student pages
@@ -790,6 +828,7 @@ export async function downloadMagazineWord(
     );
   }
 
+  for(const p of visualPages){children.push(new Paragraph({children:[new PageBreak()]}),...buildVisualWordBlocks(p,effectiveSettings,lang,false,visualImages));}
   // Answer key
   if (issue.includeAnswerKey) {
     for (const g of games) {
@@ -798,6 +837,7 @@ export async function downloadMagazineWord(
         ...buildGameWordBlocks(g, { teacher: true, settings: effectiveSettings, lang })
       );
     }
+    for(const p of visualPages){children.push(new Paragraph({children:[new PageBreak()]}),...buildVisualWordBlocks(p,effectiveSettings,lang,true,visualImages));}
   }
 
   const section: ISectionOptions = {
@@ -815,12 +855,11 @@ export async function downloadMagazineWord(
     children,
   };
 
-  const doc = new Document({
-    creator: 'Osahitz',
-    title: `${issue.title} · #${issue.issueNumber}`,
-    sections: [section],
-  });
-
+  return new Document({creator:'Osahitz',title:issue.title+' · #'+issue.issueNumber,sections:[section]});
+}
+export async function downloadMagazineWord(issue:MagazineIssue,games:GameInstance[],settings:PrintSettings,lang:UILang):Promise<void>{
+  const images=await loadVisualMagazineImages(issue.visualPages);
+  const doc=buildMagazineWordDocument(issue,games,settings,lang,images);
   const blob = await Packer.toBlob(doc);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

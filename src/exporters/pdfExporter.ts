@@ -10,6 +10,10 @@ import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
 import { formatClueText } from '../utils/clueFormatter';
 import { assertGameExportable } from './exportValidation';
+import type { VisualMagazinePage } from '../types/osasun';
+import { resolveVisualMagazinePage, validateVisualMagazinePages, visualPageTitle } from '../data/visualMagazine';
+import { crosswordCells as visualCells } from '../data/visualLexicon';
+import { loadVisualMagazineImages, visualImage, type VisualImageMap } from './visualImages';
 
 export interface PdfExportOptions {
   teacher: boolean;
@@ -1025,12 +1029,43 @@ export function downloadGamePdf(game: GameInstance, options: PdfExportOptions): 
  * Exports a complete editorial Magazine PDF:
  * Cover -> Table of Contents (Sumario) -> Student Puzzle Pages -> Consolidated Answer Key.
  */
+function renderVisualMagazinePdf(doc:jsPDF,page:VisualMagazinePage,settings:PrintSettings,lang:UILang,teacher:boolean,pageNum:number,images:VisualImageMap|undefined):void{
+ const {cards,board}=resolveVisualMagazinePage(page),pal=getPalette(settings.colorMode),a5=settings.format==='A5';
+ const w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight(),m=a5?11:15,gap=4,content=w-2*m,cw=(content-gap)/2;
+ doc.setFont('helvetica','bold');doc.setTextColor(...pal.accent);doc.setFontSize(a5?11:13);
+ doc.text(settings.collectionName+' · '+visualPageTitle(page,lang),m,m+5);
+ doc.setFont('helvetica','normal');doc.setTextColor(...pal.muted);doc.setFontSize(8);
+ doc.text((teacher?(lang==='eu'?'Erantzunak':'Soluciones'):(lang==='eu'?'Idatzi hitzak euskaraz':'Escribe las palabras en euskera'))+' · '+(lang==='eu'?'Laneko zirriborroa':'Borrador didáctico'),m,m+10);
+ let y=m+17;
+ if(board){
+  const cells=visualCells(board,{},teacher),cell=Math.min(a5?4.5:6,content/board.cols,(a5?66:92)/board.rows),x0=(w-board.cols*cell)/2;
+  doc.setDrawColor(...pal.borderStrong);doc.setLineWidth(.25);doc.setTextColor(...pal.ink);
+  for(const [k,c] of cells){const [r,col]=k.split(',').map(Number),x=x0+col*cell,yy=y+r*cell;doc.rect(x,yy,cell,cell);if(c.number){doc.setFontSize(4.5);doc.text(String(c.number),x+.45,yy+1.6);}if(teacher){doc.setFontSize(a5?7:9);doc.text(c.letter,x+cell/2,yy+cell*.73,{align:'center'});}}
+  y+=board.rows*cell+5;
+ }
+ const list=board?board.entries.map(e=>({card:e.card,label:e.number+' '+e.dir})):cards.map((card,i)=>({card,label:String(i+1)}));
+ const height=Math.min(board?(a5?28:38):(a5?39:52),(h-m-12-y-gap*(Math.ceil(list.length/2)-1))/Math.ceil(list.length/2));
+ if(height<21)throw Error('La página visual no cabe en el formato seleccionado.');
+ const imageSize=Math.min(board?(a5?15:23):(a5?23:32),height-12);
+ list.forEach(({card,label},i)=>{const x=m+(i%2)*(cw+gap),yy=y+Math.floor(i/2)*(height+gap);
+  doc.setDrawColor(...pal.borderStrong);doc.setLineWidth(.2);doc.rect(x,yy,cw,height);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...pal.ink);doc.text(label,x+2,yy+4);
+  doc.addImage(visualImage(images,card.id),'PNG',x+(cw-imageSize)/2,yy+1.5,imageSize,imageSize,card.id,'FAST');
+  if(teacher){doc.setFontSize(a5?8:9);const lines=doc.splitTextToSize(card.eu,cw-4);doc.text(lines,x+cw/2,yy+imageSize+5,{align:'center'});}
+  else{doc.setDrawColor(...pal.muted);doc.line(x+5,yy+height-5,x+cw-5,yy+height-5);}
+ });
+ doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...pal.muted);doc.text('Health Icons · CC0 1.0',m,h-7);doc.text(String(pageNum),w-m,h-7,{align:'right'});
+}
+
 export function buildMagazinePdfBytes(
   issue: MagazineIssue,
   games: GameInstance[],
   settings: PrintSettings,
-  lang: UILang
+  lang: UILang,
+  visualImages?:VisualImageMap
 ): Uint8Array {
+  const visualPages=issue.visualPages||[];
+  validateVisualMagazinePages(issue.visualPages);
+  for(const p of visualPages)for(const card of resolveVisualMagazinePage(p).cards)visualImage(visualImages,card.id);
   const effectiveSettings: PrintSettings = {
     ...settings,
     format: issue.format,
@@ -1080,7 +1115,7 @@ export function buildMagazinePdfBytes(
   doc.setFontSize(9.5);
   doc.setTextColor(...pal.ink);
   doc.text(
-    `${games.length} ${lang === 'eu' ? 'osasun-denborapasa' : 'pasatiempos sanitarios'}  ·  ${
+    `${games.length+visualPages.length} ${lang === 'eu' ? 'osasun-denborapasa' : 'pasatiempos sanitarios'}  ·  ${
       issue.format
     }  ·  ${issue.colorMode === 'bw' ? 'B/N' : 'Editorial'}`,
     margin + 2,
@@ -1102,10 +1137,10 @@ export function buildMagazinePdfBytes(
   doc.setFontSize(10);
   let tocPage = 2;
   let tocY = margin + 26;
-  const tocRows = games.map((game, index) => {
-    const meta = getGameMeta(game.gameType);
+  const tocTitles=[...games.map(game=>{const meta=getGameMeta(game.gameType);return game.title+' ('+(lang==='eu'?meta.name_eu:meta.name_es)+')';}),...visualPages.map(p=>visualPageTitle(p,lang))];
+  const tocRows = tocTitles.map((title, index) => {
     const lines: string[] = doc.splitTextToSize(
-      `${game.title} (${lang === 'eu' ? meta.name_eu : meta.name_es})`,
+      title,
       pageW - margin * 2 - 30
     );
     const height = Math.max(8, lines.length * 4.2 + 3);
@@ -1135,6 +1170,7 @@ export function buildMagazinePdfBytes(
     );
   }
 
+  for(const page of visualPages){doc.addPage();pageNum++;gameStartPages.push(pageNum);renderVisualMagazinePdf(doc,page,effectiveSettings,lang,false,pageNum,visualImages);}
   const answerKeyStartPage = pageNum + 1;
   if (issue.includeAnswerKey) {
     for (const game of games) {
@@ -1144,6 +1180,7 @@ export function buildMagazinePdfBytes(
         doc, game, { teacher: true, settings: effectiveSettings, lang }, pageNum
       );
     }
+    for(const page of visualPages){doc.addPage();pageNum++;renderVisualMagazinePdf(doc,page,effectiveSettings,lang,true,pageNum,visualImages);}
   }
 
   for (let page = 2; page <= tocPage; page++) {
@@ -1168,7 +1205,7 @@ export function buildMagazinePdfBytes(
     doc.setTextColor(...pal.muted);
     doc.text(`p. ${gameStartPages[row.index]}`, pageW - margin, row.y, { align: 'right' });
   }
-  if (issue.includeAnswerKey && games.length) {
+  if (issue.includeAnswerKey && (games.length+visualPages.length)) {
     doc.setPage(answerKeyToc.page);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
@@ -1180,13 +1217,14 @@ export function buildMagazinePdfBytes(
   return new Uint8Array(doc.output('arraybuffer'));
 }
 
-export function downloadMagazinePdf(
+export async function downloadMagazinePdf(
   issue: MagazineIssue,
   games: GameInstance[],
   settings: PrintSettings,
   lang: UILang
-): void {
-  const bytes = buildMagazinePdfBytes(issue, games, settings, lang);
+): Promise<void> {
+  const images=await loadVisualMagazineImages(issue.visualPages);
+  const bytes = buildMagazinePdfBytes(issue, games, settings, lang,images);
   const blob = new Blob([bytes.slice().buffer], { type: 'application/pdf' });
   triggerBlobDownload(blob, `OsasunJokoak-Aldizkaria-${issue.issueNumber}.pdf`);
 }

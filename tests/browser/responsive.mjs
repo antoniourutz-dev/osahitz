@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -171,6 +172,28 @@ async function testApp(page,label){
     await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
     await page.locator('#gen-title').waitFor();
     await checkPage(page,label+' print studio');
+    if(size.width===1440&&label.startsWith('chromium')){
+      await page.getByRole('button',{name:'Revistas',exact:true}).filter({visible:true}).first().click();
+      await page.getByTestId('magazine-add-visual-sheet').click();
+      await page.getByTestId('visual-magazine-preview').waitFor();
+      await page.getByTestId('magazine-add-visual-crossword').click();
+      await page.getByTestId('visual-magazine-preview').waitFor();
+      await checkPage(page,label+' visual magazine');
+      for(const [name,extension,signature] of [['Descargar PDF','.pdf','%PDF-'],['Descargar Word','.docx','PK']]){
+        const downloadPromise=page.waitForEvent('download');
+        await page.getByRole('button',{name,exact:true}).click();
+        const download=await downloadPromise;assert.ok(download.suggestedFilename().endsWith(extension));
+        const file=await download.path();assert.ok(file);
+        const data=await readFile(file);assert.equal(data.subarray(0,signature.length).toString(),signature);
+        assert.ok(data.includes(Buffer.from(extension==='.pdf'?'/Subtype /Image':'word/media/')));
+      }
+      await page.getByRole('button',{name:'Guardar revista',exact:true}).click();
+      await page.getByRole('status').filter({hasText:'Revista guardada'}).waitFor();
+      await page.reload();await page.getByTestId('learning-home').waitFor();
+      await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
+      await page.getByRole('button',{name:'Revistas',exact:true}).filter({visible:true}).first().click();
+      assert.equal(await page.getByRole('button',{name:'Eliminar página visual',exact:true}).count(),2);
+    }
   }
 }
 async function fixtures(page,label){
