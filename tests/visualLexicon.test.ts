@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { VISUAL_PILOT } from '../src/data/visualPilot';
+import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs } from '../src/data/visualLexicon';
+import { buildDemoCorpus } from '../src/data/demoCorpus';
+test('every visual pilot record points to an unchanged original SVG and unique lexical code',()=>{
+ const ids=new Set(),codes=new Set();
+ for(const r of VISUAL_PILOT){assert.ok(!ids.has(r.id)&&!codes.has(r.code));ids.add(r.id);codes.add(r.code);const bytes=readFileSync('public'+r.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),r.sha);assert.ok(bytes.toString().includes('<svg'));}
+});
+test('visual search, answer variants and paired rounds use unique published snapshot concepts',()=>{
+ const cards=visualCards(buildDemoCorpus());assert.equal(cards.length,VISUAL_PILOT.length);const heart=cards.find(c=>c.eu==='bihotz')!;
+ assert.ok(acceptsVisualAnswer(heart,' BIHOTZA '));assert.ok(!acceptsVisualAnswer(heart,'gibel'));assert.ok(searchVisualCards(cards,'corazon','all').some(c=>c.id===heart.id));assert.ok(searchVisualCards(cards,'bih*','all').some(c=>c.id===heart.id));
+ const pairs=visualPairs(cards,'seed');assert.equal(pairs.images.length,6);assert.deepEqual(pairs.images.map(c=>c.code).sort(),pairs.words.map(c=>c.code).sort());
+});
+test('live mode removes withdrawn or changed entries and aliases',()=>{
+ const demo=buildDemoCorpus(),r=VISUAL_PILOT.find(c=>c.eu==='pankrea')!;
+ const entry={code:r.code,lemma_eu:r.eu,meaning_es:r.es,definition_eu:'',entry_type:'term',category_general:'',editorial_state:'approved',status:'published'};
+ const live={...demo,sourceMode:'oposik' as const,entries:[entry]};
+ const cards=visualCards(live);assert.equal(cards.length,1);assert.ok(!acceptsVisualAnswer(cards[0],'are'));assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]}).length,0);assert.equal(visualCards({...live,entries:[{...entry,lemma_eu:'aldaketa'}]}).length,0);
+});
+test('visual crossword is connected, bounded, and crossing letters agree',()=>{
+ const cards=visualCards(buildDemoCorpus());
+ for(const seed of ['one','two','three','four','five']){
+ const board=buildVisualCrossword(cards,seed);assert.ok(board);assert.ok(board.entries.length>=4&&board.entries.length<=5);assert.ok(board.rows<=15&&board.cols<=15);const grid=crosswordCells(board,{},true);assert.ok([...grid.values()].every(c=>!c.conflict&&c.letter===c.answer));
+ const edges=new Map(board.entries.map(e=>[e.card.id,new Set<string>()]));const owners=new Map<string,string[]>();for(const e of board.entries){for(let i=0;i<e.word.length;i++){const k=(e.row+(e.dir==='V'?i:0))+','+(e.col+(e.dir==='H'?i:0));const old=owners.get(k)||[];for(const id of old){edges.get(id)!.add(e.card.id);edges.get(e.card.id)!.add(id);}owners.set(k,[...old,e.card.id]);}}
+ const seen=new Set<string>(),stack=[board.entries[0].card.id];while(stack.length){const v=stack.pop()!;if(seen.has(v))continue;seen.add(v);stack.push(...edges.get(v)!);}assert.equal(seen.size,board.entries.length);
+ }
+});
