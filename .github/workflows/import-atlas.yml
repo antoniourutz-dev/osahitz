@@ -1,0 +1,29 @@
+name: Import and verify anatomical atlas
+on:
+  push:
+    branches: [iruditegia-007-atlas]
+    paths:
+      - '.github/workflows/import-atlas.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: iruditegia-007-atlas
+      - run: python3 scripts/importAtlas.py
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run lint && bun run test && bun run build
+      - name: Save verified originals and inventory
+        run: |
+          git add -- public/iruditegia/servier/atlas docs/iruditegia/atlas-import-007.json src/data/atlasImages.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "IRUDITEGIA-007: import four verified anatomical plates"
+          git push origin HEAD:iruditegia-007-atlas

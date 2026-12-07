@@ -331,3 +331,29 @@
   .visual-print-grid { margin:5mm 0; break-inside:avoid; }
   .visual-paper-clue { break-inside:avoid; }
 }
+
+/* Atlas: markers use the exact bounds of the original medical illustration. */
+.atlas-diagram{position:relative;margin:0 auto;max-width:100%;isolation:isolate;}
+.atlas-art{display:block;width:100%;height:auto;}
+.atlas-marker{position:absolute;transform:translate(-50%,-50%);z-index:2;width:30px;height:30px;display:grid;place-items:center;pointer-events:none;color:#16393e;}
+.atlas-marker span{display:grid;place-items:center;width:22px;height:22px;font-size:12px;font-weight:800;line-height:1;border:2px solid #0D7A82;border-radius:50%;background:#fff;box-shadow:0 1px 5px #1b2a3250;}
+.atlas-marker-button{pointer-events:auto;cursor:pointer;width:40px;height:40px;border-radius:50%;background:transparent;}
+.atlas-marker-button:focus-visible{outline:2px solid #0D7A82;outline-offset:1px;}
+.atlas-active span{background:#0D7A82;color:#fff;border-color:#fff;box-shadow:0 0 0 2px #0D7A82;}
+.atlas-correct span{background:#15805E;color:#fff;border-color:#fff;box-shadow:0 0 0 2px #15805E;}
+.atlas-wrong span{background:#B42318;color:#fff;border-color:#fff;}
+.atlas-study-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;padding-inline:12px;}
+.atlas-paper-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;}
+.atlas-paper-labels>div{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;min-height:32px;font-size:13px;border-bottom:1px solid #D6DDE0;padding:5px 0;}
+.atlas-paper-labels small{font-size:11px;color:#51646F;display:block;}
+.atlas-paper-credit{font-size:10px;overflow-wrap:anywhere;line-height:1.4;}
+@media screen and (min-width:768px){.atlas-study-layout,.atlas-paper-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);}}
+@media print{
+ .atlas-print-sheet{break-inside:avoid;}
+ .atlas-paper-layout{grid-template-columns:minmax(0,105mm) minmax(0,1fr);gap:5mm;align-items:start;}
+ .atlas-diagram-paper{width:var(--atlas-paper-width)!important;max-width:100%;margin:0 auto;}
+ .atlas-marker{width:6mm;height:6mm;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+ .atlas-marker span{width:5mm;height:5mm;font-size:9pt;box-shadow:none;background:#fff!important;color:#000!important;border:1px solid #000;}
+ .atlas-paper-labels>div{min-height:12mm;font-size:10pt;break-inside:avoid;}
+ .atlas-paper-credit{font-size:8pt;}
+}

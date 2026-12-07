@@ -28,7 +28,7 @@ class Links(html.parser.HTMLParser):
         if p.hostname=="smart.servier.com" and p.scheme=="https" and p.path.startswith("/wp-content/uploads/") and p.path.lower().endswith(".pptx"):
             self.urls[pathlib.PurePosixPath(urllib.parse.unquote(p.path)).name.lower()]=url
 def xml(z,name):
-    if z.getinfo(name).file_size>20_000_000:raise ValueError("XML exceeds limit")
+    if z.getinfo(name).file_size>96_000_000:raise ValueError("XML exceeds limit")
     data=z.read(name)
     if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():raise ValueError("Unsupported XML")
     return ET.fromstring(data)
@@ -45,7 +45,7 @@ def process(kit,url):
     payload={};records={};slides=[]
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         infos=z.infolist()
-        if len(infos)>25000 or sum(i.file_size for i in infos)>300_000_000:raise ValueError("Archive exceeds limits")
+        if len(infos)>25000 or sum(i.file_size for i in infos)>750_000_000:raise ValueError("Archive exceeds limits")
         names=set(z.namelist())
         if "ppt/presentation.xml" not in names:raise ValueError("Not a presentation")
         paths=sorted((n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml",n)),key=lambda n:int(re.search(r"(\d+)\.xml$",n).group(1)))
@@ -93,7 +93,7 @@ def main():
         url=links.urls.get(kit["filename"].lower())
         if not url:raise ValueError("Official index does not list filename")
         return process(kit,url)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
         futures={executor.submit(job,kit):kit for kit in kits}
         for fut in concurrent.futures.as_completed(futures):
             kit=futures[fut]
