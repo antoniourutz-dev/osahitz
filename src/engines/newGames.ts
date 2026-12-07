@@ -4,6 +4,7 @@ import { STUDY_AREAS } from '../data/studyAreas';
 import { madridDate, parseDailyWordle, parseKontsultaScenario } from '../data/activityRecords';
 import { buildClueFields, createSeededRng, hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase, shortHash, shuffleDeterministic } from './prng';
 import { formatClueText } from '../utils/clueFormatter';
+import { WORDLE_GENERAL_GUESSES } from '../data/wordleGeneral';
 
 function definitions(corpus: CorpusSnapshot, config: GameConfig) {
   const seenTerms = new Set<string>(), seenClues = new Set<string>();
@@ -17,14 +18,16 @@ function definitions(corpus: CorpusSnapshot, config: GameConfig) {
     seenTerms.add(term); seenClues.add(clue); return true;
   });
 }
-/** Use precisely the student dictionary's publication and blocklist boundary.
- *  Case-insensitive exact single-word lemmas; never manufacture a lemma by
- *  removing punctuation, spaces or diacritics from a different entry.
+/** Clinical publication boundary plus a separately licensed general list.
+ * The general list never participates in dailyRecord().
  */
 export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
-  return [...new Set(filterEligibleEntries(corpus).entries
+  const clinical=new Set(filterEligibleEntries(corpus).entries
     .filter(e=>e.status==='published'&&e.lemma_eu.trim().length===length&&/^[A-Za-z]+$/.test(e.lemma_eu.trim()))
-    .map(e=>e.lemma_eu.trim().toUpperCase()))].sort();
+    .map(e=>e.lemma_eu.trim().toUpperCase()));
+  const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)).map(e=>e.lemma_eu.trim().toUpperCase()));
+  const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!held.has(word)||clinical.has(word)):[];
+  return [...new Set([...clinical,...general])].sort();
 }
 export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{
   return /^[A-Z]+$/.test(guess)&&guess.length===board.length&&Array.isArray(board.allowedGuesses)&&board.allowedGuesses.includes(guess);

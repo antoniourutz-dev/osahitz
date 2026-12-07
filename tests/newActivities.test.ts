@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { activityFixture } from './activityFixture';
 import { allGroupIds } from '../src/data/oposikAdapter';
 import { madridDate, parseKontsultaScenario } from '../src/data/activityRecords';
+import { WORDLE_GENERAL_GUESSES } from '../src/data/wordleGeneral';
 import { isWordleGuessAllowed, wordleDictionary, wordleFeedback, wordleKeyboardFeedback } from '../src/engines/newGames';
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { getDailyChallengeSpec } from '../src/storage/playerProgress';
@@ -62,7 +63,7 @@ test('Domino and consultation snapshots survive validation and print with option
   }
 });
 
-test('Wordle accepts only exact published Basque dictionary lemmas of the requested length',()=>{
+test('Wordle accepts exact eligible clinical and licensed general lemmas of the requested length',()=>{
   const c=activityFixture(),base=c.entries[0];
   const extended={...c,entries:[...c.entries,
     {...base,code:'TEST-DRAFT',lemma_eu:'ABCDE',status:'draft' as const},
@@ -94,4 +95,17 @@ test('Wordle keyboard preserves the strongest known status across duplicate lett
   assert.deepEqual(wordleKeyboardFeedback('KAKAO',['AAAAA','AKKAA']),{A:'exact',K:'exact'});
   assert.deepEqual(wordleKeyboardFeedback('KAKAO',['AKKAA','XXXXX']),{A:'exact',K:'exact',X:'absent'});
   assert.equal(wordleKeyboardFeedback('KAKAO',['OKKKK']).O,'present');
+});
+
+ test('general guesses are separate from the medical daily calendar',()=>{
+ const c=activityFixture();assert.equal(WORDLE_GENERAL_GUESSES.length,657);
+ assert.equal(new Set(WORDLE_GENERAL_GUESSES).size,657);
+ assert.ok(WORDLE_GENERAL_GUESSES.every(w=>/^[A-Z]{5}$/.test(w)));
+ assert.ok(wordleDictionary(c,5).includes('ABERE'));assert.ok(!wordleDictionary(c,6).includes('ABERE'));
+ const game=generateGame(c,config('hitz_ezkutua'));
+ if(game.board.kind!=='hitz_ezkutua')throw Error('wrong board');
+ assert.ok(isWordleGuessAllowed(game.board,'ABERE'));assert.notEqual(game.board.word,'ABERE');
+ assert.throws(()=>generateGame({...c,dailyWordle:{...c.dailyWordle!,word_eu:'ABERE'}},config('hitz_ezkutua')));
+ const held={...c,entries:[...c.entries,{...c.entries[0],code:'TEST-HOLD-GENERAL',lemma_eu:'abere',editorial_state:'blocked'}]};
+ assert.ok(!wordleDictionary(held,5).includes('ABERE'));
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
+import { WORDLE_GENERAL_SOURCE } from '../data/wordleGeneral';
 import { isWordleGuessAllowed, wordleFeedback, wordleKeyboardFeedback } from '../engines/newGames';
 import type { SolvedMetrics } from './GameBoardInteractive';
 
@@ -93,7 +94,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const typeLetter=(letter:string)=>{setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
   return <section data-testid="daily-wordle-board" className="responsive-board mx-auto w-full max-w-xl space-y-3 sm:space-y-5">
     <div className="flex flex-wrap justify-between items-center gap-2 text-sm"><strong>{eu?'Gaurko hitza':'Palabra del día'} · {board.playDate}</strong><span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></div>
-    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. OSAHITZ hiztegian dauden hitzak bakarrik onartzen dira. Letrek kokapena adierazten dute.':'Adivina el término sanitario. Solo se admiten palabras del diccionario OSAHITZ. Las letras indican su posición.'}</p>
+    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. OSAHITZeko eta hautatutako hiztegi orokorreko hitzak onartzen dira. Eguneko soluzioa osasun-arlokoa da beti.':'Adivina el término sanitario. Se admiten palabras de OSAHITZ y del vocabulario general seleccionado. La solución diaria siempre es sanitaria.'}</p>
     <div data-testid="wordle-grid" className="mx-auto w-full max-w-[390px] grid gap-1 sm:gap-1.5" style={{gridTemplateColumns:'repeat('+board.length+', minmax(0,1fr))'}}>
       {Array.from({length:6},(_,r)=>{
         const attempted=session.guesses[r],feedback=attempted?wordleFeedback(board.word,attempted):null;
@@ -131,5 +132,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
       {[[eu?'Jokatuta':'Jugadas',stats.length],[eu?'Asmatuta':'Victorias',wins],[eu?'Bolada':'Racha',streak]].map(([label,n])=><div key={label} className="space-y-1"><p className="text-xs text-[#51646F]">{label}</p><p className="text-xl font-bold tabular-nums">{n}</p></div>)}
     </div>
     <p className="text-xs text-[#51646F]">{eu?'Estatistikak gailu honetako nabigatzailean gordetzen dira.':'Las estadísticas se guardan en este navegador.'}</p>
+    {board.length===5&&<details className="text-xs text-[#51646F]"><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary><p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p></details>}
   </section>;
 }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { VISUAL_PILOT } from '../src/data/visualPilot';
 import { SERVIER_ASSETS } from '../src/data/servierAssets';
-import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards,visualCredits,selectVisualSource,visualChoices } from '../src/data/visualLexicon';
+import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards,visualCredits,selectVisualSource,visualChoices,selectVisualPracticeSource } from '../src/data/visualLexicon';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 test('every visual pilot record points to an unchanged original SVG and unique lexical code',()=>{
  const ids=new Set(),codes=new Set();
@@ -70,4 +70,16 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  assert.equal(visualChoices([correct],correct,'only').length,1);
  const availableSameGroup=practiceVisualCards(cards).filter(c=>c.group===correct.group&&!visualCardsConflict(c,correct));
  if(availableSameGroup.length>=3)assert.ok(options.every(c=>c.group===correct.group));
+});
+
+ test('mixed practice rotates existing representations without duplicate concepts',()=>{
+ const all=visualCards(buildDemoCorpus(),'all'),ids=new Set<string>();
+ for(let i=0;i<30;i++){
+  const cards=selectVisualPracticeSource(all,'mixed','round-'+i);
+  assert.equal(cards.length,165);assert.equal(new Set(cards.map(c=>c.code)).size,165);
+  assert.deepEqual(cards,selectVisualPracticeSource(all,'mixed','round-'+i));
+  ids.add(cards.find(c=>c.eu==='bihotz')!.id);
+ }
+ assert.equal(ids.size,2);
+ assert.deepEqual(selectVisualPracticeSource(all,'servier','fixed'),selectVisualSource(all,'servier'));
 });
