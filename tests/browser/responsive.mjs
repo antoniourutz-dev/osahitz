@@ -65,7 +65,7 @@ async function testApp(page,label){
   await page.getByTestId('visual-identify-feedback').waitFor();
   await page.getByRole('button',{name:'Siguiente',exact:true}).click();
   await page.getByTestId('visual-tab-dictionary').click();
-  await page.locator('#visual-search').fill('bihotz');
+  await page.locator('#visual-search').fill('"bihotz"');
   assert.equal(await page.getByTestId('visual-card').count(),1);
   await page.getByTestId('visual-card').first().click();
   await page.getByTestId('visual-detail').waitFor();

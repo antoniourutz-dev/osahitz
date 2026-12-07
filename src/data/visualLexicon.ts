@@ -9,6 +9,10 @@ export const VISUAL_GROUPS: {id: VisualGroup; eu:string; es:string}[] = [
   {id:'care',eu:'Zainketak',es:'Cuidados y protección'},
   {id:'people',eu:'Pertsonak eta lekuak',es:'Personas y lugares'},
   {id:'pediatrics',eu:'Pediatria eta emagintza',es:'Pediatría y obstetricia'},
+  {id:'symptoms',eu:'Sintomak eta gaixotasunak',es:'Síntomas y enfermedades'},
+  {id:'services',eu:'Zerbitzuak',es:'Servicios y especialidades'},
+  {id:'medication',eu:'Sendagaiak eta elikadura',es:'Medicamentos y nutrición'},
+  {id:'diagnosis',eu:'Probak eta diagnostikoa',es:'Pruebas y diagnóstico'},
 ];
 export interface VisualCard extends VisualRecord { accepted: string[]; }
 export const visualNormalize = (s:string) => s.normalize('NFC').trim().toLocaleLowerCase('eu').replace(/[‐‑‒–—]/g,'-').replace(/\s*-\s*/g,'-').replace(/\s+/g,' ');
@@ -28,16 +32,26 @@ export function acceptsVisualAnswer(card:VisualCard, answer:string):boolean{
   return Boolean(v)&&card.accepted.some(a=>visualNormalize(a)===v);
 }
 export function searchVisualCards(cards:readonly VisualCard[],query:string,group:VisualGroup|'all'):VisualCard[]{
-  const q=visualNormalize(query);
-  return cards.filter(c=>(group==='all'||c.group===group)&&(!q||[c.eu,c.es,...c.accepted].some(s=>/[*?]/.test(q)?matchesLexikoPattern(s,q):s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q.normalize('NFD').replace(/[\u0300-\u036f]/g,'')))));
+  const norm=(s:string)=>visualNormalize(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const q=norm(query),exact=q.length>1&&q.startsWith('"')&&q.endsWith('"');
+  return cards.filter(c=>(group==='all'||c.group===group)&&(!q||[c.eu,c.es,...c.accepted].some(s=>exact?norm(s)===q.slice(1,-1):/[*?]/.test(q)?matchesLexikoPattern(s,q):norm(s).includes(q))));
+}
+export function practiceVisualCards(cards:readonly VisualCard[]):VisualCard[]{return cards.filter(c=>c.practice);}
+export function visualCardsConflict(a:VisualCard,b:VisualCard):boolean{
+  return a.code===b.code||Boolean(a.family&&a.family===b.family)||a.accepted.some(x=>b.accepted.some(y=>visualNormalize(x)===visualNormalize(y)));
 }
 export function sampleVisual(cards:readonly VisualCard[],count:number,seed:string):VisualCard[]{
-  return shuffleDeterministic(cards,createSeededRng(seed)).slice(0,Math.max(0,count));
+  const result:VisualCard[]=[];
+  for(const card of shuffleDeterministic(practiceVisualCards(cards),createSeededRng(seed))){
+    if(result.length>=count)break;
+    if(!result.some(other=>visualCardsConflict(other,card)))result.push(card);
+  }
+  return result;
 }
 export interface VisualPairRound { images:VisualCard[]; words:VisualCard[]; }
 export function visualPairs(cards:readonly VisualCard[],seed:string,count=6):VisualPairRound{
   const images=sampleVisual(cards,count,seed);
-  return {images,words:sampleVisual(images,images.length,seed+':words')};
+  return {images,words:shuffleDeterministic(images,createSeededRng(seed+':words'))};
 }
 export function visualGridWord(value:string):string{
   return /^[\p{L}]+$/u.test(value)?value.normalize('NFC').toLocaleUpperCase('eu'):'';
@@ -49,7 +63,7 @@ type Cell={letter:string;dirs:Set<'H'|'V'>};
 const key=(r:number,c:number)=>r+','+c;
 function at(p:Place,i:number){return {r:p.row+(p.dir==='V'?i:0),c:p.col+(p.dir==='H'?i:0)};}
 function construct(cards:VisualCard[],seed:string,target:number):Place[]{
-  const rng=createSeededRng(seed), candidates=shuffleDeterministic(cards,rng).map(card=>({card,word:visualGridWord(card.eu)})).filter(x=>x.word.length>=4&&x.word.length<=12);
+  const rng=createSeededRng(seed), candidates=sampleVisual(cards,cards.length,seed).map(card=>({card,word:visualGridWord(card.eu)})).filter(x=>x.word.length>=4&&x.word.length<=12);
   const seen=new Set<string>(), unique=candidates.filter(x=>!seen.has(x.word)&&Boolean(seen.add(x.word)));
   if(!unique.length)return [];
   const first=unique[0], placed:Place[]=[{...first,row:0,col:0,dir:'H'}],cells=new Map<string,Cell>();

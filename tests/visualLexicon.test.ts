@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { VISUAL_PILOT } from '../src/data/visualPilot';
-import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs } from '../src/data/visualLexicon';
+import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards } from '../src/data/visualLexicon';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 test('every visual pilot record points to an unchanged original SVG and unique lexical code',()=>{
  const ids=new Set(),codes=new Set();
@@ -27,4 +27,14 @@ test('visual crossword is connected, bounded, and crossing letters agree',()=>{
  const edges=new Map(board.entries.map(e=>[e.card.id,new Set<string>()]));const owners=new Map<string,string[]>();for(const e of board.entries){for(let i=0;i<e.word.length;i++){const k=(e.row+(e.dir==='V'?i:0))+','+(e.col+(e.dir==='H'?i:0));const old=owners.get(k)||[];for(const id of old){edges.get(id)!.add(e.card.id);edges.get(e.card.id)!.add(id);}owners.set(k,[...old,e.card.id]);}}
  const seen=new Set<string>(),stack=[board.entries[0].card.id];while(stack.length){const v=stack.pop()!;if(seen.has(v))continue;seen.add(v);stack.push(...edges.get(v)!);}assert.equal(seen.size,board.entries.length);
  }
+});
+
+test('expanded catalogue has 165 distinct concepts; context excluded from games',()=>{
+ const cards=visualCards(buildDemoCorpus());assert.equal(cards.length,165);
+ assert.ok(practiceVisualCards(cards).length>58);assert.ok(practiceVisualCards(cards).length<165);
+ for(const seed of Array.from({length:20},(_,i)=>'pair-'+i)){
+  const round=visualPairs(cards,seed);assert.equal(round.images.length,6);
+  for(const [i,a] of round.images.entries()){assert.ok(a.practice);for(const b of round.images.slice(i+1))assert.equal(visualCardsConflict(a,b),false);}
+ }
+ assert.equal(searchVisualCards(cards,'"bihotz"','all').length,1);
 });
