@@ -65,7 +65,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     if(prev.result!=='playing')return;
     if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');return;}
     if(!isWordleGuessAllowed(board,guess)){
-      setNotice(eu?'Hitz hori ez dago OSAHITZ hiztegian. Ez duzu saiakerarik galdu.':'Esta palabra no está en el diccionario de OSAHITZ. No pierdes ningún intento.');
+      setNotice(eu?'Hitz hori ez dago onartutako hitzen zerrendan. Ez duzu saiakerarik galdu.':'Esta palabra no está en el vocabulario admitido. No pierdes ningún intento.');
       inputRef.current?.focus();return;
     }
     const guesses=[...prev.guesses,guess],result=guess===board.word?'won':guesses.length===6?'lost':'playing';
@@ -88,7 +88,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
   return <section data-testid="daily-wordle-board" className="responsive-board mx-auto w-full max-w-xl space-y-3 sm:space-y-5">
     <div className="flex flex-wrap justify-between items-center gap-2 text-sm"><strong>{eu?'Gaurko hitza':'Palabra del día'} · {board.playDate}</strong><span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></div>
-    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. OSAHITZ hiztegian dauden hitzak bakarrik onartzen dira. Letrek kokapena adierazten dute.':'Adivina el término sanitario. Solo se admiten palabras del diccionario OSAHITZ. Las letras indican su posición.'}</p>
+    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. Bost letrako hiztegi-hitz orokorrak eta sanitarioak onartzen dira. Letrek kokapena adierazten dute.':'Adivina el término sanitario. Puedes intentar palabras generales o sanitarias de cinco letras recogidas en los diccionarios admitidos. Las letras indican su posición.'}</p>
     <div data-testid="wordle-grid" className="mx-auto w-full max-w-[390px] grid gap-1 sm:gap-1.5" style={{gridTemplateColumns:'repeat('+board.length+', minmax(0,1fr))'}}>
       {Array.from({length:6},(_,r)=>{
         const attempted=session.guesses[r],feedback=attempted?wordleFeedback(board.word,attempted):null;
@@ -120,5 +120,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
       {[[eu?'Jokatuta':'Jugadas',stats.length],[eu?'Asmatuta':'Victorias',wins],[eu?'Bolada':'Racha',streak]].map(([label,n])=><div key={label} className="space-y-1"><p className="text-xs text-[#51646F]">{label}</p><p className="text-xl font-bold tabular-nums">{n}</p></div>)}
     </div>
     <p className="text-xs text-[#51646F]">{eu?'Estatistikak gailu honetako nabigatzailean gordetzen dira.':'Las estadísticas se guardan en este navegador.'}</p>
+    <p className="text-xs text-[#51646F]">{eu?'Hitz orokorren iturria: ':'Fuente de palabras generales: '}<a className="underline" href="https://adimen.ehu.eus/web/MCR" target="_blank" rel="noopener noreferrer">Euskal WordNet (E. Pociello, E. Agirre, I. Aldezabal)</a>, <a className="underline" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · {eu?'egokitutako lema-zerrenda':'lista de lemas adaptada'}.</p>
   </section>;
 }
