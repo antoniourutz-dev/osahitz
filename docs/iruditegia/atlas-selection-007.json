@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-007",
+  "items": [
+    {
+      "id": "digestive",
+      "eu": "Digestio-aparatua",
+      "es": "Aparato digestivo",
+      "page": "https://smart.servier.com/smart_image/complete-digestive-apparatus/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/syst_dig_complet.png",
+      "aspect": 0.268,
+      "src": "/iruditegia/servier/atlas/digestive.png",
+      "author": "Servier Medical Art",
+      "license": "CC BY 4.0"
+    },
+    {
+      "id": "urinary",
+      "eu": "Emakumearen gernu-aparatua",
+      "es": "Aparato urinario femenino",
+      "page": "https://smart.servier.com/smart_image/urinary-tract/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/App_urinaire_femme.png",
+      "aspect": 0.586,
+      "src": "/iruditegia/servier/atlas/urinary.png",
+      "author": "Servier Medical Art",
+      "license": "CC BY 4.0"
+    },
+    {
+      "id": "skeleton",
+      "eu": "Hezurdura",
+      "es": "Esqueleto",
+      "page": "https://smart.servier.com/smart_image/skeleton-face/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/squelette_03.png",
+      "aspect": 0.418,
+      "src": "/iruditegia/servier/atlas/skeleton.png",
+      "author": "Servier Medical Art",
+      "license": "CC BY 4.0"
+    },
+    {
+      "id": "respiratory",
+      "eu": "Trakea eta bronkioak",
+      "es": "Tráquea y bronquios",
+      "page": "https://smart.servier.com/smart_image/lungs/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/poumon_01.png",
+      "aspect": 0.9383116883116883,
+      "src": "/iruditegia/servier/atlas/respiratory.png",
+      "author": "Servier Medical Art",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "selection_basis": "Exact original PNGs inspected, markers manually placed against visible structures"
+}

@@ -3,14 +3,16 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Grid
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { VISUAL_GROUPS, acceptsVisualAnswer, buildVisualCrossword, crosswordCells, newVisualSeed, practiceVisualCards, sampleVisual, searchVisualCards, visualCards, visualPairs, selectVisualSource, visualSourceOptions, visualCredits, isServier, type VisualSource, type VisualCard, type VisualCrossword } from '../data/visualLexicon';
 import type { VisualGroup } from '../data/visualPilot';
+import { AnatomyAtlasView } from './AnatomyAtlasView';
 
-type Mode='dictionary'|'identify'|'pairs'|'crossword'|'sheets';
+type Mode='dictionary'|'identify'|'pairs'|'crossword'|'sheets'|'atlas';
 const MODES:{id:Mode;eu:string;es:string;icon:typeof BookOpen}[]=[
  {id:'dictionary',eu:'Iruditegia',es:'Diccionario visual',icon:BookOpen},
  {id:'identify',eu:'Irudia eta hitza',es:'Imagen y palabra',icon:Image},
  {id:'pairs',eu:'Irudi-bikoteak',es:'Parejas',icon:Layers},
  {id:'crossword',eu:'Irudi-gurutzegramak',es:'Crucigramas',icon:Grid3X3},
  {id:'sheets',eu:'Irudi-fitxak',es:'Fichas',icon:Printer},
+ {id:'atlas',eu:'Anatomia-atlasa',es:'Atlas anatómico',icon:BookOpen},
 ];
 const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0D7A82] px-4 py-2.5 text-sm font-bold text-white cursor-pointer hover:bg-[#095C63] disabled:opacity-50 disabled:cursor-not-allowed';
 const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 py-2 text-sm font-semibold text-[#31545B] cursor-pointer hover:border-[#0D7A82] disabled:opacity-50 disabled:cursor-not-allowed';
@@ -39,15 +41,16 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',onBack}:
      <div className="min-w-0"><p className="text-xs font-bold tracking-wider uppercase text-[#0D7A82]">{eu?'Ikasi irudien bidez':'Aprende con imágenes'}</p><h1 className="font-display text-2xl sm:text-4xl font-extrabold mt-1">Iruditegia</h1><p className="text-sm text-[#31545B] mt-1">{eu?'Osasun-hiztegi bisuala: ikasi, jolastu eta inprimatu.':'Vocabulario sanitario visual: consulta, practica e imprime.'}</p><p className="mt-2 text-xs font-semibold text-[#095C63]">{cards.length} {eu?'kontzeptu · '+practiceVisualCards(cards).length+' praktikatzeko':'conceptos · '+practiceVisualCards(cards).length+' para practicar'}{corpus.sourceMode==='demo'?(eu?' · kopia lokala':' · copia local'):''}</p></div>
      <div aria-hidden="true" className="shrink-0 rounded-2xl bg-white/80 p-2 w-16 h-16 sm:w-24 sm:h-24"><img src="/iruditegia/healthicons/outline/body/heart-organ.svg" alt="" className="w-full h-full object-contain"/></div>
     </header>
-    <nav aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+    <nav aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
      {MODES.map(m=><button type="button" key={m.id} data-testid={'visual-tab-'+m.id} aria-pressed={mode===m.id} onClick={()=>chooseMode(m.id)} className={'min-h-12 flex items-center gap-2 sm:flex-col sm:justify-center p-2.5 rounded-xl border text-xs font-bold text-left sm:text-center cursor-pointer '+(mode===m.id?'bg-[#0D7A82] text-white border-[#0D7A82]':'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]')}><m.icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{eu?m.eu:m.es}</span></button>)}
     </nav>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    {mode!=='atlas'&&<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
      <div className="min-w-0"><label htmlFor="visual-source" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Irudi-bilduma':'Colección de imágenes'}</label><select id="visual-source" value={source} onChange={e=>{setSource(e.target.value as VisualSource);setGroup('all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm">{visualSourceOptions(allCards).map(s=><option key={s.id} value={s.id}>{eu?s.eu:s.es} ({selectVisualSource(allCards,s.id).length})</option>)}</select></div>
      <div className="min-w-0"><label htmlFor="visual-group" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Arloa':'Categoría'}</label>
      <select id="visual-group" value={group} onChange={e=>{setGroup(e.target.value as VisualGroup|'all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm"><option value="all">{eu?'Arlo guztiak':'Todas las categorías'} ({mode==='dictionary'?cards.length:practiceVisualCards(cards).length})</option>{VISUAL_GROUPS.filter(g=>cards.some(c=>c.group===g.id&&(mode==='dictionary'||c.practice))||g.id===group).map(g=><option key={g.id} value={g.id}>{eu?g.eu:g.es} ({cards.filter(c=>c.group===g.id&&(mode==='dictionary'||c.practice)).length})</option>)}</select></div>
-    </div>
+    </div>}
    </div>
+   {mode==='atlas'&&<AnatomyAtlasView lang={lang} corpus={corpus}/>}
    {mode==='dictionary'&&<Dictionary key={source+':'+group} cards={pool} variants={allCards} eu={eu} onReset={reset}/>}
    {mode==='identify'&&(pool.length?<Identify key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
