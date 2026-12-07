@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
-import { wordleFeedback } from '../engines/newGames';
+import { isWordleGuessAllowed, wordleFeedback } from '../engines/newGames';
 import type { SolvedMetrics } from './GameBoardInteractive';
 
 export interface WordleSession { guesses:string[]; hint:boolean; startedAt:number; result:'playing'|'won'|'lost' }
@@ -13,7 +13,7 @@ export function restoreWordleSession(raw:unknown,board:HitzEzkutuaBoard):WordleS
   const guesses:string[]=[];
   if(Array.isArray(r.guesses))for(const guess of r.guesses){
     if(guesses.length===6||guesses.includes(board.word))break;
-    if(typeof guess==='string'&&new RegExp('^[A-Z]{'+board.length+'}$').test(guess))guesses.push(guess);
+    if(typeof guess==='string'&&isWordleGuessAllowed(board,guess))guesses.push(guess);
   }
   return {guesses,hint:r.hint===true,startedAt:typeof r.startedAt==='number'&&Number.isFinite(r.startedAt)?Math.min(Date.now(),Math.max(0,r.startedAt)):Date.now(),result:guesses.includes(board.word)?'won':guesses.length===6?'lost':'playing'};
 }
@@ -36,7 +36,20 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const current=useRef(session);
   useEffect(()=>{
     const sync=()=>{setExpired(madridDate()!==board.playDate);};
-    sync();const timer=window.setInterval(sync,15000);
+    sync();
+    // Reconcile old same-day sessions that accepted arbitrary guesses. Keep
+    // valid attempts and leave all historical dates untouched.
+    try{
+      const key=STORAGE+board.playDate;
+      const raw=localStorage.getItem(key);
+      if(raw){
+        const previous=JSON.parse(raw);
+        const next=restoreWordleSession(previous,board);
+        if(JSON.stringify(previous)!==JSON.stringify(next))localStorage.setItem(key,JSON.stringify(next));
+        current.current=next;setSession(next);
+      }
+    }catch{setStorageOK(false);}
+    const timer=window.setInterval(sync,15000);
     const onStorage=(e:StorageEvent)=>{if(e.key===STORAGE+board.playDate||e.key===null){const next=readSession(board);current.current=next;setSession(next);}};
     window.addEventListener('storage',onStorage);window.addEventListener('focus',sync);
     return()=>{window.clearInterval(timer);window.removeEventListener('storage',onStorage);window.removeEventListener('focus',sync);};
@@ -51,6 +64,10 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     const saved=readSession(board),prev=saved.guesses.length>current.current.guesses.length?saved:current.current;
     if(prev.result!=='playing')return;
     if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');return;}
+    if(!isWordleGuessAllowed(board,guess)){
+      setNotice(eu?'Hitz hori ez dago OSAHITZ hiztegian. Ez duzu saiakerarik galdu.':'Esta palabra no está en el diccionario de OSAHITZ. No pierdes ningún intento.');
+      inputRef.current?.focus();return;
+    }
     const guesses=[...prev.guesses,guess],result=guess===board.word?'won':guesses.length===6?'lost':'playing';
     const next:WordleSession={...prev,hint:prev.hint||current.current.hint,guesses,result};
     persist(next);setGuess('');setNotice('');
@@ -70,8 +87,8 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};
   const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
   return <section data-testid="daily-wordle-board" className="responsive-board mx-auto w-full max-w-xl space-y-3 sm:space-y-5">
-    <div className="flex flex-wrap justify-between items-center gap-2 text-sm"><strong>{eu?'Gaurko hitza':'Palabra del día'} · {board.playDate}</strong><span>{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></div>
-    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. Letra bakoitzaren koloreak eta ikurrak kokapena adierazten dute.':'Adivina el término sanitario. Cada letra indica si está en su posición, en otra o si no aparece.'}</p>
+    <div className="flex flex-wrap justify-between items-center gap-2 text-sm"><strong>{eu?'Gaurko hitza':'Palabra del día'} · {board.playDate}</strong><span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></div>
+    <p className="text-sm text-[#51646F]">{eu?'Asmatu osasun-hitza. OSAHITZ hiztegian dauden hitzak bakarrik onartzen dira. Letrek kokapena adierazten dute.':'Adivina el término sanitario. Solo se admiten palabras del diccionario OSAHITZ. Las letras indican su posición.'}</p>
     <div data-testid="wordle-grid" className="mx-auto w-full max-w-[390px] grid gap-1 sm:gap-1.5" style={{gridTemplateColumns:'repeat('+board.length+', minmax(0,1fr))'}}>
       {Array.from({length:6},(_,r)=>{
         const attempted=session.guesses[r],feedback=attempted?wordleFeedback(board.word,attempted):null;

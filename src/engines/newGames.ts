@@ -17,9 +17,22 @@ function definitions(corpus: CorpusSnapshot, config: GameConfig) {
     seenTerms.add(term); seenClues.add(clue); return true;
   });
 }
+/** Use precisely the student dictionary's publication and blocklist boundary.
+ *  Case-insensitive exact single-word lemmas; never manufacture a lemma by
+ *  removing punctuation, spaces or diacritics from a different entry.
+ */
+export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
+  return [...new Set(filterEligibleEntries(corpus).entries
+    .filter(e=>e.status==='published'&&e.lemma_eu.trim().length===length&&/^[A-Za-z]+$/.test(e.lemma_eu.trim()))
+    .map(e=>e.lemma_eu.trim().toUpperCase()))].sort();
+}
+export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{
+  return /^[A-Z]+$/.test(guess)&&guess.length===board.length&&Array.isArray(board.allowedGuesses)&&board.allowedGuesses.includes(guess);
+}
 function dailyRecord(corpus:CorpusSnapshot){
   const daily=parseDailyWordle(corpus.dailyWordle);
-  return daily && daily.play_date===madridDate() && corpus.entries.some(e=>e.code===daily.entry_code&&e.status==='published') ? daily : null;
+  return daily && daily.play_date===madridDate() &&
+    filterEligibleEntries(corpus).entries.some(e=>e.code===daily.entry_code&&e.status==='published'&&e.lemma_eu.trim().toUpperCase()===daily.word_eu) ? daily : null;
 }
 function scenarios(corpus:CorpusSnapshot,config:GameConfig):KontsultaScenario[]{
   const groups=config.selectedGroupIds||[];
@@ -73,7 +86,8 @@ export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameIns
     const e={...entry,lemma_eu:daily.word_eu.toLowerCase(),definition_eu:daily.definition_eu,meaning_es:daily.meaning_es};
     const canonical={...config,seed:'DAILY-'+daily.play_date,selectedGroupIds:allGroupIds(),selectedSpecialtyCodes:[],includedCodes:[],excludedCodes:[],restrictToIncludedCodes:false,allowProvisionalSpecialties:true,includePhrases:false,clueLang:'eu' as const,difficulty:'ertaina' as const};
     const clue=entryClue(e,'TARGET','1',canonical),word=daily.word_eu;
-    return buildInstance(corpus,canonical,{kind:'hitz_ezkutua',word,length:word.length,attempts:6,clue,playDate:daily.play_date},[e],[clue],{TARGET:word},
+    const allowedGuesses=wordleDictionary(corpus,word.length);
+    return buildInstance(corpus,canonical,{kind:'hitz_ezkutua',word,length:word.length,attempts:6,clue,playDate:daily.play_date,allowedGuesses},[e],[clue],{TARGET:word},
       'Asmatu gaurko osasun-hitza sei saiakeratan. Eguneko hitz bakarra da.',
       'Adivina la palabra sanitaria de hoy en seis intentos. Hay una sola palabra cada día.',word.length);
   }
@@ -132,6 +146,7 @@ export function validateNewGame(game:GameInstance):ValidationReport{
   if(!Object.keys(expected).length||Object.keys(game.solutions).length!==Object.keys(expected).length||Object.entries(expected).some(([k,v])=>game.solutions[k]!==v))errors.push('Inconsistent solutions.');
   if(b.kind==='hitz_ezkutua'){
     if(!/^[A-Z]{5,8}$/.test(b.word)||b.word.length!==b.length||b.attempts!==6||!/^\d{4}-\d{2}-\d{2}$/.test(b.playDate)||game.seed!=='DAILY-'+b.playDate||normalizeAnswer(b.clue.original)!==b.word||game.clues.length!==1||JSON.stringify(game.clues[0])!==JSON.stringify(b.clue)||!isValidDefinitionClue(b.clue,b.word,'eu'))errors.push('Invalid daily hidden word.');
+    if(!Array.isArray(b.allowedGuesses)||!b.allowedGuesses.includes(b.word)||new Set(b.allowedGuesses).size!==b.allowedGuesses.length||b.allowedGuesses.some(w=>typeof w!=='string'||!isWordleGuessAllowed(b,w)))errors.push('Invalid daily dictionary.');
   }else if(b.kind==='hitz_loturak'){
     const tiles=new Map(b.tiles.map(t=>[t.id,t]));
     if(b.tiles.length<4||tiles.size!==b.tiles.length||b.solutionOrder.length!==tiles.size||new Set(b.solutionOrder).size!==tiles.size||b.solutionOrder.some(id=>!tiles.has(id))||game.clues.length!==tiles.size||b.startClue!==formatClueText(game.clues[0],game.clueLang))errors.push('Invalid domino chain.');

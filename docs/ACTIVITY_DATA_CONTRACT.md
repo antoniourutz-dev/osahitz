@@ -6,13 +6,15 @@ La migración de Oposik `20261206071707_osahitz_daily_wordle_and_kontsulta` est�
 
 - `play_date`: fecha ISO YYYY-MM-DD, clave primaria. Día de Europe/Madrid.
 - `entry_code`: FK al código real en osasun_entries. La entrada debe permanecer publicada para que el reto se vea.
-- `word_eu`: lema sin espacios ni guiones, 5–8 letras A–Z (mayúsculas o minúsculas). Evitar siglas, formas flexionadas injustificadas y erratas.
+- `word_eu`: lema sin espacios ni guiones, exactamente 5 letras A–Z (mayúsculas o minúsculas), desde el 7 de diciembre de 2026. Evitar siglas, formas flexionadas injustificadas y erratas.
 - `definition_eu`: definición revisada, completa, que no contenga la solución.
 - `meaning_es`: equivalente en castellano revisado.
 - `status`: draft (por defecto), review, approved, published o blocked.
 - `reviewed_at`: fecha real de revisión; `review_note`: explicación del control editorial (obligatorios para published).
 
 El calendario debe tener una única palabra por fecha. Recomendada la planificación de 365 fechas sin repetir palabras, solo cuando exista material validado. No utilizar el estado publicado del diccionario como prueba automática de auditoría independiente. Congelar el lema, definición y traducción al publicar: no modificar el reto activo. Si hay una incidencia lingüística, bloquear el reto y comunicarla antes de cambiar la solución. El guard de base de datos impide cambiar o borrar la solución publicada de hoy o días pasados: se permite bloquearla sin alterar el contenido. RLS solo devuelve la fila publicada de hoy, nunca las futuras. La aplicación no inventa un Wordle alternativo cuando no hay fila.
+
+Los intentos se validan contra los lemas exactos en euskera del mismo catálogo publicado y no bloqueado que consulta el diccionario del alumno. Se ignoran las mayúsculas/minúsculas, no se aceptan formas inventadas ni se eliminan espacios interiores o signos para fabricar un lema. Una entrada no admitida no consume intentos. El conjunto de palabras permitidas se deriva de la instantánea del corpus cargada, no de las soluciones futuras ni de una lista externa. Los intentos antiguos no admitidos del reto activo se descartan al abrirlo de nuevo.
 
 La primera versión guarda intentos y resultados localmente, sin cuenta. Es un reto de aprendizaje, no una competición antifraude; el cliente conoce la solución del día. No almacenar identificadores de pacientes.
 

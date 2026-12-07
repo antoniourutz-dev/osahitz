@@ -203,15 +203,31 @@ async function testApp(page,label){
 }
 async function fixtures(page,label){
   for(const game of ['gurutzegrama','hitz_ezkutua','hitz_multzoak','hitzkodea','hitzeraikuntza','osasun_roskoa','osasun_espedientea','hitz_loturak','kontsulta']){
-    await page.goto(base+'/tests/browser/fixture.html?game='+game+'&eight=1');
+    await page.goto(base+'/tests/browser/fixture.html?game='+game);
     await page.getByTestId(game==='hitz_ezkutua'?'daily-wordle-board':'interactive-game-board').waitFor();
     await checkPage(page,label+' '+game);
     if(game==='hitz_ezkutua'){
       const input=page.getByRole('textbox',{name:'Escribe la palabra'});
-      await input.fill('AAAAAAAA');
-      await page.getByRole('button',{name:'Enviar',exact:true}).click();
+      const submit=page.getByRole('button',{name:'Enviar',exact:true});
+      const attempts=page.getByTestId('wordle-attempts');
+      await input.fill('AAAAA');
+      await submit.click();
+      assert.equal(await input.inputValue(),'AAAAA');
+      assert.match(await attempts.innerText(),/0\/6/);
+      await page.getByText('Esta palabra no está en el diccionario de OSAHITZ. No pierdes ningún intento.',{exact:true}).waitFor();
+      await checkPage(page,label+' rejected Wordle guess');
+      await input.fill('ZAURI');
+      await submit.click();
       assert.equal(await input.inputValue(),'');
+      assert.match(await attempts.innerText(),/1\/6/);
       await checkPage(page,label+' wordle feedback');
+      await page.reload();
+      await page.getByTestId('daily-wordle-board').waitFor();
+      assert.match(await attempts.innerText(),/1\/6/);
+      await input.fill('EZTUL');
+      await submit.click();
+      await page.getByText('¡Acertado!',{exact:true}).waitFor();
+      assert.match(await attempts.innerText(),/2\/6/);
     }
   }
   await page.goto(base+'/tests/browser/fixture.html?game=gurutzegrama&print=1');

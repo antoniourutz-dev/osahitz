@@ -191,7 +191,7 @@ const BLITZ_LIMIT_SEC = 180;
 export function GameBoardInteractive(props: Props) {
   if(props.game.board.kind==='hitz_ezkutua'){
     if(!validateGame(props.game).valid)return <p role="alert">{props.lang==='eu'?'Gaurko hitzaren datuak baliogabeak dira.':'Los datos de la palabra diaria no son válidos.'}</p>;
-    return <DailyWordleBoard key={props.game.board.playDate} board={props.game.board} lang={props.lang} onSolved={props.onSolved} onRefresh={props.onPlayAnother}/>;
+    return <DailyWordleBoard key={props.game.board.playDate+'::'+props.game.board.word} board={props.game.board} lang={props.lang} onSolved={props.onSolved} onRefresh={props.onPlayAnother}/>;
   }
   return <StandardGameBoard key={props.game.id+'::'+props.game.seed} {...props}/>;
 }
