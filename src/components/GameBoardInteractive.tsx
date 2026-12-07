@@ -1142,16 +1142,22 @@ function StandardGameBoard({
           r: number,
           c: number
         ) => {
-          if (!activeEntry) return;
-          const posInActive =
-            activeEntry.dir === 'H' ? c - activeEntry.c : r - activeEntry.r;
+          const cell = crosswordCells.get(`${r},${c}`);
+          const focusedEntry = activeEntry && cell?.ids.includes(activeEntry.id)
+            ? activeEntry : board.entries.find(entry=>cell?.ids.includes(entry.id));
+          if (!focusedEntry) return;
+          const posInActive = focusedEntry.dir === 'H' ? c - focusedEntry.c : r - focusedEntry.r;
+          if (focusedEntry.id !== activeCrosswordId) {
+            setActiveCrosswordId(focusedEntry.id);
+            setActiveCrosswordPos(posInActive);
+          }
 
           if (ev.key === ' ') {
             ev.preventDefault();
             const cellInfo = crosswordCells.get(`${r},${c}`);
             if (cellInfo && cellInfo.ids.length > 1) {
               const otherId =
-                cellInfo.ids[0] === activeEntry.id ? cellInfo.ids[1] : cellInfo.ids[0];
+                cellInfo.ids[0] === focusedEntry.id ? cellInfo.ids[1] : cellInfo.ids[0];
               const other = board.entries.find((e) => e.id === otherId);
               if (other) {
                 setActiveCrosswordId(other.id);
@@ -1161,15 +1167,18 @@ function StandardGameBoard({
             return;
           }
 
-          if (ev.key === 'Backspace') {
+          if (ev.key === 'Backspace' || ev.key === 'Delete') {
             ev.preventDefault();
             const currentLetter = crosswordLetterMap.get(`${r},${c}`);
             if (currentLetter) {
-              writeCrosswordCellLetter(activeEntry.id, posInActive, '');
-            } else if (posInActive > 0) {
+              writeCrosswordCellLetter(focusedEntry.id, posInActive, '');
+            } else if (ev.key === 'Backspace' && posInActive > 0) {
               const prevPos = posInActive - 1;
               setActiveCrosswordPos(prevPos);
-              writeCrosswordCellLetter(activeEntry.id, prevPos, '');
+              writeCrosswordCellLetter(focusedEntry.id, prevPos, '');
+              const nr = focusedEntry.r + (focusedEntry.dir === 'V' ? prevPos : 0);
+              const nc = focusedEntry.c + (focusedEntry.dir === 'H' ? prevPos : 0);
+              document.querySelector<HTMLButtonElement>(`[data-cw-cell="${nr},${nc}"]`)?.focus();
             }
             return;
           }
@@ -1204,11 +1213,11 @@ function StandardGameBoard({
             ev.preventDefault();
             const ch = normalizeAnswer(ev.key);
             if (!ch) return;
-            writeCrosswordCellLetter(activeEntry.id, posInActive, ch[0]);
-            const nextPos = Math.min(activeEntry.word.length - 1, posInActive + 1);
+            writeCrosswordCellLetter(focusedEntry.id, posInActive, ch[0]);
+            const nextPos = Math.min(focusedEntry.word.length - 1, posInActive + 1);
             setActiveCrosswordPos(nextPos);
-            const nr = activeEntry.r + (activeEntry.dir === 'V' ? nextPos : 0);
-            const nc = activeEntry.c + (activeEntry.dir === 'H' ? nextPos : 0);
+            const nr = focusedEntry.r + (focusedEntry.dir === 'V' ? nextPos : 0);
+            const nc = focusedEntry.c + (focusedEntry.dir === 'H' ? nextPos : 0);
             const btn = document.querySelector<HTMLButtonElement>(
               `[data-cw-cell="${nr},${nc}"]`
             );
@@ -1360,6 +1369,7 @@ function StandardGameBoard({
                           key={key}
                           type="button"
                           data-cw-cell={key}
+                          tabIndex={isCursorCell ? 0 : -1}
                           onKeyDown={(ev) => handleCellKeyDown(ev, r, c)}
                           onClick={() => {
                             playTapSound(soundEnabled);
@@ -1382,7 +1392,7 @@ function StandardGameBoard({
                             }
                             if(window.matchMedia('(pointer: coarse)').matches)crosswordInputRef.current?.focus();
                           }}
-                          aria-label={`${lang==='eu'?'Laukia':'Casilla'} ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}`}
+                          aria-label={`${lang==='eu'?'Laukia':'Casilla'} ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}${letter ? ` · ${letter}` : ''}`}
                           data-cw-active={inActive ? "true" : undefined}
                           style={{ fontSize: fitCrossword ? `clamp(6px, ${60 / board.grid_cols}cqw, 16px)` : 16 }}
                           className={`relative w-full aspect-square min-w-0 rounded-sm sm:rounded-md border-2 flex items-center justify-center font-mono text-sm sm:text-base font-extrabold transition-all cursor-pointer focus:outline-none ${

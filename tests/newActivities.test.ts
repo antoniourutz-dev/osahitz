@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { activityFixture } from './activityFixture';
 import { allGroupIds } from '../src/data/oposikAdapter';
 import { madridDate, parseKontsultaScenario } from '../src/data/activityRecords';
-import { isWordleGuessAllowed, wordleDictionary, wordleFeedback } from '../src/engines/newGames';
+import { isWordleGuessAllowed, wordleDictionary, wordleFeedback, wordleKeyboardFeedback } from '../src/engines/newGames';
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { getDailyChallengeSpec } from '../src/storage/playerProgress';
 import { restoreWordleSession } from '../src/components/DailyWordleBoard';
@@ -87,4 +87,11 @@ test('Wordle accepts only exact published Basque dictionary lemmas of the reques
   assert.ok(!validateGame({...game,board:{...game.board,allowedGuesses:['ZAURI']}}).valid);
   assert.throws(()=>generateGame({...extended,entries:extended.entries.map(e=>e.code===c.dailyWordle!.entry_code?{...e,editorial_state:'blocked'}:e)},config('hitz_ezkutua')));
   assert.throws(()=>generateGame({...extended,dailyWordle:{...c.dailyWordle!,word_eu:'ZAURI'}},config('hitz_ezkutua')));
+});
+
+
+test('Wordle keyboard preserves the strongest known status across duplicate letters and guesses',()=>{
+  assert.deepEqual(wordleKeyboardFeedback('KAKAO',['AAAAA','AKKAA']),{A:'exact',K:'exact'});
+  assert.deepEqual(wordleKeyboardFeedback('KAKAO',['AKKAA','XXXXX']),{A:'exact',K:'exact',X:'absent'});
+  assert.equal(wordleKeyboardFeedback('KAKAO',['OKKKK']).O,'present');
 });

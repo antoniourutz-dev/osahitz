@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { VISUAL_PILOT } from '../src/data/visualPilot';
 import { SERVIER_ASSETS } from '../src/data/servierAssets';
-import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards,visualCredits,selectVisualSource } from '../src/data/visualLexicon';
+import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards,visualCredits,selectVisualSource,visualChoices } from '../src/data/visualLexicon';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 test('every visual pilot record points to an unchanged original SVG and unique lexical code',()=>{
  const ids=new Set(),codes=new Set();
@@ -56,4 +56,18 @@ test('Servier originals are hashed, licensed and variants of the same lexical co
  const entry={code:base.code,lemma_eu:base.eu,meaning_es:base.es,definition_eu:'',entry_type:'term',category_general:'',editorial_state:'approved',status:'published'};
  const live={...corpus,sourceMode:'oposik' as const,entries:[entry]};
  assert.equal(visualCards(live,'all').length,2);assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]},'all').length,0);
+});
+
+
+test('visual recognition options are deterministic, relevant and never ambiguous aliases',()=>{
+ const cards=visualCards(buildDemoCorpus(),'all');
+ const correct=cards.find(c=>c.eu==='bihotz'&&c.practice)!;
+ const options=visualChoices(cards,correct,'options');
+ assert.equal(options.length,4);assert.deepEqual(options,visualChoices(cards,correct,'options'));
+ assert.equal(options.filter(c=>c.id===correct.id).length,1);
+ assert.ok(options.every(c=>c.practice));
+ for(const [i,a] of options.entries())for(const b of options.slice(i+1))assert.equal(visualCardsConflict(a,b),false);
+ assert.equal(visualChoices([correct],correct,'only').length,1);
+ const availableSameGroup=practiceVisualCards(cards).filter(c=>c.group===correct.group&&!visualCardsConflict(c,correct));
+ if(availableSameGroup.length>=3)assert.ok(options.every(c=>c.group===correct.group));
 });

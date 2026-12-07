@@ -1,11 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Grid3X3, Image, Layers, Printer, RefreshCw, Search, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
-import { VISUAL_GROUPS, acceptsVisualAnswer, buildVisualCrossword, crosswordCells, newVisualSeed, practiceVisualCards, sampleVisual, searchVisualCards, visualCards, visualPairs, selectVisualSource, visualSourceOptions, visualCredits, isServier, type VisualSource, type VisualCard, type VisualCrossword } from '../data/visualLexicon';
+import { VISUAL_GROUPS, acceptsVisualAnswer, buildVisualCrossword, crosswordCells, newVisualSeed, practiceVisualCards, sampleVisual, searchVisualCards, visualCards, visualPairs, visualChoices, selectVisualSource, visualSourceOptions, visualCredits, isServier, type VisualSource, type VisualCard, type VisualCrossword } from '../data/visualLexicon';
 import type { VisualGroup } from '../data/visualPilot';
 import { AnatomyAtlasView } from './AnatomyAtlasView';
 
 type Mode='dictionary'|'identify'|'pairs'|'crossword'|'sheets'|'atlas';
+type IdentifyMethod='write'|'choose';
+type ImageStatus='loading'|'ready'|'failed';
 const MODES:{id:Mode;eu:string;es:string;icon:typeof BookOpen}[]=[
  {id:'dictionary',eu:'Iruditegia',es:'Diccionario visual',icon:BookOpen},
  {id:'identify',eu:'Irudia eta hitza',es:'Imagen y palabra',icon:Image},
@@ -17,10 +19,10 @@ const MODES:{id:Mode;eu:string;es:string;icon:typeof BookOpen}[]=[
 const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0D7A82] px-4 py-2.5 text-sm font-bold text-white cursor-pointer hover:bg-[#095C63] disabled:opacity-50 disabled:cursor-not-allowed';
 const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 py-2 text-sm font-semibold text-[#31545B] cursor-pointer hover:border-[#0D7A82] disabled:opacity-50 disabled:cursor-not-allowed';
 const panel='rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-5';
-function Picture({card,eu,showName=false,eager=false,className=''}:{card:VisualCard;eu:boolean;showName?:boolean;eager?:boolean;className?:string}){
+function Picture({card,eu,showName=false,eager=false,className='',onState}:{card:VisualCard;eu:boolean;showName?:boolean;eager?:boolean;className?:string;onState?:(state:ImageStatus)=>void}){
  const [failed,setFailed]=useState(false);
  const alt=showName?(eu?card.eu:card.es):(eu?'Irudi bidezko pista':'Pista visual');
- return <div className={'flex items-center justify-center min-w-0 '+className}>{failed?<span role="img" aria-label={alt} className="text-xs text-[#51646F] text-center">{eu?'Irudia ez dago erabilgarri':'Imagen no disponible'}</span>:<img src={card.src} alt={alt} loading={eager?'eager':'lazy'} decoding="async" draggable={false} onError={()=>setFailed(true)} className="w-full h-full max-h-full object-contain"/>}</div>;
+ return <div className={'flex items-center justify-center min-w-0 '+className}>{failed?<span role="img" aria-label={alt} className="text-xs text-[#51646F] text-center">{eu?'Irudia ez dago erabilgarri':'Imagen no disponible'}</span>:<img src={card.src} alt={alt} loading={eager?'eager':'lazy'} decoding="async" draggable={false} onLoad={()=>onState?.('ready')} onError={()=>{setFailed(true);onState?.('failed');}} className="w-full h-full max-h-full object-contain"/>}</div>;
 }
 function Empty({eu,onReset}:{eu:boolean;onReset:()=>void}){
  return <div className={panel+' space-y-3 text-center'}><p className="text-sm text-[#51646F]">{eu?'Ez dago nahikoa irudi hautatutako arloan.':'No hay suficientes imágenes en la categoría seleccionada.'}</p><button className={secondary} onClick={onReset}>{eu?'Arlo guztiak':'Todas las categorías'}</button></div>;
@@ -28,6 +30,7 @@ function Empty({eu,onReset}:{eu:boolean;onReset:()=>void}){
 export function VisualLibraryView({lang,corpus,initialMode='dictionary',onBack}:{lang:UILang;corpus:CorpusSnapshot;initialMode?:Mode;onBack:()=>void}){
  const eu=lang==='eu',[mode,setMode]=useState<Mode>(initialMode),[group,setGroup]=useState<VisualGroup|'all'>('all');
  const [source,setSource]=useState<VisualSource>('mixed');
+ const [identifyMethod,setIdentifyMethod]=useState<IdentifyMethod>('write');
  const allCards=useMemo(()=>visualCards(corpus,'all'),[corpus]),cards=useMemo(()=>selectVisualSource(allCards,source),[allCards,source]), allPool=useMemo(()=>searchVisualCards(cards,'',group),[cards,group]);
  const pool=useMemo(()=>mode==='dictionary'?allPool:practiceVisualCards(allPool),[mode,allPool]);
  const [seed,setSeed]=useState(newVisualSeed);
@@ -52,7 +55,10 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',onBack}:
    </div>
    {mode==='atlas'&&<AnatomyAtlasView lang={lang} corpus={corpus}/>}
    {mode==='dictionary'&&<Dictionary key={source+':'+group} cards={pool} variants={allCards} eu={eu} onReset={reset}/>}
-   {mode==='identify'&&(pool.length?<Identify key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
+   {mode==='identify'&&<div role="group" aria-label={eu?'Praktika modua':'Modo de práctica'} className="no-print flex flex-wrap gap-2 justify-center">
+     {(['write','choose'] as const).map(method=><button type="button" key={method} data-testid={'visual-identify-'+method} aria-pressed={identifyMethod===method} onClick={()=>{if(identifyMethod!==method){setIdentifyMethod(method);setSeed(newVisualSeed());}}} className={identifyMethod===method?primary:secondary}>{method==='write'?(eu?'Hitza idatzi':'Escribir palabra'):(eu?'Hitza hautatu':'Elegir palabra')}</button>)}
+   </div>}
+   {mode==='identify'&&(pool.length?<Identify key={gameKey+':'+identifyMethod} method={identifyMethod} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='crossword'&&<Crossword key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>}
    {mode==='sheets'&&(pool.length?<Sheets key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
@@ -71,18 +77,23 @@ function Dictionary({cards,variants,eu,onReset}:{cards:VisualCard[];variants:Vis
   {pages>1&&<div className="flex justify-center gap-3 items-center"><button aria-label={eu?'Aurrekoa':'Anterior'} className={secondary} disabled={current===0} onClick={()=>{setPage(current-1);setDetail(null);}}><ChevronLeft className="w-4 h-4"/></button><span className="text-sm tabular-nums">{current+1} / {pages}</span><button aria-label={eu?'Hurrengoa':'Siguiente'} className={secondary} disabled={current+1===pages} onClick={()=>{setPage(current+1);setDetail(null);}}><ChevronRight className="w-4 h-4"/></button></div>}
  </section>;
 }
-function Identify({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void}){
+function Identify({cards,seed,eu,restart,method}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;method:IdentifyMethod}){
  const round=useMemo(()=>sampleVisual(cards,8,seed),[cards,seed]);
  const [index,setIndex]=useState(0),[input,setInput]=useState(''),[feedback,setFeedback]=useState<'right'|'wrong'|'skip'|null>(null),[score,setScore]=useState(0),[hint,setHint]=useState(false),[usedHint,setUsedHint]=useState(false),[attempts,setAttempts]=useState(0),[mistakes,setMistakes]=useState<string[]>([]);
+ const [imageStatus,setImageStatus]=useState<ImageStatus>('loading'),[unavailable,setUnavailable]=useState(0);
  const card=round[index],done=index>=round.length;
- function submit(e:FormEvent){e.preventDefault();if(!card||feedback||!input.trim())return;const ok=acceptsVisualAnswer(card,input);setFeedback(ok?'right':'wrong');if(ok&&attempts===0&&!usedHint)setScore(s=>s+1);if(!ok){setAttempts(n=>n+1);setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);}}
- function next(){setIndex(i=>i+1);setInput('');setFeedback(null);setHint(false);setUsedHint(false);setAttempts(0);}
+ const choices=useMemo(()=>card?visualChoices(cards,card,seed+':choices:'+index):[],[cards,card,seed,index]);
+ const choose=method==='choose'&&choices.length>=2;
+ function answer(value:string){if(!card||feedback||!value.trim()||imageStatus!=='ready')return;const ok=acceptsVisualAnswer(card,value);setFeedback(ok?'right':'wrong');if(ok&&attempts===0&&!usedHint)setScore(s=>s+1);if(!ok){setAttempts(n=>n+1);setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);}}
+ function submit(e:FormEvent){e.preventDefault();answer(input);}
+ function next(){setIndex(i=>i+1);setInput('');setFeedback(null);setHint(false);setUsedHint(false);setAttempts(0);setImageStatus('loading');}
  return <section className={panel+' no-print max-w-xl mx-auto space-y-4'} data-testid="visual-identify"><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudia eta hitza':'Imagen y palabra'}</h2><span className="text-xs font-bold tabular-nums text-[#0D7A82]">{Math.min(index+1,round.length)} / {round.length}</span></div>
- {done?<div data-testid="visual-identify-result" className="text-center space-y-4 py-5"><Check className="w-12 h-12 mx-auto text-[#15805E]"/><h3 className="text-2xl font-extrabold">{score} / {round.length}</h3><p className="text-sm text-[#51646F]">{eu?'Laguntzarik gabeko lehen saiakerak':'Aciertos al primer intento y sin pista'}</p>{mistakes.length>0&&<div className="text-sm text-[#51646F]"><strong>{eu?'Errepasatzeko':'Para repasar'}</strong><p>{mistakes.join(' · ')}</p></div>}<button className={primary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Beste partida bat':'Otra partida'}</button></div>:<>
- <p className="text-sm text-[#51646F]">{eu?'Idatzi irudian ageri den kontzeptua euskaraz.':'Escribe en euskera el concepto de la imagen.'}</p>
- <div className="rounded-2xl bg-[#F4F9F9] p-4"><Picture key={card.id} card={card} eu={eu} eager className="w-28 h-28 sm:w-40 sm:h-40 mx-auto"/></div>
- <form onSubmit={submit} className="space-y-2"><label htmlFor="visual-answer" className="text-sm font-bold">{eu?'Zure erantzuna':'Tu respuesta'}</label><input id="visual-answer" autoComplete="off" autoCapitalize="none" spellCheck={false} value={input} disabled={!!feedback} onChange={e=>setInput(e.target.value)} className="studio-input min-h-12 w-full px-3" placeholder={eu?'Idatzi euskaraz…':'Escribe en euskera…'}/>
- {!feedback?<div className="flex flex-wrap gap-2"><button type="submit" className={primary} disabled={!input.trim()}>{eu?'Egiaztatu':'Comprobar'}</button><button type="button" className={secondary} onClick={()=>{setHint(v=>!v);setUsedHint(true);}}>{eu?'Pista':'Pista'}</button><button type="button" className={secondary} onClick={()=>{setFeedback('skip');setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);}}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div>:null}</form>
+ {done?<div data-testid="visual-identify-result" className="text-center space-y-4 py-5"><Check className="w-12 h-12 mx-auto text-[#15805E]"/><h3 className="text-2xl font-extrabold">{score} / {round.length-unavailable}</h3><p className="text-sm text-[#51646F]">{eu?'Laguntzarik gabeko lehen saiakerak':'Aciertos al primer intento y sin pista'}</p>{unavailable>0&&<p className="text-sm text-[#51646F]">{unavailable} {eu?'irudi ez dira puntuazioan sartu':'imágenes no incluidas en la puntuación'}</p>}{mistakes.length>0&&<div className="text-sm text-[#51646F]"><strong>{eu?'Errepasatzeko':'Para repasar'}</strong><p>{mistakes.join(' · ')}</p></div>}<button className={primary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Beste partida bat':'Otra partida'}</button></div>:<>
+ <p className="text-sm text-[#51646F]">{choose?(eu?'Hautatu irudiari dagokion euskarazko hitza.':'Elige la palabra en euskera que corresponde a la imagen.'):(eu?'Idatzi irudian ageri den kontzeptua euskaraz.':'Escribe en euskera el concepto de la imagen.')}</p>
+ <div className="rounded-2xl bg-[#F4F9F9] p-4"><Picture key={card.id} card={card} eu={eu} eager onState={setImageStatus} className="w-36 h-36 sm:w-52 sm:h-52 mx-auto"/></div>
+ {imageStatus==='failed'?<div role="status" className="space-y-2"><p className="text-sm text-[#51646F]">{eu?'Irudia ezin izan da kargatu. Ez da puntuazioan sartuko.':'No se ha podido cargar la imagen. No contará en la puntuación.'}</p><button type="button" className={primary} onClick={()=>{setUnavailable(n=>n+1);next();}}>{eu?'Hurrengoa':'Siguiente'}<ArrowRight className="w-4 h-4"/></button></div>:<form onSubmit={submit} className="space-y-2">
+ {choose?<div data-testid="visual-choice-options" className="grid grid-cols-1 sm:grid-cols-2 gap-2">{choices.map(option=><button type="button" key={option.id} data-testid="visual-choice-option" disabled={!!feedback||imageStatus!=='ready'} className={secondary+' min-w-0 break-words'} onClick={()=>answer(option.eu)}>{option.eu}</button>)}</div>:<><label htmlFor="visual-answer" className="text-sm font-bold">{eu?'Zure erantzuna':'Tu respuesta'}</label><input id="visual-answer" autoComplete="off" autoCapitalize="none" spellCheck={false} value={input} disabled={!!feedback||imageStatus!=='ready'} onChange={e=>setInput(e.target.value)} className="studio-input min-h-12 w-full px-3" placeholder={eu?'Idatzi euskaraz…':'Escribe en euskera…'}/></>}
+ {!feedback?<div className="flex flex-wrap gap-2">{!choose&&<button type="submit" className={primary} disabled={!input.trim()||imageStatus!=='ready'}>{eu?'Egiaztatu':'Comprobar'}</button>}<button type="button" className={secondary} disabled={imageStatus!=='ready'} onClick={()=>{setHint(v=>!v);setUsedHint(true);}}>{eu?'Pista':'Pista'}</button><button type="button" className={secondary} disabled={imageStatus!=='ready'} onClick={()=>{setFeedback('skip');setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);}}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div>:null}</form>}
  {hint&&!feedback&&<p role="status" className="text-sm text-[#51646F]">{card.es}</p>}
  {feedback&&<div role="status" data-testid="visual-identify-feedback" className={'rounded-xl border p-3 space-y-1 '+(feedback==='right'?'bg-[#E7F5EB] border-[#BCDCC6]':'bg-[#FFF6E7] border-[#E8D4AF]')}><p className="font-bold text-sm">{feedback==='right'?(eu?'Ongi!':'¡Correcto!'):feedback==='wrong'?(eu?'Oraingoan ez.':'Esta vez no.'):(eu?'Erantzuna':'Respuesta')}</p>{feedback==='wrong'?<><p className="text-sm text-[#51646F]">{eu?'Saiatu berriro edo ikusi erantzuna.':'Puedes volver a intentarlo o ver la solución.'}</p><div className="flex flex-wrap gap-2"><button className={primary} onClick={()=>{setFeedback(null);setInput('');}}>{eu?'Saiatu berriro':'Reintentar'}</button><button className={secondary} onClick={()=>setFeedback('skip')}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div></>:<><p className="text-lg font-extrabold">{card.eu}</p><p className="text-sm text-[#51646F]">{card.es}</p>{card.accepted.length>1&&<p className="text-xs text-[#51646F]">{eu?'Beste formak:':'Otras formas:'} {card.accepted.filter(a=>a!==card.eu).join(' · ')}</p>}<button className={primary+' mt-2'} onClick={next}>{eu?'Hurrengoa':'Siguiente'}<ArrowRight className="w-4 h-4"/></button></>}</div>}
  </>}</section>;
