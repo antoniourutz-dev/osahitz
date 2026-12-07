@@ -1,0 +1,49 @@
+name: IRUDITEGIA-008AB verify and archive originals
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/archive-iruditegia.yml'
+      - 'scripts/archiveIruditegia.py'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify only or upload to private Oposik Storage
+        required: true
+        default: verify
+        type: choice
+        options: [verify, upload]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: iruditegia-original-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover existing artifact (do not redownload Servier kits)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47769897570 --repo "${GITHUB_REPOSITORY}" --name servier-extracted-originals-007 --dir "$RUNNER_TEMP/servier-007"
+      - name: Validate every original and produce inventory
+        run: python3 scripts/archiveIruditegia.py --archive-dir "$RUNNER_TEMP/servier-007" --report-dir "$RUNNER_TEMP/iruditegia-report"
+      - name: Explicit manual upload and SHA-256 read-back
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'upload'
+        env:
+          OPOSIK_STORAGE_SERVICE_ROLE_KEY: ${{ secrets.OPOSIK_STORAGE_SERVICE_ROLE_KEY }}
+        run: python3 scripts/archiveIruditegia.py --archive-dir "$RUNNER_TEMP/servier-007" --report-dir "$RUNNER_TEMP/iruditegia-report" --upload
+      - name: Store audit report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: iruditegia-008ab-audit
+          path: ${{ runner.temp }}/iruditegia-report/
+          retention-days: 90
