@@ -9,6 +9,7 @@ import { isWordleGuessAllowed, wordleDictionary, wordleFeedback } from '../src/e
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { getDailyChallengeSpec } from '../src/storage/playerProgress';
 import { restoreWordleSession } from '../src/components/DailyWordleBoard';
+import { WORDNET_WORDLE_GUESSES } from '../src/data/wordleGuessLexicon';
 import { assertGameSnapshot, DEFAULT_PRINT_SETTINGS } from '../src/storage/editorialLibrary';
 import { PrintSheetPreview } from '../src/components/PrintSheetPreview';
 import { buildGamePdfBytes } from '../src/exporters/pdfExporter';
@@ -62,7 +63,7 @@ test('Domino and consultation snapshots survive validation and print with option
   }
 });
 
-test('Wordle accepts only exact published Basque dictionary lemmas of the requested length',()=>{
+test('Wordle accepts exact published Basque dictionary lemmas and attested general five-letter guesses',()=>{
   const c=activityFixture(),base=c.entries[0];
   const extended={...c,entries:[...c.entries,
     {...base,code:'TEST-DRAFT',lemma_eu:'ABCDE',status:'draft' as const},
@@ -87,4 +88,25 @@ test('Wordle accepts only exact published Basque dictionary lemmas of the reques
   assert.ok(!validateGame({...game,board:{...game.board,allowedGuesses:['ZAURI']}}).valid);
   assert.throws(()=>generateGame({...extended,entries:extended.entries.map(e=>e.code===c.dailyWordle!.entry_code?{...e,editorial_state:'blocked'}:e)},config('hitz_ezkutua')));
   assert.throws(()=>generateGame({...extended,dailyWordle:{...c.dailyWordle!,word_eu:'ZAURI'}},config('hitz_ezkutua')));
+});
+
+
+test('WordNet guesses expand the vocabulary without creating daily answers',()=>{
+  const c=activityFixture(), base=c.entries[0];
+  assert.equal(WORDNET_WORDLE_GUESSES.length,1483);
+  assert.equal(new Set(WORDNET_WORDLE_GUESSES).size,WORDNET_WORDLE_GUESSES.length);
+  assert.ok(WORDNET_WORDLE_GUESSES.every(w=>/^[A-Z]{5}$/.test(w)));
+  assert.ok(WORDNET_WORDLE_GUESSES.includes('ABERE'));
+  assert.ok(!c.entries.some(e=>e.lemma_eu.toUpperCase()==='ABERE'));
+  assert.ok(wordleDictionary(c,5).includes('ABERE'));
+  assert.ok(!wordleDictionary(c,4).includes('ABERE'));
+  assert.ok(!wordleDictionary(c,5).includes('XXXXX'));
+  const blocked={...c,entries:[...c.entries,{...base,code:'TEST-WORDNET-BLOCKED',lemma_eu:'abere',status:'blocked' as const}]};
+  assert.ok(!wordleDictionary(blocked,5).includes('ABERE'));
+  const game=generateGame(c,config('hitz_ezkutua'));
+  if(game.board.kind!=='hitz_ezkutua')throw Error('wrong board');
+  assert.equal(game.board.word,c.dailyWordle!.word_eu);
+  assert.ok(isWordleGuessAllowed(game.board,'ABERE'));
+  assert.equal(restoreWordleSession({guesses:['ABERE'],result:'playing'},game.board).guesses.length,1);
+  assert.throws(()=>generateGame({...c,dailyWordle:null},config('hitz_ezkutua')));
 });
