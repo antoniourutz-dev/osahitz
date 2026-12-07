@@ -63,6 +63,19 @@ export function wordleFeedback(target: string, guess: string): LetterFeedback[] 
   for(let i=0;i<attempt.length;i++){if(marks[i]==='exact')continue;const n=remaining.get(attempt[i])||0;if(n>0){marks[i]='present';remaining.set(attempt[i],n-1);}}
   return marks;
 }
+/** Keep the strongest known status for each key, including repeated letters. */
+export function wordleKeyboardFeedback(target:string,guesses:readonly string[]):Record<string,LetterFeedback>{
+  const result:Record<string,LetterFeedback>={};
+  const rank:Record<LetterFeedback,number>={absent:0,present:1,exact:2};
+  for(const guess of guesses){
+    const marks=wordleFeedback(target,guess);
+    for(let i=0;i<guess.length;i++){
+      const letter=guess[i],mark=marks[i];
+      if(result[letter]===undefined||rank[mark]>rank[result[letter]])result[letter]=mark;
+    }
+  }
+  return result;
+}
 function entryClue(entry: OsasunEntry,id:string,label:string,config:GameConfig):ClueItem{
   return {id,label,...buildClueFields(entry,config.clueLang,config.difficulty),answer:entry.lemma_eu,original:entry.lemma_eu,explanation:entry.definition_eu+' · '+entry.meaning_es,sourceCode:entry.code,source:formatEntryProvenance(entry)};
 }

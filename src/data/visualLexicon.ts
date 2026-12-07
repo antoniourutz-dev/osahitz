@@ -84,6 +84,19 @@ export function sampleVisual(cards:readonly VisualCard[],count:number,seed:strin
   }
   return result;
 }
+/** Prefer plausible distractors from the same category, but never aliases,
+ * alternate illustrations of the same term, or contextual-only images. */
+export function visualChoices(cards:readonly VisualCard[],correct:VisualCard,seed:string,count=4):VisualCard[]{
+  const rng=createSeededRng(seed);
+  const eligible=shuffleDeterministic(practiceVisualCards(cards),rng);
+  const ordered=[...eligible.filter(c=>c.group===correct.group),...eligible.filter(c=>c.group!==correct.group)];
+  const chosen=[correct];
+  for(const candidate of ordered){
+    if(chosen.length>=Math.max(1,count))break;
+    if(!chosen.some(other=>visualCardsConflict(other,candidate)))chosen.push(candidate);
+  }
+  return shuffleDeterministic(chosen,rng);
+}
 export interface VisualPairRound { images:VisualCard[]; words:VisualCard[]; }
 export function visualPairs(cards:readonly VisualCard[],seed:string,count=6):VisualPairRound{
   const images=sampleVisual(cards,count,seed);
