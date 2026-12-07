@@ -1,0 +1,33 @@
+name: Import selected Servier Medical Art PNGs
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-servier.yml'
+permissions:
+  contents: write
+concurrency:
+  group: servier-import-main
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Fetch and verify official originals
+        run: |
+          python3 scripts/importServier.py
+          python3 scripts/importServier.py --check
+      - name: Save verified originals and inventory
+        run: |
+          git add -- public/iruditegia/servier docs/iruditegia/servier-import-006.json src/data/servierAssets.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "IRUDITEGIA-006: import verified Servier PNGs"
+          git push origin HEAD:main

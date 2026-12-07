@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "source": "Google Drive folder Osahitz; metadata only",
+  "kit_count": 49,
+  "total_bytes": 189529972,
+  "kits": [
+    {
+      "filename": "SMART-Tissues.pptx",
+      "bytes": 1876685,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Scientific-graphs.pptx",
+      "bytes": 432819,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Risk-Factors.pptx",
+      "bytes": 3159665,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Respiratory-system.pptx",
+      "bytes": 3744863,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Reproduction.pptx",
+      "bytes": 1570025,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Receptors-channels.pptx",
+      "bytes": 4647424,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-People.pptx",
+      "bytes": 12551695,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Parasitology.pptx",
+      "bytes": 2168424,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Paraclinical-exams.pptx",
+      "bytes": 4827927,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Ophthalmology.pptx",
+      "bytes": 3397271,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Oncology.pptx",
+      "bytes": 2255866,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Nucleic-acids.pptx",
+      "bytes": 1052560,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Neural-cells.pptx",
+      "bytes": 3120695,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Nervous-system.pptx",
+      "bytes": 6134467,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Muscles.pptx",
+      "bytes": 3593605,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Microbiology-cell-culture.pptx",
+      "bytes": 1916871,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Medical-equipment.pptx",
+      "bytes": 2444353,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Medical-acts.pptx",
+      "bytes": 1179213,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Lymphatic-system.pptx",
+      "bytes": 1369986,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Lipids.pptx",
+      "bytes": 2109099,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Lab-apparatus.pptx",
+      "bytes": 1631090,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Intracellular-components.pptx",
+      "bytes": 1879954,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Infectiology.pptx",
+      "bytes": 6347505,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Heart-physiology.pptx",
+      "bytes": 2487637,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Heart-pathophysiology.pptx",
+      "bytes": 5383873,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Genetics.pptx",
+      "bytes": 633818,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-General-items.pptx",
+      "bytes": 830012,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-ENT.pptx",
+      "bytes": 3935882,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Endocrinology.pptx",
+      "bytes": 4053005,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Emergency-equipment.pptx",
+      "bytes": 1119619,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Embryology.pptx",
+      "bytes": 1214306,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Drugs.pptx",
+      "bytes": 1148413,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Digestive-system.pptx",
+      "bytes": 8417803,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Dietetics.pptx",
+      "bytes": 5842889,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Diabetes.pptx",
+      "bytes": 1918727,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Dermatology.pptx",
+      "bytes": 10290260,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Chemistry.pptx",
+      "bytes": 1451526,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Cell-membrane.pptx",
+      "bytes": 2227194,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Bone-structure.pptx",
+      "bytes": 4501916,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Bones.pptx",
+      "bytes": 11542612,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Bone-fractures.pptx",
+      "bytes": 2789482,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Blood-immunology.pptx",
+      "bytes": 3919201,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Arteries-physiology.pptx",
+      "bytes": 5223452,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Arteries-pathophysiology.pptx",
+      "bytes": 2425800,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Arteries-atherothrombosis.pptx",
+      "bytes": 7205004,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Animals.pptx",
+      "bytes": 8195372,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-World-maps.pptx",
+      "bytes": 1417192,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Veins.pptx",
+      "bytes": 15500293,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    },
+    {
+      "filename": "SMART-Urinary-system.pptx",
+      "bytes": 2442622,
+      "source": "user_downloaded_official_kit",
+      "extraction": "not_processed"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-006",
+  "items": [],
+  "pending": [
+    {
+      "id": "servier:heart",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:kidney",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:liver",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:lungs",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:stomach",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:pancreas",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:bladder",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:thyroid",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:eye",
+      "error": "Not imported yet"
+    },
+    {
+      "id": "servier:syringe",
+      "error": "Not imported yet"
+    }
+  ]
+}

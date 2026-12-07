@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "batch": "IRUDITEGIA-006",
+  "attribution": "Illustrations provided by Servier Medical Art (https://smart.servier.com/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Original PNGs; no artwork modified.",
+  "selection_basis": "Individual official download pages and returned PNGs inspected; linked to existing lexical concepts. No PPTX extraction.",
+  "items": [
+    {
+      "id": "servier:heart",
+      "baseId": "healthicons:body/heart-organ",
+      "title": "Heart",
+      "page": "https://smart.servier.com/smart_image/heart/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/coeur.png",
+      "src": "/iruditegia/servier/heart.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:kidney",
+      "baseId": "healthicons:body/kidneys",
+      "title": "Kidney",
+      "page": "https://smart.servier.com/smart_image/smart-kidney/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/rein_02.png",
+      "src": "/iruditegia/servier/kidney.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:liver",
+      "baseId": "healthicons:body/liver",
+      "title": "Liver",
+      "page": "https://smart.servier.com/smart_image/smart-liver/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/foie_01.png",
+      "src": "/iruditegia/servier/liver.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:lungs",
+      "baseId": "healthicons:body/lungs",
+      "title": "Lungs",
+      "page": "https://smart.servier.com/smart_image/lungs-11/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/poumons_01.png",
+      "src": "/iruditegia/servier/lungs.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:stomach",
+      "baseId": "healthicons:body/stomach",
+      "title": "Stomach",
+      "page": "https://smart.servier.com/smart_image/stomach-overview/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/estomac.png",
+      "src": "/iruditegia/servier/stomach.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:pancreas",
+      "baseId": "healthicons:body/pancreas",
+      "title": "Pancreas",
+      "page": "https://smart.servier.com/smart_image/smart-pancreas/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/pancreas.png",
+      "src": "/iruditegia/servier/pancreas.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:bladder",
+      "baseId": "healthicons:body/bladder",
+      "title": "Bladder",
+      "page": "https://smart.servier.com/smart_image/bladder/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/vessie.png",
+      "src": "/iruditegia/servier/bladder.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:thyroid",
+      "baseId": "healthicons:body/thyroid",
+      "title": "Thyroid – Front view",
+      "page": "https://smart.servier.com/smart_image/thyroid/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/thyroide_face.png",
+      "src": "/iruditegia/servier/thyroid.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:eye",
+      "baseId": "healthicons:body/eye",
+      "title": "Eye view",
+      "page": "https://smart.servier.com/smart_image/eye-view/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/oeil_02.png",
+      "src": "/iruditegia/servier/eye.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    },
+    {
+      "id": "servier:syringe",
+      "baseId": "healthicons:devices/syringe",
+      "title": "Syringe",
+      "page": "https://smart.servier.com/smart_image/smart-syringe-ov/",
+      "url": "https://smart.servier.com/wp-content/uploads/2016/10/Seringue1.png",
+      "src": "/iruditegia/servier/syringe.png",
+      "license": "CC BY 4.0",
+      "author": "Servier Medical Art"
+    }
+  ]
+}
