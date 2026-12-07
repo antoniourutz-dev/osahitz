@@ -174,8 +174,12 @@ async function testApp(page,label){
     await checkPage(page,label+' print studio');
     if(size.width===1440&&label.startsWith('chromium')){
       await page.getByRole('button',{name:'Revistas',exact:true}).filter({visible:true}).first().click();
+      await page.locator('#magazine-visual-source').selectOption('servier');
       await page.getByTestId('magazine-add-visual-sheet').click();
       await page.getByTestId('visual-magazine-preview').waitFor();
+      assert.ok(await page.getByTestId('visual-magazine-preview').locator('img[src*="/servier/"]').count()>0);
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-testid="visual-magazine-preview"] img')).every(i=>i.complete&&i.naturalWidth>0));
+      await page.locator('#magazine-visual-source').selectOption('mixed');
       await page.getByTestId('magazine-add-visual-crossword').click();
       await page.getByTestId('visual-magazine-preview').waitFor();
       await checkPage(page,label+' visual magazine');
@@ -190,6 +194,7 @@ async function testApp(page,label){
       await page.getByRole('button',{name:'Guardar revista',exact:true}).click();
       await page.getByRole('status').filter({hasText:'Revista guardada'}).waitFor();
       await page.reload();await page.getByTestId('learning-home').waitFor();
+      await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
       await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
       await page.getByRole('button',{name:'Revistas',exact:true}).filter({visible:true}).first().click();
       assert.equal(await page.getByRole('button',{name:'Eliminar página visual',exact:true}).count(),2);

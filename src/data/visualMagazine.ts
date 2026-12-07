@@ -1,8 +1,8 @@
 import type { VisualMagazinePage, UILang } from '../types/osasun';
 import { VISUAL_PILOT } from './visualPilot';
-import { buildVisualCrossword, sampleVisual, visualCardsConflict, visualGridWord, type VisualCard, type VisualCrossword } from './visualLexicon';
+import { buildVisualCrossword, sampleVisual, visualCardsConflict, visualGridWord, withServierVariants, type VisualCard, type VisualCrossword } from './visualLexicon';
 
-const staticCards:VisualCard[]=VISUAL_PILOT.map(r=>({...r,accepted:[...new Set([r.eu,...r.answers,...r.alternatives.flatMap(a=>a.answers)])]}));
+const staticCards:VisualCard[]=withServierVariants(VISUAL_PILOT.map(r=>({...r,accepted:[...new Set([r.eu,...r.answers,...r.alternatives.flatMap(a=>a.answers)])]})));
 const snapshot=(c:VisualCard)=>({id:c.id,code:c.code,eu:c.eu,es:c.es,sha:c.sha});
 export function visualPageTitle(page:VisualMagazinePage,lang:UILang):string{
  return page.kind==='sheet'?(lang==='eu'?'Irudi-fitxa':'Ficha visual'):(lang==='eu'?'Irudi-gurutzegrama':'Crucigrama visual');

@@ -12,7 +12,7 @@ import { formatClueText } from '../utils/clueFormatter';
 import { assertGameExportable } from './exportValidation';
 import type { VisualMagazinePage } from '../types/osasun';
 import { resolveVisualMagazinePage, validateVisualMagazinePages, visualPageTitle } from '../data/visualMagazine';
-import { crosswordCells as visualCells } from '../data/visualLexicon';
+import { crosswordCells as visualCells, visualCredits } from '../data/visualLexicon';
 import { loadVisualMagazineImages, visualImage, type VisualImageMap } from './visualImages';
 
 export interface PdfExportOptions {
@@ -1044,6 +1044,7 @@ function renderVisualMagazinePdf(doc:jsPDF,page:VisualMagazinePage,settings:Prin
   y+=board.rows*cell+5;
  }
  const list=board?board.entries.map(e=>({card:e.card,label:e.number+' '+e.dir})):cards.map((card,i)=>({card,label:String(i+1)}));
+ const credits=visualCredits(cards,true);
  const height=Math.min(board?(a5?28:38):(a5?39:52),(h-m-12-y-gap*(Math.ceil(list.length/2)-1))/Math.ceil(list.length/2));
  if(height<21)throw Error('La página visual no cabe en el formato seleccionado.');
  const imageSize=Math.min(board?(a5?15:23):(a5?23:32),height-12);
@@ -1053,7 +1054,7 @@ function renderVisualMagazinePdf(doc:jsPDF,page:VisualMagazinePage,settings:Prin
   if(teacher){doc.setFontSize(a5?8:9);const lines=doc.splitTextToSize(card.eu,cw-4);doc.text(lines,x+cw/2,yy+imageSize+5,{align:'center'});}
   else{doc.setDrawColor(...pal.muted);doc.line(x+5,yy+height-5,x+cw-5,yy+height-5);}
  });
- doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...pal.muted);doc.text('Health Icons · CC0 1.0',m,h-7);doc.text(String(pageNum),w-m,h-7,{align:'right'});
+ doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...pal.muted);credits.forEach((line,i)=>doc.text(line,m,h-7-(credits.length-1-i)*3.2));doc.text(String(pageNum),w-m,h-7,{align:'right'});
 }
 
 export function buildMagazinePdfBytes(
@@ -1223,7 +1224,7 @@ export async function downloadMagazinePdf(
   settings: PrintSettings,
   lang: UILang
 ): Promise<void> {
-  const images=await loadVisualMagazineImages(issue.visualPages);
+  const images=await loadVisualMagazineImages(issue.visualPages,issue.colorMode);
   const bytes = buildMagazinePdfBytes(issue, games, settings, lang,images);
   const blob = new Blob([bytes.slice().buffer], { type: 'application/pdf' });
   triggerBlobDownload(blob, `OsasunJokoak-Aldizkaria-${issue.issueNumber}.pdf`);

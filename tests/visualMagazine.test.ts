@@ -41,3 +41,12 @@ test('visual pages embed image data in A4 and A5 PDF and editable DOCX',async()=
   assert.equal(word.subarray(0,2).toString(),'PK');assert.ok(word.includes(Buffer.from('word/media/')));
  }
 });
+
+test('Servier magazine pages preserve exact image identity and old Health Icons pages still resolve',()=>{
+ const corpus=buildDemoCorpus(),old=createVisualMagazinePage(visualCards(corpus),'sheet','old-healthicons'),detailed=createVisualMagazinePage(visualCards(corpus,'servier'),'sheet','servier-sheet');
+ assert.ok(old.terms.every(t=>t.id.startsWith('healthicons:')));
+ assert.ok(detailed.terms.every(t=>t.id.startsWith('servier:')));
+ assert.equal(resolveVisualMagazinePage(detailed).cards.length,detailed.terms.length);
+ validateVisualMagazinePages([old,detailed],visualCards(corpus,'all'));
+ assert.throws(()=>validateVisualMagazinePages([detailed],visualCards(corpus)));
+});

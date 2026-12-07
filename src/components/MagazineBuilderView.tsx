@@ -32,7 +32,7 @@ import { buildExpressMagazineIssue } from '../utils/expressMagazine';
 import { PrintSheetPreview } from './PrintSheetPreview';
 import { VisualMagazinePreview } from './VisualMagazinePreview';
 import { createVisualMagazinePage, validateVisualMagazinePages, visualPageTitle } from '../data/visualMagazine';
-import { visualCards, searchVisualCards, practiceVisualCards, VISUAL_GROUPS, newVisualSeed } from '../data/visualLexicon';
+import { visualCards, searchVisualCards, practiceVisualCards, VISUAL_GROUPS, newVisualSeed, selectVisualSource, visualSourceOptions, type VisualSource } from '../data/visualLexicon';
 import type { VisualGroup } from '../data/visualPilot';
 
 interface Props {
@@ -97,7 +97,9 @@ export function MagazineBuilderView({
   const [expressTheme, setExpressTheme] = useState<string>('all');
   const [expressDiff, setExpressDiff] = useState<DifficultyLevel>('ertaina');
   const [visualGroup,setVisualGroup]=useState<VisualGroup|'all'>('all');
-  const visualCatalogue=useMemo(()=>practiceVisualCards(visualCards(corpus)),[corpus]);
+  const [visualSource,setVisualSource]=useState<VisualSource>('mixed');
+  const visualCatalogue=useMemo(()=>practiceVisualCards(visualCards(corpus,'all')),[corpus]);
+  const visualSelection=useMemo(()=>selectVisualSource(visualCatalogue,visualSource),[visualCatalogue,visualSource]);
 
   const handleGenerateExpressIssue = () => {
     setErrorMsg(null);
@@ -140,7 +142,7 @@ export function MagazineBuilderView({
     try{
       if(visualPages.length>=24)throw Error(lang==='eu'?'24 irudi-orri gehienez.':'Máximo 24 páginas visuales.');
       const used=new Set([...selectedGames.flatMap(g=>g.sourceTerms.map(t=>t.code)),...visualPages.flatMap(p=>p.terms.map(t=>t.code))]);
-      const pool=searchVisualCards(visualCatalogue,'',visualGroup).filter(c=>issue.allowPedagogicalRepetition||!used.has(c.code));
+      const pool=searchVisualCards(visualSelection,'',visualGroup).filter(c=>issue.allowPedagogicalRepetition||!used.has(c.code));
       const page=createVisualMagazinePage(pool,kind,newVisualSeed());
       setIssue(prev=>({...prev,visualPages:[...(prev.visualPages||[]),page],editorialState:'draft'}));
       setPreviewSectionIdx(2+selectedGames.length+visualPages.length);
@@ -622,10 +624,12 @@ export function MagazineBuilderView({
           <div className="studio-panel p-4 sm:p-5 space-y-3" data-testid="visual-magazine-builder">
             <h2 className="font-display text-lg font-extrabold">{lang==='eu'?'Iruditegia · irudi-orriak':'Iruditegia · páginas visuales'}</h2>
             <p className="text-xs text-[#51646F]">{lang==='eu'?'Gehitu irudi bidezko fitxak eta gurutzegramak. Laneko zirriborroa: berrikuspen bisuala egiteke.':'Añade fichas y crucigramas con imágenes. Borrador didáctico: revisión visual pendiente.'}</p>
+            <label className="block text-xs font-bold" htmlFor="magazine-visual-source">{lang==='eu'?'Irudi-bilduma':'Colección de imágenes'}</label>
+            <select id="magazine-visual-source" className="studio-input w-full min-h-11 px-2" value={visualSource} onChange={e=>{setVisualSource(e.target.value as VisualSource);setVisualGroup('all');}}>{visualSourceOptions(visualCatalogue).map(s=><option key={s.id} value={s.id}>{lang==='eu'?s.eu:s.es} ({selectVisualSource(visualCatalogue,s.id).length})</option>)}</select>
             <label className="block text-xs font-bold" htmlFor="magazine-visual-group">{lang==='eu'?'Arloa':'Categoría visual'}</label>
             <select id="magazine-visual-group" value={visualGroup} onChange={e=>setVisualGroup(e.target.value as VisualGroup|'all')} className="studio-input w-full min-h-11 px-2">
-              <option value="all">{lang==='eu'?'Arlo guztiak':'Todas las categorías'} ({visualCatalogue.length})</option>
-              {VISUAL_GROUPS.filter(g=>visualCatalogue.some(c=>c.group===g.id)).map(g=><option key={g.id} value={g.id}>{lang==='eu'?g.eu:g.es} ({visualCatalogue.filter(c=>c.group===g.id).length})</option>)}
+              <option value="all">{lang==='eu'?'Arlo guztiak':'Todas las categorías'} ({visualSelection.length})</option>
+              {VISUAL_GROUPS.filter(g=>visualSelection.some(c=>c.group===g.id)).map(g=><option key={g.id} value={g.id}>{lang==='eu'?g.eu:g.es} ({visualSelection.filter(c=>c.group===g.id).length})</option>)}
             </select>
             <div className="flex flex-wrap gap-2"><button type="button" data-testid="magazine-add-visual-sheet" onClick={()=>addVisualPage('sheet')} className="tile-btn min-h-11 px-3 py-2 text-xs font-bold bg-[#E6F5F6] cursor-pointer">+ {lang==='eu'?'Irudi-fitxa':'Ficha visual'}</button><button type="button" data-testid="magazine-add-visual-crossword" onClick={()=>addVisualPage('crossword')} className="tile-btn min-h-11 px-3 py-2 text-xs font-bold bg-[#E6F5F6] cursor-pointer">+ {lang==='eu'?'Irudi-gurutzegrama':'Crucigrama visual'}</button></div>
             {visualPages.length>0&&<div className="space-y-2"><p className="text-xs text-[#51646F]">{lang==='eu'?'Ohiko jokoen ondoren':'Después de los pasatiempos habituales'} · {visualPages.length}</p>{visualPages.map((page,index)=><div key={page.id} className="flex flex-wrap items-center gap-1 border-t border-[#D6DDE0] pt-2"><button type="button" className="text-left min-w-0 flex-1 text-xs font-bold text-[#0D7A82] min-h-11" onClick={()=>setPreviewSectionIdx(2+selectedGames.length+index)}>{visualPageTitle(page,lang)} · {page.terms.length}</button><button aria-label={lang==='eu'?'Gora':'Subir'} disabled={index===0} onClick={()=>moveVisualPage(index,-1)} className="min-w-11 min-h-11 disabled:opacity-40"><ArrowUp className="w-4 h-4 mx-auto"/></button><button aria-label={lang==='eu'?'Behera':'Bajar'} disabled={index===visualPages.length-1} onClick={()=>moveVisualPage(index,1)} className="min-w-11 min-h-11 disabled:opacity-40"><ArrowDown className="w-4 h-4 mx-auto"/></button><button aria-label={lang==='eu'?'Kendu irudi-orria':'Eliminar página visual'} onClick={()=>removeVisualPage(page.id)} className="min-w-11 min-h-11 text-[#B42318]"><Trash2 className="w-4 h-4 mx-auto"/></button></div>)}</div>}

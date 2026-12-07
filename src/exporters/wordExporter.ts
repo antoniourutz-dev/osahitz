@@ -34,7 +34,7 @@ import { formatClueText } from '../utils/clueFormatter';
 import { assertGameExportable } from './exportValidation';
 import type { VisualMagazinePage } from '../types/osasun';
 import { resolveVisualMagazinePage, validateVisualMagazinePages, visualPageTitle } from '../data/visualMagazine';
-import { crosswordCells as visualCells } from '../data/visualLexicon';
+import { crosswordCells as visualCells, visualCredits } from '../data/visualLexicon';
 import { loadVisualMagazineImages, visualImage, type VisualImageMap } from './visualImages';
 
 export interface WordExportOptions {
@@ -732,7 +732,7 @@ function buildVisualWordBlocks(page:VisualMagazinePage,settings:PrintSettings,la
   })}));
  }
  blocks.push(new Table({rows,columnWidths:[width,width],width:{size:dims.contentWidth,type:WidthType.DXA},layout:TableLayoutType.FIXED,borders:NO_TABLE_BORDERS}));
- blocks.push(new Paragraph({children:[new TextRun({text:'Health Icons · CC0 1.0',size:14,color:colors.muted})],spacing:{before:100}}));
+ for(const line of visualCredits(cards,true))blocks.push(new Paragraph({children:[new TextRun({text:line,size:13,color:colors.muted})],spacing:{before:0,after:0}}));
  return blocks;
 }
 
@@ -858,7 +858,7 @@ export function buildMagazineWordDocument(
   return new Document({creator:'Osahitz',title:issue.title+' · #'+issue.issueNumber,sections:[section]});
 }
 export async function downloadMagazineWord(issue:MagazineIssue,games:GameInstance[],settings:PrintSettings,lang:UILang):Promise<void>{
-  const images=await loadVisualMagazineImages(issue.visualPages);
+  const images=await loadVisualMagazineImages(issue.visualPages,issue.colorMode);
   const doc=buildMagazineWordDocument(issue,games,settings,lang,images);
   const blob = await Packer.toBlob(doc);
   const url = URL.createObjectURL(blob);

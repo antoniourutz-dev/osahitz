@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { VISUAL_PILOT } from '../src/data/visualPilot';
-import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards } from '../src/data/visualLexicon';
+import { SERVIER_ASSETS } from '../src/data/servierAssets';
+import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards,visualCredits,selectVisualSource } from '../src/data/visualLexicon';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 test('every visual pilot record points to an unchanged original SVG and unique lexical code',()=>{
  const ids=new Set(),codes=new Set();
@@ -37,4 +38,22 @@ test('expanded catalogue has 165 distinct concepts; context excluded from games'
   for(const [i,a] of round.images.entries()){assert.ok(a.practice);for(const b of round.images.slice(i+1))assert.equal(visualCardsConflict(a,b),false);}
  }
  assert.equal(searchVisualCards(cards,'"bihotz"','all').length,1);
+});
+
+test('Servier originals are hashed, licensed and variants of the same lexical code',()=>{
+ const corpus=buildDemoCorpus(),original=visualCards(corpus),all=visualCards(corpus,'all'),servier=visualCards(corpus,'servier'),mixed=visualCards(corpus,'mixed');
+ assert.equal(SERVIER_ASSETS.length,10);assert.equal(servier.length,10);assert.equal(all.length,175);assert.equal(mixed.length,165);
+ assert.equal(new Set(mixed.map(c=>c.code)).size,165);
+ for(const a of SERVIER_ASSETS){
+  const bytes=readFileSync('public'+a.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);
+  assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
+  const c=servier.find(c=>c.id===a.id)!;const base=original.find(c=>c.id===a.baseId)!;assert.equal(c.code,base.code);assert.equal(c.eu,base.eu);assert.deepEqual(c.accepted,base.accepted);assert.ok(visualCardsConflict(c,base));assert.ok(c.practice);
+ }
+ assert.equal(selectVisualSource(all,'healthicons').length,165);
+ assert.ok(visualCredits(servier).join(' ').includes('https://creativecommons.org/licenses/by/4.0/'));
+ assert.ok(!visualCredits(original).join(' ').includes('Servier'));
+ const base=original.find(c=>c.eu==='bihotz')!;
+ const entry={code:base.code,lemma_eu:base.eu,meaning_es:base.es,definition_eu:'',entry_type:'term',category_general:'',editorial_state:'approved',status:'published'};
+ const live={...corpus,sourceMode:'oposik' as const,entries:[entry]};
+ assert.equal(visualCards(live,'all').length,2);assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]},'all').length,0);
 });
