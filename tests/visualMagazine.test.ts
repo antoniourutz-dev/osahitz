@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {deflateSync} from 'node:zlib';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { visualCards } from '../src/data/visualLexicon';
 import { createVisualMagazinePage,resolveVisualMagazinePage,validateVisualMagazinePages } from '../src/data/visualMagazine';
@@ -22,7 +23,14 @@ test('visual pages embed image data in A4 and A5 PDF and editable DOCX',async()=
  const now=new Date().toISOString();
  const base:MagazineIssue={id:'MAG-VIS',title:'Iruditegia',issueNumber:'01',theme:'Visual',subtitle:'Euskara',specialties:[],difficulty:'mixta',format:'A4',colorMode:'bw',includeAnswerKey:true,allowPedagogicalRepetition:true,gameIds:[],visualPages,editorialState:'draft',createdAt:now,updatedAt:now};
  // Unit fixture: a minimal PNG, not a medical icon. Browser checks exercise actual SVG conversion.
- const png=new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64'));
+ const chunk=(name:string,data:Buffer)=>{
+   const payload=Buffer.concat([Buffer.from(name),data]);let crc=0xffffffff;
+   for(const byte of payload){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+   const head=Buffer.alloc(4),tail=Buffer.alloc(4);head.writeUInt32BE(data.length);tail.writeUInt32BE((crc^0xffffffff)>>>0);
+   return Buffer.concat([head,payload,tail]);
+ };
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(1,0);ihdr.writeUInt32BE(1,4);ihdr[8]=8;ihdr[9]=2;
+ const png=new Uint8Array(Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',deflateSync(Buffer.from([0,0,0,0]))),chunk('IEND',Buffer.alloc(0))]));
  const images=new Map(visualPages.flatMap(p=>p.terms.map(t=>[t.id,png] as const)));
  for(const format of ['A4','A5'] as const){
   const issue={...base,format};

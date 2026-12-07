@@ -845,7 +845,7 @@ export function MagazineBuilderView({
               const offset = safeSectionIdx - 2;
               const isAnswerKey = offset >= totalActivities;
               const itemIndex=isAnswerKey?offset-totalActivities:offset;
-              if(itemIndex>=selectedGames.length){const page=visualPages[itemIndex-selectedGames.length];return page?<VisualMagazinePreview page={page} settings={effectivePrintSettings} teacher={isAnswerKey} lang={lang}/>:null;}
+              if(itemIndex>=selectedGames.length){const page=visualPages[itemIndex-selectedGames.length];return page?<VisualMagazinePreview page={page} settings={effectivePrintSettings} teacher={isAnswerKey} lang={lang} available={visualCatalogue}/>:null;}
               const game = selectedGames[itemIndex];
               if (!game) return null;
               return (

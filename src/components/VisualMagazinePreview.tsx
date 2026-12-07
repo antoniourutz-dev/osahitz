@@ -1,9 +1,9 @@
 import type { UILang, VisualMagazinePage, PrintSettings } from '../types/osasun';
 import { resolveVisualMagazinePage, visualPageTitle } from '../data/visualMagazine';
-import { crosswordCells } from '../data/visualLexicon';
-export function VisualMagazinePreview({page,lang,teacher,settings}:{page:VisualMagazinePage;lang:UILang;teacher:boolean;settings:PrintSettings}){
+import { crosswordCells, type VisualCard } from '../data/visualLexicon';
+export function VisualMagazinePreview({page,lang,teacher,settings,available}:{page:VisualMagazinePage;lang:UILang;teacher:boolean;settings:PrintSettings;available?:readonly VisualCard[]}){
  const eu=lang==='eu';let resolved:ReturnType<typeof resolveVisualMagazinePage>;
- try{resolved=resolveVisualMagazinePage(page);}catch{return <p role="alert">{eu?'Irudi-orria berriro sortu behar da.':'Es necesario regenerar esta página visual.'}</p>;}
+ try{resolved=resolveVisualMagazinePage(page,available);}catch{return <p role="alert">{eu?'Irudi-orria berriro sortu behar da.':'Es necesario regenerar esta página visual.'}</p>;}
  const {cards,board}=resolved,cells=board?crosswordCells(board,{},teacher):null;
  const items=board?board.entries.map(e=>({card:e.card,label:e.number+' '+(e.dir==='H'?'→':'↓')})):cards.map((card,i)=>({card,label:String(i+1)}));
  return <article data-testid="visual-magazine-preview" className={'print-sheet bg-white border border-[#D6DDE0] mx-auto p-3 sm:p-6 space-y-3 '+(settings.format==='A5'?'max-w-[560px]':'max-w-[780px]')}>
