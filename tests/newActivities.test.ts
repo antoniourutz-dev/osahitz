@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { activityFixture } from './activityFixture';
 import { allGroupIds } from '../src/data/oposikAdapter';
 import { madridDate, parseKontsultaScenario } from '../src/data/activityRecords';
-import { wordleFeedback } from '../src/engines/newGames';
+import { isWordleGuessAllowed, wordleDictionary, wordleFeedback } from '../src/engines/newGames';
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { getDailyChallengeSpec } from '../src/storage/playerProgress';
 import { restoreWordleSession } from '../src/components/DailyWordleBoard';
@@ -32,9 +32,13 @@ test('daily calendar ignores filters and random seeds; missing or stale calendar
   assert.throws(()=>generateGame({...c,dailyWordle:null},config('hitz_ezkutua')));
   assert.throws(()=>generateGame({...c,dailyWordle:{...c.dailyWordle!,play_date:'2020-01-01'}},config('hitz_ezkutua')));
   assert.equal(a.board.kind,'hitz_ezkutua');if(a.board.kind!=='hitz_ezkutua')throw Error('wrong board');
-  assert.equal(restoreWordleSession({guesses:[a.board.word,'XXXXXX'],result:'playing'},a.board).result,'won');
-  assert.equal(restoreWordleSession({guesses:Array(8).fill('XXXXXX')},a.board).guesses.length,6);
-  assert.equal(restoreWordleSession({guesses:Array(6).fill('XXXXXX')},a.board).result,'lost');
+  assert.equal(a.board.length,5);
+  assert.equal(restoreWordleSession({guesses:[a.board.word,'XXXXX'],result:'playing'},a.board).result,'won');
+  assert.equal(restoreWordleSession({guesses:Array(8).fill('XXXXX')},a.board).guesses.length,0);
+  assert.equal(restoreWordleSession({guesses:Array(6).fill('XXXXX'),result:'lost'},a.board).result,'playing');
+  assert.equal(restoreWordleSession({guesses:['XXXXX','ZAURI','XXXXXXXX']},a.board).guesses.length,1);
+  assert.equal(restoreWordleSession({guesses:Array(8).fill('ZAURI')},a.board).guesses.length,6);
+  assert.equal(restoreWordleSession({guesses:Array(6).fill('ZAURI')},a.board).result,'lost');
   assert.throws(()=>buildGamePdfBytes(a,{teacher:true,settings:DEFAULT_PRINT_SETTINGS,lang:'eu'}));
 });
 test('Consultation rejects drafts and options that do not match the recorded turn',()=>{
@@ -56,4 +60,31 @@ test('Domino and consultation snapshots survive validation and print with option
     const bytes=buildGamePdfBytes(game,{teacher:false,settings:DEFAULT_PRINT_SETTINGS,lang:'es'});
     assert.ok(bytes.length>1000);
   }
+});
+
+test('Wordle accepts only exact published Basque dictionary lemmas of the requested length',()=>{
+  const c=activityFixture(),base=c.entries[0];
+  const extended={...c,entries:[...c.entries,
+    {...base,code:'TEST-DRAFT',lemma_eu:'ABCDE',status:'draft' as const},
+    {...base,code:'TEST-BLOCKED',lemma_eu:'FGHIJ',editorial_state:'blocked'},
+    {...base,code:'TEST-ARCHIVED',lemma_eu:'KLMNO',status:'archived' as const},
+    {...base,code:'TEST-SPACE',lemma_eu:'ab cde'},
+    {...base,code:'TEST-HYPHEN',lemma_eu:'ab-cde'},
+    {...base,code:'TEST-ACCENT',lemma_eu:'abcde\u0301'},
+    {...base,code:'TEST-VALID',lemma_eu:' PQRST '},
+    {...base,code:'TEST-DUPLICATE',lemma_eu:'pqrst'},
+  ]};
+  const words=wordleDictionary(extended,5);
+  assert.ok(words.includes('ZAURI'));assert.ok(words.includes('PQRST'));
+  assert.equal(words.filter(w=>w==='PQRST').length,1);
+  for(const w of ['ABCDE','FGHIJ','KLMNO','XXXXX','AB-CDE','BIHOTZ'])assert.ok(!words.includes(w),w);
+  const game=generateGame(extended,config('hitz_ezkutua'));
+  if(game.board.kind!=='hitz_ezkutua')throw Error('wrong board');
+  assert.ok(isWordleGuessAllowed(game.board,game.board.word));
+  assert.ok(isWordleGuessAllowed(game.board,'ZAURI'));
+  assert.ok(!isWordleGuessAllowed(game.board,'XXXXX'));
+  assert.ok(!isWordleGuessAllowed(game.board,'BIHOTZ'));
+  assert.ok(!validateGame({...game,board:{...game.board,allowedGuesses:['ZAURI']}}).valid);
+  assert.throws(()=>generateGame({...extended,entries:extended.entries.map(e=>e.code===c.dailyWordle!.entry_code?{...e,editorial_state:'blocked'}:e)},config('hitz_ezkutua')));
+  assert.throws(()=>generateGame({...extended,dailyWordle:{...c.dailyWordle!,word_eu:'ZAURI'}},config('hitz_ezkutua')));
 });

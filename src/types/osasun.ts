@@ -484,6 +484,8 @@ export interface OsasunEspedienteaBoard {
 
 export interface HitzEzkutuaBoard {
   kind: 'hitz_ezkutua'; word: string; length: number; attempts: 6; clue: ClueItem; playDate: string;
+  /** Exact published Basque lemmas of the board's length, from the student dictionary. */
+  allowedGuesses: string[];
 }
 export interface HitzLoturakBoard {
   kind: 'hitz_loturak'; startClue: string;
