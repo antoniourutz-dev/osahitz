@@ -3,7 +3,7 @@ import { createSeededRng, shuffleDeterministic } from '../engines/prng';
 import { matchesLexikoPattern } from './lexikoCore';
 import { VISUAL_PILOT, type VisualGroup, type VisualRecord } from './visualPilot';
 import { SERVIER_ASSETS } from './servierAssets';
-import { SERVIER_DRIVE_ASSETS } from './servierDriveAssets';
+import { SERVIER_DRIVE_ASSETS, SERVIER_DRIVE_STANDALONE } from './servierDriveAssets';
 
 export const VISUAL_GROUPS: {id: VisualGroup; eu:string; es:string}[] = [
   {id:'anatomy',eu:'Gorputza',es:'Anatomía'},
@@ -33,21 +33,24 @@ export function selectVisualSource(cards:readonly VisualCard[],source:VisualSour
  if(source==='healthicons')return originals;
  if(source==='servier')return variants;
  const byCode=new Map(variants.map(c=>[c.code,c]));
- return originals.map(c=>byCode.get(c.code)||c);
+ const represented=new Set(originals.map(c=>c.code));
+ return [...originals.map(c=>byCode.get(c.code)||c),...variants.filter(c=>!represented.has(c.code))];
 }
 /** Rotate verified alternative representations in mixed online practice. */
 export function selectVisualPracticeSource(cards:readonly VisualCard[],source:VisualSource,seed:string):VisualCard[]{
   if(source!=='mixed')return selectVisualSource(cards,source);
   const variants=new Map(cards.filter(isServier).map(c=>[c.code,c]));
-  return cards.filter(c=>!isServier(c)).map(card=>{
+  const originals=cards.filter(c=>!isServier(c)),represented=new Set(originals.map(c=>c.code));
+  return [...originals.map(card=>{
     const alt=variants.get(card.code);
     return alt&&createSeededRng(seed+':image:'+card.code)()>=0.5?alt:card;
-  });
+  }),...Array.from(variants.values()).filter(c=>!represented.has(c.code))];
 }
 export function withServierVariants(cards:readonly VisualCard[]):VisualCard[]{
  const originals=cards.filter(c=>!isServier(c)),base=new Map(originals.map(c=>[c.id,c]));
  const variants=[...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS].flatMap(a=>{const c=base.get(a.baseId);return c?[{...c,id:a.id,src:a.src,sha:a.sha,sourceTitle:a.title,sourcePage:a.page}]:[];});
- return [...originals,...variants];
+ const standalone=cards.filter(c=>SERVIER_DRIVE_STANDALONE.some(a=>a.id===c.id));
+ return [...originals,...variants,...standalone];
 }
 // Credits always describe the actual resources used, including paper/export copies.
 export function visualCredits(cards:readonly {id:string}[],converted=false):string[]{
@@ -66,15 +69,17 @@ export const visualNormalize = (s:string) => s.normalize('NFC').trim().toLocaleL
 export function visualCards(corpus: CorpusSnapshot,source:VisualSource|'all'='healthicons'): VisualCard[] {
   const live = corpus.sourceMode === 'oposik';
   const byCode = new Map(corpus.entries.filter(e=>e.status==='published'&&!['blocked','draft','archived'].includes(e.editorial_state)).map(e=>[e.code,e]));
-  const originals:VisualCard[]=VISUAL_PILOT.flatMap(r=>{
+  const buildCard=(r:VisualRecord,sourcePage?:string):VisualCard[]=>{
     const current=byCode.get(r.code);
     const matchesEntry=current&&visualNormalize(current.lemma_eu)===visualNormalize(r.eu)&&visualNormalize(current.meaning_es)===visualNormalize(r.es);
     if(live&&!matchesEntry)return [];
     const alternatives=r.alternatives.filter(a=>!live||Boolean(byCode.get(a.code)&&a.answers.some(f=>visualNormalize(f)===visualNormalize(byCode.get(a.code)!.lemma_eu))));
-    return [{...r,alternatives,definitionEu:matchesEntry?current.definition_eu.trim():undefined,accepted:[...new Set([r.eu,...r.answers,...alternatives.flatMap(a=>a.answers)])]}];
-  });
+    return [{...r,alternatives,sourcePage,definitionEu:matchesEntry?current.definition_eu.trim():undefined,accepted:[...new Set([r.eu,...r.answers,...alternatives.flatMap(a=>a.answers)])]}];
+  };
+  const originals=VISUAL_PILOT.flatMap(r=>buildCard(r));
   if(source==='healthicons')return originals;
-  const all=withServierVariants(originals);return source==='all'?all:selectVisualSource(all,source);
+  const standalone=SERVIER_DRIVE_STANDALONE.flatMap(r=>buildCard(r,r.page));
+  const all=withServierVariants([...originals,...standalone]);return source==='all'?all:selectVisualSource(all,source);
 }
 export function acceptsVisualAnswer(card:VisualCard, answer:string):boolean{
   const v=visualNormalize(answer);

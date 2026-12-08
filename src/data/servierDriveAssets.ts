@@ -1,7 +1,9 @@
-// IRUDITEGIA-011: reviewed figures extracted from the original SMART PowerPoint in Drive.
+// IRUDITEGIA-011/012: reviewed figures extracted from the original SMART PowerPoints in Drive.
 // Separate from the reproducible official PNG importer.
 import type { ServierAsset } from './servierAssets';
+import type { VisualRecord } from './visualPilot';
 export interface ServierDriveAsset extends ServierAsset {sourceFile:string;sourceSlide:number;sourceFileSha256:string;modification:string;}
+export type ServierStandaloneAsset=Omit<ServierDriveAsset,'baseId'>&VisualRecord;
 export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
   {
     "id": "servier:drive-tensiometer",
@@ -78,5 +80,78 @@ export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
     "sourceSlide": 25,
     "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
     "modification": "Figure isolated and rasterized from the PowerPoint; slide headings and margins omitted; resized. Original illustration retained."
+  },
+  {
+    "id": "servier:drive-cpr",
+    "title": "Cardiopulmonary resuscitation",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-acts.pptx",
+    "src": "/iruditegia/servier/drive-cpr.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "45eaa072734a9b03f68a2df57ca26f870e2059be",
+    "sha256": "9387d4650bfea011939af978b2a57b1c6af25c29d712184eefde82406bc4f132",
+    "width": 433,
+    "height": 640,
+    "bytes": 130548,
+    "sourceFile": "SMART-Medical-acts.pptx",
+    "sourceSlide": 8,
+    "sourceFileSha256": "4f809c9a777da3ccd218e55eaf5728d6bd9b5a2ab1255570f3cb5e20620d8551",
+    "modification": "Original vector figure isolated, rasterized and resized; slide title, background and margins omitted. Vocabulary illustration only; not clinical instruction.",
+    "baseId": "healthicons:people/cpr"
+  }
+];
+export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
+  {
+    "id": "servier:drive-femoral-pulse",
+    "title": "Femoral pulse (infant)",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-acts.pptx",
+    "src": "/iruditegia/servier/drive-femoral-pulse.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "78b92a849357eee5fe652d153210adb4f1a0854f",
+    "sha256": "addfbe24a9e47181099f86da661ed468785c1eb92681b388be87f78168798a8a",
+    "width": 429,
+    "height": 640,
+    "bytes": 86641,
+    "sourceFile": "SMART-Medical-acts.pptx",
+    "sourceSlide": 5,
+    "sourceFileSha256": "4f809c9a777da3ccd218e55eaf5728d6bd9b5a2ab1255570f3cb5e20620d8551",
+    "modification": "Original vector figure isolated, rasterized and resized; slide title, background and margins omitted. Vocabulary illustration only; not clinical instruction.",
+    "code": "OS-S26DEC04-0023",
+    "eu": "pultsu femoral",
+    "es": "pulso femoral",
+    "group": "pediatrics",
+    "sourceTitle": "Femoral pulse (infant)",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-recovery-position",
+    "title": "Recovery position",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-acts.pptx",
+    "src": "/iruditegia/servier/drive-recovery-position.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "809ba302d8f7d8a4ed7b0b453324707bcf9b4395",
+    "sha256": "587aebff4b03cbb55a0d6474ed2b94fd92fb94668df7d0e3cfda8459c2a73094",
+    "width": 640,
+    "height": 275,
+    "bytes": 65477,
+    "sourceFile": "SMART-Medical-acts.pptx",
+    "sourceSlide": 6,
+    "sourceFileSha256": "4f809c9a777da3ccd218e55eaf5728d6bd9b5a2ab1255570f3cb5e20620d8551",
+    "modification": "Original vector figure isolated, rasterized and resized; slide title, background and margins omitted. Vocabulary illustration only; not clinical instruction.",
+    "code": "OS-S26E-0012",
+    "eu": "suspertzeko alboko jarrera",
+    "es": "posición lateral de seguridad",
+    "group": "care",
+    "sourceTitle": "Recovery position",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
   }
 ];

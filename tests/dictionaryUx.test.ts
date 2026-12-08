@@ -92,3 +92,9 @@ test('shared scope selector keeps 12 areas and exposes active specialty details'
  assert.match(html,/\/iruditegia\/servier\/drive-tensiometer\.png/);
  assert.match(html,/Servier Medical Art/);assert.match(html,/CC BY 4\.0/);assert.match(html,/Figura aislada y rasterizada/);
 });
+
+ test('dictionary shows standalone Servier procedure with attribution',()=>{
+ const entry={...corpus.entries[0],code:'OS-S26E-0012',lemma_eu:'suspertzeko alboko jarrera',meaning_es:'posición lateral de seguridad',status:'published',editorial_state:'approved'};
+ const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
+ assert.match(html,/\\/iruditegia\\/servier\\/drive-recovery-position\\.png/);assert.match(html,/Servier Medical Art/);assert.match(html,/CC BY 4\\.0/);
+});
