@@ -17,9 +17,9 @@ test('visual search, answer variants and paired rounds use unique published snap
 });
 test('live mode removes withdrawn or changed entries and aliases',()=>{
  const demo=buildDemoCorpus(),r=VISUAL_PILOT.find(c=>c.eu==='pankrea')!;
- const entry={code:r.code,lemma_eu:r.eu,meaning_es:r.es,definition_eu:'',entry_type:'term',category_general:'',editorial_state:'approved',status:'published'};
+ const entry={code:r.code,lemma_eu:r.eu,meaning_es:r.es,definition_eu:'Digestio-aparatuko guruina.',entry_type:'term',category_general:'',editorial_state:'approved',status:'published'};
  const live={...demo,sourceMode:'oposik' as const,entries:[entry]};
- const cards=visualCards(live);assert.equal(cards.length,1);assert.ok(!acceptsVisualAnswer(cards[0],'are'));assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]}).length,0);assert.equal(visualCards({...live,entries:[{...entry,lemma_eu:'aldaketa'}]}).length,0);
+ const cards=visualCards(live);assert.equal(cards.length,1);assert.equal(cards[0].definitionEu,entry.definition_eu);assert.ok(!acceptsVisualAnswer(cards[0],'are'));assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]}).length,0);assert.equal(visualCards({...live,entries:[{...entry,lemma_eu:'aldaketa'}]}).length,0);
 });
 test('visual crossword is connected, bounded, and crossing letters agree',()=>{
  const cards=visualCards(buildDemoCorpus());
@@ -30,9 +30,10 @@ test('visual crossword is connected, bounded, and crossing letters agree',()=>{
  }
 });
 
-test('expanded catalogue has 165 distinct concepts; context excluded from games',()=>{
- const cards=visualCards(buildDemoCorpus());assert.equal(cards.length,165);
- assert.ok(practiceVisualCards(cards).length>58);assert.ok(practiceVisualCards(cards).length<165);
+test('expanded catalogue has 175 distinct concepts; context excluded from games',()=>{
+ const cards=visualCards(buildDemoCorpus());assert.equal(cards.length,175);
+ assert.ok(practiceVisualCards(cards).length>58);assert.ok(practiceVisualCards(cards).length<cards.length);
+ assert.ok(cards.some(c=>c.id==='healthicons:body/colon'&&!c.practice));
  for(const seed of Array.from({length:20},(_,i)=>'pair-'+i)){
   const round=visualPairs(cards,seed);assert.equal(round.images.length,6);
   for(const [i,a] of round.images.entries()){assert.ok(a.practice);for(const b of round.images.slice(i+1))assert.equal(visualCardsConflict(a,b),false);}
@@ -42,14 +43,14 @@ test('expanded catalogue has 165 distinct concepts; context excluded from games'
 
 test('Servier originals are hashed, licensed and variants of the same lexical code',()=>{
  const corpus=buildDemoCorpus(),original=visualCards(corpus),all=visualCards(corpus,'all'),servier=visualCards(corpus,'servier'),mixed=visualCards(corpus,'mixed');
- assert.equal(SERVIER_ASSETS.length,10);assert.equal(servier.length,10);assert.equal(all.length,175);assert.equal(mixed.length,165);
- assert.equal(new Set(mixed.map(c=>c.code)).size,165);
+ assert.equal(SERVIER_ASSETS.length,10);assert.equal(servier.length,10);assert.equal(all.length,original.length+10);assert.equal(mixed.length,original.length);
+ assert.equal(new Set(mixed.map(c=>c.code)).size,original.length);
  for(const a of SERVIER_ASSETS){
   const bytes=readFileSync('public'+a.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);
   assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
   const c=servier.find(c=>c.id===a.id)!;const base=original.find(c=>c.id===a.baseId)!;assert.equal(c.code,base.code);assert.equal(c.eu,base.eu);assert.deepEqual(c.accepted,base.accepted);assert.ok(visualCardsConflict(c,base));assert.ok(c.practice);
  }
- assert.equal(selectVisualSource(all,'healthicons').length,165);
+ assert.equal(selectVisualSource(all,'healthicons').length,original.length);
  assert.ok(visualCredits(servier).join(' ').includes('https://creativecommons.org/licenses/by/4.0/'));
  assert.ok(!visualCredits(original).join(' ').includes('Servier'));
  const base=original.find(c=>c.eu==='bihotz')!;
@@ -76,7 +77,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  const all=visualCards(buildDemoCorpus(),'all'),ids=new Set<string>();
  for(let i=0;i<30;i++){
   const cards=selectVisualPracticeSource(all,'mixed','round-'+i);
-  assert.equal(cards.length,165);assert.equal(new Set(cards.map(c=>c.code)).size,165);
+  assert.equal(cards.length,VISUAL_PILOT.length);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length);
   assert.deepEqual(cards,selectVisualPracticeSource(all,'mixed','round-'+i));
   ids.add(cards.find(c=>c.eu==='bihotz')!.id);
  }

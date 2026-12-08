@@ -5,6 +5,7 @@ import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { searchLexiko } from '../data/lexikoCore';
 import { filterEligibleEntries } from '../data/oposikAdapter';
 import { STUDY_AREAS, areaForSpecialty } from '../data/studyAreas';
+import { visualCards, visualNormalize } from '../data/visualLexicon';
 import { StudyScopeSelect, scopeLabel } from './StudyScopeSelect';
 
 interface Props {
@@ -46,6 +47,18 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
     pageSize: 24,
   }), [corpus, query, specialty, searchLanguage, page, onlySaved, savedCodes]);
   const savedSet = useMemo(() => new Set(savedCodes), [savedCodes]);
+  const illustrations = useMemo(() => new Map(visualCards(corpus).map((card) => [card.code, card])), [corpus]);
+  const examplesByEntry = useMemo(() => {
+    const examples = new Map<string, CorpusSnapshot['items']>();
+    for (const item of corpus.items) {
+      if (item.item_type !== 'example' || item.status !== 'published' ||
+          !['approved', 'reviewed'].includes(item.validation_state) || !item.text_eu.trim() || !item.text_es.trim()) continue;
+      const current = examples.get(item.entry_code) ?? [];
+      current.push(item);
+      examples.set(item.entry_code, current);
+    }
+    return examples;
+  }, [corpus.items]);
   const shown = result.items;
   const pages = result.totalPages;
   const currentPage = result.page;
@@ -146,22 +159,39 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
           {shown.map(({ entry, senses, specialties: tags }) => {
             const saved = savedSet.has(entry.code);
             const areas = STUDY_AREAS.filter((area) => tags.some((tag) => areaForSpecialty(tag.code)?.id === area.id));
+            const illustration = illustrations.get(entry.code);
+            const showImage = illustration && visualNormalize(illustration.eu) === visualNormalize(entry.lemma_eu) &&
+              visualNormalize(illustration.es) === visualNormalize(entry.meaning_es);
+            const examples = examplesByEntry.get(entry.code) ?? [];
             return (
               <article key={entry.code} data-testid="dictionary-entry" className="rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-4 space-y-2 min-w-0 [overflow-wrap:anywhere]">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  {showImage && <img src={illustration.src} alt="" width={48} height={48} loading="lazy" decoding="async"
+                    className="w-12 h-12 shrink-0 rounded-lg bg-[#F1F5F5] p-1.5 object-contain" />}
                   <div className="min-w-0">
                     <h2 className="font-display text-xl font-extrabold text-[#1B2A32] break-words" lang="eu">{entry.lemma_eu}</h2>
                     <p className="font-semibold text-sm text-[#0D7A82] break-words" lang="es">{entry.meaning_es || '—'}</p>
                   </div>
                   <button type="button" onClick={() => onToggleSaved(entry.code)}
                     aria-pressed={saved} aria-label={saved ? (eu ? 'Kendu gordetako hitza' : 'Quitar de guardadas') : (eu ? 'Gorde hitza' : 'Guardar palabra')}
-                    className="shrink-0 min-w-11 min-h-11 flex items-center justify-center rounded-lg border border-[#E2D9C8] hover:bg-[#F3EBDD] cursor-pointer">
+                    className="ml-auto shrink-0 min-w-11 min-h-11 flex items-center justify-center rounded-lg border border-[#E2D9C8] hover:bg-[#F3EBDD] cursor-pointer">
                     {saved ? <BookmarkCheck className="w-5 h-5 text-[#0D7A82]" aria-hidden="true" /> : <Bookmark className="w-5 h-5" aria-hidden="true" />}
                   </button>
                 </div>
                 <div className="pt-1">
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
                 </div>
+                {examples.length > 0 && (
+                  <details className="text-xs text-[#51646F]">
+                    <summary className="cursor-pointer font-semibold min-h-8 py-1">{eu ? 'Erabilera-adibideak' : 'Ejemplos de uso'}</summary>
+                    <ul className="space-y-2">
+                      {examples.map((item) => <li key={item.id}>
+                        <p lang="eu">{item.text_eu}</p>
+                        <p lang="es">{item.text_es}</p>
+                      </li>)}
+                    </ul>
+                  </details>
+                )}
                 {areas.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {areas.map((area) => (
