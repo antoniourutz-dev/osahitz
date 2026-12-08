@@ -614,6 +614,7 @@ export interface OposikConnectionConfig {
 }
 
 export type AppSection =
+  | 'wordle_training'
   | 'home'
   | 'catalog'
   | 'progress'
