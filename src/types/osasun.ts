@@ -144,6 +144,7 @@ export interface CorpusSnapshot {
 }
 
 export type GameType =
+  | 'hitz_korapiloak'
   | 'gurutzegrama'
   | 'hitz_multzoak'
   | 'hexahitz'
@@ -497,7 +498,21 @@ export interface KontsultaBoard {
   cards: { id:string; scenarioCode:string; specialtyCode:string; title_eu:string; title_es:string; context_eu:string; context_es:string; level:string; objective_eu:string; objective_es:string; turns:KontsultaTurn[]; target_speaker_eu:string; target_speaker_es:string; prompt_eu:string; prompt_es:string; message_es:string; answer:string; options:string[]; explanation_eu:string; explanation_es:string; sourceCode:string; sourceUrl:string; source:string; origin:KontsultaScenario['origin'] }[];
 }
 
+export interface KorapiloBoard {
+  kind: 'hitz_korapiloak';
+  rows: number;
+  cols: number;
+  cells: { id: string; r: number; c: number; letter: string }[];
+  slots: { id: string; cells: string[]; word: string; sourceCode?: string }[];
+  regions: { id: string; cells: string[]; letters: string }[];
+  givens: Record<string, string>;
+  lexicon: string[];
+  uniqueSolutionVerified: boolean;
+  fallback: string;
+}
+
 export type GameBoard =
+  | KorapiloBoard
   | CrosswordBoard
   | ConnectionsBoard
   | HexahitzBoard

@@ -243,6 +243,7 @@ export interface GameCatalogMeta {
 }
 
 const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
+  {id:'hitz_korapiloak',number:'16',name_eu:'Hitz Korapiloak',name_es:'Hitz Korapiloak',tagline_eu:'Askatu letra-korapiloak eta gurutzatu osasun-hitzak.',tagline_es:'Resuelve regiones de letras y descubre palabras sanitarias.',phase:3,mood:'logic',defaultCount:4,countOptions:[4,7],supportsPhrases:false,accentHex:'#6D28D9',softBgHex:'#EDE9FE',motif:'knots'},
   {
     id: 'gurutzegrama',
     number: '01',
@@ -458,10 +459,11 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
 /** Temporarily withdrawn games remain readable in legacy files, but are never offered. */
 export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_CATALOG
   .filter(game => !['aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
+  .sort((a,b)=>a.id==='hitz_korapiloak'?1:b.id==='hitz_korapiloak'?-1:0)
   .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
 /** Extra layouts remain available for the print studio, not the online carousel. */
 export const PRINT_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
-  ...GAME_CATALOG.filter(game => game.id !== 'hitz_ezkutua'),
+  ...GAME_CATALOG.filter(game => !['hitz_ezkutua','hitz_korapiloak'].includes(game.id)),
   ...ALL_GAME_CATALOG.filter(game => ['hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id)),
 ]);
 export function isAvailableGame(type: GameType): boolean {

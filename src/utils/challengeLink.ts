@@ -3,6 +3,7 @@ import { generateGame } from '../engines/registry';
 import { formatElapsedTime } from '../storage/playerProgress';
 
 const VALID_GAME_TYPES: ReadonlySet<string> = new Set<GameType>([
+  'hitz_korapiloak',
   'gurutzegrama',
   'hitz_multzoak',
   'hexahitz',

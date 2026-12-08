@@ -19,6 +19,7 @@ export function computeHintPatch(
   const b = game.board;
 
   switch (b.kind) {
+    case 'hitz_korapiloak':
     case 'hitz_ezkutua':
       return null; // Only the daily board may offer a definition, never its answer.
     case 'hitz_loturak': {

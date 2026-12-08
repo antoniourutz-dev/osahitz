@@ -17,7 +17,7 @@ const corpus=buildDemoCorpus();
 const props={lang:'es' as const,corpus,progress:defaultPlayerProgress(),discoveredCount:0,onNavigate:noop,onStartPlay:noop,onStartDailyChallenge:noop,onResume:noop};
 test('learning categories contain each public game exactly once',()=>{
   const ids=LEARNING_GROUPS.flatMap(g=>g.games);
-  assert.equal(ids.length,9);assert.equal(new Set(ids).size,9);
+  assert.equal(ids.length,GAME_CATALOG.length);assert.equal(new Set(ids).size,GAME_CATALOG.length);
   assert.deepEqual([...ids].sort(),GAME_CATALOG.map(g=>g.id).sort());
   assert.deepEqual(LEARNING_GROUPS[0].games.slice(0,2),['gurutzegrama','hitz_ezkutua']);
   for(const id of ids)assert.ok(getGameMeta(id).countOptions.includes(quickGameCount(id)),id);

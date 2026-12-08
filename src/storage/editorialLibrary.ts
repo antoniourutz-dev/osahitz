@@ -81,6 +81,7 @@ type Shape = 'string' | 'number' | 'boolean' | { [key: string]: Shape } | [Shape
 const strings: Shape = ['string'];
 const clueFields = { clue: 'string', 'definition_eu?': 'string', 'translation_es?': 'string' } as const;
 const boardShapes: Record<string, Shape> = {
+  hitz_korapiloak:{rows:'number',cols:'number',cells:[{id:'string',r:'number',c:'number',letter:'string'}],slots:[{id:'string',cells:strings,word:'string','sourceCode?':'string'}],regions:[{id:'string',cells:strings,letters:'string'}],givens:{},lexicon:strings,uniqueSolutionVerified:'boolean',fallback:'string'},
   hitz_ezkutua: { word:'string',length:'number',attempts:'number',playDate:'string',clue:{id:'string',label:'string',...clueFields,answer:'string',original:'string',explanation:'string',sourceCode:'string',source:'string'} },
   hitz_loturak: {startClue:'string',tiles:[{id:'string',term:'string',nextClue:'string',sourceCode:'string'}],solutionOrder:strings},
   kontsulta: {cards:[{id:'string',scenarioCode:'string',specialtyCode:'string',title_eu:'string',title_es:'string',context_eu:'string',context_es:'string',level:'string',objective_eu:'string',objective_es:'string',turns:[{id:'string',role:'string',speaker_eu:'string',speaker_es:'string',text_eu:'string',text_es:'string'}],target_speaker_eu:'string',target_speaker_es:'string',prompt_eu:'string',prompt_es:'string',message_es:'string',answer:'string',options:strings,explanation_eu:'string',explanation_es:'string',sourceCode:'string',sourceUrl:'string',source:'string',origin:'string'}]},

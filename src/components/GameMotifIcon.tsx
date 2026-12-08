@@ -18,6 +18,8 @@ export function GameMotifIcon({ type, className = 'w-6 h-6' }: Props) {
   };
 
   switch (type) {
+    case 'hitz_korapiloak':
+      return <svg {...common}><path d="M5 8c0-6 10-6 10 0v12c0 6-10 6-10 0V8Zm8 0c0-6 10-6 10 0v12c0 6-10 6-10 0V8Z"/><path d="M3 14h22"/></svg>;
     case 'hitz_ezkutua':
       return <svg {...common}>{[0,1,2,3].map(r=>[0,1,2,3,4].map(c=><rect key={r*5+c} x={2+c*5} y={4+r*5} width="4" height="4" fill={r===2 && c%2===0?'currentColor':'none'}/>))}</svg>;
     case 'hitz_loturak':

@@ -1,3 +1,4 @@
+import { KorapiloBoard } from './KorapiloBoard';
 import { DailyWordleBoard } from './DailyWordleBoard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { wrapPanalLabel } from '../utils/printPresentation';
@@ -189,6 +190,10 @@ const CONFETTI_COLORS = ['#E85D4A', '#F2A922', '#15805E', '#2563EB', '#7C3AED', 
 const BLITZ_LIMIT_SEC = 180;
 
 export function GameBoardInteractive(props: Props) {
+  if(props.game.board.kind==='hitz_korapiloak'){
+    if(!validateGame(props.game).valid)return <p role="alert">Korapiloaren datuak baliogabeak dira.</p>;
+    return <KorapiloBoard game={props.game} onSolved={props.onSolved} onShare={props.onChallengeFriend} copied={props.challengeCopied}/>;
+  }
   if(props.game.board.kind==='hitz_ezkutua'){
     if(!validateGame(props.game).valid)return <p role="alert">{props.lang==='eu'?'Gaurko hitzaren datuak baliogabeak dira.':'Los datos de la palabra diaria no son válidos.'}</p>;
     return <DailyWordleBoard key={props.game.board.playDate+'::'+props.game.board.word} board={props.game.board} lang={props.lang} onSolved={props.onSolved} onRefresh={props.onPlayAnother}/>;

@@ -1,3 +1,4 @@
+import { generateKorapilo, validateKorapilo, gradeKorapilo, korapiloEligible } from './korapiloEngine';
 import type {
   CorpusSnapshot,
   GameConfig,
@@ -76,6 +77,7 @@ function definitionEligibleCount(corpus: CorpusSnapshot, config: GameConfig): nu
 }
 
 export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
+  hitz_korapiloak: {type:'hitz_korapiloak',generate:generateKorapilo,validate:validateKorapilo,grade:gradeKorapilo,countEligible:(corpus,config)=>korapiloEligible(corpus,config).length},
   hitz_ezkutua: { type: 'hitz_ezkutua', generate: generateNewGame, validate: validateNewGame, grade: gradeNewGame, countEligible: countNewGameEligible },
   hitz_loturak: { type: 'hitz_loturak', generate: generateNewGame, validate: validateNewGame, grade: gradeNewGame, countEligible: countNewGameEligible },
   kontsulta: { type: 'kontsulta', generate: generateNewGame, validate: validateNewGame, grade: gradeNewGame, countEligible: countNewGameEligible },
