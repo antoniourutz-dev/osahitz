@@ -33,6 +33,15 @@ export function selectVisualSource(cards:readonly VisualCard[],source:VisualSour
  const byCode=new Map(variants.map(c=>[c.code,c]));
  return originals.map(c=>byCode.get(c.code)||c);
 }
+/** Rotate verified alternative representations in mixed online practice. */
+export function selectVisualPracticeSource(cards:readonly VisualCard[],source:VisualSource,seed:string):VisualCard[]{
+  if(source!=='mixed')return selectVisualSource(cards,source);
+  const variants=new Map(cards.filter(isServier).map(c=>[c.code,c]));
+  return cards.filter(c=>!isServier(c)).map(card=>{
+    const alt=variants.get(card.code);
+    return alt&&createSeededRng(seed+':image:'+card.code)()>=0.5?alt:card;
+  });
+}
 export function withServierVariants(cards:readonly VisualCard[]):VisualCard[]{
  const originals=cards.filter(c=>!isServier(c)),base=new Map(originals.map(c=>[c.id,c]));
  const variants=SERVIER_ASSETS.flatMap(a=>{const c=base.get(a.baseId);return c?[{...c,id:a.id,src:a.src,sha:a.sha,sourceTitle:a.title,sourcePage:a.page}]:[];});

@@ -11,6 +11,7 @@ import type {
   ValidationReport,
 } from '../types/osasun';
 import { filterEligibleEntries, formatEntryProvenance } from '../data/oposikAdapter';
+import { getClueParts } from '../utils/clueFormatter';
 import {
   createSeededRng,
   buildClueFields,
@@ -22,7 +23,7 @@ import {
   sortByDifficulty,
 } from './prng';
 
-export const CROSSWORD_ENGINE_VERSION = '3.0.0';
+export const CROSSWORD_ENGINE_VERSION = '3.1.0';
 
 export interface CrosswordCandidate extends StructuredClueFields {
   id: string;
@@ -83,6 +84,18 @@ export function buildCrosswordCandidate(
   };
 }
 
+/** Deduplicate the actually displayed primary clue and normalized answer. */
+export function uniqueCrosswordCandidates(entries:readonly OsasunEntry[],config:GameConfig):CrosswordCandidate[]{
+  const seenWords=new Set<string>(),seenClues=new Set<string>(),result:CrosswordCandidate[]=[];
+  for(const entry of entries){
+    const c=buildCrosswordCandidate(entry,{phrases:config.includePhrases,clueLang:config.clueLang,difficulty:config.difficulty});
+    if(!c)continue;
+    const clueKey=normalizeAnswer(getClueParts(c,config.clueLang).main);
+    if(!clueKey||seenWords.has(c.word)||seenClues.has(clueKey))continue;
+    seenWords.add(c.word);seenClues.add(clueKey);result.push(c);
+  }
+  return result;
+}
 interface PlacedCell {
   letter: string;
   dirs: Set<'H' | 'V'>;
@@ -293,18 +306,7 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
   const rng = createSeededRng(config.seed);
   const difficultyOrdered = sortByDifficulty(eligibleEntries, config.difficulty, rng);
 
-  const seen = new Set<string>();
-  const candidates: CrosswordCandidate[] = [];
-  for (const entry of difficultyOrdered) {
-    const c = buildCrosswordCandidate(entry, {
-      phrases: config.includePhrases,
-      clueLang: config.clueLang,
-      difficulty: config.difficulty,
-    });
-    if (!c || seen.has(c.word)) continue;
-    seen.add(c.word);
-    candidates.push(c);
-  }
+  const candidates = uniqueCrosswordCandidates(difficultyOrdered,config);
 
   if (candidates.length < target) {
     throw new Error(
@@ -312,17 +314,22 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
     );
   }
 
-  let best: { placed: PlacedWord[]; cells: Map<string, PlacedCell> } | null = null;
+  type Trial={placed:PlacedWord[];cells:Map<string,PlacedCell>};
+  const quality=(trial:Trial)=>{
+    const crosses=trial.placed.reduce((sum,w)=>sum+w.word.length,0)-trial.cells.size;
+    const points=[...trial.cells.keys()].map(k=>k.split(',').map(Number));
+    if(!points.length)return -Infinity;
+    const rs=points.map(p=>p[0]),cs=points.map(p=>p[1]);
+    const height=Math.max(...rs)-Math.min(...rs)+1,width=Math.max(...cs)-Math.min(...cs)+1;
+    return crosses*100+100*trial.cells.size/(height*width)-0.25*(height+width);
+  };
+  const difficultyRank=(w:CrosswordCandidate)=>config.difficulty==='aurreratua'?-w.word.length:Math.abs(w.word.length-(config.difficulty==='oinarrizkoa'?6:8));
+  let best:Trial|null=null;
   for (let attempt = 0; attempt < 24; attempt++) {
-    const ordered =
-      attempt === 0
-        ? candidates
-        : shuffleDeterministic(candidates, rng).sort(
-            (a, b) => Math.abs(a.word.length - 8) - Math.abs(b.word.length - 8)
-          );
-    const trial = constructCrossword(ordered.slice(0, Math.min(100, ordered.length)), target, size, rng);
-    if (!best || trial.placed.length > best.placed.length) best = trial;
-    if (best.placed.length === target) break;
+    const ordered=attempt===0?candidates:shuffleDeterministic(candidates,rng).sort((a,b)=>difficultyRank(a)-difficultyRank(b));
+    const trial=constructCrossword(ordered.slice(0,Math.min(100,ordered.length)),target,size,rng);
+    if(!best||trial.placed.length>best.placed.length||(trial.placed.length===best.placed.length&&quality(trial)>quality(best)))best=trial;
+    if(best.placed.length===target&&attempt>=2)break;
   }
 
   if (!best || best.placed.length !== target) {

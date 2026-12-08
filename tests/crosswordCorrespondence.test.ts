@@ -4,6 +4,7 @@ import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { allGroupIds } from '../src/data/oposikAdapter';
 import { generateGame, validateGame } from '../src/engines/registry';
 import { validateCrosswordBoard } from '../src/engines/crosswordEngine';
+import { getClueParts } from '../src/utils/clueFormatter';
 import { normalizeAnswer } from '../src/engines/prng';
 
 const corpus = buildDemoCorpus();
@@ -26,6 +27,7 @@ test('every displayed crossword answer has the same letters and length in its ce
       assert.equal(normalizeAnswer(game.sourceTerms.find(t => t.code === entry.id)!.lemma_eu), actual);
     }
     assert.ok(validateGame(game).valid);
+    assert.equal(new Set(game.board.entries.map(e=>normalizeAnswer(getClueParts(e,game.clueLang).main))).size,count);
   }
 });
 
@@ -42,3 +44,5 @@ test('mismatched answers, clue text, source words and clue lengths are rejected'
     assert.equal(validateGame(broken).valid, false);
   }
 });
+
+ test('quality search retains deterministic crossword layouts',()=>{assert.deepEqual(make('QUALITY',8).board,make('QUALITY',8).board);});

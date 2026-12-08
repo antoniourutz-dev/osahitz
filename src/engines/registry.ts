@@ -9,7 +9,7 @@ import type {
 } from '../types/osasun';
 import { filterEligibleEntries, describeStudyScopes } from '../data/oposikAdapter';
 import {
-  buildCrosswordCandidate,
+  uniqueCrosswordCandidates,
   generateCrosswordGame,
   gradeCrosswordGame,
   validateCrosswordGame,
@@ -38,7 +38,7 @@ import {
   gradePhase3Game,
   validatePhase3Game,
 } from './phase3Engines';
-import { hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase } from './prng';
+import { hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase, createSeededRng, sortByDifficulty } from './prng';
 
 import { generateNewGame, validateNewGame, gradeNewGame, countNewGameEligible } from './newGames';
 
@@ -94,17 +94,7 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
         includeDrafts: config.includeDrafts,
         allowProvisionalSpecialties: config.allowProvisionalSpecialties,
       });
-      const seen = new Set<string>();
-      return entries.filter((e) => {
-        const c = buildCrosswordCandidate(e, {
-          phrases: config.includePhrases,
-          clueLang: config.clueLang,
-          difficulty: config.difficulty,
-        });
-        if (!c || seen.has(c.word)) return false;
-        seen.add(c.word);
-        return true;
-      }).length;
+      return uniqueCrosswordCandidates(sortByDifficulty(entries,config.difficulty,createSeededRng(config.seed)),config).length;
     },
   },
   hitz_multzoak: {

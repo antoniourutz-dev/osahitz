@@ -242,11 +242,14 @@ async function fixtures(page,label){
       assert.match(await attempts.innerText(),/0\/6/);
       await page.getByText('Esta palabra no está en el diccionario de OSAHITZ. No pierdes ningún intento.',{exact:true}).waitFor();
       await checkPage(page,label+' rejected Wordle guess');
-      await input.fill('ZAURI');
+      await input.fill('ABERE');
       await submit.click();
       assert.equal(await input.inputValue(),'');
       assert.match(await attempts.innerText(),/1\/6/);
       await checkPage(page,label+' wordle feedback');
+      await input.fill('ABERE');await submit.click();
+      assert.match(await attempts.innerText(),/1\/6/);
+      await page.getByText('Ya has utilizado esa palabra. No pierdes ningún intento.',{exact:true}).waitFor();
       await page.reload();
       await page.getByTestId('daily-wordle-board').waitFor();
       assert.match(await attempts.innerText(),/1\/6/);
