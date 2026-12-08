@@ -25,6 +25,8 @@ export const VISUAL_SOURCES: {id:VisualSource;eu:string;es:string}[]=[
 ];
 export const isServier=(c:{id:string})=>c.id.startsWith('servier:');
 export const isServierDrive=(c:{id:string})=>c.id.startsWith('servier:drive-');
+const annotatedIds=new Set(SERVIER_DRIVE_STANDALONE.filter(a=>a.annotation).map(a=>a.id));
+export const isAnnotatedVisual=(c:{id:string})=>annotatedIds.has(c.id);
 export function visualSourceOptions(cards:readonly VisualCard[]){
  return VISUAL_SOURCES.filter(s=>s.id!=='servier'||cards.some(isServier));
 }
@@ -60,6 +62,7 @@ export function visualCredits(cards:readonly {id:string}[],converted=false):stri
   lines.push('Servier Medical Art (https://smart.servier.com/)');
   lines.push('CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/');
   if(cards.some(isServierDrive))lines.push('Selected figures isolated and rasterized from SMART PowerPoint; slide headings/margins omitted; resized; palette reduced on selected figures.');
+  if(cards.some(isAnnotatedVisual))lines.push('Selected anatomical details cropped and marked with pointers or outlines by OsaHitz.');
   if(converted)lines.push('Image(s) resized for print; grayscale if selected.');
  }
  return lines;
@@ -93,7 +96,7 @@ export function searchVisualCards(cards:readonly VisualCard[],query:string,group
 export function practiceVisualCards(cards:readonly VisualCard[]):VisualCard[]{return cards.filter(c=>c.practice);}
 // The generic bone clue must not compete with the newly illustrated specific bones.
 // Restrict this guard to new codes so older saved pages remain valid.
-const SPECIFIC_BONE_CODES=new Set(['OS-G14-522925A0EB4D87B340','OS-EMG26-F9C332C556F47007','OS-G14-D572166907E81EC4EA']);
+const SPECIFIC_BONE_CODES=new Set(['OS-G14-522925A0EB4D87B340','OS-EMG26-F9C332C556F47007','OS-G14-D572166907E81EC4EA','OS-G14-580308A720F07B0661','OS-G14-1E34C70D7C5E03E96F','OS-G14-BE6EE6C2B4859B223A','OS-G14-83968745854A55C5FF','OS-G14-A02AF15CC4FC03B492']);
 export function visualCardsConflict(a:VisualCard,b:VisualCard):boolean{
   const genericBoneConflict=(a.code==='OS-C083'&&SPECIFIC_BONE_CODES.has(b.code))||(b.code==='OS-C083'&&SPECIFIC_BONE_CODES.has(a.code));
   return genericBoneConflict||a.code===b.code||Boolean(a.family&&a.family===b.family)||a.accepted.some(x=>b.accepted.some(y=>visualNormalize(x)===visualNormalize(y)));

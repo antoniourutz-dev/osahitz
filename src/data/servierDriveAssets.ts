@@ -1,8 +1,8 @@
-// IRUDITEGIA-011/012/013/014: reviewed figures extracted from original SMART PowerPoints in Drive.
+// IRUDITEGIA-011–015: reviewed figures extracted from original SMART PowerPoints in Drive.
 // Separate from the reproducible official PNG importer.
 import type { ServierAsset } from './servierAssets';
 import type { VisualRecord } from './visualPilot';
-export interface ServierDriveAsset extends ServierAsset {sourceFile:string;sourceSlide:number;sourceFileSha256:string;modification:string;sourceGroupIds?:readonly number[];}
+export interface ServierDriveAsset extends ServierAsset {sourceFile:string;sourceSlide:number;sourceFileSha256:string;modification:string;sourceGroupIds?:readonly number[];annotation?:'pointer'|'outline';sourceCrop?:readonly number[];sourcePreview?:readonly number[];sourcePointer?:readonly number[];}
 export type ServierStandaloneAsset=Omit<ServierDriveAsset,'baseId'>&VisualRecord;
 export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
   {
@@ -663,6 +663,415 @@ export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
     "es": "músculo liso",
     "group": "anatomy",
     "sourceTitle": "Smooth muscle — smooth muscle fiber",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-humerus",
+    "title": "Skeleton (1) — humerus indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-humerus.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "5675ab8e0777fb1318578a535c4a75615161eb74",
+    "sha256": "8e16e559a701c0896d56d25aaf2882dcde4f22961060f21af24450ed6f8d5a5e",
+    "width": 277,
+    "height": 638,
+    "bytes": 37500,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 3,
+    "sourceGroupIds": [
+      32770
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      38,
+      105,
+      90,
+      247
+    ],
+    "sourcePreview": [
+      268,
+      640
+    ],
+    "sourcePointer": [
+      64,
+      175
+    ],
+    "code": "OS-G14-580308A720F07B0661",
+    "eu": "humero",
+    "es": "húmero",
+    "group": "anatomy",
+    "sourceTitle": "Skeleton (1) — humerus indicated",
+    "answers": [
+      "humeroa"
+    ],
+    "alternatives": [
+      {
+        "code": "OS-G14-91AA5D6CE9B37E924F",
+        "answers": [
+          "besahezur",
+          "besahezurra"
+        ]
+      }
+    ],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-tibia",
+    "title": "Skeleton (1) — tibia indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-tibia.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "4fc60d49b088a732b69bec9449ecb592aee34512",
+    "sha256": "da359b1d7f7bb271407f05fa4d4edd5d4d083d1d1bf2be4ccf84cfb84f17f257",
+    "width": 253,
+    "height": 638,
+    "bytes": 28122,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 3,
+    "sourceGroupIds": [
+      32770
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      78,
+      446,
+      133,
+      615
+    ],
+    "sourcePreview": [
+      268,
+      640
+    ],
+    "sourcePointer": [
+      113,
+      530
+    ],
+    "code": "OS-G14-1E34C70D7C5E03E96F",
+    "eu": "berna-hezur",
+    "es": "tibia",
+    "group": "anatomy",
+    "sourceTitle": "Skeleton (1) — tibia indicated",
+    "answers": [
+      "berna-hezurra"
+    ],
+    "alternatives": [
+      {
+        "code": "OS-HAR7-L033",
+        "answers": [
+          "tibia"
+        ]
+      }
+    ],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-fibula",
+    "title": "Skeleton (1) — fibula indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-fibula.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "0724dd0562abc24e2aa18414e9bcddf975150c2f",
+    "sha256": "3ccd935e5f7470256cf06635355dd0e9352419da81217c1226caa9202837c399",
+    "width": 253,
+    "height": 638,
+    "bytes": 28151,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 3,
+    "sourceGroupIds": [
+      32770
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      78,
+      446,
+      133,
+      615
+    ],
+    "sourcePreview": [
+      268,
+      640
+    ],
+    "sourcePointer": [
+      103,
+      530
+    ],
+    "code": "OS-G14-BE6EE6C2B4859B223A",
+    "eu": "perone",
+    "es": "peroné",
+    "group": "anatomy",
+    "sourceTitle": "Skeleton (1) — fibula indicated",
+    "answers": [
+      "peronea"
+    ],
+    "alternatives": [],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-radius",
+    "title": "Arms — radius indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-radius.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "be8006dc8dcb5df6311140dbc0559096c4acaf34",
+    "sha256": "611be8a7c739b7f2e6cabcb8a0abf5d97c536c71c4b92500da68b9a19076e9ba",
+    "width": 336,
+    "height": 638,
+    "bytes": 30103,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 13,
+    "sourceGroupIds": [
+      43010
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      63,
+      100,
+      213,
+      419
+    ],
+    "sourcePreview": [
+      228,
+      640
+    ],
+    "sourcePointer": [
+      117,
+      277
+    ],
+    "code": "OS-G14-83968745854A55C5FF",
+    "eu": "erradio",
+    "es": "radio (hueso)",
+    "group": "anatomy",
+    "sourceTitle": "Arms — radius indicated",
+    "answers": [
+      "erradioa"
+    ],
+    "alternatives": [],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-ulna",
+    "title": "Arms — ulna indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-ulna.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "aed94427e65ccaa0fbe3b97376667db84747fc1c",
+    "sha256": "05830cee0714ba80e0f1b9ebea274a73c2c0f0d4a51347b52cac5f4aafa8bfb0",
+    "width": 336,
+    "height": 638,
+    "bytes": 30102,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 13,
+    "sourceGroupIds": [
+      43010
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      63,
+      100,
+      213,
+      419
+    ],
+    "sourcePreview": [
+      228,
+      640
+    ],
+    "sourcePointer": [
+      155,
+      277
+    ],
+    "code": "OS-G14-A02AF15CC4FC03B492",
+    "eu": "kubitu",
+    "es": "cúbito",
+    "group": "anatomy",
+    "sourceTitle": "Arms — ulna indicated",
+    "answers": [
+      "kubitua"
+    ],
+    "alternatives": [],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-carpus",
+    "title": "Arms — carpal region outlined",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-carpus.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "ccba8d10061c4359907a4666cc198ea053a65e64",
+    "sha256": "81a0c04120d2249bcbbaacecc66bda2eab3a8fafff1500f3d88dbec89ec07264",
+    "width": 636,
+    "height": 638,
+    "bytes": 108325,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 13,
+    "sourceGroupIds": [
+      43010
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal regional outline added by OsaHitz; palette reduced.",
+    "annotation": "outline",
+    "sourceCrop": [
+      38,
+      382,
+      148,
+      492
+    ],
+    "sourcePreview": [
+      228,
+      640
+    ],
+    "code": "OS-W5-005-L002",
+    "eu": "karpo",
+    "es": "carpo",
+    "group": "anatomy",
+    "sourceTitle": "Arms — carpal region outlined",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-tendon",
+    "title": "Tendon anatomy — tendon indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-tendon.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "fde5fcb1c8a0aec9a752b8796eeddcf97de15cb4",
+    "sha256": "e914972454a40d311eec81d792cc0b98280244d3b3400c879ee8d045976b5c0c",
+    "width": 638,
+    "height": 468,
+    "bytes": 46885,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 20,
+    "sourceGroupIds": [
+      50178
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      0,
+      0,
+      640,
+      449
+    ],
+    "sourcePreview": [
+      640,
+      449
+    ],
+    "sourcePointer": [
+      88,
+      110
+    ],
+    "code": "OS-G14-514CD6E6F39619AAF9",
+    "eu": "zurda",
+    "es": "tendón",
+    "group": "anatomy",
+    "sourceTitle": "Tendon anatomy — tendon indicated",
+    "answers": [],
+    "alternatives": [
+      {
+        "code": "OS-S26C-0050",
+        "answers": [
+          "tendoia"
+        ]
+      }
+    ],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-cortical-bone",
+    "title": "Bone structure (1) — compact outer region indicated",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bone-structure.pptx",
+    "src": "/iruditegia/servier/drive-cortical-bone.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "177b418f91c323e18a912ad8aee91e306f1fb6a1",
+    "sha256": "3e735274330100e7d6393ee5d7443213a5d03417bd27a386f8cbf8475f095f3b",
+    "width": 382,
+    "height": 638,
+    "bytes": 38909,
+    "sourceFile": "SMART-Bone-structure.pptx",
+    "sourceSlide": 10,
+    "sourceGroupIds": [
+      40963
+    ],
+    "sourceFileSha256": "f0a96d044d7c3de4d2d7c34863ecfec671dff618af846ac78616795d555a6890",
+    "modification": "Original vector figure isolated, cropped, rasterized and resized; white margin and teal pointer added by OsaHitz; palette reduced.",
+    "annotation": "pointer",
+    "sourceCrop": [
+      0,
+      0,
+      260,
+      472
+    ],
+    "sourcePreview": [
+      260,
+      472
+    ],
+    "sourcePointer": [
+      26,
+      224
+    ],
+    "code": "OS-AUTO3K-96A4933DC15BC9AC",
+    "eu": "hezur kortikal",
+    "es": "hueso cortical",
+    "group": "anatomy",
+    "sourceTitle": "Bone structure (1) — compact outer region indicated",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-trabecular-bone",
+    "title": "Trabecular bone (1) — normal trabecular bone",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bone-structure.pptx",
+    "src": "/iruditegia/servier/drive-trabecular-bone.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "d0d25bad00221b87d6bc51818c2ea81b8ee699ab",
+    "sha256": "eeaea848c87bdc9abe363ba4cd455d2ef5c2f7c2e3e203956c252f8f8ad36118",
+    "width": 513,
+    "height": 466,
+    "bytes": 84715,
+    "sourceFile": "SMART-Bone-structure.pptx",
+    "sourceSlide": 12,
+    "sourceGroupIds": [
+      43010
+    ],
+    "sourceFileSha256": "f0a96d044d7c3de4d2d7c34863ecfec671dff618af846ac78616795d555a6890",
+    "modification": "Original vector group isolated, rasterized at 180 dpi, whitespace cropped, resized, palette reduced to 256 colors.",
+    "code": "OS-AUTO3K-04932F2BAAA6367F",
+    "eu": "hezur arol",
+    "es": "hueso esponjoso",
+    "group": "anatomy",
+    "sourceTitle": "Trabecular bone (1) — normal trabecular bone",
     "answers": [],
     "alternatives": [],
     "practice": false
