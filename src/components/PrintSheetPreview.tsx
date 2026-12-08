@@ -318,7 +318,7 @@ export function PrintSheetPreview({
         </div>}
         {board.kind === 'kontsulta' && <div className="space-y-4 text-xs">
           {board.cards.map((card,i)=><section key={card.id} className="border border-black p-3 space-y-2 break-inside-avoid">
-            <h3 className="font-bold">{i+1}. {lang==='eu'?card.title_eu:card.title_es} · {card.level}</h3>
+            <h3 className="font-bold">{i+1}. {lang==='eu'?card.title_eu:card.title_es}</h3>
             <p>{lang==='eu'?card.context_eu:card.context_es}</p>
             {card.turns.map(turn=><p key={turn.id}><strong>{lang==='eu'?turn.speaker_eu:turn.speaker_es}:</strong> {turn.text_eu}</p>)}
             <p><strong>{lang==='eu'?card.target_speaker_eu:card.target_speaker_es}:</strong> {teacher?card.answer:'___________________'}</p>

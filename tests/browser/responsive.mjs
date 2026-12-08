@@ -301,6 +301,42 @@ async function fixtures(page,label){
       const dock=await page.locator('.game-actions').boundingBox();
       assert.ok(dock&&dock.y>=0&&dock.y+dock.height<=page.viewportSize().height,label+' controls remain on screen');
     }
+    if(game==='kontsulta'){
+      const card=page.getByTestId('kontsulta-card');
+      const picker=page.getByRole('combobox',{name:'Ejercicio',exact:true});
+      const next=page.getByRole('button',{name:'Ejercicio siguiente',exact:true});
+      const prev=page.getByRole('button',{name:'Ejercicio anterior',exact:true});
+      assert.equal(await card.count(),1,label+' only one conversation');
+      assert.equal(await picker.locator('option').count(),13,label+' all 12 exercises and summary');
+      assert.equal(await prev.isDisabled(),true);
+      assert.doesNotMatch(await card.innerText(),/\bB1\b/);
+      const first=await picker.inputValue();
+      await card.getByRole('button',{name:/Arratsalde on/}).click();
+      await card.getByRole('status').filter({hasText:'Revisa el objetivo comunicativo'}).waitFor();
+      await next.click();
+      assert.equal(await card.count(),1);
+      await prev.click();
+      assert.equal(await picker.inputValue(),first);
+      assert.equal(await card.getByRole('button',{name:/Arratsalde on/}).getAttribute('aria-pressed'),'true');
+      await card.getByRole('button',{name:/Egun on, zer moduz/}).click();
+      await card.getByRole('status').filter({hasText:'Respuesta correcta'}).waitFor();
+      assert.match(await page.getByTestId('kontsulta-progress').innerText(),/Respondidas: 1\/12 · Correctas: 1\/12/);
+      await picker.selectOption({index:11});
+      await checkPage(page,label+' Kontsulta last case');
+      await next.click();
+      const summary=page.getByTestId('kontsulta-summary');
+      await summary.waitFor();
+      assert.equal(await card.count(),0);
+      assert.match(await summary.innerText(),/1\/12 correctas · 0 por revisar · 11 sin responder/);
+      assert.equal(await summary.getByRole('button').count(),12);
+      await checkPage(page,label+' Kontsulta summary');
+      await summary.getByRole('button').first().click();
+      assert.equal(await picker.inputValue(),first);
+      assert.equal(await card.getByRole('button',{name:/Egun on, zer moduz/}).getAttribute('aria-pressed'),'true');
+      // Solutions must also remain paginated.
+      await picker.selectOption({index:1});
+      await checkPage(page,label+' Kontsulta second case');
+    }
     if(game==='hitz_ezkutua'){
       const input=page.getByRole('textbox',{name:'Escribe la palabra'});
       const submit=page.getByRole('button',{name:'Enviar',exact:true});
