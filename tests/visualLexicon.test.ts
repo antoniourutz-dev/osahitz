@@ -106,7 +106,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  const demo=buildDemoCorpus(),all=visualCards(demo,'all'),mixed=visualCards(demo,'mixed');
  assert.equal(all.length,198);assert.equal(mixed.length,183);
  for(const a of SERVIER_DRIVE_STANDALONE){
-  const bytes=readFileSync('public'+a.src);assert.equal(bytes.length,a.bytes);assert.equal(createHash('sha1').update('blob '+bytes.length+'\\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
+  const bytes=readFileSync('public'+a.src);assert.equal(bytes.length,a.bytes);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
   const entry={...demo.entries[0],code:a.code,lemma_eu:a.eu,meaning_es:a.es,definition_eu:'Testuingurua.',status:'published',editorial_state:'approved'};
   const live={...demo,sourceMode:'oposik' as const,entries:[entry]};
   for(const source of ['all','mixed','servier'] as const){const cards=visualCards(live,source);assert.equal(cards.length,1);assert.equal(cards[0].id,a.id);assert.equal(cards[0].practice,false);assert.equal(cards[0].definitionEu,'Testuingurua.');assert.equal(cards[0].sourcePage,a.page);assert.ok(visualCredits(cards).some(x=>x.includes('rasterized')));assert.equal(practiceVisualCards(cards).length,0);}
