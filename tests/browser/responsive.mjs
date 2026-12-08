@@ -283,6 +283,15 @@ async function fixtures(page,label){
       const input=page.getByRole('textbox',{name:'Escribe la palabra'});
       const submit=page.getByRole('button',{name:'Enviar',exact:true});
       const attempts=page.getByTestId('wordle-attempts');
+      assert.equal(await input.getAttribute('inputmode'),'none',label+' no duplicate native keyboard');
+      const gridHeight=await page.getByTestId('wordle-grid').evaluate(el=>el.getBoundingClientRect().height);
+      assert.ok(gridHeight<=310,label+' Wordle grid is capped in height');
+      await page.getByText('Cómo jugar y teclado',{exact:true}).click();
+      await page.getByRole('checkbox',{name:'Usar el teclado del dispositivo',exact:true}).check();
+      assert.equal(await page.getByTestId('wordle-keyboard').count(),0);
+      assert.equal(await input.getAttribute('inputmode'),'text');
+      await page.getByRole('checkbox',{name:'Usar el teclado del dispositivo',exact:true}).uncheck();
+      await page.getByText('Cómo jugar y teclado',{exact:true}).click();
       await input.fill('AAAAA');
       await submit.click();
       assert.equal(await input.inputValue(),'AAAAA');
