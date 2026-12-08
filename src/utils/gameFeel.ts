@@ -183,7 +183,7 @@ export function computeHintPatch(
 
     case 'osasun_roskoa': {
       for (const slot of b.slots) {
-        if (normalizeAnswer(currentAnswers[slot.letter] || '') !== slot.answer) {
+        if (!isSingleItemCorrect(game,slot.letter,currentAnswers[slot.letter]||'')) {
           return {
             key: slot.letter,
             value: slot.original,
@@ -210,7 +210,8 @@ export function computeHintPatch(
 }
 
 export interface ProgressiveHintResult {
-  level: 'nudge' | 'reveal';
+  level: 'nudge' | 'letter' | 'reveal';
+  position?: number;
   key: string;
   /** Only set when level === 'reveal' */
   value?: string;
@@ -268,7 +269,7 @@ export function computeProgressiveHint(
         }
       } else if (b.kind === 'osasun_roskoa') {
         const sl = b.slots.find((x) => x.letter === preferredKey);
-        if (sl && normalizeAnswer(currentAnswers[sl.letter] || '') !== sl.answer) {
+        if (sl && !isSingleItemCorrect(game,sl.letter,currentAnswers[sl.letter]||'')) {
           return { key: sl.letter, value: sl.original, hintLabel: `${sl.letter} → ${sl.original}` };
         }
       } else if (b.kind === 'hitzsudokua') {
@@ -288,7 +289,16 @@ export function computeProgressiveHint(
   const target = pickTarget();
   if (!target) return null;
 
-  // Stage 2: Already nudged -> apply full solution patch cleanly
+  // Crosswords add a single-cell intermediate hint. Preserve existing letters
+  // and synchronize crossings through the board's normal answer writer.
+  if (b.kind === 'gurutzegrama' && nudgedKeys.has(target.key) && !nudgedKeys.has(target.key+'::letter')) {
+    const entry=b.entries.find(e=>e.id===target.key);
+    if(entry){
+      const position=[...entry.word].findIndex((ch,i)=>ch!==(currentAnswers[entry.id]||'')[i]);
+      if(position>=0)return {level:'letter',key:entry.id,position,value:entry.word[position],hintLabel:entry.word[position],nudge_eu:'Letra bat jarri da '+(position+1)+'. laukian. Hurrengo laguntzak hitz osoa erakutsiko du.',nudge_es:'Letra colocada en la casilla '+(position+1)+'. La siguiente ayuda revelará la palabra completa.'};
+    }
+  }
+  // Final stage: apply full solution patch cleanly
   if (nudgedKeys.has(target.key)) {
     return {
       level: 'reveal',
@@ -362,6 +372,7 @@ export function computeProgressiveHint(
   }
 
   const pattern = buildMaskedWordNudge(target.value);
+  if (b.kind === 'gurutzegrama') return {level:'nudge',key:target.key,hintLabel:pattern,nudge_eu:'Hitza: '+pattern+' · Hurrengo laguntzak letra bat jarriko du.',nudge_es:'Palabra: '+pattern+' · La siguiente ayuda colocará una letra.'};
   return {
     level: 'nudge',
     key: target.key,

@@ -1,3 +1,4 @@
+import { unlockedSecretLetters, canEditExpression } from '../utils/boardInteractions';
 import { KorapiloBoard } from './KorapiloBoard';
 import { DailyWordleBoard } from './DailyWordleBoard';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -287,9 +288,9 @@ function StandardGameBoard({
 
     setAnswers(savedDraft?.answers || {});
     setGrade(null);
-    setShowSolutions(false);
+    setShowSolutions(savedDraft?.showSolutions ?? false);
     setHintsUsed(savedDraft?.hintsUsed || 0);
-    setNudgedKeys(new Set());
+    setNudgedKeys(new Set(savedDraft?.nudgedKeys || []));
     setShowVictoryWords(false);
     setDraftRestored(Boolean(savedDraft));
     setLastFeedback(
@@ -307,15 +308,17 @@ function StandardGameBoard({
     setIsNewBestTime(false);
     setCopiedShare(false);
     setElapsedSec(savedDraft?.elapsedSec || 0);
-    setCombo(0);
-    setMaxCombo(0);
-    setVerifiedCorrectKeys(new Set());
+    setBlitzMode(savedDraft?.blitzMode ?? false);
+    setCombo(savedDraft?.combo || 0);
+    setMaxCombo(savedDraft?.maxCombo || 0);
+    setVerifiedCorrectKeys(new Set(savedDraft?.awardedCorrectKeys || []));
     setShakeKey(null);
     setFloatingPts(null);
 
     if (board.kind === 'gurutzegrama' && board.entries.length) {
-      setActiveCrosswordId(board.entries[0].id);
-      setActiveCrosswordPos(0);
+      const entry = board.entries.find(e => e.id === savedDraft?.activeCrosswordId) || board.entries[0];
+      setActiveCrosswordId(entry.id);
+      setActiveCrosswordPos(Math.max(0, Math.min(entry.word.length - 1, savedDraft?.activeCrosswordPos || 0)));
     }
     if (board.kind === 'hitz_multzoak') {
       setConnSelection([]);
@@ -352,8 +355,10 @@ function StandardGameBoard({
       setMazeTrailOrder(restoreMazeTrail(board, savedDraft?.answers || {}, savedDraft?.mazeTrailOrder));
     }
     if (board.kind === 'osasun_roskoa') {
-      setActiveRoscoIdx(0);
-      setRoscoWrongLetters(new Set());
+      const restored = board.slots.findIndex(slot=>slot.letter===savedDraft?.activeRoscoLetter);
+      const firstPending = board.slots.findIndex(slot=>!isSingleItemCorrect(game,slot.letter,savedDraft?.answers[slot.letter]||''));
+      setActiveRoscoIdx(restored>=0?restored:Math.max(0,firstPending));
+      setRoscoWrongLetters(new Set((savedDraft?.roscoWrongLetters||[]).filter(letter=>board.slots.some(slot=>slot.letter===letter)&&!isSingleItemCorrect(game,letter,savedDraft?.answers[letter]||''))));
     }
 
     window.setTimeout(() => {
@@ -379,13 +384,17 @@ function StandardGameBoard({
       mazeTrailOrder: board.kind === 'hitzlabirintoa' ? mazeTrailOrder : undefined,
       elapsedSec,
       hintsUsed,
+      blitzMode, combo, maxCombo, awardedCorrectKeys: [...awardedCorrectKeys], nudgedKeys: [...nudgedKeys],
+      activeCrosswordId, activeCrosswordPos, showSolutions,
+      activeRoscoLetter: board.kind==='osasun_roskoa'?board.slots[activeRoscoIdx]?.letter:undefined,
+      roscoWrongLetters: board.kind==='osasun_roskoa'?[...roscoWrongLetters]:undefined,
       updatedAt: Date.now(),
     });
       setStorageError(null);
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.');
     }
-  }, [answers, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
+  }, [answers, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, blitzMode, combo, maxCombo, awardedCorrectKeys, nudgedKeys, activeCrosswordId, activeCrosswordPos, showSolutions, activeRoscoIdx, roscoWrongLetters, draftKey, board.kind, isVictory]);
 
   useEffect(() => {
     if (board.kind === 'hitzeraikuntza') setPhraseBankSelections(previous => restorePhraseSelections(board, answers, previous));
@@ -471,6 +480,8 @@ function StandardGameBoard({
   };
 
   const setField = (key: string, value: string, withTap = false) => {
+    if (board.kind==='hitzeraikuntza'&&!canEditExpression(game,answers,key,showSolutions))return;
+    if (board.kind==='osasun_roskoa') { if (isSingleItemCorrect(game,key,answers[key]||'')&&verifiedCorrectKeys.has(key)) return; setRoscoWrongLetters(prev=>{const next=new Set(prev);next.delete(key);return next;});setLastFeedback(null); }
     const nextAnswers = board.kind === 'gurutzegrama'
       ? updateCrosswordAnswer(board, answers, key, value)
       : { ...answers, [key]: value };
@@ -483,7 +494,7 @@ function StandardGameBoard({
       (board.kind === 'gurutzegrama' ||
         board.kind === 'hexahitz' ||
         board.kind === 'osasunmetro' ||
-        board.kind === 'hitzkodea') &&
+        board.kind === 'hitzkodea' || board.kind === 'hitzeraikuntza') &&
       !verifiedCorrectKeys.has(key) &&
       isSingleItemCorrect(game, key, value)
     ) {
@@ -513,8 +524,9 @@ function StandardGameBoard({
               ? board.slots[Math.min(activeRoscoIdx, Math.max(0, board.slots.length - 1))]?.letter
               : undefined;
 
+  const isNextHintLetter = Boolean(board.kind === 'gurutzegrama' && activePreferredHintKey && nudgedKeys.has(activePreferredHintKey) && !nudgedKeys.has(activePreferredHintKey+'::letter'));
   const isNextHintFullReveal = Boolean(
-    activePreferredHintKey && nudgedKeys.has(activePreferredHintKey)
+    activePreferredHintKey && nudgedKeys.has(activePreferredHintKey) && !isNextHintLetter
   );
 
   const handleHint = () => {
@@ -530,6 +542,7 @@ function StandardGameBoard({
       return;
     }
 
+    if (board.kind==='gurutzegrama' && result.level==='reveal' && !window.confirm(lang==='eu'?'Hitz osoa erakutsi?':'¿Revelar la palabra completa?')) return;
     playHintSound(soundEnabled);
     // Every help request counts, including the first nudge.
     setHintsUsed((n) => n + 1);
@@ -543,6 +556,12 @@ function StandardGameBoard({
       return;
     }
 
+    if (result.level==='letter' && board.kind==='gurutzegrama' && result.position!==undefined) {
+      setAnswers(updateCrosswordAnswer(board,answers,result.key,result.value||'',result.position));
+      setNudgedKeys(prev=>new Set([...prev,result.key+'::letter'])); setGrade(null); setCombo(0);
+      setLastFeedback({tone:'hint',text:lang==='eu'?result.nudge_eu:result.nudge_es});
+      return;
+    }
     const revealValue = result.value ?? '';
     const nextAnswers = board.kind === 'gurutzegrama'
       ? updateCrosswordAnswer(board, answers, result.key, revealValue)
@@ -551,6 +570,7 @@ function StandardGameBoard({
     setNudgedKeys((prev) => {
       const next = new Set(prev);
       next.delete(result.key);
+      next.delete(result.key+'::letter');
       return next;
     });
     setCombo(0);
@@ -579,6 +599,7 @@ function StandardGameBoard({
   };
 
   const handleClear = () => {
+    if (!window.confirm(lang === 'eu' ? 'Partida honetako erantzun guztiak ezabatu? Ezin da desegin.' : '¿Borrar todas las respuestas de esta partida? No se puede deshacer.')) return;
     clearDraftSafely();
     setDraftRestored(false);
     setAnswers({});
@@ -797,7 +818,7 @@ function StandardGameBoard({
               className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#FEF3C7] text-[#1B2A32] hover:bg-[#FDE68A] whitespace-nowrap cursor-pointer"
             >
               <Lightbulb className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-              {isNextHintFullReveal
+              {isNextHintLetter ? (lang==='eu'?'Letra bat jarri':'Revelar una letra') : isNextHintFullReveal
                 ? lang === 'eu'
                   ? 'Hitza erakutsi'
                   : 'Revelar palabra'
@@ -819,7 +840,10 @@ function StandardGameBoard({
               <button
                 type="button"
                 onClick={() => {
-                  if (!showSolutions) setHintsUsed((n) => n + 1);
+                  if (!showSolutions) {
+                    if (!window.confirm(lang === 'eu' ? 'Soluzio guztiak erakutsi? Laguntza gisa zenbatuko da.' : '¿Mostrar todas las soluciones? Contará como una ayuda.')) return;
+                    setHintsUsed((n) => n + 1);
+                  }
                   setShowSolutions((v) => !v);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#51646F] hover:text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
@@ -2215,12 +2239,9 @@ function StandardGameBoard({
             </div>
 
             {/* Live extracted letters preview */}
-            <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
-              {board.rows.map((row) => {
-                const typed = showSolutions
-                  ? row.word
-                  : normalizeAnswer(answers[row.code] || '');
-                const extracted = typed[row.extractIndex] || '';
+            <div data-testid="secret-code-letters" className="flex flex-wrap items-center gap-2" aria-label={lang==='eu'?'Desblokeatutako letrak':'Letras desbloqueadas'}>
+              {board.rows.map((row,index) => {
+                const extracted = unlockedSecretLetters(board,answers,showSolutions)[index];
                 return (
                   <span
                     key={row.code}
@@ -2240,11 +2261,13 @@ function StandardGameBoard({
               id="secret-code-target"
               type="text"
               maxLength={board.targetWord.length}
+              disabled={showSolutions||!unlockedSecretLetters(board,answers).every(Boolean)}
               value={showSolutions ? board.targetWord : answers.TARGET || ''}
               onChange={(e) => setField('TARGET', e.target.value)}
               placeholder={lang === 'eu' ? 'Idatzi kode sekretua...' : 'Escribe la palabra clave desbloqueada...'}
               className="studio-input w-full max-w-md px-4 py-2.5 font-mono text-base font-extrabold uppercase tracking-[0.25em]"
             />
+            <p className="text-xs text-[#51646F]">{lang==='eu'?'Ebatzi pista guztiak kodea desblokeatzeko.':'Resuelve todas las pistas para desbloquear el código.'}</p>
           </div>
 
           <div className="space-y-3">
@@ -2499,12 +2522,11 @@ function StandardGameBoard({
       {/* ==================== 07. HITZERAIKUNTZA (TAP-TO-SNAP DOMINO FRAGMENTS) ==================== */}
       {board.kind === 'hitzeraikuntza' && (() => {
         const usedFragIds = new Set(Object.values(phraseBankSelections).flat());
-        const activeExpr =
-          board.expressions.find((e) => e.id === activePhraseId) || board.expressions[0];
+        const activeExpr = board.expressions.find(e=>e.id===activePhraseId&&canEditExpression(game,answers,e.id,showSolutions)) || board.expressions.find(e=>canEditExpression(game,answers,e.id,showSolutions));
 
         const syncExprFromFrags = (exprId: string, fragIds: string[]) => {
           const expression = board.expressions.find((candidate) => candidate.id === exprId);
-          if (!expression) return;
+          if (!expression||!canEditExpression(game,answers,exprId,showSolutions)) return;
           const fragments = fragIds
             .map((id) => board.pool.find((f) => f.id === id)?.text || '')
             .filter(Boolean);
@@ -2521,15 +2543,17 @@ function StandardGameBoard({
         };
 
         const addFragToActive = (fragId: string) => {
-          if (!activeExpr) return;
-          playTapSound(soundEnabled);
+          if (!activeExpr||usedFragIds.has(fragId)) return;
           const cur = phraseBankSelections[activeExpr.id] || [];
+          if(cur.length>=activeExpr.fragments.length)return;
+          playTapSound(soundEnabled);
           const nextList = [...cur, fragId];
           setPhraseBankSelections((prev) => ({ ...prev, [activeExpr.id]: nextList }));
           syncExprFromFrags(activeExpr.id, nextList);
         };
 
         const removeFragFromExpr = (exprId: string, idx: number) => {
+          if(!canEditExpression(game,answers,exprId,showSolutions))return;
           playTapSound(soundEnabled);
           const cur = phraseBankSelections[exprId] || [];
           const nextList = cur.filter((_, i) => i !== idx);
@@ -2559,7 +2583,7 @@ function StandardGameBoard({
                       key={frag.id}
                       type="button"
                       data-fragment-id={frag.id}
-                      disabled={isUsed}
+                      disabled={isUsed||!activeExpr||(phraseBankSelections[activeExpr.id]||[]).length>=activeExpr.fragments.length}
                       onClick={() => addFragToActive(frag.id)}
                       className={`px-3.5 py-2 rounded-xl border-2 font-mono text-sm font-bold transition-all ${
                         isUsed
@@ -2577,12 +2601,14 @@ function StandardGameBoard({
             {/* Expression Target Slots */}
             <div className="space-y-3">
               {board.expressions.map((expr, idx) => {
+                const locked = !canEditExpression(game,answers,expr.id,showSolutions);
                 const isSel = expr.id === activeExpr?.id;
                 const placedIds = phraseBankSelections[expr.id] || [];
                 return (
                   <div
                     key={expr.id}
-                    onClick={() => setActivePhraseId(expr.id)}
+                    data-testid={'phrase-'+expr.id}
+                    onClick={() => {if(!locked)setActivePhraseId(expr.id);}}
                     className={`p-4 rounded-2xl border-2 transition-all cursor-pointer space-y-2.5 ${
                       isSel
                         ? 'bg-[#FFFDF8] border-[#EA580C] shadow-[0_3px_0_0_#EA580C]'
@@ -2594,7 +2620,7 @@ function StandardGameBoard({
                         #{idx + 1} · {expr.fragments.length}{' '}
                         {lang === 'eu' ? 'pieza' : 'piezas'}
                       </span>
-                      {statusText(expr.id)}
+                      {locked&&!showSolutions?<span className="text-[#15805E]">{lang==='eu'?'Osatuta ✓':'Completada ✓'}</span>:statusText(expr.id)}
                     </div>
                     <p className="text-sm font-bold text-[#1B2A32]">{expr.clue}</p>
 
@@ -2608,6 +2634,7 @@ function StandardGameBoard({
                             <button
                               key={`${fid}-${fIdx}`}
                               type="button"
+                              disabled={locked}
                               onClick={(ev) => {
                                 ev.stopPropagation();
                                 removeFragFromExpr(expr.id, fIdx);
@@ -2625,7 +2652,8 @@ function StandardGameBoard({
                     <input
                       type="text"
                       aria-label={`Esamoldea ${idx + 1}`}
-                      onFocus={() => setActivePhraseId(expr.id)}
+                      readOnly={locked}
+                      onFocus={() => {if(!locked)setActivePhraseId(expr.id);}}
                       value={showSolutions ? expr.original : answers[expr.id] || ''}
                       onChange={(e) => setField(expr.id, e.target.value)}
                       placeholder={
@@ -2978,7 +3006,9 @@ function StandardGameBoard({
         const submitRoscoAnswer = () => {
           if (!activeSlot) return;
           const typed = answers[activeSlot.letter] || '';
-          if (normalizeAnswer(typed) === activeSlot.answer) {
+          if(!typed.trim()){setLastFeedback({tone:'warn',text:lang==='eu'?'Idatzi erantzun bat edo pasatu hizkira.':'Escribe una respuesta o pasa a otra letra.'});return;}
+          if (isSingleItemCorrect(game, activeSlot.letter, typed)) {
+            setLastFeedback(null);
             setRoscoWrongLetters((prev) => {
               const n = new Set(prev);
               n.delete(activeSlot.letter);
@@ -2993,6 +3023,7 @@ function StandardGameBoard({
               setActiveRoscoIdx(
                 findNextUnsolvedRoscoIndex(board.slots, safeIdx, nextSolved)
               );
+              window.setTimeout(()=>roscoInputRef.current?.focus(),0);
             }
           } else {
             playWrongSound(soundEnabled);
@@ -3010,6 +3041,7 @@ function StandardGameBoard({
         };
 
         const pasapalabra = () => {
+          setLastFeedback(null);
           playTapSound(soundEnabled);
           setActiveRoscoIdx(
             findNextUnsolvedRoscoIndex(board.slots, safeIdx, verifiedCorrectKeys)
@@ -3054,6 +3086,7 @@ function StandardGameBoard({
                       onClick={() => {
                         playTapSound(soundEnabled);
                         setActiveRoscoIdx(idx);
+                        setLastFeedback(null);
                         window.setTimeout(() => roscoInputRef.current?.focus(), 0);
                       }}
                       style={{
@@ -3114,6 +3147,7 @@ function StandardGameBoard({
                     ref={roscoInputRef}
                     type="text" inputMode="text" enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                     aria-label={`${lang === 'eu' ? 'Erroska' : 'Rosco'} ${activeSlot.letter}`}
+                    readOnly={showSolutions||verifiedCorrectKeys.has(activeSlot.letter)}
                     value={showSolutions ? activeSlot.original : answers[activeSlot.letter] || ''}
                     onChange={(e) => setField(activeSlot.letter, e.target.value)}
                     onKeyDown={(e) => {
@@ -3199,9 +3233,7 @@ function StandardGameBoard({
       {/* ==================== 12. OSASUN ESPEDIENTEA (DETECTIVE CASE FILE) ==================== */}
       {board.kind === 'osasun_espedientea' && (
         <div className="space-y-4">
-          <p className="text-xs font-semibold text-[#51646F] border-b-2 border-[#F1E8D8] pb-3">
-            {lang === 'eu' ? board.disclaimer_eu : board.disclaimer_es}
-          </p>
+          <header className="rounded-xl bg-[#FBF7F0] border border-[#E2D9C8] p-3 space-y-1"><p className="font-mono text-xs font-bold">{board.dossierCode}</p><h3 className="font-display font-bold">{lang==='eu'?board.setting_eu:board.setting_es}</h3><p className="text-xs text-[#51646F]">{lang==='eu'?board.disclaimer_eu:board.disclaimer_es}</p></header>
           {board.tasks.map((task, idx) => {
             const isDone = verifiedCorrectKeys.has(task.id);
             return (
@@ -3226,12 +3258,14 @@ function StandardGameBoard({
                   {lang === 'eu' ? task.prompt_eu : task.prompt_es}
                 </p>
                 <blockquote className="text-sm text-[#51646F] italic bg-[#FBF7F0] px-4 py-3 rounded-xl border-2 border-[#E2D9C8]">
-                  «{lang === 'eu' ? task.contextExcerpt_eu : task.contextExcerpt_es}»
+                  «{task.contextExcerpt_eu}»
+                  {lang==='es'&&task.taskType==='fill_blank'&&task.contextExcerpt_es&&<span className="block mt-1 text-xs">{task.contextExcerpt_es}</span>}
                 </blockquote>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     aria-label={`Espedientea ${idx + 1}`}
+                    readOnly={showSolutions||isDone}
                     value={showSolutions ? task.answer : answers[task.id] || ''}
                     onChange={(e) => setField(task.id, e.target.value)}
                     onKeyDown={(e) => {

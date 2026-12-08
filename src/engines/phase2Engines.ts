@@ -1,3 +1,4 @@
+import { gameplayRole } from '../data/gameLexicon';
 import type {
   ConnectionsBoard,
   ConnectionsGroup,
@@ -38,6 +39,7 @@ export const PHASE2_ENGINE_VERSION = '2.0.0';
  * ========================================================================== */
 export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -111,7 +113,7 @@ export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConf
       attempt === 0 ? shuffledBuckets.slice(0, 4) : shuffleDeterministic(shuffledBuckets, rng).slice(0, 4);
     if (candidateFour.length < 4) break;
 
-    const memberSets = candidateFour.map((b) => new Set(b.members.map((m) => m.code)));
+    const memberSets = candidateFour.map((b) => new Set(b.members.map((m) => normalizeAnswer(m.lemma_eu))));
     const usedLemmas = new Set<string>();
     const built: ConnectionsGroup[] = [];
     let ok = true;
@@ -123,12 +125,13 @@ export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConf
         const norm = normalizeAnswer(m.lemma_eu);
         if (usedLemmas.has(norm)) return false;
         for (let j = 0; j < 4; j++) {
-          if (j !== i && memberSets[j].has(m.code)) return false;
+          if (j !== i && memberSets[j].has(norm)) return false;
         }
         return true;
       });
 
-      const ordered = sortByDifficulty(exclusive, config.difficulty, rng);
+      const seen = new Set<string>();
+      const ordered = sortByDifficulty(exclusive, config.difficulty, rng).filter(entry=>{const lemma=normalizeAnswer(entry.lemma_eu);if(!lemma||seen.has(lemma))return false;seen.add(lemma);return true;});
       if (ordered.length < 4) {
         ok = false;
         break;
@@ -254,6 +257,7 @@ export function validateConnectionsGame(game: GameInstance): ValidationReport {
   })) errors.push('Fitxak eta taldeak ez datoz bat / Las fichas no coinciden con sus grupos.');
   if (groups.length !== 4) errors.push('Must contain exactly 4 groups.');
   if (tiles.length !== 16) errors.push('Must contain exactly 16 tiles.');
+  if(new Set(groups.map(g=>g.id)).size!==groups.length||new Set(groups.map(g=>g.patternMark)).size!==groups.length||new Set(tiles.map(t=>normalizeAnswer(t.label))).size!==tiles.length)errors.push('Duplicate group or displayed lemma.');
   const seenCodes = new Set<string>();
   for (const g of groups) {
     if (g.terms.length !== 4) errors.push(`Group ${g.id} must have 4 terms.`);
@@ -324,6 +328,7 @@ export function gradeConnectionsGame(
  * ========================================================================== */
 export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -372,6 +377,7 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
 
     const usedCodes = new Set<string>([targetEntry.code]);
     const usedWords = new Set<string>([targetWord]);
+    const usedClues=new Set<string>();
     const rows: SecretCodeRow[] = [];
     let allMatched = true;
 
@@ -379,7 +385,8 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
       const neededLetter = targetWord[i];
       const match = pool.find((e) => {
         const w = normalizeAnswer(e.lemma_eu);
-        return !usedCodes.has(e.code) && !usedWords.has(w) && w.includes(neededLetter);
+        const clue=normalizeAnswer(buildClueFields(e,config.clueLang,config.difficulty).clue);
+        return !usedCodes.has(e.code) && !usedWords.has(w) && !usedClues.has(clue) && w.includes(neededLetter);
       });
 
       if (!match) {
@@ -400,6 +407,7 @@ export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfi
 
       usedCodes.add(match.code);
       usedWords.add(word);
+      usedClues.add(normalizeAnswer(buildClueFields(match,config.clueLang,config.difficulty).clue));
       rows.push({
         index: i + 1,
         code: match.code,
@@ -526,7 +534,8 @@ export function validateSecretCodeGame(game: GameInstance): ValidationReport {
     errors.push(`Extracted code "${extracted}" does not match target "${targetWord}".`);
   }
   const seen = new Set(rows.map((r) => r.word));
-  if (seen.size !== rows.length) errors.push('Duplicate clue rows found.');
+  if (seen.size !== rows.length || new Set(rows.map(r=>normalizeAnswer(r.clue))).size!==rows.length) errors.push('Duplicate clue rows found.');
+  if(rows.length!==targetWord.length||rows.some((r,i)=>r.index!==i+1||r.extractedLetter!==r.word[r.extractIndex]||r.word===targetWord||!Number.isInteger(r.extractIndex)||r.extractIndex<0||r.extractIndex>=r.word.length))errors.push('Invalid extraction metadata.');
   if (!String(game.board.targetDefinition || '').trim()) errors.push('The target word needs a Basque definition.');
   for (const row of rows) {
     if (!isValidDefinitionClue(row, row.word, game.clueLang)) errors.push(`Invalid definition clue: ${row.code}`);
@@ -617,6 +626,7 @@ export function generateExpressionPuzzleGame(
   config: GameConfig
 ): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -634,7 +644,7 @@ export function generateExpressionPuzzleGame(
   const seenNormalized = new Set<string>();
 
   for (const e of entries) {
-    if (!hasUsableDefinition(e, config.clueLang, config.difficulty)) continue;
+    if (gameplayRole(e) === 'contextual' || !hasUsableDefinition(e, config.clueLang, config.difficulty)) continue;
     const split = splitCompoundExpression(e.lemma_eu, config.difficulty);
     if (!split) continue;
     const norm = normalizePhrase(e.lemma_eu);

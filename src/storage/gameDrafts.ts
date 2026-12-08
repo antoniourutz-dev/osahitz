@@ -1,5 +1,6 @@
 import { assertGameSnapshot } from './editorialLibrary';
 import { validateGame } from '../engines/registry';
+import type { GameInstance, GameType } from '../types/osasun';
 
 export interface GameDraft {
   gameId: string;
@@ -10,6 +11,16 @@ export interface GameDraft {
   mazeTrailOrder?: string[];
   elapsedSec: number;
   hintsUsed: number;
+  blitzMode?: boolean;
+  combo?: number;
+  maxCombo?: number;
+  awardedCorrectKeys?: string[];
+  nudgedKeys?: string[];
+  activeCrosswordId?: string;
+  activeCrosswordPos?: number;
+  activeRoscoLetter?: string;
+  roscoWrongLetters?: string[];
+  showSolutions?: boolean;
   updatedAt: number;
 }
 
@@ -90,14 +101,21 @@ export function clearGameDraft(gameId: string): void {
 }
 
 const LAST_PLAY_GAME_KEY = 'osasun_jokoak_last_play_game_v1';
+const PLAY_GAMES_BY_TYPE_KEY = 'osahitz_play_games_by_type_v1';
 
-export function saveLastActivePlayGame<T>(game: T | null): void {
+export function saveLastActivePlayGame(game: GameInstance | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (!game) {
       window.localStorage.removeItem(LAST_PLAY_GAME_KEY);
     } else {
       window.localStorage.setItem(LAST_PLAY_GAME_KEY, JSON.stringify(game));
+      // Retain a resumable snapshot per game type, not just the latest game.
+      let games: Record<string, unknown> = {};
+      try { games = JSON.parse(window.localStorage.getItem(PLAY_GAMES_BY_TYPE_KEY) || '{}') || {}; } catch { /* recover corrupt storage */ }
+      if (typeof games !== 'object' || Array.isArray(games)) games = {};
+      games[game.gameType] = game;
+      window.localStorage.setItem(PLAY_GAMES_BY_TYPE_KEY, JSON.stringify(games));
     }
   } catch {
     throw new Error('No se pudo guardar la última partida en este navegador.');
@@ -116,4 +134,18 @@ export function loadLastActivePlayGame<T>(): T | null {
   } catch {
     return null;
   }
+}
+
+export function loadLastActivePlayGameForType(type: GameType): GameInstance | null {
+  if (typeof window === 'undefined' || type === 'hitz_ezkutua') return null;
+  try {
+    const games = JSON.parse(window.localStorage.getItem(PLAY_GAMES_BY_TYPE_KEY) || '{}');
+    const game: unknown = games?.[type];
+    if (game) {
+      assertGameSnapshot(game);
+      if (game.gameType === type && validateGame(game).valid) return game;
+    }
+  } catch { /* use legacy snapshot when possible */ }
+  const legacy = loadLastActivePlayGame<GameInstance>();
+  return legacy?.gameType === type ? legacy : null;
 }

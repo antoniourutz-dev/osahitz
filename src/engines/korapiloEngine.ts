@@ -79,7 +79,7 @@ export function generateKorapilo(corpus: CorpusSnapshot, config: GameConfig): Ga
   const grid=new Map<string,KorapiloBoard['cells'][number]>();
   for(const e of crossword.entries){const cells=[...e.word].map((letter,i)=>{const r=e.r+(e.dir==='V'?i:0),c=e.c+(e.dir==='H'?i:0),id=key(r,c);grid.set(id,{id,r,c,letter});return id;});board.slots.push({id:e.id,cells,word:e.word,sourceCode:e.id});}
   board.cells=[...grid.values()];
-  const clinical=filterEligibleEntries(corpus,{includeDrafts:false}).entries.filter(e=>e.status==='published'&&/^[a-zA-Z]{4,14}$/.test(e.lemma_eu.trim())).map(e=>e.lemma_eu.trim().toUpperCase());
+  const clinical=filterEligibleEntries(corpus,{gameType:'hitz_korapiloak',includeDrafts:false}).entries.filter(e=>e.status==='published'&&/^[a-zA-Z]{4,14}$/.test(e.lemma_eu.trim())).map(e=>e.lemma_eu.trim().toUpperCase());
   const authorized=wordleDictionary(corpus,5);
   board.lexicon=[...new Set([...clinical,...authorized])].sort();
   addAuxiliaries(board,authorized,config.seed);

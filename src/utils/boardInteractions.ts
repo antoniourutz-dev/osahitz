@@ -6,6 +6,7 @@ import type {
   CrosswordBoard,
   CorpusSnapshot,
   HitzeraikuntzaBoard,
+  HitzkodeaBoard,
   HitzlabirintoaBoard,
 } from '../types/osasun';
 import { normalizeAnswer, normalizePhrase } from '../engines/prng';
@@ -303,16 +304,18 @@ export function isSingleItemCorrect(
       return Boolean(pair && (pair.acceptedVerbs?.length ? pair.acceptedVerbs : [pair.verb_eu])
         .some((verb) => normalizePhrase(candidateValue) === normalizePhrase(verb)));
     }
-    case 'osasun_roskoa': {
-      const slot = b.slots.find((s) => s.letter === itemKey);
-      return Boolean(slot && norm === slot.answer);
-    }
-    case 'osasun_espedientea': {
-      const task = b.tasks.find((t) => t.id === itemKey);
-      return Boolean(task && [task.answer, ...(task.acceptableAnswers || [])]
-        .some((answer) => norm === normalizeAnswer(answer)));
-    }
+    case 'osasun_roskoa':
+    case 'osasun_espedientea':
+      return gradeGame(game,{[itemKey]:candidateValue}).itemResults[itemKey]==='correct';
     default:
       return false;
   }
+}
+
+/** Secret letters are earned from complete correct rows, never raw guesses. */
+export function unlockedSecretLetters(board:HitzkodeaBoard,answers:Record<string,string>,reveal=false):string[]{
+ return board.rows.map(row=>reveal||normalizeAnswer(answers[row.code]||'')===row.word?row.word[row.extractIndex]:'');
+}
+export function canEditExpression(game:GameInstance,answers:Record<string,string>,id:string,showSolutions=false):boolean{
+ return game.board.kind==='hitzeraikuntza'&&!showSolutions&&game.board.expressions.some(e=>e.id===id)&&!isSingleItemCorrect(game,id,answers[id]||'');
 }
