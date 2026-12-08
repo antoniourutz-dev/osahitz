@@ -110,3 +110,9 @@ test('dictionary uses standalone femur illustration and credits',()=>{
  const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
  assert.ok(html.includes('/iruditegia/servier/drive-femur.png'));assert.ok(html.includes('Servier Medical Art'));
 });
+
+test('dictionary credits anatomical pointers added by OsaHitz',()=>{
+ const entry={...corpus.entries[0],code:'OS-G14-580308A720F07B0661',lemma_eu:'humero',meaning_es:'húmero',status:'published',editorial_state:'approved'};
+ const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
+ assert.ok(html.includes('/iruditegia/servier/drive-humerus.png'));assert.ok(html.includes('Marca anatómica añadida por OsaHitz'));
+});
