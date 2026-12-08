@@ -52,3 +52,18 @@ test('each of 12 linked entries launches its own valid scenario, grades, and ret
   const excluded=buildDictionaryResources(c,['TEST-HARRERA-01']);
   assert.equal(excluded.get('TEST-HARRERA-01')?.consultations,0);
 });
+
+test('Kontsulta quick rounds include all 12 approved cases without duplicates and preserve filters',()=>{ 
+  const c=harreraFixture();
+  for(const scope of ['all','sp:comunicacion_clinica','area_gestion']){
+    const game=generateGame(c,{...config(scope),wordCount:12});
+    if(game.board.kind!=='kontsulta')throw Error('wrong board');
+    assert.equal(game.board.cards.length,12);
+    assert.equal(new Set(game.board.cards.map(card=>card.id)).size,12);
+    assert.equal(validateGame(game).valid,true);
+    assert.equal(gradeGame(game,Object.fromEntries(game.board.cards.map(card=>[card.id,card.answer]))).scorePct,100);
+  }
+  assert.throws(()=>generateGame(c,{...config('sp:pediatria'),wordCount:12}));
+  const short=generateGame(c,{...config(),wordCount:3});
+  assert.equal(short.board.kind==='kontsulta'&&short.board.cards.length,3);
+});
