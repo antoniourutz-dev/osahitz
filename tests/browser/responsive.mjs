@@ -238,7 +238,44 @@ async function testApp(page,label){
     }
   }
 }
+async function harreraIntegration(page,label){
+  await page.goto(base+'/tests/browser/harrera.html');
+  await page.getByTestId('learning-home').waitFor();
+  await page.waitForFunction(()=>document.getElementById('main-content')?.getAttribute('aria-busy')!=='true');
+  await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
+  await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
+  const search=page.locator('#lexiko-query');
+  await search.fill('"integrazio-proba 01"');
+  const card=page.locator('[data-entry-code="TEST-HARRERA-01"]');
+  await card.waitFor();
+  await card.getByTestId('dictionary-examples').locator('summary').click();
+  await card.getByTestId('dictionary-collocations').locator('summary').click();
+  await card.getByText('Texto sintético example 1',{exact:true}).waitFor();
+  await card.getByText('Texto sintético collocation 1',{exact:true}).waitFor();
+  await card.getByText('PDF 1 · Test',{exact:false}).waitFor();
+  assert.equal(await card.getByText('EVIDENCIA NO PUBLICADA',{exact:false}).count(),0);
+  assert.equal(await card.getByText('FUENTE NO PUBLICADA',{exact:false}).count(),0);
+  assert.equal(await card.getByText('NO PUBLICAR BORRADOR',{exact:true}).count(),0);
+  await checkPage(page,label+' enriched dictionary');
+  await card.getByTestId('dictionary-kontsulta').click();
+  await page.getByTestId('interactive-game-board').waitFor();
+  await page.getByRole('heading',{name:'Caso sintético 01',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Caso sintético 02',exact:true}).count(),0);
+  assert.equal(await page.getByText('NO PUBLICAR ESCENARIO',{exact:true}).count(),0);
+  await checkPage(page,label+' linked Kontsulta');
+  await page.getByTestId('dictionary-return').click();
+  await card.waitFor();
+  assert.equal(await page.getByTestId('dictionary-entry').count(),1);
+  await checkPage(page,label+' exact dictionary return');
+  await search.fill('"integrazio-proba 02"');
+  const second=page.locator('[data-entry-code="TEST-HARRERA-02"]');
+  await second.waitFor();
+  await second.getByTestId('dictionary-examples').locator('summary').click();
+  await second.getByText('Texto sintético example 1',{exact:true}).waitFor();
+  assert.equal(await second.locator('[data-item-code="TEST-example-1"]').count(),1);
+}
 async function fixtures(page,label){
+  await harreraIntegration(page,label);
   for(const game of ['gurutzegrama','hitz_ezkutua','hitz_multzoak','hitzkodea','hitzeraikuntza','osasun_roskoa','osasun_espedientea','hitz_loturak','kontsulta']){
     await page.goto(base+'/tests/browser/fixture.html?game='+game);
     await page.getByTestId(game==='hitz_ezkutua'?'daily-wordle-board':'interactive-game-board').waitFor();

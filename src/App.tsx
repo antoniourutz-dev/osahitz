@@ -77,7 +77,7 @@ import { EditorialReviewView } from './components/EditorialReviewView';
 import { PrintSettingsView } from './components/PrintSettingsView';
 import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
 
-export default function App() {
+export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: typeof loadCorpus } = {}) {
   const phoneLayout=usePhoneLayout();
   const keyboardOpen=useKeyboardOpen(phoneLayout);
   const dailyRequest = useRef(0);
@@ -123,6 +123,8 @@ export default function App() {
   );
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
+  const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
+  const [dictionaryFocusCode, setDictionaryFocusCode] = useState<string | undefined>();
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export default function App() {
       if (incomingChallenge.config) setSelectedThemeGroupId(scopeFromGameConfig(incomingChallenge.config));
       else if (incomingChallenge.groupId) setSelectedThemeGroupId(incomingChallenge.groupId);
     }
-    loadCorpus().then(async ({ corpus: loaded, warning }) => {
+    corpusLoader().then(async ({ corpus: loaded, warning }) => {
       if (cancelled) return;
       setCorpus(loaded);
       setConnectionWarning(warning || null);
@@ -446,6 +448,8 @@ export default function App() {
   };
 
   const navigateSection = (target: AppSection) => {
+    if(target!=='play')setDictionaryReturnCode(null);
+    if(target==='dictionary')setDictionaryFocusCode(undefined);
     dailyRequest.current++;
     setDailyLoading(false);
     setSection(target);
@@ -465,7 +469,7 @@ export default function App() {
     setSection('generator');
   };
 
-  const startPlayFor = (type: GameType, scopes?: string[]) => {
+  const startPlayFor = (type: GameType, scopes?: string[], relatedEntryCode?: string) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
     setDailyLoading(false);
@@ -484,12 +488,14 @@ export default function App() {
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
         excludedCodes: globalExcludedCodes,
-        includedCodes: [],
+        includedCodes: type==='kontsulta'&&relatedEntryCode?[relatedEntryCode]:[],
+        restrictToIncludedCodes: type==='kontsulta'&&Boolean(relatedEntryCode),
         allowProvisionalSpecialties: true,
       });
       setIncomingChallenge(null);
       setMarathonRun(null);
       setFocusMode(false);
+      setDictionaryReturnCode(type==='kontsulta'?relatedEntryCode||null:null);
       setActivePlayGame(fresh);
       setSection('play');
     } catch (error) {
@@ -816,6 +822,9 @@ export default function App() {
             savedCodes={lexikoBookmarks}
             onToggleSaved={handleToggleLexikoBookmark}
             onPracticeSpecialty={practiceDictionarySpecialties}
+            onPracticeEntry={code=>startPlayFor('kontsulta',['all'],code)}
+            excludedCodes={globalExcludedCodes}
+            initialEntryCode={dictionaryFocusCode}
             onOpenVisual={()=>openVisual('dictionary')}
           />
         )}
@@ -866,6 +875,7 @@ export default function App() {
             marathonRun={marathonRun}
             onStartDailyWordle={startDailyChallenge}
             onOpenCatalog={()=>navigateSection('catalog')}
+            onReturnToDictionary={dictionaryReturnCode&&activePlayGame?.gameType==='kontsulta'&&activePlayGame.configSnapshot.restrictToIncludedCodes&&activePlayGame.configSnapshot.includedCodes.includes(dictionaryReturnCode)?()=>{navigateSection('dictionary');setDictionaryFocusCode(dictionaryReturnCode);}:undefined}
             onThemeGroupChange={setSelectedThemeGroupId}
             onDismissChallenge={() => setIncomingChallenge(null)}
             onStartMarathon={startExpressMarathon}

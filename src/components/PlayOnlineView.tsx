@@ -67,6 +67,7 @@ interface Props {
   marathonRun: MarathonRunState | null;
   onStartDailyWordle?: () => void;
   onOpenCatalog: () => void;
+  onReturnToDictionary?: () => void;
   onThemeGroupChange: (groupId: string) => void;
   onDismissChallenge: () => void;
   onStartMarathon: () => void;
@@ -102,6 +103,7 @@ export function PlayOnlineView({
   marathonRun,
   onStartDailyWordle,
   onOpenCatalog,
+  onReturnToDictionary,
   onThemeGroupChange,
   onDismissChallenge,
   onStartMarathon,
@@ -150,6 +152,7 @@ export function PlayOnlineView({
     const diff = diffOverride || activePlayGame?.difficulty || 'ertaina';
     const themeId = dailyKorapilo ? 'all' : themeOverride !== undefined ? themeOverride : selectedThemeGroupId;
     const meta = getGameMeta(type);
+    const relatedCodes = type==='kontsulta'&&activePlayGame?.gameType==='kontsulta'&&activePlayGame.configSnapshot.restrictToIncludedCodes ? activePlayGame.configSnapshot.includedCodes : [];
     const seed = `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`;
     const groupTitle = themeId === 'all' ? '' : ' · ' + scopeLabel(themeId, corpus, lang);
     try {
@@ -163,7 +166,8 @@ export function PlayOnlineView({
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
         excludedCodes,
-        includedCodes: [],
+        includedCodes: relatedCodes,
+        restrictToIncludedCodes: relatedCodes.length>0,
         allowProvisionalSpecialties: true,
       });
       onSelectPlayGame(game);
@@ -244,6 +248,7 @@ export function PlayOnlineView({
       <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
         {focusMode?<button type="button" onClick={onToggleFocusMode} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><Minimize2 className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Irten fokutik':'Salir de foco'}</button>:<button type="button" data-testid="back-to-catalog" onClick={onOpenCatalog} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Jokoak':'Juegos'}</button>}
         <div className="flex flex-wrap items-center gap-2">
+          {!focusMode&&onReturnToDictionary&&<button type="button" data-testid="dictionary-return" onClick={onReturnToDictionary} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2 text-xs font-bold text-[#095C63] cursor-pointer"><ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true"/>{lang==='eu'?'Hiztegira itzuli':'Volver a la ficha'}</button>}
           {activePlayGame&&!isDaily&&!isMarathonActive&&<button type="button" onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Berria':'Nueva'}</button>}
           {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftWordCount(crosswordCount);setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Aukerak':'Opciones'}</button>}
         </div>
