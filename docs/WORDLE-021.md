@@ -1,0 +1,5 @@
+# WORDLE-021 / IRUDITEGIA-010
+
+740 unique five-letter forms; 83 new forms from the internal ready subset with Euskal WordNet (EusWN), MCR / OMW evidence, CC BY 3.0. Existing attribution retained. Lexikoa references corroborate forms; no definitions copied. Daily solutions remain unchanged. Runtime union: 818 forms against the current published Oposik corpus (445 clinical forms), with blocked/archived exclusions.
+
+Six contextual dictionary illustrations use original pinned Health Icons CC0 SVG files and currently published clinical vocabulary codes. Asset SHA and lexical identity recorded. No new standalone visual quiz questions: PPE icons cannot establish exact material or certification, hearing loss icons are contextual, mozorro has broader uses outside clinical context. Ferula is not associated with a cast illustration, which does not unambiguously depict a splint. Pending original files and draft examples remain unpublished. No changes to original SVGs, calendar, clinical records, or Lexikoa.

@@ -30,8 +30,8 @@ test('visual crossword is connected, bounded, and crossing letters agree',()=>{
  }
 });
 
-test('expanded catalogue has 175 distinct concepts; context excluded from games',()=>{
- const cards=visualCards(buildDemoCorpus());assert.equal(cards.length,175);
+test('expanded catalogue has 181 distinct concepts; context excluded from games',()=>{
+ const cards=visualCards(buildDemoCorpus());assert.equal(cards.length,181);
  assert.ok(practiceVisualCards(cards).length>58);assert.ok(practiceVisualCards(cards).length<cards.length);
  assert.ok(cards.some(c=>c.id==='healthicons:body/colon'&&!c.practice));
  for(const seed of Array.from({length:20},(_,i)=>'pair-'+i)){
@@ -83,4 +83,12 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  }
  assert.equal(ids.size,2);
  assert.deepEqual(selectVisualPracticeSource(all,'servier','fixed'),selectVisualSource(all,'servier'));
+});
+
+ test('IRUDITEGIA-010 adds contextual illustrations without ambiguous quiz questions',()=>{
+ const cards=visualCards(buildDemoCorpus());
+ for(const term of ["ziurtagiri","txorrota","desinfektatzaile","gomazko eskularru","gortasun","mozorro"]){
+  const card=cards.find(c=>c.eu===term);assert.ok(card,term);assert.equal(card.practice,false);
+  assert.ok(!practiceVisualCards(cards).some(c=>c.id===card.id));
+ }
 });
