@@ -457,7 +457,10 @@ export async function fetchPaginated<T>(
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
-    const { data, error } = await query.abortSignal(controller.signal).then(result => result).finally(() => clearTimeout(timer));
+    const { data, error } = await (async () => {
+      try { return await query.abortSignal(controller.signal); }
+      finally { clearTimeout(timer); }
+    })();
     if (error) throw error;
     const batch = (data || []) as T[];
     if (!batch.length) break;

@@ -312,7 +312,7 @@ function StandardGameBoard({
     if (board.kind === 'gurutzegrama' && board.entries.length) {
       const entry = board.entries.find(e => e.id === savedDraft?.activeCrosswordId) || board.entries[0];
       setActiveCrosswordId(entry.id);
-      setActiveCrosswordPos(Math.max(0, Math.min(entry.answer.length - 1, savedDraft?.activeCrosswordPos || 0)));
+      setActiveCrosswordPos(Math.max(0, Math.min(entry.word.length - 1, savedDraft?.activeCrosswordPos || 0)));
     }
     if (board.kind === 'hitz_multzoak') {
       setConnSelection([]);
