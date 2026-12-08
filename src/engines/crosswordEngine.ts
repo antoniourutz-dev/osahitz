@@ -185,6 +185,12 @@ function constructCrossword(
     for (const w of items) {
       if (used.has(w.word)) continue;
       let picked: PlacementPick | null = null;
+      const counts = placed.filter(p => p.word.length === w.word.length).length;
+      const group = lengthBand(w.word.length);
+      const groupCount = placed.filter(p => lengthBand(p.word.length) === group).length;
+      const share = lengthShares(difficulty)[group];
+      const balance = (share * (placed.length + 1) - groupCount) * 22 + (counts === 0 ? 24 : -counts * 8);
+      const rank = complexityDistance(w, difficulty);
       for (const [coordinate, cell] of cells) {
         const [r, c] = coordinate.split(',').map(Number);
         const dirs: ('H' | 'V')[] =
@@ -201,13 +207,7 @@ function constructCrossword(
             const overlaps = check(w.word, row, col, dir, true);
             if (overlaps < 1) continue;
             const proximity = Math.abs(row - size / 2) + Math.abs(col - size / 2);
-            const counts = placed.filter(p => p.word.length === w.word.length).length;
-            const group = lengthBand(w.word.length);
-            const groupCount = placed.filter(p => lengthBand(p.word.length) === group).length;
-            const share = lengthShares(difficulty)[group];
             // Reward new lengths while respecting the actual feasible crossings.
-            const balance = (share * (placed.length + 1) - groupCount) * 22 + (counts === 0 ? 24 : -counts * 8);
-            const rank = complexityDistance(w, difficulty);
             const score = overlaps * 90 - proximity * 0.8 + random() * 12 + balance - rank * 3;
             if (!picked || score > picked.score) picked = { w, row, col, dir, score };
           }

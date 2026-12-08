@@ -38,6 +38,25 @@ async function testApp(page,label){
   await checkPage(page,label+' home EU');
   await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
   await checkPage(page,label+' home ES');
+  if(label.startsWith('chromium')&&size.width===1440){
+    const before=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('osahitz_wordle_v1:')).sort());
+    await page.getByTestId('wordle-training-start').click();
+    await page.getByTestId('practice-wordle-board').waitFor();
+    const practiceInput=page.getByRole('textbox',{name:'Escribe la palabra'});
+    await practiceInput.fill('ABERE');await page.getByRole('button',{name:'Enviar',exact:true}).click();
+    assert.match(await page.getByTestId('wordle-attempts').innerText(),/1\/6/);
+    await page.getByTestId('wordle-dictionary').locator('summary').click();
+    await page.getByTestId('wordle-dictionary-search').fill('ABERE');
+    assert.equal(await page.getByTestId('wordle-dictionary-results').innerText(),'ABERE');
+    await page.getByTestId('wordle-dictionary').locator('summary').click();
+    const identity=await page.evaluate(()=>localStorage.getItem('osahitz_wordle_training_active_v1'));
+    await page.getByRole('button',{name:'Osahitz',exact:true}).click();
+    await page.getByTestId('wordle-training-start').click();await page.getByTestId('practice-wordle-board').waitFor();
+    assert.match(await page.getByTestId('wordle-attempts').innerText(),/1\/6/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('osahitz_wordle_training_active_v1')),identity);
+    assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('osahitz_wordle_v1:')).sort()),before);
+    await page.getByRole('button',{name:'Osahitz',exact:true}).click();await page.getByTestId('learning-home').waitFor();
+  }
   const nav=page.getByTestId('mobile-navigation');
   const size=page.viewportSize();
   const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));

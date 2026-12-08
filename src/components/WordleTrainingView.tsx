@@ -18,7 +18,8 @@ export function WordleTrainingView({corpus,lang,onBack,onDaily}:{corpus:CorpusSn
     const today=corpus.sourceMode==='oposik'?await loadDailyWordle():corpus.dailyWordle;
     if(cancelled)return;
     const excluded=today?.play_date===madridDate()?today.word_eu:'';
-    const old=readPracticeIdentity(localStorage);
+    let old:PracticeIdentity|null=null;
+    try{old=readPracticeIdentity(localStorage);}catch{setWarning('storage');}
     const identity=old&&practiceBoard(corpus,old,excluded)?old:selectPractice(corpus,'TRAIN-'+crypto.randomUUID(),excluded,old?.entryCode);
     const board=identity&&practiceBoard(corpus,identity,excluded);
     if(!identity||!board){setRound(null);setError('empty');return;}

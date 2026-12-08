@@ -16,7 +16,7 @@ import {
   type DiscoveredWordRecord,
 } from '../src/storage/discoveredWords';
 
-test('computeProgressiveHint gives Level-1 masked nudge first, then Level-2 full reveal on second click', () => {
+test('computeProgressiveHint gives masked nudge, single letter, then full reveal', () => {
   const corpus = buildDemoCorpus();
   const game = generateGame(corpus, {
     gameType: 'gurutzegrama',
@@ -45,12 +45,16 @@ test('computeProgressiveHint gives Level-1 masked nudge first, then Level-2 full
   assert.equal(stage1.value, undefined);
   assert.ok(stage1.nudge_es.includes('_'), `Expected masked pattern in nudge: ${stage1.nudge_es}`);
 
-  // Stage 2: when key is already in nudgedKeys, reveals full word
   const stage2 = computeProgressiveHint(game, {}, new Set([secondEntry.id]), secondEntry.id);
   assert.ok(stage2);
-  assert.equal(stage2.level, 'reveal');
+  assert.equal(stage2.level, 'letter');
   assert.equal(stage2.key, secondEntry.id);
-  assert.equal(stage2.value, secondEntry.word);
+  assert.equal(stage2.position, 0);
+  assert.equal(stage2.value, secondEntry.word[0]);
+  const stage3=computeProgressiveHint(game, {}, new Set([secondEntry.id,secondEntry.id+'::letter']), secondEntry.id);
+  assert.ok(stage3);
+  assert.equal(stage3.level,'reveal');
+  assert.equal(stage3.value,secondEntry.word);
 });
 
 test('computeProgressiveHint supports non-word mechanics (Sudoku 4x4)', () => {
