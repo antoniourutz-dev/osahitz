@@ -429,7 +429,7 @@ export function mapOposikEvidence(row: Record<string, unknown>, parentCodes: Map
   const entryCode = textValue(row.entry_code) ||
     (['entry', 'osasun_entries'].includes(targetType) ? targetCode : parentCodes.get(`${targetType}:${targetCode}`) || '');
   return {
-    id: textValue(row.code, row.id), entry_code: entryCode, source_code: textValue(row.source_code),
+    id: textValue(row.code, row.id), status: textValue(row.status), entry_code: entryCode, source_code: textValue(row.source_code),
     target_type: targetType, target_code: targetCode, excerpt: textValue(row.excerpt) || undefined,
     source_url: textValue(row.source_url) || undefined, source_locus: textValue(row.locus, row.source_locus) || undefined,
   };
@@ -554,6 +554,7 @@ export async function loadCorpus(
     const sources: OsasunSource[] = rawSources
       .map((r) => ({
         code: textValue(r.code, r.id),
+        status: textValue(r.status),
         title: String(r.title ?? r.name ?? ''),
         organization: textValue(r.institution, r.organization) || undefined,
         year: Number(r.year || textValue(r.issued).match(/\b\d{4}\b/)?.[0]) || undefined,

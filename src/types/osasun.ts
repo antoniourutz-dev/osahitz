@@ -84,6 +84,7 @@ export interface OsasunEntrySpecialty {
 
 export interface OsasunSource {
   code: string;
+  status?: string;
   title: string;
   organization?: string;
   year?: number;
@@ -92,6 +93,7 @@ export interface OsasunSource {
 
 export interface OsasunEvidence {
   id: string;
+  status?: string;
   entry_code: string;
   source_code: string;
   excerpt?: string;

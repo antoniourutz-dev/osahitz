@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Image, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { searchLexiko } from '../data/lexikoCore';
+import { buildDictionaryResources, type DictionaryResource } from '../data/dictionaryResources';
 import { filterEligibleEntries } from '../data/oposikAdapter';
 import { STUDY_AREAS, areaForSpecialty } from '../data/studyAreas';
 import { visualCards, visualNormalize, isServier, isServierDrive } from '../data/visualLexicon';
@@ -15,11 +16,32 @@ interface Props {
   onToggleSaved: (code: string) => void;
   onPracticeSpecialty: (codes: string[]) => void;
   onOpenVisual?:()=>void;
+  onPracticeEntry?: (entryCode: string) => void;
+  excludedCodes?: string[];
+  initialEntryCode?: string;
 }
 
-export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual }: Props) {
+function ResourceGroup({ items, eu, kind }: { items: DictionaryResource[]; eu: boolean; kind: 'examples' | 'collocations' }) {
+  if (!items.length) return null;
+  return <details data-testid={'dictionary-'+kind} className="text-xs text-[#51646F]">
+    <summary className="cursor-pointer font-semibold min-h-8 py-1">{kind==='examples'?(eu?'Erabilera-adibideak':'Ejemplos de uso'):(eu?'Hitz-elkarketak':'Colocaciones')} ({items.length})</summary>
+    <ul className="space-y-2">
+      {items.map(({item,related,senseMeaning,sources}) => <li key={item.id} data-item-code={item.id} className="rounded-lg bg-[#F1F5F5] p-2">
+        <p lang="eu" className="font-medium text-[#1B2A32]">{item.text_eu}</p>
+        <p lang="es">{item.text_es}</p>
+        {senseMeaning&&<p className="mt-1">{eu?'Adiera':'Acepción'}: {senseMeaning}</p>}
+        {related&&<p className="mt-1">{eu?'Lotutako erabilera':'Uso relacionado'}</p>}
+        {sources.map((source,i)=><p key={i} className="mt-1 text-[11px] [overflow-wrap:anywhere]">{source.url?<a href={source.url} target="_blank" rel="noopener noreferrer" className="underline">{publicSourceText(source.title)}</a>:publicSourceText(source.title)}{source.locus?' · '+publicSourceText(source.locus):''}</p>)}
+      </li>)}
+    </ul>
+  </details>;
+}
+
+export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual, onPracticeEntry, excludedCodes = [], initialEntryCode }: Props) {
   const eu = lang === 'eu';
-  const [query, setQuery] = useState('');
+  const [focusedEntryCode, setFocusedEntryCode] = useState(initialEntryCode);
+  const [query, setQuery] = useState(() => corpus.entries.find(e => e.code === initialEntryCode)?.lemma_eu || '');
+  const changeQuery = (value: string) => { setFocusedEntryCode(undefined); setQuery(value); };
   const [specialty, setSpecialty] = useState('all');
   const [searchLanguage, setSearchLanguage] = useState<'both' | 'eu' | 'es'>('both');
   const [onlySaved, setOnlySaved] = useState(false);
@@ -30,35 +52,26 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const queryInput = useRef<HTMLInputElement>(null);
   const filterCount=Number(specialty!=='all')+Number(onlySaved)+Number(searchLanguage!=='both');
   const hasFilters=Boolean(query||filterCount);
-  const resetAdvanced=()=>{setSpecialty('all');setOnlySaved(false);setSearchLanguage('both');setPage(1);};
+  const resetAdvanced=()=>{setFocusedEntryCode(undefined);setSpecialty('all');setOnlySaved(false);setSearchLanguage('both');setPage(1);};
   const closeFilters=()=>{setFiltersOpen(false);filterButton.current?.focus();};
-  const chooseExample=(value:string)=>{setQuery(value);setFiltersOpen(false);queryInput.current?.focus();};
+  const chooseExample=(value:string)=>{changeQuery(value);setFiltersOpen(false);queryInput.current?.focus();};
   const resetFilters = () => {
-    setQuery(''); setSpecialty('all'); setOnlySaved(false); setSearchLanguage('both'); setPage(1);
+    changeQuery(''); setSpecialty('all'); setOnlySaved(false); setSearchLanguage('both'); setPage(1);
     queryInput.current?.focus();
   };
   const counts = useMemo(() => Object.fromEntries(STUDY_AREAS.map((area) => [area.id, filterEligibleEntries(corpus, { selectedGroupIds: [area.id] }).entries.length])), [corpus]);
   const result = useMemo(() => searchLexiko(corpus, {
     query,
+    entryCode: focusedEntryCode,
     studyScopes: [specialty],
     searchLanguage,
     savedCodes: onlySaved ? savedCodes : undefined,
     page,
     pageSize: 24,
-  }), [corpus, query, specialty, searchLanguage, page, onlySaved, savedCodes]);
+  }), [corpus, query, specialty, searchLanguage, page, onlySaved, savedCodes, focusedEntryCode]);
   const savedSet = useMemo(() => new Set(savedCodes), [savedCodes]);
   const illustrations = useMemo(() => new Map(visualCards(corpus,'mixed').map((card) => [card.code, card])), [corpus]);
-  const examplesByEntry = useMemo(() => {
-    const examples = new Map<string, CorpusSnapshot['items']>();
-    for (const item of corpus.items) {
-      if (item.item_type !== 'example' || item.status !== 'published' ||
-          !['approved', 'reviewed'].includes(item.validation_state) || !item.text_eu.trim() || !item.text_es.trim()) continue;
-      const current = examples.get(item.entry_code) ?? [];
-      current.push(item);
-      examples.set(item.entry_code, current);
-    }
-    return examples;
-  }, [corpus.items]);
+  const resourcesByEntry = useMemo(() => buildDictionaryResources(corpus, excludedCodes), [corpus, excludedCodes]);
   const shown = result.items;
   const pages = result.totalPages;
   const currentPage = result.page;
@@ -80,11 +93,11 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             <label htmlFor="lexiko-query" className="sr-only">{eu?'Bilatu hitza edo esanahia':'Buscar palabra o significado'}</label>
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#52626D] pointer-events-none" aria-hidden="true"/>
             <input ref={queryInput} id="lexiko-query" type="search" inputMode="search" enterKeyHint="search" autoComplete="off" spellCheck={false}
-              value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur();setFiltersOpen(false);}}}
+              value={query} onChange={event=>changeQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur();setFiltersOpen(false);}}}
               aria-describedby="lexiko-search-help"
               placeholder={eu?'Bilatu hitza (EU/ES)':'Buscar palabra (EU/ES)'}
               className="lexiko-search-input studio-input w-full min-h-11 pl-9 pr-11 py-2 text-base"/>
-            {query&&<button type="button" aria-label={eu?'Bilaketa garbitu':'Borrar búsqueda'} onClick={()=>{setQuery('');queryInput.current?.focus();}} className="absolute right-0 top-0 h-full min-w-11 flex justify-center items-center text-[#52626D] cursor-pointer"><X className="w-4 h-4" aria-hidden="true"/></button>}
+            {query&&<button type="button" aria-label={eu?'Bilaketa garbitu':'Borrar búsqueda'} onClick={()=>{changeQuery('');queryInput.current?.focus();}} className="absolute right-0 top-0 h-full min-w-11 flex justify-center items-center text-[#52626D] cursor-pointer"><X className="w-4 h-4" aria-hidden="true"/></button>}
           </div>
           <button ref={filterButton} type="button" data-testid="dictionary-filter-toggle" aria-expanded={filtersOpen} aria-controls="dictionary-filters" aria-label={(eu?'Iragazkiak':'Filtros')+(filterCount?' ('+filterCount+')':'')}
             onClick={()=>setFiltersOpen(v=>!v)} className={'shrink-0 min-h-11 min-w-11 rounded-xl border flex items-center justify-center gap-1.5 px-2.5 sm:px-3 text-xs font-bold cursor-pointer '+(filtersOpen||filterCount?'bg-[#E6F5F6] border-[#0D7A82] text-[#095C63]':'bg-white border-[#D6DDE0] text-[#51646F]')}>
@@ -162,9 +175,9 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             const illustration = illustrations.get(entry.code);
             const showImage = illustration && visualNormalize(illustration.eu) === visualNormalize(entry.lemma_eu) &&
               visualNormalize(illustration.es) === visualNormalize(entry.meaning_es);
-            const examples = examplesByEntry.get(entry.code) ?? [];
+            const resources = resourcesByEntry.get(entry.code);
             return (
-              <article key={entry.code} data-testid="dictionary-entry" className="rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-4 space-y-2 min-w-0 [overflow-wrap:anywhere]">
+              <article key={entry.code} data-testid="dictionary-entry" data-entry-code={entry.code} className="rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-4 space-y-2 min-w-0 [overflow-wrap:anywhere]">
                 <div className="flex items-start gap-3">
                   {showImage && <img src={illustration.src} alt="" width={48} height={48} loading="lazy" decoding="async"
                     className="w-12 h-12 shrink-0 rounded-lg bg-[#F1F5F5] p-1.5 object-contain" />}
@@ -182,17 +195,11 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
                   {showImage && isServier(illustration) && <p className="text-[11px] text-[#51646F] mt-1"><a href={illustration.sourcePage||'https://smart.servier.com/'} target="_blank" rel="noreferrer" className="underline">Servier Medical Art</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>{isServierDrive(illustration)?(eu?' · PowerPointetik bereizitako eta rasterizatutako irudia.':' · Figura aislada y rasterizada del PowerPoint.'):''}</p>}
                 </div>
-                {examples.length > 0 && (
-                  <details className="text-xs text-[#51646F]">
-                    <summary className="cursor-pointer font-semibold min-h-8 py-1">{eu ? 'Erabilera-adibideak' : 'Ejemplos de uso'}</summary>
-                    <ul className="space-y-2">
-                      {examples.map((item) => <li key={item.id}>
-                        <p lang="eu">{item.text_eu}</p>
-                        <p lang="es">{item.text_es}</p>
-                      </li>)}
-                    </ul>
-                  </details>
-                )}
+                {resources&&<>
+                  <ResourceGroup items={resources.examples} eu={eu} kind="examples"/>
+                  <ResourceGroup items={resources.collocations} eu={eu} kind="collocations"/>
+                  {resources.consultations>0&&onPracticeEntry&&<button type="button" data-testid="dictionary-kontsulta" onClick={()=>onPracticeEntry(entry.code)} className="min-h-11 w-full rounded-lg border border-[#BCDDE0] bg-[#E6F5F6] px-3 py-2 text-left text-xs font-bold text-[#095C63] cursor-pointer">{eu?'Kontsulta · Elkarrizketak praktikatu':'Kontsulta · Practicar diálogos'} ({resources.consultations}) →</button>}
+                </>}
                 {areas.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {areas.map((area) => (

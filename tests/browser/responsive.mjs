@@ -131,6 +131,16 @@ async function testApp(page,label){
   await field.waitFor();
   await field.fill('A');
   await checkPage(page,label+' crossword');
+  if(phone){
+    const more=page.locator('.game-extra-actions > summary');
+    const extra=page.locator('.game-extra-actions > div');
+    assert.equal(await extra.isVisible(),false,label+' extra controls closed');
+    await more.click();
+    assert.equal(await extra.isVisible(),true,label+' extra controls opened');
+    await checkPage(page,label+' crossword extra controls');
+    await more.click();
+    assert.equal(await extra.isVisible(),false,label+' extra controls closed again');
+  }
   await page.getByRole('button',{name:'Ampliar tablero',exact:true}).click();
   await checkPage(page,label+' expanded crossword');
   await page.getByRole('button',{name:'Tablero completo',exact:true}).click();
@@ -238,6 +248,42 @@ async function testApp(page,label){
     }
   }
 }
+async function harreraIntegration(page,label){
+  await page.goto(base+'/tests/browser/harrera.html');
+  await page.getByTestId('learning-home').waitFor();
+  await page.waitForFunction(()=>document.getElementById('main-content')?.getAttribute('aria-busy')!=='true');
+  await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
+  await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
+  const search=page.locator('#lexiko-query');
+  await search.fill('"integrazio-proba 01"');
+  const card=page.locator('[data-entry-code="TEST-HARRERA-01"]');
+  await card.waitFor();
+  await card.getByTestId('dictionary-examples').locator('summary').click();
+  await card.getByTestId('dictionary-collocations').locator('summary').click();
+  await card.getByText('Texto sintético example 1',{exact:true}).waitFor();
+  await card.getByText('Texto sintético collocation 1',{exact:true}).waitFor();
+  await card.getByText('PDF 1 · Test',{exact:false}).waitFor();
+  assert.equal(await card.getByText('EVIDENCIA NO PUBLICADA',{exact:false}).count(),0);
+  assert.equal(await card.getByText('FUENTE NO PUBLICADA',{exact:false}).count(),0);
+  assert.equal(await card.getByText('NO PUBLICAR BORRADOR',{exact:true}).count(),0);
+  await checkPage(page,label+' enriched dictionary');
+  await card.getByTestId('dictionary-kontsulta').click();
+  await page.getByTestId('interactive-game-board').waitFor();
+  await page.getByRole('heading',{name:'Caso sintético 01',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Caso sintético 02',exact:true}).count(),0);
+  assert.equal(await page.getByText('NO PUBLICAR ESCENARIO',{exact:true}).count(),0);
+  await checkPage(page,label+' linked Kontsulta');
+  await page.getByTestId('dictionary-return').click();
+  await card.waitFor();
+  assert.equal(await page.getByTestId('dictionary-entry').count(),1);
+  await checkPage(page,label+' exact dictionary return');
+  await search.fill('"integrazio-proba 02"');
+  const second=page.locator('[data-entry-code="TEST-HARRERA-02"]');
+  await second.waitFor();
+  await second.getByTestId('dictionary-examples').locator('summary').click();
+  await second.getByText('Texto sintético example 1',{exact:true}).waitFor();
+  assert.equal(await second.locator('[data-item-code="TEST-example-1"]').count(),1);
+}
 async function fixtures(page,label){
   for(const game of ['gurutzegrama','hitz_ezkutua','hitz_multzoak','hitzkodea','hitzeraikuntza','osasun_roskoa','osasun_espedientea','hitz_loturak','kontsulta']){
     await page.goto(base+'/tests/browser/fixture.html?game='+game);
@@ -302,6 +348,19 @@ try{
   for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7]]]]){
     const browser=await engine.launch({headless:true});
     try{
+      // Run the isolated integration first in separate contexts so an unrelated
+      // game regression cannot prevent the dictionary/Kontsulta check.
+      for(const size of [sizes[0],sizes[7]]){
+        const mobile=size.width<600;
+        const context=await browser.newContext({viewport:size,hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
+        try{
+          const page=await context.newPage(),errors=[];
+          page.on('pageerror',err=>errors.push(err.message));
+          await harreraIntegration(page,name+' '+size.width+'x'+size.height);
+          assert.deepEqual(errors,[]);
+          console.log('PASS HARRERA '+name+' '+size.width+'x'+size.height);
+        }finally{await context.close();}
+      }
       for(const size of viewports){
         const label=name+' '+size.width+'x'+size.height;
         const mobile=size.width<600||size.height<500;

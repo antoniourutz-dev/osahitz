@@ -457,8 +457,8 @@
   .game-actions .dock-feedback { grid-column:1/-1; max-height:72px; overflow-y:auto; font-size:12px; }
   .game-extra-actions>summary { display:flex; align-items:center; justify-content:center; min-height:44px; cursor:pointer; border:1px solid #d6dde0; border-radius:8px; }
   .game-extra-actions[open]>div { position:absolute; bottom:100%; right:0; padding:8px; background:white; border:1px solid #d6dde0; border-radius:10px; box-shadow:0 -2px 8px #1b2a321a; }
-  .game-extra-actions[open]>div { width:max-content; max-width:100%; flex-wrap:wrap; }
-  .game-extra-actions[open]>div>button { min-width:0; white-space:normal; }
+  .game-extra-actions[open]>div { width:max-content; max-width:min(100%, calc(100vw - 32px)); flex-wrap:wrap; justify-content:flex-end; }
+  .game-extra-actions[open]>div>button { min-width:0; max-width:100%; white-space:normal; }
   [data-mobile-keyboard=true] .game-actions { position:relative; inset:auto; }
   [data-mobile-keyboard=true] .game-extra-actions[open] { grid-column:1/-1; }
   [data-mobile-keyboard=true] .game-extra-actions[open]>div { position:static; width:100%; box-shadow:none; }

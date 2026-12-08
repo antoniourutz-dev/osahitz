@@ -22,6 +22,7 @@ export interface LexikoSearchOptions {
   studyScopes?: string[];
   searchLanguage?: 'both' | 'eu' | 'es';
   savedCodes?: string[];
+  entryCode?: string;
   allowProvisionalSpecialties?: boolean;
   page?: number;
   pageSize?: number;
@@ -148,7 +149,7 @@ export function searchLexiko(corpus: CorpusSnapshot, opts: LexikoSearchOptions =
   }
   const saved = opts.savedCodes ? new Set(opts.savedCodes) : null;
   const ranked = entries
-    .filter((entry) => !saved || saved.has(entry.code))
+    .filter((entry) => (!saved || saved.has(entry.code)) && (!opts.entryCode || entry.code === opts.entryCode))
     .map((entry) => ({ entry, rank: relevance(entry, senses.get(entry.code) || [], query, opts.searchLanguage || 'both') }))
     .filter((item) => item.rank > 0)
     .sort((a, b) =>
