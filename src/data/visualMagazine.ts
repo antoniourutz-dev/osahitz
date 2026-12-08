@@ -3,7 +3,7 @@ import { VISUAL_PILOT } from './visualPilot';
 import { SERVIER_DRIVE_STANDALONE } from './servierDriveAssets';
 import { buildVisualCrossword, sampleVisual, visualCardsConflict, visualGridWord, withServierVariants, type VisualCard, type VisualCrossword } from './visualLexicon';
 
-const staticCards:VisualCard[]=withServierVariants([...VISUAL_PILOT,...SERVIER_DRIVE_STANDALONE].map(r=>({...r,sourcePage:'page' in r?r.page:undefined,accepted:[...new Set([r.eu,...r.answers,...r.alternatives.flatMap(a=>a.answers)])]})));
+const staticCards:VisualCard[]=withServierVariants([...VISUAL_PILOT,...SERVIER_DRIVE_STANDALONE].map(r=>({...r,sourcePage:'page' in r&&typeof r.page==='string'?r.page:undefined,accepted:[...new Set([r.eu,...r.answers,...r.alternatives.flatMap(a=>a.answers)])]})));
 const snapshot=(c:VisualCard)=>({id:c.id,code:c.code,eu:c.eu,es:c.es,sha:c.sha});
 export function visualPageTitle(page:VisualMagazinePage,lang:UILang):string{
  return page.kind==='sheet'?(lang==='eu'?'Irudi-fitxa':'Ficha visual'):(lang==='eu'?'Irudi-gurutzegrama':'Crucigrama visual');
