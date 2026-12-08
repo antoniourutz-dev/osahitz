@@ -1,4 +1,4 @@
-// IRUDITEGIA-011/012/013: reviewed figures extracted from original SMART PowerPoints in Drive.
+// IRUDITEGIA-011/012/013/014: reviewed figures extracted from original SMART PowerPoints in Drive.
 // Separate from the reproducible official PNG importer.
 import type { ServierAsset } from './servierAssets';
 import type { VisualRecord } from './visualPilot';
@@ -165,6 +165,50 @@ export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
     "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
     "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
     "baseId": "healthicons:devices/wheelchair"
+  },
+  {
+    "id": "servier:drive-skull",
+    "title": "Skulls — anterior view",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-skull.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "5aec468d0e0d9ef89bc9fa8a1de7edce3b97cb82",
+    "sha256": "8ad16227b87f3a5b09d53c212802f0d52412e88e2bb35f66505a78473d08374b",
+    "width": 415,
+    "height": 640,
+    "bytes": 61095,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 7,
+    "sourceGroupIds": [
+      36867
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "baseId": "healthicons:body/skull"
+  },
+  {
+    "id": "servier:drive-spine",
+    "title": "Vertebral Column (1)",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-spine.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "cc799effaf67a3d399b13d00e9cd98639d20cebe",
+    "sha256": "1a5c9ff56556ded97182b0bbaa08e2d28fd276e05645cd69e55fecba7bf75736",
+    "width": 139,
+    "height": 640,
+    "bytes": 34491,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 8,
+    "sourceGroupIds": [
+      37892
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "baseId": "healthicons:body/spine"
   }
 ];
 export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
@@ -392,6 +436,233 @@ export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
     "es": "andador",
     "group": "equipment",
     "sourceTitle": "Orthopedics (2) — walking frame",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-vertebra",
+    "title": "Vertebra",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-vertebra.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "4fcfd90d77a9bb27dec13c3d06f5580b17bfccde",
+    "sha256": "8ea70ac698befd1cc532dc0afa8ceb0987b3eddb086dde6b11cc9dea32d6004c",
+    "width": 425,
+    "height": 463,
+    "bytes": 17895,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 10,
+    "sourceGroupIds": [
+      39941
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-G14-522925A0EB4D87B340",
+    "eu": "orno",
+    "es": "vértebra",
+    "group": "anatomy",
+    "sourceTitle": "Vertebra",
+    "answers": [
+      "ornoa"
+    ],
+    "alternatives": [],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-pelvis",
+    "title": "Bones of pelvis — male pelvis, anterior view",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-pelvis.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "800052e9f9a2ef5af1b9706839dcd8684c7cd339",
+    "sha256": "4cc7bc47b836f97f3fc36657699568a3df526f0fe88f6fcf3fe4ddf6140f7353",
+    "width": 640,
+    "height": 530,
+    "bytes": 68095,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 11,
+    "sourceGroupIds": [
+      40963
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-EMG26-F9C332C556F47007",
+    "eu": "pelbis",
+    "es": "pelvis",
+    "group": "anatomy",
+    "sourceTitle": "Bones of pelvis — male pelvis, anterior view",
+    "answers": [
+      "pelbisa"
+    ],
+    "alternatives": [],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-femur",
+    "title": "Femur",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-femur.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "5d4c1011d72be96ba42e79fb5c132062c92770dc",
+    "sha256": "da9dd88ce945c8c11bf42997e5d42b3ce99e03584072141b90fa290a714c4419",
+    "width": 189,
+    "height": 640,
+    "bytes": 18105,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 14,
+    "sourceGroupIds": [
+      44035
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-G14-D572166907E81EC4EA",
+    "eu": "femur",
+    "es": "fémur",
+    "group": "anatomy",
+    "sourceTitle": "Femur",
+    "answers": [
+      "femurra"
+    ],
+    "alternatives": [
+      {
+        "code": "OS-G14-2A52C3BDD812F0A5BD",
+        "answers": [
+          "izterrezur",
+          "izterrezurra"
+        ]
+      }
+    ],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-knee",
+    "title": "Knee (1) — posterior view",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-knee.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "f3336bfe1986c891f6b698763d8b33030d99e441",
+    "sha256": "661ad738415ccbe4972997291a04000767aa0370da76f9cd07239a94ea7bbfae",
+    "width": 274,
+    "height": 640,
+    "bytes": 50281,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 15,
+    "sourceGroupIds": [
+      45058
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-EMG26-EA3FC9DEF1C552EF",
+    "eu": "belaun",
+    "es": "rodilla",
+    "group": "anatomy",
+    "sourceTitle": "Knee (1) — posterior view",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-elbow",
+    "title": "Elbow (1) — anterior view",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Bones.pptx",
+    "src": "/iruditegia/servier/drive-elbow.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "120f0114538a8ab791027cad244371ce99a515ff",
+    "sha256": "b92773724dc535cae8cc41fe8db8ca502c322dc017a013abbef0256adda75cb4",
+    "width": 298,
+    "height": 640,
+    "bytes": 52217,
+    "sourceFile": "SMART-Bones.pptx",
+    "sourceSlide": 17,
+    "sourceGroupIds": [
+      47106
+    ],
+    "sourceFileSha256": "404e3407b08fe954f0fc0ad0ab5b7b352e59a8cc74bd8c7ba12e0ce18f269a5f",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-G14-5778CB12CD3943A5D2",
+    "eu": "ukondo",
+    "es": "codo",
+    "group": "anatomy",
+    "sourceTitle": "Elbow (1) — anterior view",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-muscle",
+    "title": "Muscles (1) — isolated muscle",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Muscles.pptx",
+    "src": "/iruditegia/servier/drive-muscle.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "99c18e821cc35f58a771259fe2545ea4f09783ac",
+    "sha256": "a815d32197a5475b3896d3355aa5fc4ba860b043ef716479bfef0f8da00702fc",
+    "width": 179,
+    "height": 640,
+    "bytes": 36174,
+    "sourceFile": "SMART-Muscles.pptx",
+    "sourceSlide": 4,
+    "sourceGroupIds": [
+      10243
+    ],
+    "sourceFileSha256": "2e2ecc30da64c255320ed7ddd19dbcde8fa17facfba58da9a8e283bd3ef05b76",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-C085",
+    "eu": "muskulu",
+    "es": "músculo",
+    "group": "anatomy",
+    "sourceTitle": "Muscles (1) — isolated muscle",
+    "answers": [
+      "muskulua"
+    ],
+    "alternatives": [
+      {
+        "code": "OS-W5-004-L002",
+        "answers": [
+          "gihar",
+          "giharra"
+        ]
+      }
+    ],
+    "practice": true
+  },
+  {
+    "id": "servier:drive-smooth-muscle",
+    "title": "Smooth muscle — smooth muscle fiber",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Muscles.pptx",
+    "src": "/iruditegia/servier/drive-smooth-muscle.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "4d85df2299f3e606147fd10aa3ccc40e4fda2002",
+    "sha256": "132746848f055af10d35a2c9d1651c7f874985b5a4fdbe87bbfee99244619208",
+    "width": 640,
+    "height": 119,
+    "bytes": 13515,
+    "sourceFile": "SMART-Muscles.pptx",
+    "sourceSlide": 8,
+    "sourceGroupIds": [
+      17411
+    ],
+    "sourceFileSha256": "2e2ecc30da64c255320ed7ddd19dbcde8fa17facfba58da9a8e283bd3ef05b76",
+    "modification": "Original vector group isolated; white background; rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors. Original drawing retained.",
+    "code": "OS-G14-FCF789C1B82B69FA9C",
+    "eu": "muskulu leun",
+    "es": "músculo liso",
+    "group": "anatomy",
+    "sourceTitle": "Smooth muscle — smooth muscle fiber",
     "answers": [],
     "alternatives": [],
     "practice": false

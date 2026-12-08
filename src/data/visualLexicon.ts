@@ -91,8 +91,12 @@ export function searchVisualCards(cards:readonly VisualCard[],query:string,group
   return cards.filter(c=>(group==='all'||c.group===group)&&(!q||[c.eu,c.es,...c.accepted].some(s=>exact?norm(s)===q.slice(1,-1):/[*?]/.test(q)?matchesLexikoPattern(s,q):norm(s).includes(q))));
 }
 export function practiceVisualCards(cards:readonly VisualCard[]):VisualCard[]{return cards.filter(c=>c.practice);}
+// The generic bone clue must not compete with the newly illustrated specific bones.
+// Restrict this guard to new codes so older saved pages remain valid.
+const SPECIFIC_BONE_CODES=new Set(['OS-G14-522925A0EB4D87B340','OS-EMG26-F9C332C556F47007','OS-G14-D572166907E81EC4EA']);
 export function visualCardsConflict(a:VisualCard,b:VisualCard):boolean{
-  return a.code===b.code||Boolean(a.family&&a.family===b.family)||a.accepted.some(x=>b.accepted.some(y=>visualNormalize(x)===visualNormalize(y)));
+  const genericBoneConflict=(a.code==='OS-C083'&&SPECIFIC_BONE_CODES.has(b.code))||(b.code==='OS-C083'&&SPECIFIC_BONE_CODES.has(a.code));
+  return genericBoneConflict||a.code===b.code||Boolean(a.family&&a.family===b.family)||a.accepted.some(x=>b.accepted.some(y=>visualNormalize(x)===visualNormalize(y)));
 }
 export function sampleVisual(cards:readonly VisualCard[],count:number,seed:string):VisualCard[]{
   const result:VisualCard[]=[];
