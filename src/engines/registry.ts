@@ -53,6 +53,7 @@ export interface GameEngineAdapter {
 
 function defaultEligibleCount(corpus: CorpusSnapshot, config: GameConfig): number {
   const { entries } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -88,6 +89,7 @@ export const GAME_REGISTRY: Record<GameType, GameEngineAdapter> = {
     grade: gradeCrosswordGame,
     countEligible: (corpus, config) => {
       const { entries } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
         selectedGroupIds: config.selectedGroupIds,
         selectedSpecialtyCodes: config.selectedSpecialtyCodes,
         excludedCodes: config.excludedCodes,

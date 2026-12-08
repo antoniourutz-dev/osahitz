@@ -28,6 +28,8 @@ export function dailyWordleStatus(date:string, storage?:Pick<Storage,'getItem'>)
   }catch{return 'new';}
 }
 export function chooseResumableGame(active:GameInstance|null,previous:GameInstance|null,solvedIds:readonly string[],hasDraft:(id:string)=>boolean):GameInstance|null{
-  const candidate=active?.gameType==='hitz_ezkutua'||!active?previous:active;
-  return candidate&&candidate.gameType!=='hitz_ezkutua'&&isAvailableGame(candidate.gameType)&&!solvedIds.includes(candidate.id)&&hasDraft(gameDraftKey(candidate))?candidate:null;
+  for (const candidate of [active, previous]) {
+    if(candidate && candidate.gameType!=='hitz_ezkutua' && isAvailableGame(candidate.gameType) && !solvedIds.includes(candidate.id) && hasDraft(gameDraftKey(candidate))) return candidate;
+  }
+  return null;
 }

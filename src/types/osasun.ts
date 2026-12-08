@@ -447,6 +447,8 @@ export interface RoscoSlot extends StructuredClueFields {
   rule: 'starts' | 'contains';
   code: string;
   answer: string;
+  /** Explicit accepted forms in new snapshots; old snapshots retain exact grid semantics. */
+  acceptedForms?: string[];
   original: string;
   clue: string;
   meaning_es: string;
@@ -612,6 +614,7 @@ export interface OposikConnectionConfig {
 }
 
 export type AppSection =
+  | 'wordle_training'
   | 'home'
   | 'catalog'
   | 'progress'

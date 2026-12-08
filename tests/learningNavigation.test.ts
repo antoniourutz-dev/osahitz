@@ -48,4 +48,6 @@ test('daily status and resume do not reset a finished challenge or a regular sav
   assert.equal(chooseResumableGame(game,null,[game.id],()=>true),null);
   assert.equal(chooseResumableGame(game,null,[],()=>false),null);
   assert.equal(chooseResumableGame(null,game,[],()=>true)?.id,game.id);
+  const newer = {...game, id:'newer', seed:'NEWER'};
+  assert.equal(chooseResumableGame(newer,game,[],key=>key===game.id+'::'+game.seed+'::'+game.engineVersion)?.id,game.id);
 });

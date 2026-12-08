@@ -66,6 +66,7 @@ interface Props {
   incomingChallenge: ChallengeSpec | null;
   marathonRun: MarathonRunState | null;
   onStartDailyWordle?: () => void;
+  onStartWordleTraining?: () => void;
   onOpenCatalog: () => void;
   onThemeGroupChange: (groupId: string) => void;
   onDismissChallenge: () => void;
@@ -101,6 +102,7 @@ export function PlayOnlineView({
   incomingChallenge,
   marathonRun,
   onStartDailyWordle,
+  onStartWordleTraining,
   onOpenCatalog,
   onThemeGroupChange,
   onDismissChallenge,
@@ -139,6 +141,7 @@ export function PlayOnlineView({
   ) => {
     setErrorMsg(null);
     if(type==='hitz_ezkutua'){setShowPrintSheet(false);onStartDailyWordle?.();return;}
+    if(activePlayGame && !isDaily && !progress.solvedGameIds.includes(activePlayGame.id) && !window.confirm(lang === 'eu' ? 'Beste partida bat hasi? Uneko partida ordezkatuko da.' : '¿Iniciar una nueva partida? Se reemplazará la partida en curso.')) return;
     onDismissChallenge();
     if (!isAvailableGame(type)) {
       setErrorMsg(lang === 'eu'
@@ -525,7 +528,9 @@ export function PlayOnlineView({
                   </div>
                 </div>}
 
+                {isDaily&&onStartWordleTraining&&<button type="button" data-testid="daily-to-training" className="min-h-11 text-sm font-bold text-[#0D7A82] underline" onClick={onStartWordleTraining}>{lang==='eu'?'Entrenamendua':'Entrenamiento libre'}</button>}
                 <GameBoardInteractive
+                  key={activePlayGame.id+'::'+activePlayGame.seed+'::'+activePlayGame.engineVersion}
                   game={activePlayGame}
                   lang={lang}
                   allowRevealSolutions={true}

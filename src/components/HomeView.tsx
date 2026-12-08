@@ -32,6 +32,7 @@ export function HomeView({lang,corpus,progress,discoveredCount,loading=false,dai
         <button type="button" data-testid="daily-start" disabled={loading||dailyLoading} onClick={onStartDailyChallenge} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0D7A82] px-4 sm:px-5 py-2.5 text-white font-bold text-sm hover:bg-[#095C63] disabled:opacity-60 cursor-pointer">
           <Play className="w-4 h-4" aria-hidden="true"/>{dailyLoading?(eu?'Kargatzen…':'Cargando…'):completed?(eu?'Emaitza ikusi':'Ver resultado'):status==='playing'?(eu?'Jarraitu':'Continuar'):(eu?'Jokatu':'Jugar')}
         </button>
+        <button type="button" data-testid="wordle-training-start" disabled={loading} onClick={()=>onNavigate('wordle_training')} className="block min-h-10 text-sm font-bold text-[#095C63] underline disabled:opacity-50">{eu?'Entrenamendua':'Entrenamiento libre'}</button>
       </div>
       <div aria-hidden="true" className="shrink-0 w-[76px] min-[375px]:w-[100px] sm:w-[155px] grid grid-cols-5 gap-1.5">
         {Array.from({length:25},(_,i)=><span key={i} className={'aspect-square rounded-md border '+(i===0||i===3||i===7||i===8?'bg-[#15805E] border-[#15805E]':i===1||i===5?'bg-[#C58B24] border-[#C58B24]':i<10?'bg-[#9FAFB4] border-[#9FAFB4]':'bg-white border-[#BCDDE0]')}/>)}

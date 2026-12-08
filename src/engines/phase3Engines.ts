@@ -1,3 +1,4 @@
+import { lexicalForms, lexicalMatch } from '../data/gameLexicon';
 import type {
   AditzZirkuituaBoard,
   ConstellationEdge,
@@ -51,6 +52,7 @@ export const PHASE3_ENGINE_VERSION = '2.0.0';
  * ========================================================================== */
 export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -170,6 +172,7 @@ export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig)
  * ========================================================================== */
 export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -445,6 +448,7 @@ export function countSudoku4x4Solutions(grid: number[][], limit = 2): number {
 
 export function generateSudokuGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -756,6 +760,7 @@ export function generateVerbCircuitGame(corpus: CorpusSnapshot, config: GameConf
  * ========================================================================== */
 export function generateConstellationsGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -974,6 +979,7 @@ function findShortestPaths(
 
 export function generateMazeGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -1147,6 +1153,7 @@ const BASQUE_ROSCO_ALPHABET = [
 
 export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -1199,6 +1206,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
         rule,
         code: match.code,
         answer: normalizeAnswer(match.lemma_eu),
+        acceptedForms: [...new Set([normalizeAnswer(match.lemma_eu), ...lexicalForms(match)])].filter(form => rule === 'starts' ? normalizeAnswer(form).startsWith(letter) : normalizeAnswer(form).includes(letter)),
         original: match.lemma_eu,
         ...buildClueFields(match, config.clueLang, config.difficulty),
         meaning_es: match.meaning_es,
@@ -1284,6 +1292,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
  * ========================================================================== */
 export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries: filteredEntries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -1326,7 +1335,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         contextExcerpt_eu: ex.text_eu,
         contextExcerpt_es: ex.text_es,
         answer: entry.lemma_eu,
-        acceptableAnswers: [entry.lemma_eu, normalizeAnswer(entry.lemma_eu)],
+        acceptableAnswers: [entry.lemma_eu],
         explanation_eu: `«${entry.lemma_eu}»: ${entry.definition_eu}`,
         explanation_es: `«${entry.lemma_eu}» equivale a «${entry.meaning_es}».`,
         sourceCode: entry.code,
@@ -1345,7 +1354,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         contextExcerpt_eu: entry.definition_eu,
         contextExcerpt_es: ex.text_es,
         answer: entry.lemma_eu,
-        acceptableAnswers: [entry.lemma_eu, normalizeAnswer(entry.lemma_eu)],
+        acceptableAnswers: [entry.lemma_eu],
         explanation_eu: `Ordain zuzena «${entry.lemma_eu}» da. ${entry.definition_eu}`,
         explanation_es: `El equivalente correcto en euskera es «${entry.lemma_eu}».`,
         sourceCode: entry.code,
@@ -1366,7 +1375,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
         contextExcerpt_eu: `${entry.definition_eu}`,
         contextExcerpt_es: `ES: ${entry.meaning_es}`,
         answer: entry.lemma_eu,
-        acceptableAnswers: [entry.lemma_eu, normalizeAnswer(entry.lemma_eu)],
+        acceptableAnswers: [entry.lemma_eu],
         explanation_eu: `Forma osoa: «${entry.lemma_eu}». ${entry.definition_eu}`,
         explanation_es: `Forma completa: «${entry.lemma_eu}» (${entry.meaning_es}).`,
         sourceCode: entry.code,
@@ -1386,12 +1395,12 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
       tasks.push({
         id: `TASK-${tasks.length + 1}`,
         taskType: 'restore_expression',
-        prompt_eu: `Identifikatu definizio honi dagokion terminoa (${e.lemma_eu.length} karaktere):`,
-        prompt_es: `Identifica el término correspondiente a esta definición (${e.lemma_eu.length} caracteres):`,
+        prompt_eu: `Identifikatu definizio honi dagokion terminoa (erreferentzia-forma: ${e.lemma_eu.length} karaktere):`,
+        prompt_es: `Identifica el término correspondiente a esta definición (forma de referencia: ${e.lemma_eu.length} caracteres):`,
         contextExcerpt_eu: e.definition_eu,
         contextExcerpt_es: `ES: ${e.meaning_es}`,
         answer: e.lemma_eu,
-        acceptableAnswers: [e.lemma_eu, normalizeAnswer(e.lemma_eu)],
+        acceptableAnswers: lexicalForms(e),
         explanation_eu: `${e.lemma_eu}: ${e.definition_eu}`,
         explanation_es: `${e.lemma_eu} (${e.meaning_es})`,
         sourceCode: e.code,
@@ -1663,7 +1672,7 @@ export function gradePhase3Game(
         total++;
         const g = normalizeAnswer(answers[slot.letter] || '');
         if (!g) itemResults[slot.letter] = 'empty';
-        else if (g === slot.answer) {
+        else if (slot.acceptedForms ? lexicalMatch(answers[slot.letter] || '', slot.acceptedForms) : g === slot.answer) {
           itemResults[slot.letter] = 'correct';
           correct++;
         } else itemResults[slot.letter] = 'wrong';
@@ -1674,13 +1683,8 @@ export function gradePhase3Game(
       for (const task of game.board.tasks) {
         total++;
         const g = normalizePhrase(answers[task.id] || '');
-        const gNorm = normalizeAnswer(answers[task.id] || '');
         if (!g) itemResults[task.id] = 'empty';
-        else if (
-          task.acceptableAnswers.some(
-            (a) => normalizePhrase(a) === g || normalizeAnswer(a) === gNorm
-          )
-        ) {
+        else if (lexicalMatch(answers[task.id] || '', [task.answer, ...task.acceptableAnswers])) {
           itemResults[task.id] = 'correct';
           correct++;
         } else itemResults[task.id] = 'wrong';

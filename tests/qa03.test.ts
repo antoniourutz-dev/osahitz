@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { activityFixture } from './activityFixture';
+import { allGroupIds } from '../src/data/oposikAdapter';
+import { balancedCrosswordPool, uniqueCrosswordCandidates, validateCrosswordBoard } from '../src/engines/crosswordEngine';
+import { createSeededRng } from '../src/engines/prng';
+import { generateGame } from '../src/engines/registry';
+import { trainingCandidates, practiceBoard, selectPractice, readPracticeIdentity, PRACTICE_ACTIVE_KEY } from '../src/data/wordleTraining';
+import { restoreWordleSession } from '../src/components/DailyWordleBoard';
+import { madridDate } from '../src/data/activityRecords';
+import type { GameConfig, CorpusSnapshot } from '../src/types/osasun';
+const c=activityFixture();
+const config:GameConfig={gameType:'gurutzegrama',seed:'QA03',title:'QA03',selectedGroupIds:allGroupIds(),selectedSpecialtyCodes:[],wordCount:8,difficulty:'ertaina',clueLang:'eu',includePhrases:false,includedCodes:[],excludedCodes:[]};
+test('stratified candidate pool preserves length diversity despite a dominant length',()=>{
+ const original=uniqueCrosswordCandidates(c.entries,config);
+ const medium=original.find(w=>w.word.length>=7&&w.word.length<=9)!;
+ const synthetic=Array.from({length:150},(_,i)=>({...medium,id:'MED-'+i}));
+ const short=original.filter(w=>w.word.length<=6),long=original.filter(w=>w.word.length>=10);
+ assert.ok(short.length&&long.length);
+ const pool=balancedCrosswordPool([...synthetic,...short,...long],'ertaina',createSeededRng('QA03'));
+ assert.equal(pool.length,100);
+ assert.ok(pool.some(w=>w.word.length<=6)&&pool.some(w=>w.word.length>=10));
+ for(const difficulty of ['oinarrizkoa','ertaina','aurreratua'] as const){
+  const cfg={...config,difficulty,seed:'QA03-'+difficulty};
+  const first=generateGame(c,cfg),second=generateGame(c,cfg);
+  assert.deepEqual(first.board,second.board);
+  if(first.board.kind!=='gurutzegrama')throw Error('wrong board');
+  assert.equal(first.board.entries.length,8);
+  assert.ok(new Set(first.board.entries.map(e=>e.word.length)).size>=3);
+  assert.ok(validateCrosswordBoard(first.board).size>0);
+ }
+});
+test('training is selected independently from calendar and rejects auxiliary and held entries',()=>{
+ const today=c.dailyWordle!.word_eu;
+ const candidates=trainingCandidates(c,today);
+ assert.ok(candidates.length>0);
+ assert.ok(candidates.every(e=>e.lemma_eu.toUpperCase()!==today));
+ const identity=selectPractice(c,'TRAIN-QA03',today)!;
+ const board=practiceBoard(c,identity,today)!;
+ assert.notEqual(board.word,today);
+ assert.equal(board.length,5);
+ assert.equal(board.attempts,6);
+ assert.ok(board.allowedGuesses.includes(board.word));
+ assert.ok(board.allowedGuesses.includes('ABERE'));
+ const other=selectPractice(c,'TRAIN-QA04',today,identity.entryCode);
+ if(candidates.length>1)assert.notEqual(other?.entryCode,identity.entryCode);
+ const live:CorpusSnapshot={...c,sourceMode:'oposik',entries:c.entries.map(e=>({...e,metadata:{...e.metadata,wordle_role:'guess_only'}}))};
+ assert.equal(trainingCandidates(live).length,0);
+ assert.equal(selectPractice(live,'TRAIN-QA03'),null);
+ assert.deepEqual(readPracticeIdentity({getItem:k=>k===PRACTICE_ACTIVE_KEY?JSON.stringify(identity):null}),identity);
+});
+test('training sessions recover legal attempts, wins and losses without changing daily calendar',()=>{
+ const identity=selectPractice(c,'TRAIN-QA03',c.dailyWordle!.word_eu)!;
+ const b=practiceBoard(c,identity,c.dailyWordle!.word_eu)!;
+ const guesses=b.allowedGuesses.filter(w=>w!==b.word).slice(0,6);
+ assert.equal(restoreWordleSession({guesses:guesses.slice(0,2)},b).result,'playing');
+ assert.equal(restoreWordleSession({guesses},b).result,'lost');
+ assert.equal(restoreWordleSession({guesses:[guesses[0],b.word,guesses[1]]},b).result,'won');
+ assert.equal(restoreWordleSession({guesses:['XXXXX',guesses[0]]},b).guesses.length,1);
+ assert.equal(madridDate(new Date('2026-12-08T22:59:59Z')),'2026-12-08');
+ assert.equal(madridDate(new Date('2026-12-08T23:00:00Z')),'2026-12-09');
+});
