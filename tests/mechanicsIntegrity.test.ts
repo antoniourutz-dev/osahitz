@@ -151,3 +151,19 @@ test('browser storage write failures are reported for drafts, progress and word 
     else Reflect.deleteProperty(globalThis, 'window');
   }
 });
+
+
+test('task hints follow the selected activity instead of an offscreen earlier answer', () => {
+  for(const kind of ['hitzkodea','hitzeraikuntza','osasun_espedientea'] as const){
+    const game=makeGame(kind);
+    const keys=Object.keys(game.solutions);
+    const selected=keys.find(k=>k!==keys[0])!;
+    assert.ok(selected);
+    const nudge=computeProgressiveHint(game,{},new Set(),selected);
+    assert.equal(nudge?.key,selected);
+    assert.equal(nudge?.level,'nudge');
+    const reveal=computeProgressiveHint(game,{},new Set([selected]),selected);
+    assert.equal(reveal?.key,selected);
+    assert.equal(reveal?.value,game.solutions[selected]);
+  }
+});

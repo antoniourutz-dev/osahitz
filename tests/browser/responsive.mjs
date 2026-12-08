@@ -131,6 +131,16 @@ async function testApp(page,label){
   await field.waitFor();
   await field.fill('A');
   await checkPage(page,label+' crossword');
+  if(phone){
+    const more=page.locator('.game-extra-actions > summary');
+    const extra=page.locator('.game-extra-actions > div');
+    assert.equal(await extra.isVisible(),false,label+' extra controls closed');
+    await more.click();
+    assert.equal(await extra.isVisible(),true,label+' extra controls opened');
+    await checkPage(page,label+' crossword extra controls');
+    await more.click();
+    assert.equal(await extra.isVisible(),false,label+' extra controls closed again');
+  }
   await page.getByRole('button',{name:'Ampliar tablero',exact:true}).click();
   await checkPage(page,label+' expanded crossword');
   await page.getByRole('button',{name:'Tablero completo',exact:true}).click();
@@ -275,18 +285,29 @@ async function harreraIntegration(page,label){
   assert.equal(await second.locator('[data-item-code="TEST-example-1"]').count(),1);
 }
 async function fixtures(page,label){
-  await harreraIntegration(page,label);
   for(const game of ['gurutzegrama','hitz_ezkutua','hitz_multzoak','hitzkodea','hitzeraikuntza','osasun_roskoa','osasun_espedientea','hitz_loturak','kontsulta']){
     await page.goto(base+'/tests/browser/fixture.html?game='+game);
     await page.getByTestId(game==='hitz_ezkutua'?'daily-wordle-board':'interactive-game-board').waitFor();
     await checkPage(page,label+' '+game);
+    if(['hitzkodea','hitzeraikuntza','osasun_espedientea'].includes(game)&&page.viewportSize().width<768){
+      const picker=page.getByRole('combobox',{name:'Actividad',exact:true});
+      const first=await picker.inputValue();
+      const field=page.getByRole('textbox').filter({visible:true}).first();
+      await field.fill('ABC');
+      await page.getByRole('button',{name:'Actividad siguiente',exact:true}).click();
+      await page.getByRole('button',{name:'Actividad anterior',exact:true}).click();
+      assert.equal(await picker.inputValue(),first);
+      assert.equal(await field.inputValue(),'ABC',label+' answers survive activity changes');
+      const dock=await page.locator('.game-actions').boundingBox();
+      assert.ok(dock&&dock.y>=0&&dock.y+dock.height<=page.viewportSize().height,label+' controls remain on screen');
+    }
     if(game==='hitz_ezkutua'){
       const input=page.getByRole('textbox',{name:'Escribe la palabra'});
       const submit=page.getByRole('button',{name:'Enviar',exact:true});
       const attempts=page.getByTestId('wordle-attempts');
       assert.equal(await input.getAttribute('inputmode'),'none',label+' no duplicate native keyboard');
       const gridHeight=await page.getByTestId('wordle-grid').evaluate(el=>el.getBoundingClientRect().height);
-      assert.ok(gridHeight<=310,label+' Wordle grid is capped in height');
+      assert.ok(gridHeight<=Math.max(310,page.viewportSize().height-380),label+' Wordle grid uses available height');
       await page.getByText('Cómo jugar y teclado',{exact:true}).click();
       await page.getByRole('checkbox',{name:'Usar el teclado del dispositivo',exact:true}).check();
       assert.equal(await page.getByTestId('wordle-keyboard').count(),0);
@@ -327,6 +348,19 @@ try{
   for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7]]]]){
     const browser=await engine.launch({headless:true});
     try{
+      // Run the isolated integration first in separate contexts so an unrelated
+      // game regression cannot prevent the dictionary/Kontsulta check.
+      for(const size of [sizes[0],sizes[7]]){
+        const mobile=size.width<600;
+        const context=await browser.newContext({viewport:size,hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
+        try{
+          const page=await context.newPage(),errors=[];
+          page.on('pageerror',err=>errors.push(err.message));
+          await harreraIntegration(page,name+' '+size.width+'x'+size.height);
+          assert.deepEqual(errors,[]);
+          console.log('PASS HARRERA '+name+' '+size.width+'x'+size.height);
+        }finally{await context.close();}
+      }
       for(const size of viewports){
         const label=name+' '+size.width+'x'+size.height;
         const mobile=size.width<600||size.height<500;

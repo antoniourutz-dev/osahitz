@@ -1,8 +1,8 @@
-// IRUDITEGIA-011/012: reviewed figures extracted from the original SMART PowerPoints in Drive.
+// IRUDITEGIA-011/012/013: reviewed figures extracted from original SMART PowerPoints in Drive.
 // Separate from the reproducible official PNG importer.
 import type { ServierAsset } from './servierAssets';
 import type { VisualRecord } from './visualPilot';
-export interface ServierDriveAsset extends ServierAsset {sourceFile:string;sourceSlide:number;sourceFileSha256:string;modification:string;}
+export interface ServierDriveAsset extends ServierAsset {sourceFile:string;sourceSlide:number;sourceFileSha256:string;modification:string;sourceGroupIds?:readonly number[];}
 export type ServierStandaloneAsset=Omit<ServierDriveAsset,'baseId'>&VisualRecord;
 export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
   {
@@ -99,6 +99,72 @@ export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
     "sourceFileSha256": "4f809c9a777da3ccd218e55eaf5728d6bd9b5a2ab1255570f3cb5e20620d8551",
     "modification": "Original vector figure isolated, rasterized and resized; slide title, background and margins omitted. Vocabulary illustration only; not clinical instruction.",
     "baseId": "healthicons:people/cpr"
+  },
+  {
+    "id": "servier:drive-perfusion",
+    "title": "Perfusion — IV fluid bag and stand",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-perfusion.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "2dbaa989aa7fdc19f3fd84f91e4907d1b05cbca0",
+    "sha256": "7cf510ced11615e31847b67ef5194c95698de761d1fab02b7c17ed882b92ed50",
+    "width": 468,
+    "height": 640,
+    "bytes": 34974,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 9,
+    "sourceGroupIds": [
+      24581
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "baseId": "healthicons:devices/intravenous-drip"
+  },
+  {
+    "id": "servier:drive-crutch",
+    "title": "Orthopedics (1) — forearm crutch",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-crutch.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "fcfff55363bc6aee46a403f291b1f581c6a93234",
+    "sha256": "51486fab3fa8da5496de6328766455f10146b681aa9132ff3d14ec9dbe7758ca",
+    "width": 136,
+    "height": 640,
+    "bytes": 9390,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 22,
+    "sourceGroupIds": [
+      37891
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "baseId": "healthicons:devices/crutches"
+  },
+  {
+    "id": "servier:drive-wheelchair",
+    "title": "Orthopedics (2) — wheelchair",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-wheelchair.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "933badbd623ce5dd52ae34fd0b0d6e3d9537a9bb",
+    "sha256": "c7d0e1bda345e8f368583a131a563443787b86e66efe24392a84a7402513d446",
+    "width": 556,
+    "height": 640,
+    "bytes": 106949,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 23,
+    "sourceGroupIds": [
+      38916
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "baseId": "healthicons:devices/wheelchair"
   }
 ];
 export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
@@ -150,6 +216,182 @@ export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
     "es": "posición lateral de seguridad",
     "group": "care",
     "sourceTitle": "Recovery position",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-pcr-strip",
+    "title": "8 well PCR tube strip",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-pcr-strip.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "d857a147da3e8211561cc4e3ef394749e5573130",
+    "sha256": "6ce9893c5159ef182467dd88ea587248f3893eb0962d66d036d79e85e0901d98",
+    "width": 640,
+    "height": 330,
+    "bytes": 35139,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 3,
+    "sourceGroupIds": [
+      6
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "code": "OS-G14-0080E61CE380463609",
+    "eu": "PCR-proba",
+    "es": "prueba PCR",
+    "group": "diagnosis",
+    "sourceTitle": "8 well PCR tube strip",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-blood-sample",
+    "title": "Blood test (1) — blood-filled tubes",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-blood-sample.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "34adaa17bb93f87457e9ebb5ecf24f1efe6de20e",
+    "sha256": "f2c2d04524474d39a42fafea84a1f6e9265b5949a8ca2ec7e6658396ee07d186",
+    "width": 436,
+    "height": 524,
+    "bytes": 9644,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 5,
+    "sourceGroupIds": [
+      20483,
+      20484,
+      20485
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "code": "OS-S26D-0074",
+    "eu": "odol-lagina",
+    "es": "muestra de sangre",
+    "group": "diagnosis",
+    "sourceTitle": "Blood test (1) — blood-filled tubes",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-urine-sample",
+    "title": "Analysis flasks — Urine test (empty container)",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-urine-sample.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "ea09ec27144ba667800d89b67042c8204c10b341",
+    "sha256": "cd0befbdb41342d35caf47dbff540fbe579f70b49dd4db7f1c94cd45d7f2e925",
+    "width": 310,
+    "height": 632,
+    "bytes": 13374,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 7,
+    "sourceGroupIds": [
+      22532
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "code": "OS-S26B-0041",
+    "eu": "gernu-analisia",
+    "es": "análisis de orina",
+    "group": "diagnosis",
+    "sourceTitle": "Analysis flasks — Urine test (empty container)",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-stool-culture",
+    "title": "Analysis flasks — Stool culture (empty container)",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-stool-culture.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "b781bd1fcc4dfbcdf109983b5ef1aeddb2ba0894",
+    "sha256": "8056db05e377d549d3f6e2c02457cdf1ca914f6f7f51aed023c93392da925661",
+    "width": 448,
+    "height": 640,
+    "bytes": 46799,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 7,
+    "sourceGroupIds": [
+      22531
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "code": "OS-C298",
+    "eu": "koprokultibo",
+    "es": "coprocultivo",
+    "group": "diagnosis",
+    "sourceTitle": "Analysis flasks — Stool culture (empty container)",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-compression-stocking",
+    "title": "Compression stocking",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-compression-stocking.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "16f24646d11c596b04829462382cd4b7d3dc469d",
+    "sha256": "bb9c3b3786447634ef9022ecedc0835545e88c12014b58ea1327835cc35486ae",
+    "width": 249,
+    "height": 640,
+    "bytes": 14554,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 21,
+    "sourceGroupIds": [
+      36867
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "code": "OS-G14-A9BEADB4E1C21652CC",
+    "eu": "galtzerdi konpresibo",
+    "es": "media de compresión",
+    "group": "equipment",
+    "sourceTitle": "Compression stocking",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "servier:drive-walker",
+    "title": "Orthopedics (2) — walking frame",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-walker.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "7d6e8fd0aa6469ff0606cb26f029853cd3d1024e",
+    "sha256": "eb34d7c5dda8d4d8acb2fc8615e2c6a260a76b2e104e234f47b96cdaf6463137",
+    "width": 427,
+    "height": 640,
+    "bytes": 32795,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 23,
+    "sourceGroupIds": [
+      38915
+    ],
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Native vector group(s) isolated from the slide, rasterized at 180 dpi, whitespace cropped, resized to at most 640 px, palette reduced to 256 colors; original drawing retained. Vocabulary illustration only.",
+    "code": "OS-G14-E2F4317C039720C8DC",
+    "eu": "eskorga",
+    "es": "andador",
+    "group": "equipment",
+    "sourceTitle": "Orthopedics (2) — walking frame",
     "answers": [],
     "alternatives": [],
     "practice": false

@@ -250,6 +250,10 @@ export function computeProgressiveHint(
 
   const pickTarget = (): HintPatch | null => {
     if (preferredKey) {
+      if (['hitzkodea','hitzeraikuntza','kontsulta','osasun_espedientea'].includes(b.kind) &&
+          game.solutions[preferredKey] !== undefined && !isSingleItemCorrect(game,preferredKey,currentAnswers[preferredKey]||'')) {
+        return {key:preferredKey,value:game.solutions[preferredKey],hintLabel:preferredKey};
+      }
       // Check if preferredKey itself is still unsolved
       if (b.kind === 'gurutzegrama') {
         const e = b.entries.find((x) => x.id === preferredKey);
