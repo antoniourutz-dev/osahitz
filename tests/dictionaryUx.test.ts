@@ -98,3 +98,9 @@ test('shared scope selector keeps 12 areas and exposes active specialty details'
  const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
  assert.ok(html.includes('/iruditegia/servier/drive-recovery-position.png'));assert.ok(html.includes('Servier Medical Art'));assert.ok(html.includes('CC BY 4.0'));
 });
+
+test('dictionary uses the wheelchair illustration without changing the existing lexical record',()=>{
+ const entry={...corpus.entries[0],code:'OS-S26DEC01-0027',lemma_eu:'gurpil-aulki',meaning_es:'silla de ruedas',status:'published',editorial_state:'approved'};
+ const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
+ assert.ok(html.includes('/iruditegia/servier/drive-wheelchair.png'));assert.ok(html.includes('gurpil-aulki'));assert.ok(html.includes('Servier Medical Art'));
+});
