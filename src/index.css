@@ -417,3 +417,23 @@
   .play-workspace>[data-testid="compact-play-header"] button { padding-inline:8px; font-size:12px; }
   .play-workspace>[data-testid="compact-play-header"]>div { gap:4px; }
 }
+
+/* Hitz Ezkutua keeps the six attempts and one keyboard in the play area. */
+.daily-wordle { display:grid; gap:8px; container-type:inline-size; }
+.wordle-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.wordle-hint-toggle { min-height:44px; padding:6px 10px; border:1px solid #bcdde0; border-radius:8px; background:#e6f5f6; color:#0d7a82; font-size:12px; font-weight:700; cursor:pointer; }
+.wordle-workspace { display:grid; gap:8px; align-items:center; }
+.wordle-play-area { min-width:0; }
+.wordle-grid { width:max-content; max-width:100%; gap:4px; --wordle-cell:min(48px, calc((100cqw - (var(--wordle-length) - 1) * 4px) / var(--wordle-length)), max(26px, calc((100dvh - 500px) / 6))); }
+.wordle-entry-area { display:grid; gap:8px; min-width:0; }
+.wordle-entry-area form input,.wordle-entry-area form button { min-height:44px; }
+.daily-wordle summary { min-height:32px; display:list-item; padding-block:6px; cursor:pointer; font-size:12px; }
+.wordle-stats { border-top:1px solid #d6dde0; }
+@media screen and (min-width:900px), screen and (min-width:640px) and (max-height:550px) {
+  .wordle-workspace { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .wordle-grid { --wordle-cell:min(44px, calc((50cqw - 16px - (var(--wordle-length) - 1) * 4px) / var(--wordle-length)), max(26px, calc((100dvh - 230px) / 6))); }
+}
+
+.wordle-grid { grid-auto-rows:var(--wordle-cell); }
+.wordle-grid>div { position:relative; min-height:0; }
+.wordle-grid>div>span+span { position:absolute; bottom:1px; right:2px; margin:0; font-size:8px; }
