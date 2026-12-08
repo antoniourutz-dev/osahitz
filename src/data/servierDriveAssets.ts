@@ -762,19 +762,13 @@ export const SERVIER_DRIVE_STANDALONE:readonly ServierStandaloneAsset[]=[
     "group": "anatomy",
     "sourceTitle": "Skeleton (1) — tibia indicated",
     "answers": [
-      {
-        "code": "OS-HAR7-L033",
-        "answers": [
-          "tibia"
-        ]
-      }
+      "berna-hezurra"
     ],
     "alternatives": [
       {
         "code": "OS-HAR7-L033",
         "answers": [
-          "tibia",
-          "tibiaa"
+          "tibia"
         ]
       }
     ],
