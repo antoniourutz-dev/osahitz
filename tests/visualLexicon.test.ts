@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { VISUAL_PILOT } from '../src/data/visualPilot';
 import { SERVIER_ASSETS } from '../src/data/servierAssets';
-import { SERVIER_DRIVE_ASSETS } from '../src/data/servierDriveAssets';
+import { SERVIER_DRIVE_ASSETS, SERVIER_DRIVE_STANDALONE } from '../src/data/servierDriveAssets';
 import { acceptsVisualAnswer,buildVisualCrossword,crosswordCells,searchVisualCards,visualCards,visualPairs,visualCardsConflict,practiceVisualCards,visualCredits,selectVisualSource,visualChoices,selectVisualPracticeSource } from '../src/data/visualLexicon';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 test('every visual pilot record points to an unchanged original SVG and unique lexical code',()=>{
@@ -44,8 +44,8 @@ test('expanded catalogue has 181 distinct concepts; context excluded from games'
 
 test('Servier originals are hashed, licensed and variants of the same lexical code',()=>{
  const corpus=buildDemoCorpus(),original=visualCards(corpus),all=visualCards(corpus,'all'),servier=visualCards(corpus,'servier'),mixed=visualCards(corpus,'mixed');
- assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,4);assert.equal(servier.length,14);assert.equal(all.length,original.length+14);assert.equal(mixed.length,original.length);
- assert.equal(new Set(mixed.map(c=>c.code)).size,original.length);
+ assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,5);assert.equal(SERVIER_DRIVE_STANDALONE.length,2);assert.equal(servier.length,17);assert.equal(all.length,original.length+17);assert.equal(mixed.length,original.length+2);
+ assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+2);
  for(const a of [...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS]){
   const bytes=readFileSync('public'+a.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);
   assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
@@ -78,7 +78,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  const all=visualCards(buildDemoCorpus(),'all'),ids=new Set<string>();
  for(let i=0;i<30;i++){
   const cards=selectVisualPracticeSource(all,'mixed','round-'+i);
-  assert.equal(cards.length,VISUAL_PILOT.length);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length);
+  assert.equal(cards.length,VISUAL_PILOT.length+2);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+2);
   assert.deepEqual(cards,selectVisualPracticeSource(all,'mixed','round-'+i));
   ids.add(cards.find(c=>c.eu==='bihotz')!.id);
  }
@@ -96,8 +96,25 @@ test('visual recognition options are deterministic, relevant and never ambiguous
 
  test('Drive variants preserve clinical identity, attribution and safe practice boundary',()=>{
  const corpus=buildDemoCorpus(),cards=visualCards(corpus,'servier');
- for(const a of SERVIER_DRIVE_ASSETS){const c=cards.find(x=>x.id===a.id)!;assert.ok(c);assert.equal(a.sourceFile,'SMART-Medical-equipment.pptx');assert.match(a.sourceFileSha256,/^[a-f0-9]{64}$/);assert.ok(a.sourceSlide>=1);assert.ok(visualCredits([c]).some(line=>line.includes('rasterized')));}
+ for(const a of SERVIER_DRIVE_ASSETS){const c=cards.find(x=>x.id===a.id)!;assert.ok(c);assert.ok(['SMART-Medical-equipment.pptx','SMART-Medical-acts.pptx'].includes(a.sourceFile));assert.match(a.sourceFileSha256,/^[a-f0-9]{64}$/);assert.ok(a.sourceSlide>=1);assert.ok(visualCredits([c]).some(line=>line.includes('rasterized')));}
  assert.equal(cards.find(c=>c.id==='servier:drive-dialysis')!.practice,false);
  for(const slug of ['tensiometer','glucometer','thermometer'])assert.equal(cards.find(c=>c.id==='servier:drive-'+slug)!.practice,true);
  const mixed=visualCards(corpus,'mixed');assert.equal(new Set(mixed.map(c=>c.code)).size,mixed.length);
+});
+
+ test('IRUDITEGIA-012 independent Servier cards obey live corpus identity and contextual use',()=>{
+ const demo=buildDemoCorpus(),all=visualCards(demo,'all'),mixed=visualCards(demo,'mixed');
+ assert.equal(all.length,198);assert.equal(mixed.length,183);
+ for(const a of SERVIER_DRIVE_STANDALONE){
+  const bytes=readFileSync('public'+a.src);assert.equal(bytes.length,a.bytes);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
+  const entry={...demo.entries[0],code:a.code,lemma_eu:a.eu,meaning_es:a.es,definition_eu:'Testuingurua.',status:'published',editorial_state:'approved'};
+  const live={...demo,sourceMode:'oposik' as const,entries:[entry]};
+  for(const source of ['all','mixed','servier'] as const){const cards=visualCards(live,source);assert.equal(cards.length,1);assert.equal(cards[0].id,a.id);assert.equal(cards[0].practice,false);assert.equal(cards[0].definitionEu,'Testuingurua.');assert.equal(cards[0].sourcePage,a.page);assert.ok(visualCredits(cards).some(x=>x.includes('rasterized')));assert.equal(practiceVisualCards(cards).length,0);}
+  assert.equal(visualCards(live,'healthicons').length,0);
+  assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]},'all').length,0);
+  assert.equal(visualCards({...live,entries:[{...entry,lemma_eu:'aldaketa'}]},'all').length,0);
+  assert.equal(mixed.filter(c=>c.code===a.code).length,1);
+ }
+ assert.equal(mixed.find(c=>c.code==='OS-C095')!.id,'servier:drive-cpr');
+ for(const slug of ['cpr','femoral-pulse','recovery-position'])assert.ok(!practiceVisualCards(all).some(c=>c.id==='servier:drive-'+slug));
 });
