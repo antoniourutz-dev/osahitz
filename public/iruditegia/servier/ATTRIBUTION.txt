@@ -1,1 +1,2 @@
-Illustrations provided by Servier Medical Art (https://smart.servier.com/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Original PNGs; no artwork modified.
+Illustrations provided by Servier Medical Art (https://smart.servier.com/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Original PNGs retain their artwork. Files named drive-* are figures isolated, rasterized and resized from SMART-Medical-equipment.pptx; English slide headings/margins omitted. Exact source slide and hashes are retained in src/data/servierDriveAssets.ts.

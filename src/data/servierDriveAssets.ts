@@ -1,0 +1,82 @@
+// IRUDITEGIA-011: reviewed figures extracted from the original SMART PowerPoint in Drive.
+// Separate from the reproducible official PNG importer.
+import type { ServierAsset } from './servierAssets';
+export interface ServierDriveAsset extends ServierAsset {sourceFile:string;sourceSlide:number;sourceFileSha256:string;modification:string;}
+export const SERVIER_DRIVE_ASSETS:readonly ServierDriveAsset[]=[
+  {
+    "id": "servier:drive-tensiometer",
+    "baseId": "healthicons:devices/blood-pressure_monitor",
+    "title": "Tensiometers",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-tensiometer.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "fb8a554127410f825f9f7259f188c128817d9776",
+    "sha256": "116d6e5176f55bdf5e2f0b839f6ab3fbc71acdd943b2a275c28fed9d5004fd25",
+    "width": 335,
+    "height": 496,
+    "bytes": 23865,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 10,
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Figure isolated and rasterized from the PowerPoint; slide headings and margins omitted; resized. Original illustration retained."
+  },
+  {
+    "id": "servier:drive-glucometer",
+    "baseId": "healthicons:devices/diabetes-measure",
+    "title": "Glucometer",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-glucometer.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "99e4bf8116521dd84c902cdf2a252e3fbd9f89b2",
+    "sha256": "7da5280ac44de53ff4f6f71217c59d9cfbcf8cb541a4da5ff539817e121fd9cf",
+    "width": 320,
+    "height": 496,
+    "bytes": 32927,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 13,
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Figure isolated and rasterized from the PowerPoint; slide headings and margins omitted; resized. Original illustration retained."
+  },
+  {
+    "id": "servier:drive-thermometer",
+    "baseId": "healthicons:devices/thermometer-digital",
+    "title": "Bathroom scales and clinical thermometer",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-thermometer.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "ac1580642ebeec033aa9adab7274659c561d6ae9",
+    "sha256": "da7b2267da906aa21b58bcda8fbd88cc6c340ccca5c65dd7ecb7fba903672929",
+    "width": 496,
+    "height": 78,
+    "bytes": 6334,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 19,
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Figure isolated and rasterized from the PowerPoint; slide headings and margins omitted; resized. Original illustration retained."
+  },
+  {
+    "id": "servier:drive-dialysis",
+    "baseId": "healthicons:devices/dialysis",
+    "title": "Dialysis",
+    "page": "https://smart.servier.com/image-kits-by-category/",
+    "url": "https://smart.servier.com/wp-content/uploads/2016/10/SMART-Medical-equipment.pptx",
+    "src": "/iruditegia/servier/drive-dialysis.png",
+    "license": "CC BY 4.0",
+    "author": "Servier Medical Art",
+    "sha": "71607040a76249a22450e12e38147f38c1d4fa08",
+    "sha256": "2563501c0a193ae8b649933b11d936684e248a585430337c736f8fbf820acc48",
+    "width": 496,
+    "height": 489,
+    "bytes": 38416,
+    "sourceFile": "SMART-Medical-equipment.pptx",
+    "sourceSlide": 25,
+    "sourceFileSha256": "cd971a9465d795cf1c2ebb05b45fa8bcf0c4e97fc59b5f1c8b72f9658bd0be31",
+    "modification": "Figure isolated and rasterized from the PowerPoint; slide headings and margins omitted; resized. Original illustration retained."
+  }
+];

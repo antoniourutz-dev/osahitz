@@ -3,6 +3,7 @@ import { createSeededRng, shuffleDeterministic } from '../engines/prng';
 import { matchesLexikoPattern } from './lexikoCore';
 import { VISUAL_PILOT, type VisualGroup, type VisualRecord } from './visualPilot';
 import { SERVIER_ASSETS } from './servierAssets';
+import { SERVIER_DRIVE_ASSETS } from './servierDriveAssets';
 
 export const VISUAL_GROUPS: {id: VisualGroup; eu:string; es:string}[] = [
   {id:'anatomy',eu:'Gorputza',es:'Anatomía'},
@@ -23,6 +24,7 @@ export const VISUAL_SOURCES: {id:VisualSource;eu:string;es:string}[]=[
  {id:'servier',eu:'Servier · ilustrazioak',es:'Servier · ilustraciones'},
 ];
 export const isServier=(c:{id:string})=>c.id.startsWith('servier:');
+export const isServierDrive=(c:{id:string})=>c.id.startsWith('servier:drive-');
 export function visualSourceOptions(cards:readonly VisualCard[]){
  return VISUAL_SOURCES.filter(s=>s.id!=='servier'||cards.some(isServier));
 }
@@ -44,7 +46,7 @@ export function selectVisualPracticeSource(cards:readonly VisualCard[],source:Vi
 }
 export function withServierVariants(cards:readonly VisualCard[]):VisualCard[]{
  const originals=cards.filter(c=>!isServier(c)),base=new Map(originals.map(c=>[c.id,c]));
- const variants=SERVIER_ASSETS.flatMap(a=>{const c=base.get(a.baseId);return c?[{...c,id:a.id,src:a.src,sha:a.sha,sourceTitle:a.title,sourcePage:a.page}]:[];});
+ const variants=[...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS].flatMap(a=>{const c=base.get(a.baseId);return c?[{...c,id:a.id,src:a.src,sha:a.sha,sourceTitle:a.title,sourcePage:a.page}]:[];});
  return [...originals,...variants];
 }
 // Credits always describe the actual resources used, including paper/export copies.
@@ -54,6 +56,7 @@ export function visualCredits(cards:readonly {id:string}[],converted=false):stri
  if(cards.some(isServier)){
   lines.push('Servier Medical Art (https://smart.servier.com/)');
   lines.push('CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/');
+  if(cards.some(isServierDrive))lines.push('Selected figures isolated and rasterized from SMART PowerPoint; slide headings/margins omitted; resized.');
   if(converted)lines.push('Image(s) resized for print; grayscale if selected.');
  }
  return lines;

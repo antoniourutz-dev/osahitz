@@ -5,7 +5,7 @@ import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { searchLexiko } from '../data/lexikoCore';
 import { filterEligibleEntries } from '../data/oposikAdapter';
 import { STUDY_AREAS, areaForSpecialty } from '../data/studyAreas';
-import { visualCards, visualNormalize } from '../data/visualLexicon';
+import { visualCards, visualNormalize, isServier, isServierDrive } from '../data/visualLexicon';
 import { StudyScopeSelect, scopeLabel } from './StudyScopeSelect';
 
 interface Props {
@@ -47,7 +47,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
     pageSize: 24,
   }), [corpus, query, specialty, searchLanguage, page, onlySaved, savedCodes]);
   const savedSet = useMemo(() => new Set(savedCodes), [savedCodes]);
-  const illustrations = useMemo(() => new Map(visualCards(corpus).map((card) => [card.code, card])), [corpus]);
+  const illustrations = useMemo(() => new Map(visualCards(corpus,'mixed').map((card) => [card.code, card])), [corpus]);
   const examplesByEntry = useMemo(() => {
     const examples = new Map<string, CorpusSnapshot['items']>();
     for (const item of corpus.items) {
@@ -180,6 +180,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 </div>
                 <div className="pt-1">
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
+                  {showImage && isServier(illustration) && <p className="text-[11px] text-[#51646F] mt-1"><a href={illustration.sourcePage||'https://smart.servier.com/'} target="_blank" rel="noreferrer" className="underline">Servier Medical Art</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a>{isServierDrive(illustration)?(eu?' · PowerPointetik bereizitako eta rasterizatutako irudia.':' · Figura aislada y rasterizada del PowerPoint.'):''}</p>}
                 </div>
                 {examples.length > 0 && (
                   <details className="text-xs text-[#51646F]">
