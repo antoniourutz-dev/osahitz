@@ -46,6 +46,30 @@ test('search language isolates EU definitions from ES translations while preserv
   assert.equal(es.items[0].entry.meaning_es, entry.meaning_es);
 });
 
+test('dictionary cards display the matching illustration and only reviewed bilingual examples', () => {
+  const entry = {
+    ...corpus.entries[0], code: 'OS-MO3-L032', lemma_eu: 'kolon', meaning_es: 'colon',
+    status: 'published', editorial_state: 'approved',
+  };
+  const example = {
+    id: 'example', entry_code: entry.code, item_type: 'example', status: 'published',
+    validation_state: 'reviewed', text_eu: 'Kolona irudian ageri da.', text_es: 'El colon aparece en la imagen.',
+  };
+  const html = renderToStaticMarkup(createElement(StudentDictionaryView, {
+    lang: 'es', savedCodes: [], onToggleSaved() {}, onPracticeSpecialty() {},
+    corpus: { ...corpus, sourceMode: 'oposik', entries: [entry], items: [
+      example,
+      { ...example, id: 'draft', status: 'draft', text_es: 'Borrador interno' },
+      { ...example, id: 'pending', validation_state: 'pending', text_es: 'Pendiente de revisión' },
+      { ...example, id: 'monolingual', text_eu: 'Itzulpenik gabe', text_es: '' },
+    ] },
+  }));
+  assert.match(html, /\/iruditegia\/healthicons\/outline\/body\/colon\.svg/);
+  assert.match(html, /lang="eu">Kolona irudian ageri da\./);
+  assert.match(html, /lang="es">El colon aparece en la imagen\./);
+  assert.doesNotMatch(html, /Borrador interno|Pendiente de revisión|Itzulpenik gabe/);
+});
+
 test('shared scope selector keeps 12 areas and exposes active specialty details', () => {
   const specialty = corpus.specialties.find((sp) => {
     const area = areaForSpecialty(sp.code);

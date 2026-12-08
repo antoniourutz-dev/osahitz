@@ -15,7 +15,7 @@ export const VISUAL_GROUPS: {id: VisualGroup; eu:string; es:string}[] = [
   {id:'medication',eu:'Sendagaiak eta elikadura',es:'Medicamentos y nutrición'},
   {id:'diagnosis',eu:'Probak eta diagnostikoa',es:'Pruebas y diagnóstico'},
 ];
-export interface VisualCard extends VisualRecord { accepted: string[]; sourcePage?:string; }
+export interface VisualCard extends VisualRecord { accepted: string[]; sourcePage?:string; definitionEu?:string; }
 export type VisualSource='mixed'|'healthicons'|'servier';
 export const VISUAL_SOURCES: {id:VisualSource;eu:string;es:string}[]=[
  {id:'mixed',eu:'Bi bildumak',es:'Ambas colecciones'},
@@ -65,9 +65,10 @@ export function visualCards(corpus: CorpusSnapshot,source:VisualSource|'all'='he
   const byCode = new Map(corpus.entries.filter(e=>e.status==='published'&&!['blocked','draft','archived'].includes(e.editorial_state)).map(e=>[e.code,e]));
   const originals:VisualCard[]=VISUAL_PILOT.flatMap(r=>{
     const current=byCode.get(r.code);
-    if(live&&(!current||visualNormalize(current.lemma_eu)!==visualNormalize(r.eu)||visualNormalize(current.meaning_es)!==visualNormalize(r.es)))return [];
+    const matchesEntry=current&&visualNormalize(current.lemma_eu)===visualNormalize(r.eu)&&visualNormalize(current.meaning_es)===visualNormalize(r.es);
+    if(live&&!matchesEntry)return [];
     const alternatives=r.alternatives.filter(a=>!live||Boolean(byCode.get(a.code)&&a.answers.some(f=>visualNormalize(f)===visualNormalize(byCode.get(a.code)!.lemma_eu))));
-    return [{...r,alternatives,accepted:[...new Set([r.eu,...r.answers,...alternatives.flatMap(a=>a.answers)])]}];
+    return [{...r,alternatives,definitionEu:matchesEntry?current.definition_eu.trim():undefined,accepted:[...new Set([r.eu,...r.answers,...alternatives.flatMap(a=>a.answers)])]}];
   });
   if(source==='healthicons')return originals;
   const all=withServierVariants(originals);return source==='all'?all:selectVisualSource(all,source);
