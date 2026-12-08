@@ -38,6 +38,25 @@ async function testApp(page,label){
   await checkPage(page,label+' home EU');
   await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
   await checkPage(page,label+' home ES');
+  if(label.startsWith('chromium')&&size.width===1440){
+    const before=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('osahitz_wordle_v1:')).sort());
+    await page.getByTestId('wordle-training-start').click();
+    await page.getByTestId('practice-wordle-board').waitFor();
+    const practiceInput=page.getByRole('textbox',{name:'Escribe la palabra'});
+    await practiceInput.fill('ABERE');await page.getByRole('button',{name:'Enviar',exact:true}).click();
+    assert.match(await page.getByTestId('wordle-attempts').innerText(),/1\/6/);
+    await page.getByTestId('wordle-dictionary').locator('summary').click();
+    await page.getByTestId('wordle-dictionary-search').fill('ABERE');
+    assert.equal(await page.getByTestId('wordle-dictionary-results').innerText(),'ABERE');
+    await page.getByTestId('wordle-dictionary').locator('summary').click();
+    const identity=await page.evaluate(()=>localStorage.getItem('osahitz_wordle_training_active_v1'));
+    await page.getByRole('button',{name:'Osahitz',exact:true}).click();
+    await page.getByTestId('wordle-training-start').click();await page.getByTestId('practice-wordle-board').waitFor();
+    assert.match(await page.getByTestId('wordle-attempts').innerText(),/1\/6/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('osahitz_wordle_training_active_v1')),identity);
+    assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('osahitz_wordle_v1:')).sort()),before);
+    await page.getByRole('button',{name:'Osahitz',exact:true}).click();await page.getByTestId('learning-home').waitFor();
+  }
   const nav=page.getByTestId('mobile-navigation');
   const size=page.viewportSize();
   const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));
@@ -147,14 +166,31 @@ async function testApp(page,label){
   await field.waitFor();
   await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
   assert.equal(await field.inputValue(),'A',label+' resume draft');
+  if(label.startsWith('chromium')&&size.width===1440){
+    for (const name of ['Limpiar','Ver soluciones','Nueva']) {
+      const confirmation=page.waitForEvent('dialog');
+      const click=page.getByRole('button',{name,exact:true}).click();
+      const dialog=await confirmation; await dialog.dismiss(); await click;
+      assert.equal(await field.inputValue(),'A',label+' cancel '+name+' preserves draft');
+    }
+    await page.getByRole('button',{name:'Juegos',exact:true}).filter({visible:true}).first().click();
+    await page.getByTestId('catalog-gurutzegrama').click();
+    await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
+    assert.equal(await field.inputValue(),'A',label+' catalog resumes same crossword');
+    await page.reload(); await page.getByTestId('resume-game').click();
+    await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
+    await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
+  }
   await page.getByTestId('play-options-toggle').click();
   assert.equal(await page.getByTestId('crossword-count-8').getAttribute('aria-pressed'),'true');
   await page.getByTestId('crossword-count-10').click();
   assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
   assert.match(await page.getByTestId('crossword-active-count').innerText(),/8 palabras/);
+  page.once('dialog',dialog=>dialog.accept());
   await page.getByTestId('apply-play-options').click();
   await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
   await checkPage(page,label+' ten-word crossword');
+  page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:'Nueva',exact:true}).click();
   await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
   await page.getByTestId('play-options-toggle').click();
