@@ -124,6 +124,7 @@ test('pagination reads beyond 8000, uses both ordering columns and tolerates a s
       const query = {
         select() { return query; }, order(column: string) { orders.push(column); return query; },
         range(from: number, to: number) { start = from; end = to; return query; }, eq() { return query; },
+        abortSignal(signal: AbortSignal) { assert.ok(signal instanceof AbortSignal); return query; },
         then(resolve: (result: unknown) => unknown, reject: (error: unknown) => unknown) {
           requests.push({ from: start, orders: [...orders] });
           return Promise.resolve({ data: rows.slice(start, Math.min(end + 1, start + 500)), error: null }).then(resolve, reject);

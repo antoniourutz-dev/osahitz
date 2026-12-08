@@ -1,3 +1,4 @@
+import { gameplayRole } from '../data/gameLexicon';
 import type {
   ConnectionsBoard,
   ConnectionsGroup,
@@ -38,6 +39,7 @@ export const PHASE2_ENGINE_VERSION = '2.0.0';
  * ========================================================================== */
 export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -324,6 +326,7 @@ export function gradeConnectionsGame(
  * ========================================================================== */
 export function generateSecretCodeGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -617,6 +620,7 @@ export function generateExpressionPuzzleGame(
   config: GameConfig
 ): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -634,7 +638,7 @@ export function generateExpressionPuzzleGame(
   const seenNormalized = new Set<string>();
 
   for (const e of entries) {
-    if (!hasUsableDefinition(e, config.clueLang, config.difficulty)) continue;
+    if (gameplayRole(e) === 'contextual' || !hasUsableDefinition(e, config.clueLang, config.difficulty)) continue;
     const split = splitCompoundExpression(e.lemma_eu, config.difficulty);
     if (!split) continue;
     const norm = normalizePhrase(e.lemma_eu);
