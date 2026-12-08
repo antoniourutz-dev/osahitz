@@ -2983,7 +2983,8 @@ function StandardGameBoard({
         const submitRoscoAnswer = () => {
           if (!activeSlot) return;
           const typed = answers[activeSlot.letter] || '';
-          if (normalizeAnswer(typed) === activeSlot.answer) {
+          if (isSingleItemCorrect(game, activeSlot.letter, typed)) {
+            setLastFeedback(null);
             setRoscoWrongLetters((prev) => {
               const n = new Set(prev);
               n.delete(activeSlot.letter);

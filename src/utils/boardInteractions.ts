@@ -303,15 +303,9 @@ export function isSingleItemCorrect(
       return Boolean(pair && (pair.acceptedVerbs?.length ? pair.acceptedVerbs : [pair.verb_eu])
         .some((verb) => normalizePhrase(candidateValue) === normalizePhrase(verb)));
     }
-    case 'osasun_roskoa': {
-      const slot = b.slots.find((s) => s.letter === itemKey);
-      return Boolean(slot && norm === slot.answer);
-    }
-    case 'osasun_espedientea': {
-      const task = b.tasks.find((t) => t.id === itemKey);
-      return Boolean(task && [task.answer, ...(task.acceptableAnswers || [])]
-        .some((answer) => norm === normalizeAnswer(answer)));
-    }
+    case 'osasun_roskoa':
+    case 'osasun_espedientea':
+      return gradeGame(game,{[itemKey]:candidateValue}).itemResults[itemKey]==='correct';
     default:
       return false;
   }
