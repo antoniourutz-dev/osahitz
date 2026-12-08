@@ -44,8 +44,8 @@ test('expanded catalogue has 181 distinct concepts; context excluded from games'
 
 test('Servier originals are hashed, licensed and variants of the same lexical code',()=>{
  const corpus=buildDemoCorpus(),original=visualCards(corpus),all=visualCards(corpus,'all'),servier=visualCards(corpus,'servier'),mixed=visualCards(corpus,'mixed');
- assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,5);assert.equal(SERVIER_DRIVE_STANDALONE.length,2);assert.equal(servier.length,17);assert.equal(all.length,original.length+17);assert.equal(mixed.length,original.length+2);
- assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+2);
+ assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,8);assert.equal(SERVIER_DRIVE_STANDALONE.length,8);assert.equal(servier.length,26);assert.equal(all.length,original.length+26);assert.equal(mixed.length,original.length+8);
+ assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+8);
  for(const a of [...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS]){
   const bytes=readFileSync('public'+a.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);
   assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
@@ -78,7 +78,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  const all=visualCards(buildDemoCorpus(),'all'),ids=new Set<string>();
  for(let i=0;i<30;i++){
   const cards=selectVisualPracticeSource(all,'mixed','round-'+i);
-  assert.equal(cards.length,VISUAL_PILOT.length+2);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+2);
+  assert.equal(cards.length,VISUAL_PILOT.length+8);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+8);
   assert.deepEqual(cards,selectVisualPracticeSource(all,'mixed','round-'+i));
   ids.add(cards.find(c=>c.eu==='bihotz')!.id);
  }
@@ -104,7 +104,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
 
  test('IRUDITEGIA-012 independent Servier cards obey live corpus identity and contextual use',()=>{
  const demo=buildDemoCorpus(),all=visualCards(demo,'all'),mixed=visualCards(demo,'mixed');
- assert.equal(all.length,198);assert.equal(mixed.length,183);
+ assert.equal(all.length,207);assert.equal(mixed.length,189);
  for(const a of SERVIER_DRIVE_STANDALONE){
   const bytes=readFileSync('public'+a.src);assert.equal(bytes.length,a.bytes);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
   const entry={...demo.entries[0],code:a.code,lemma_eu:a.eu,meaning_es:a.es,definition_eu:'Testuingurua.',status:'published',editorial_state:'approved'};
@@ -117,4 +117,15 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  }
  assert.equal(mixed.find(c=>c.code==='OS-C095')!.id,'servier:drive-cpr');
  for(const slug of ['cpr','femoral-pulse','recovery-position'])assert.ok(!practiceVisualCards(all).some(c=>c.id==='servier:drive-'+slug));
+});
+
+test('IRUDITEGIA-013 equipment variants and contextual laboratory illustrations',()=>{
+ const corpus=buildDemoCorpus(),all=visualCards(corpus,'all'),mixed=visualCards(corpus,'mixed'),practice=practiceVisualCards(all);
+ const batch=[...SERVIER_DRIVE_ASSETS,...SERVIER_DRIVE_STANDALONE].filter(a=>a.sourceGroupIds);
+ assert.equal(batch.length,9);assert.ok(batch.every(a=>a.sourceGroupIds!.length>0&&a.sourceGroupIds!.every(n=>Number.isInteger(n)&&n>0)));
+ for(const slug of ['crutch','wheelchair'])assert.ok(practice.some(c=>c.id==='servier:drive-'+slug));
+ for(const slug of ['pcr-strip','blood-sample','urine-sample','stool-culture','perfusion','compression-stocking','walker'])assert.ok(!practice.some(c=>c.id==='servier:drive-'+slug));
+ for(const slug of ['stethoscope','otoscope','hospital-bed','scale','sling'])assert.ok(!all.some(c=>c.id==='servier:drive-'+slug));
+ for(const a of batch){assert.ok(mixed.some(c=>c.id===a.id));assert.ok(visualCredits([{id:a.id}]).join(' ').includes('palette reduced'));}
+ assert.equal(new Set(mixed.map(c=>c.code)).size,mixed.length);
 });

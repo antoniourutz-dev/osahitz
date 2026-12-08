@@ -59,7 +59,7 @@ export function visualCredits(cards:readonly {id:string}[],converted=false):stri
  if(cards.some(isServier)){
   lines.push('Servier Medical Art (https://smart.servier.com/)');
   lines.push('CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/');
-  if(cards.some(isServierDrive))lines.push('Selected figures isolated and rasterized from SMART PowerPoint; slide headings/margins omitted; resized.');
+  if(cards.some(isServierDrive))lines.push('Selected figures isolated and rasterized from SMART PowerPoint; slide headings/margins omitted; resized; palette reduced on selected figures.');
   if(converted)lines.push('Image(s) resized for print; grayscale if selected.');
  }
  return lines;
