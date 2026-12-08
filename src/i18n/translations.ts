@@ -451,7 +451,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'kontsulta', number: '15', name_eu: 'Kontsulta', name_es: 'Consulta sanitaria',
     tagline_eu: 'Landu osasun-arloko komunikazioa benetako esamoldeekin.', tagline_es: 'Practica la comunicación sanitaria con expresiones documentadas.',
-    phase: 3, mood: 'speed', defaultCount: 4, countOptions: [3,4,6], supportsPhrases: true,
+    phase: 3, mood: 'speed', defaultCount: 12, countOptions: [3,4,6,12], supportsPhrases: true,
     accentHex: '#2563EB', softBgHex: '#E8F0FE', motif: 'consultation',
   },
 ]);
