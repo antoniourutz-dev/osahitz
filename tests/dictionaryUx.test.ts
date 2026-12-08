@@ -85,3 +85,10 @@ test('shared scope selector keeps 12 areas and exposes active specialty details'
     assert.equal(STUDY_AREAS.filter((area) => html.includes(`value="${area.id}"`)).length, 12);
   }
 });
+
+ test('dictionary prefers a verified Servier variant and includes attribution',()=>{
+ const entry={...corpus.entries[0],code:'OS-S26G-0027',lemma_eu:'tentsiometroa',meaning_es:'tensiómetro',status:'published',editorial_state:'approved'};
+ const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
+ assert.match(html,/\/iruditegia\/servier\/drive-tensiometer\.png/);
+ assert.match(html,/Servier Medical Art/);assert.match(html,/CC BY 4\.0/);assert.match(html,/Figura aislada y rasterizada/);
+});
