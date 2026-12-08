@@ -3189,13 +3189,13 @@ function StandardGameBoard({
         const navigate=(id:string)=>{setActiveTaskId(id);setLastFeedback(null);};
         const navIds=[...taskIds,'__summary__'];
         return <div className="consultation-workspace space-y-3">
-          <nav aria-label={lang==='eu'?'Ariketen nabigazioa':'Navegación de ejercicios'} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-            <button type="button" className="rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={index<=0} onClick={()=>navigate(navIds[index-1])} aria-label={lang==='eu'?'Aurreko ariketa':'Ejercicio anterior'}>←</button>
-            <select aria-label={lang==='eu'?'Ariketa':'Ejercicio'} className="min-w-0 w-full min-h-11 rounded-xl border border-[#BCDDE0] bg-white p-2 text-sm" value={navIds[index]} onChange={e=>navigate(e.target.value)}>
+          <nav aria-label={lang==='eu'?'Ariketen nabigazioa':'Navegación de ejercicios'} className="flex items-center gap-2 min-w-0 max-w-full">
+            <button type="button" className="shrink-0 rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={index<=0} onClick={()=>navigate(navIds[index-1])} aria-label={lang==='eu'?'Aurreko ariketa':'Ejercicio anterior'}>←</button>
+            <div className="flex-1 min-w-0 overflow-hidden"><select aria-label={lang==='eu'?'Ariketa':'Ejercicio'} className="block min-w-0 w-full max-w-full min-h-11 rounded-xl border border-[#BCDDE0] bg-white p-2 text-sm" value={navIds[index]} onChange={e=>navigate(e.target.value)}>
               {board.cards.map((c,i)=><option key={c.id} value={c.id}>{i+1}/{board.cards.length} · {lang==='eu'?c.title_eu:c.title_es} · {status(c.id)}</option>)}
               <option value="__summary__">{summaryLabel}</option>
-            </select>
-            <button type="button" className="rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={consultationSummary} onClick={()=>navigate(navIds[index+1])} aria-label={lang==='eu'?'Hurrengo ariketa':'Ejercicio siguiente'}>→</button>
+            </select></div>
+            <button type="button" className="shrink-0 rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={consultationSummary} onClick={()=>navigate(navIds[index+1])} aria-label={lang==='eu'?'Hurrengo ariketa':'Ejercicio siguiente'}>→</button>
           </nav>
           <div data-testid="kontsulta-progress" className="flex flex-wrap justify-between items-center gap-2 text-sm font-semibold text-[#51646F]">
             <span>{lang==='eu'?'Erantzunda':'Respondidas'}: {answeredCount}/{board.cards.length} · {lang==='eu'?'Zuzenak':'Correctas'}: {correctCount}/{board.cards.length}</span>
