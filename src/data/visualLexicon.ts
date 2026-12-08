@@ -3,6 +3,7 @@ import { createSeededRng, shuffleDeterministic } from '../engines/prng';
 import { matchesLexikoPattern } from './lexikoCore';
 import { VISUAL_PILOT, type VisualGroup, type VisualRecord } from './visualPilot';
 import { SERVIER_ASSETS } from './servierAssets';
+import { SERVIER_PATHOLOGY_ASSETS } from './servierPathologyAssets';
 import { SERVIER_DRIVE_ASSETS, SERVIER_DRIVE_STANDALONE } from './servierDriveAssets';
 
 export const VISUAL_GROUPS: {id: VisualGroup; eu:string; es:string}[] = [
@@ -51,7 +52,7 @@ export function selectVisualPracticeSource(cards:readonly VisualCard[],source:Vi
 export function withServierVariants(cards:readonly VisualCard[]):VisualCard[]{
  const originals=cards.filter(c=>!isServier(c)),base=new Map(originals.map(c=>[c.id,c]));
  const variants=[...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS].flatMap(a=>{const c=base.get(a.baseId);return c?[{...c,id:a.id,src:a.src,sha:a.sha,sourceTitle:a.title,sourcePage:a.page}]:[];});
- const standalone=cards.filter(c=>SERVIER_DRIVE_STANDALONE.some(a=>a.id===c.id));
+ const standalone=cards.filter(c=>[...SERVIER_DRIVE_STANDALONE,...SERVIER_PATHOLOGY_ASSETS].some(a=>a.id===c.id));
  return [...originals,...variants,...standalone];
 }
 // Credits always describe the actual resources used, including paper/export copies.
@@ -81,7 +82,7 @@ export function visualCards(corpus: CorpusSnapshot,source:VisualSource|'all'='he
   };
   const originals=VISUAL_PILOT.flatMap(r=>buildCard(r));
   if(source==='healthicons')return originals;
-  const standalone=SERVIER_DRIVE_STANDALONE.flatMap(r=>buildCard(r,r.page));
+  const standalone=[...SERVIER_DRIVE_STANDALONE,...SERVIER_PATHOLOGY_ASSETS].flatMap(r=>buildCard(r,r.page));
   const all=withServierVariants([...originals,...standalone]);return source==='all'?all:selectVisualSource(all,source);
 }
 export function acceptsVisualAnswer(card:VisualCard, answer:string):boolean{
