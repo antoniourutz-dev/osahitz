@@ -240,7 +240,7 @@ export function PlayOnlineView({
       : undefined;
 
   return (
-    <div className={focusMode ? 'space-y-4 pb-10' : 'space-y-3.5 lg:space-y-5 pb-14'}>
+    <div className={focusMode ? 'play-workspace space-y-3 pb-6' : 'play-workspace space-y-3 pb-8'}>
       <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
         {focusMode?<button type="button" onClick={onToggleFocusMode} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><Minimize2 className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Irten fokutik':'Salir de foco'}</button>:<button type="button" data-testid="back-to-catalog" onClick={onOpenCatalog} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Jokoak':'Juegos'}</button>}
         <div className="flex flex-wrap items-center gap-2">
@@ -415,14 +415,14 @@ export function PlayOnlineView({
         </div>
       )}
 
-      {activePlayGame?.gameType==='hitz_korapiloak'&&<section lang="eu" className="max-w-5xl mx-auto rounded-xl bg-violet-50 p-3 flex flex-wrap items-center gap-2" aria-label="Korapiloaren modalitateak">
+      {activePlayGame?.gameType==='hitz_korapiloak'&&<section lang="eu" className="max-w-5xl mx-auto rounded-xl bg-violet-50 px-3 py-2" aria-label="Korapiloaren modalitateak"><details key={activePlayGame.id}><summary className="text-sm font-semibold cursor-pointer">Modalitateak eta espezialitateak</summary><div className="flex flex-wrap items-center gap-2 pt-2">
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak','ertaina','all',4,true)}>Eguneko korapiloa</button>
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,'all',4)}>Osasun korapiloa</button>
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,4)}>Korapilo txikia</button>
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,7)}>Korapilo handia</button>
         <StudyScopeSelect lang="eu" corpus={corpus} value={selectedThemeGroupId} onChange={id=>launchQuickPractice('hitz_korapiloak',quickDifficulty,id,activePlayGame.configSnapshot.wordCount)}/>
         <label>Zailtasuna <select className="studio-input px-2 py-2" value={activePlayGame.difficulty} onChange={e=>launchQuickPractice('hitz_korapiloak',e.target.value as DifficultyLevel,selectedThemeGroupId,activePlayGame.configSnapshot.wordCount)}><option value="oinarrizkoa">Oinarrizkoa</option><option value="ertaina">Ertaina</option><option value="aurreratua">Aurreratua</option></select></label>
-      </section>}
+      </div></details></section>}
       {errorMsg && (
         <div role="alert" className="p-4 bg-white border-2 border-[#B42318] rounded-xl text-sm text-[#B42318]">
           {errorMsg}
@@ -502,11 +502,11 @@ export function PlayOnlineView({
           ) : (
             <div className="tile-card responsive-board">
               <div className="h-2 w-full" style={{ backgroundColor: activeMeta.accentHex }} />
-              <div className="p-3 sm:p-5 lg:p-7 space-y-4 sm:space-y-5">
-                <div className="flex items-center gap-3">
+              <div className="play-game-content p-2 sm:p-3 space-y-3">
+                {activePlayGame.gameType!=='hitz_korapiloak'&&<div className="flex items-center gap-3">
                   <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
                     <div
-                      className="w-12 h-12 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"
                       style={{
                         backgroundColor: activeMeta.softBgHex,
                         color: activeMeta.accentHex,
@@ -518,12 +518,12 @@ export function PlayOnlineView({
                       <p className="text-xs font-bold text-[#51646F]">
                         {isDaily?(lang==='eu'?'Gaurko hitza':'Palabra del día'):t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}
                       </p>
-                      <h2 className="font-display text-2xl font-extrabold text-[#1B2A32]">
+                      <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
                         {isDaily?'Hitz Ezkutua':activePlayGame.title}
                       </h2>
                     </div>
                   </div>
-                </div>
+                </div>}
 
                 <GameBoardInteractive
                   game={activePlayGame}

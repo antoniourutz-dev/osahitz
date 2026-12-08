@@ -719,7 +719,7 @@ function StandardGameBoard({
     <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board">
       {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
-      <div className="space-y-3 border-b-2 border-[#F1E8D8] pb-4">
+      <div className="game-match-hud space-y-2 border-b border-[#F1E8D8] pb-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Left: Timer, Blitz Mode Toggle & Live Combo */}
           <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -835,9 +835,7 @@ function StandardGameBoard({
           </div>
         </div>
 
-        <p className="text-sm text-[#51646F]">
-          {lang === 'eu' ? game.instructions_eu : game.instructions_es}
-        </p>
+        <details className="text-xs text-[#51646F]"><summary className="cursor-pointer">{lang==='eu'?'Nola jokatu':'Cómo jugar'}</summary><p className="pt-2 text-sm">{lang === 'eu' ? game.instructions_eu : game.instructions_es}</p></details>
 
         {/* Live Momentum Bar */}
         <div className="flex items-center gap-3">
@@ -1231,11 +1229,11 @@ function StandardGameBoard({
         };
 
         return (
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-start">
-            <div className="xl:col-span-7 min-w-0 space-y-3 sm:space-y-4">
+          <div className="crossword-workspace grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+            <div className="lg:col-span-7 min-w-0 space-y-2">
               {/* Spotlight Active Clue Bar right above the grid */}
               {activeEntry && (
-                <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FEF3C7]/65 p-3 sm:p-4 space-y-2.5">
+                <div className="crossword-spotlight rounded-xl border-2 border-[#1B2A32] bg-[#FEF3C7] p-2 sm:p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                     <span className="font-mono text-[#0D7A82] tabular-nums">
                       {activeEntry.number}.{' '}
@@ -1330,7 +1328,7 @@ function StandardGameBoard({
                   data-testid="crossword-grid" className="grid mx-auto"
                   style={{
                     gridTemplateColumns: fitCrossword ? `repeat(${board.grid_cols}, minmax(0, 1fr))` : `repeat(${board.grid_cols}, 44px)`,
-                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? board.grid_cols * 44 : undefined, gap: fitCrossword ? 2 : 4,
+                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? `max(${board.grid_cols*20}px, min(${board.grid_cols*44}px, calc((100dvh - 350px) * ${board.grid_cols/board.grid_rows})))` : undefined, gap: fitCrossword ? 2 : 4,
                   }}
                 >
                   {Array.from({ length: board.grid_rows }, (_, r) =>
@@ -1429,7 +1427,7 @@ function StandardGameBoard({
             </div>
 
             {/* Tactile Clue Deck */}
-            <div className="xl:col-span-5 min-w-0 space-y-4 studio-panel p-3 sm:p-5">
+            <div className="crossword-clue-deck lg:col-span-5 min-w-0 space-y-3 studio-panel p-3">
               {(['H', 'V'] as const).map((dir) => {
                 const list = board.entries
                   .filter((e) => e.dir === dir)

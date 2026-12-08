@@ -22,7 +22,7 @@ Too little usable vocabulary results in an explicit unavailable message.
 
 Online modes: daily (Europe/Madrid seed, fixed medium difficulty and small size),
 general health, available study specialties, small/large, and optional learning
-hints. Definition and translation hints use existing source fields; an illustration
+hints. Basque definitions are visible by default and do not count as hints; the active word is highlighted and can be changed with previous/next controls. No Spanish translation is shown. Auxiliary general words without a Basque definition are explicitly identified; no definitions are invented. An illustration
 appears only for an exact matching, practice-approved bundled Health Icons record.
 Every requested hint and answer check counts as one aid. Competition score is
 elapsed seconds + 30 per aid; lower is better. Personal records, drafts, hints and
@@ -45,3 +45,10 @@ size/difficulty cases; scope, exclusions and editorial filters; malformed geomet
 regions, lexicon, answer keys and uniqueness flags; challenge reproduction; snapshot
 import validation and server-rendered accessibility controls. Existing repository
 suite, TypeScript, production build and manual browser checks cover integration.
+
+Layout update: compact headings and collapsed mode/instruction panels reduce the
+space before the board. Cell size adapts to viewport height and width. A sticky
+active-definition panel keeps the clue and remaining regional letters available
+while scrolling; the word/letter lists share a bounded panel. Shared game headings
+and instructions are compacted, and crossword clues move beside the grid from
+1024px; the active crossword clue stays visible on smaller screens.

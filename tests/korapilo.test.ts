@@ -59,5 +59,13 @@ test('challenge links reproduce board and UI exposes numbered regions and learni
   const spec=await createChallengeSpec(game,corpus,{elapsedSec:120,hintsUsed:2});
   const restored=await restoreChallengeGame(corpus,spec);assert.deepEqual(restored.board,game.board);
   const html=renderToStaticMarkup(createElement(KorapiloBoard,{game}));
-  assert.match(html,/Letra-poltsak/);assert.match(html,/Ikasteko modua/);assert.match(html,/aria-label="\d+\. errenkada/);assert.match(html,/CC BY 3.0/);
+  assert.match(html,/Letra-poltsak/);assert.match(html,/Ikasteko modua/);
+  assert.match(html,/data-testid="korapilo-definition"/);
+  assert.match(html,/Aurreko hitza/);assert.match(html,/Hurrengo hitza/);
+  assert.doesNotMatch(html,/Gaztelaniaz/);
+  for(const clue of game.clues){
+    const escaped=clue.definition_eu!.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+    assert.ok(html.includes(escaped),'Every clinical definition is available before solving');
+  }
+  assert.match(html,/aria-label="\d+\. errenkada/);assert.match(html,/CC BY 3.0/);
 });

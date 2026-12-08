@@ -115,6 +115,17 @@ async function testApp(page,label){
   if(label.startsWith('chromium')&&size.width===1440){await page.emulateMedia({media:'print'});const bytes=await page.pdf({format:'A4',printBackground:true});assert.equal(bytes.subarray(0,5).toString(),'%PDF-');await page.emulateMedia({media:'screen'});}
   await page.getByRole('button',{name:'Volver',exact:true}).click();
   await page.getByTestId('learning-catalog').waitFor();
+  await page.getByTestId('catalog-hitz_korapiloak').click();
+  const definition=page.getByTestId('korapilo-definition');
+  await definition.waitFor();
+  const firstDefinition=await definition.textContent();
+  await page.getByRole('button',{name:'Hurrengo hitza',exact:true}).click();
+  assert.notEqual(await definition.textContent(),firstDefinition,label+' Basque definition follows selected word');
+  assert.match(await page.locator('.korapilo-header').textContent(),/0 laguntza/,label+' definitions are free');
+  assert.equal(await page.getByRole('button',{name:'Gaztelaniaz',exact:true}).count(),0);
+  assert.equal(await page.locator('.korapilo-context').evaluate(el=>getComputedStyle(el).position),'sticky');
+  await checkPage(page,label+' korapilo definitions');
+  await page.getByTestId('back-to-catalog').click();
   await page.getByTestId('catalog-gurutzegrama').click();
   const field=page.locator('#crossword-active-input');
   await field.waitFor();
