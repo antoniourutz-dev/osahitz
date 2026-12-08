@@ -136,14 +136,31 @@ async function testApp(page,label){
   await field.waitFor();
   await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
   assert.equal(await field.inputValue(),'A',label+' resume draft');
+  if(label.startsWith('chromium')&&size.width===1440){
+    for (const name of ['Limpiar','Ver soluciones','Nueva']) {
+      const confirmation=page.waitForEvent('dialog');
+      const click=page.getByRole('button',{name,exact:true}).click();
+      const dialog=await confirmation; await dialog.dismiss(); await click;
+      assert.equal(await field.inputValue(),'A',label+' cancel '+name+' preserves draft');
+    }
+    await page.getByRole('button',{name:'Juegos',exact:true}).filter({visible:true}).first().click();
+    await page.getByTestId('catalog-gurutzegrama').click();
+    await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
+    assert.equal(await field.inputValue(),'A',label+' catalog resumes same crossword');
+    await page.reload(); await page.getByTestId('resume-game').click();
+    await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
+    await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
+  }
   await page.getByTestId('play-options-toggle').click();
   assert.equal(await page.getByTestId('crossword-count-8').getAttribute('aria-pressed'),'true');
   await page.getByTestId('crossword-count-10').click();
   assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
   assert.match(await page.getByTestId('crossword-active-count').innerText(),/8 palabras/);
+  page.once('dialog',dialog=>dialog.accept());
   await page.getByTestId('apply-play-options').click();
   await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
   await checkPage(page,label+' ten-word crossword');
+  page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:'Nueva',exact:true}).click();
   await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
   await page.getByTestId('play-options-toggle').click();

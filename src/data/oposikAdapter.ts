@@ -341,7 +341,8 @@ export function getStoredOposikConfig(): OposikConnectionConfig | null {
     if (envUrl && envKey && validatePublishableKey(envKey).ok) {
       return { url: envUrl.trim(), publishableKey: envKey.trim() };
     }
-    if (typeof window !== 'undefined' && window.localStorage) {
+    // Only local development may override the deployment's fixed public endpoint.
+    if (import.meta.env?.DEV && typeof window !== 'undefined' && window.localStorage) {
       const raw = window.localStorage.getItem(OPOSIK_CONFIG_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as OposikConnectionConfig;
@@ -454,7 +455,12 @@ export async function fetchPaginated<T>(
         query = query.eq(k, v);
       }
     }
-    const { data, error } = await query;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const { data, error } = await (async () => {
+      try { return await query.abortSignal(controller.signal); }
+      finally { clearTimeout(timer); }
+    })();
     if (error) throw error;
     const batch = (data || []) as T[];
     if (!batch.length) break;
@@ -485,7 +491,7 @@ export async function loadCorpus(
 ): Promise<{ corpus: CorpusSnapshot; warning?: string }> {
   const config = explicitConfig !== undefined ? explicitConfig : getStoredOposikConfig();
   if (!config || !config.url || !config.publishableKey) {
-    return { corpus: buildDemoCorpus() };
+    return { corpus: buildDemoCorpus(), warning: import.meta.env?.PROD ? 'Configuración del corpus no disponible.' : undefined };
   }
 
   const keyCheck = validatePublishableKey(config.publishableKey);
@@ -498,7 +504,7 @@ export async function loadCorpus(
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const [rawEntries, assignments] = await Promise.all([
+    const primary = Promise.all([
       fetchPaginated<Record<string, unknown>>(
         client,
         'osasun_entries',
@@ -514,7 +520,6 @@ export async function loadCorpus(
       ),
     ]);
 
-    const entries = rawEntries.map(mapOposikEntry).filter((entry) => entry.code && entry.lemma_eu);
     const loadWarnings: string[] = [];
     // Auxiliary failures are recoverable but visible; empty published datasets
     // remain empty and are never replaced with draft or demonstration materials.
@@ -529,7 +534,7 @@ export async function loadCorpus(
       }
     };
 
-    const [rawSpecialties, rawItems, rawSenses, rawSources, rawEvidence, rawConsultations] = await Promise.all([
+    const auxiliary = Promise.all([
       safeFetchAny('osasun_specialties'),
       safeFetchAny('osasun_items'),
       safeFetchAny('osasun_senses'),
@@ -537,6 +542,9 @@ export async function loadCorpus(
       safeFetchAny('osasun_evidence'),
       safeFetchAny('osahitz_kontsulta_scenarios'),
     ]);
+    const [[rawEntries, assignments], [rawSpecialties, rawItems, rawSenses, rawSources, rawEvidence, rawConsultations]] = await Promise.all([primary, auxiliary]);
+    const entries = rawEntries.map(mapOposikEntry).filter((entry) => entry.code && entry.lemma_eu);
+    if (!entries.length) throw new Error('Empty published vocabulary');
 
     const specialties: OsasunSpecialty[] = rawSpecialties
       .map((r) => ({
@@ -599,10 +607,7 @@ export async function loadCorpus(
       warning: loadWarnings.length ? `Carga parcial de Osahitz: ${loadWarnings.join(' · ')}` : undefined,
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Ezin izan da Osahitz datu-basera konektatu.';
-    return {
-      corpus: buildDemoCorpus(),
-      warning: `Osahitz konexioa ez dago erabilgarri (${msg}). Demo corpus lokala aktibatu da.`,
-    };
+    // The public UI must explicitly opt in before exposing fallback content.
+    return { corpus: buildDemoCorpus(), warning: 'No se pudo cargar el corpus publicado de Osahitz.' };
   }
 }

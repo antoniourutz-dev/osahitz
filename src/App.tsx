@@ -7,7 +7,6 @@ import type {
   GameInstance,
   GameType,
   MagazineIssue,
-  OposikConnectionConfig,
   PrintSettings,
   UILang,
 } from './types/osasun';
@@ -18,7 +17,6 @@ import {
   scopeFromGameConfig,
   loadCorpus,
   loadDailyWordle,
-  saveOposikConfig,
 } from './data/oposikAdapter';
 import { generateGame } from './engines/registry';
 import { localEditorialStorage } from './storage/editorialLibrary';
@@ -43,6 +41,7 @@ import {
 } from './storage/discoveredWords';
 import {
   loadLastActivePlayGame,
+  loadLastActivePlayGameForType,
   loadGameDraft,
   saveLastActivePlayGame,
 } from './storage/gameDrafts';
@@ -69,7 +68,6 @@ import { PlayOnlineView } from './components/PlayOnlineView';
 import type { SolvedMetrics } from './components/GameBoardInteractive';
 import { MagazineBuilderView } from './components/MagazineBuilderView';
 import { LibraryView } from './components/LibraryView';
-import { VocabularySelectorView } from './components/VocabularySelectorView';
 import { StudentDictionaryView } from './components/StudentDictionaryView';
 import { VisualLibraryView } from './components/VisualLibraryView';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
@@ -90,6 +88,10 @@ export default function App() {
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
   const [corpusLoading, setCorpusLoading] = useState(true);
+  const [corpusAttempt, setCorpusAttempt] = useState(0);
+  const [demoOptIn, setDemoOptIn] = useState(false);
+  const corpusUnavailable = !corpusLoading && corpus.sourceMode === 'demo' && Boolean(connectionWarning) && !demoOptIn;
+  const corpusBlocked = corpusLoading || corpusUnavailable;
   const [applicationError, setApplicationError] = useState<string | null>(null);
   const [printSettings, setPrintSettings] = useState<PrintSettings>(() =>
     localEditorialStorage.loadPrintSettings()
@@ -112,7 +114,7 @@ export default function App() {
       return last && last.gameType !== 'hitz_ezkutua' && isAvailableGame(last.gameType) ? last : savedGames.find(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType)) || null;
     }
   );
-  const [globalExcludedCodes, setGlobalExcludedCodes] = useState<string[]>([]);
+  const [globalExcludedCodes] = useState<string[]>([]);
   const [selectedThemeGroupId, setSelectedThemeGroupId] = useState<string>('all');
   const [incomingChallenge, setIncomingChallenge] = useState<ChallengeSpec | null>(() =>
     typeof window !== 'undefined' ? parseChallengeFromSearch(window.location.search) : null
@@ -153,9 +155,10 @@ export default function App() {
     }
     loadCorpus().then(async ({ corpus: loaded, warning }) => {
       if (cancelled) return;
-      setCorpus(loaded);
+      // A retry never replaces an already-loaded public corpus with demo data.
+      setCorpus(previous => loaded.sourceMode === 'demo' && warning && previous.sourceMode === 'oposik' ? previous : loaded);
       setConnectionWarning(warning || null);
-      if (incomingChallenge) {
+      if (incomingChallenge && (loaded.sourceMode === 'oposik' || !warning)) {
         try {
           if (incomingChallenge.gameType === 'hitz_ezkutua' || !isAvailableGame(incomingChallenge.gameType)) throw new Error('Joko hau ez dago erabilgarri / Este juego no está disponible.');
           const restored = await restoreChallengeGame(loaded, incomingChallenge);
@@ -168,12 +171,12 @@ export default function App() {
         }
       }
     }).catch((error) => {
-      if (!cancelled) setApplicationError(error instanceof Error ? error.message : 'No se pudo cargar el corpus.');
+      if (!cancelled) setConnectionWarning('No se pudo cargar el corpus publicado de Osahitz.');
     }).finally(() => { if (!cancelled) setCorpusLoading(false); });
     return () => { cancelled = true; };
-    // The incoming link is read once on initial navigation.
+    // A user-triggered retry reruns the same read-only connection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [corpusAttempt]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
@@ -238,14 +241,10 @@ export default function App() {
     if (activeGeneratorGame?.id === gameId) setActiveGeneratorGame(updated);
   };
 
-  const handleConnectOposik = async (config: OposikConnectionConfig | null) => {
+  const retryCorpus = () => {
+    setDemoOptIn(false);
     setCorpusLoading(true);
-    try {
-      saveOposikConfig(config);
-      const { corpus: loaded, warning } = await loadCorpus(config);
-      setCorpus(loaded);
-      setConnectionWarning(warning || null);
-    } finally { setCorpusLoading(false); }
+    setCorpusAttempt(n => n + 1);
   };
 
   const handlePrintSettingsChange = (next: PrintSettings) => {
@@ -354,7 +353,7 @@ export default function App() {
   };
 
   const startExpressMarathon = () => {
-    if(corpusLoading)return;
+    if(corpusBlocked)return;
     dailyRequest.current++;
     setDailyLoading(false);
     setFocusMode(false);
@@ -446,6 +445,7 @@ export default function App() {
   };
 
   const navigateSection = (target: AppSection) => {
+    if (target === 'vocabulary') return; // corpus configuration is not a public route
     dailyRequest.current++;
     setDailyLoading(false);
     setSection(target);
@@ -470,7 +470,13 @@ export default function App() {
     dailyRequest.current++;
     setDailyLoading(false);
     setApplicationError(null);
-    if(corpusLoading)return;
+    if(corpusBlocked)return;
+    const previous = chooseResumableGame(activePlayGame?.gameType === type ? activePlayGame : null, loadLastActivePlayGameForType(type), progress.solvedGameIds, id => Boolean(loadGameDraft(id)));
+    if (previous && !scopes?.length) {
+      setIncomingChallenge(null); setMarathonRun(null); setFocusMode(false);
+      setActivePlayGame(previous); setSection('play'); return;
+    }
+    if (previous && !window.confirm(lang === 'eu' ? 'Beste partida bat sortu? Aurreko partida ordezkatuko da.' : '¿Crear otra partida? Se reemplazará la partida en curso de este juego.')) return;
     if(type==='kontsulta'&&!corpus.consultations?.length){setApplicationError(lang==='eu'?'Ez dago argitaratutako egoerarik.':'No hay situaciones comunicativas publicadas.');return;}
     const meta = getGameMeta(type);
     try {
@@ -506,7 +512,7 @@ export default function App() {
     setApplicationError(null);
     setIncomingChallenge(null);
     setMarathonRun(null);
-    if(corpusLoading){setApplicationError(lang==='eu'?'Hiztegia kargatzen ari da.':'El vocabulario todavía se está cargando.');return;}
+    if(corpusBlocked){setApplicationError(lang==='eu'?'Hiztegia ez dago prest.':'El vocabulario todavía no está disponible.');return;}
     const daily = getDailyChallengeSpec();
     const meta = getGameMeta(daily.gameType);
     setFocusMode(false);
@@ -548,7 +554,7 @@ export default function App() {
   };
 
   const startPracticeDiscoveredWords = (onlyDifficult = false) => {
-    if(corpusLoading)return;
+    if(corpusBlocked)return;
     dailyRequest.current++;
     setDailyLoading(false);
     const pool = onlyDifficult
@@ -601,7 +607,6 @@ export default function App() {
     section === 'generator' ||
     section === 'magazine' ||
     section === 'library' ||
-    section === 'vocabulary' ||
     section === 'review' ||
     section === 'print';
 
@@ -610,15 +615,13 @@ export default function App() {
       ? [
           { id: 'magazine', label: 'Aldizkariak' },
           { id: 'library', label: 'Liburutegia' },
-          { id: 'vocabulary', label: 'Hiztegiaren kudeaketa' },
-          { id: 'review', label: 'Berrikuspen editoriala' },
+          { id: 'review', label: 'Tokiko fitxen berrikuspena' },
           { id: 'print', label: 'Inprimaketa-aukerak' },
         ]
       : [
           { id: 'magazine', label: 'Revistas' },
           { id: 'library', label: 'Biblioteca' },
-          { id: 'vocabulary', label: 'Gestión del vocabulario' },
-          { id: 'review', label: 'Revisión editorial' },
+          { id: 'review', label: 'Revisión de fichas locales' },
           { id: 'print', label: 'Ajustes de impresión' },
         ];
 
@@ -753,7 +756,7 @@ export default function App() {
               className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto font-semibold text-[#51646F]"
             >
               <span className="font-mono text-[11px] uppercase tracking-wider text-[#82939C]">
-                {lang === 'eu' ? 'Tailerreko tresnak:' : 'Herramientas editoriales:'}
+                {lang === 'eu' ? 'Tokiko tailerra:' : 'Taller local:'}
               </span>
               {studioSecondaryNav.map((item) => (
                 <button
@@ -772,14 +775,7 @@ export default function App() {
               ))}
             </nav>
 
-            <button
-              type="button"
-              onClick={() => navigateSection('vocabulary')}
-              title={corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly}
-              className="text-[11px] font-mono font-semibold text-[#51646F] hover:text-[#0D7A82] whitespace-nowrap cursor-pointer"
-            >
-              {compactProvenance}
-            </button>
+            <span className="text-[11px] font-mono font-semibold text-[#51646F]">{compactProvenance}</span>
           </div>
         </div>
       )}
@@ -791,8 +787,9 @@ export default function App() {
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
       >
-        {corpusLoading && <p role="status" className="mb-4 text-sm text-[#52626D]">{lang === 'eu' ? 'Hiztegia kargatzen…' : 'Cargando el vocabulario…'}</p>}
-        {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{publicSourceText(connectionWarning)}</p>}
+        {corpusLoading && <div role="status" className="mb-4 rounded-xl border border-[#BCDDE0] bg-white p-3 text-sm text-[#52626D]"><p>{lang === 'eu' ? 'Osasun-hiztegia prestatzen ari gara. Zure aurrerapena gordeta dago.' : 'Estamos preparando el vocabulario sanitario. Tu progreso está guardado.'}</p><div aria-hidden="true" className="mt-2 h-2 w-2/3 animate-pulse rounded-full bg-[#BCDDE0]"/></div>}
+        {!corpusLoading && connectionWarning && <div role="status" data-testid="corpus-recovery" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]"><p>{corpus.sourceMode === 'oposik' ? (lang === 'eu' ? 'Hiztegiaren zati bat ezin izan da kargatu.' : 'No se pudo cargar parte del vocabulario.') : (lang === 'eu' ? 'Osasun-hiztegia ez dago erabilgarri.' : 'El vocabulario sanitario no está disponible.')}</p><div className="mt-2 flex flex-wrap gap-3"><button type="button" className="font-bold underline" onClick={retryCorpus}>{lang === 'eu' ? 'Saiatu berriro' : 'Reintentar conexión'}</button>{corpusUnavailable && <button type="button" className="font-bold underline" onClick={()=>setDemoOptIn(true)}>{lang === 'eu' ? 'Demo bilduma erabili' : 'Usar colección de demostración'}</button>}</div></div>}
+        {!corpusBlocked && corpus.sourceMode === 'demo' && (demoOptIn || section === 'home') && <p data-testid="demo-corpus-notice" className="mb-3 text-sm font-bold text-[#92400E]">{lang === 'eu' ? 'Demo bilduma · hiztegi osoa ez da erabiltzen.' : 'Colección de demostración · no es el vocabulario completo.'}</p>}
         {applicationError && (
           <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
             {publicSourceText(applicationError)}
@@ -802,14 +799,14 @@ export default function App() {
           </div>
         )}
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
-          discoveredCount={discoveredWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
+          discoveredCount={discoveredWords.length} loading={corpusBlocked} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame}/>}
-        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
+        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusBlocked} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && <ProgressView lang={lang} progress={progress} discoveredWords={discoveredWords}
           onStartDailyChallenge={startDailyChallenge} onPracticeDiscoveredWords={startPracticeDiscoveredWords} onToggleWordDifficult={handleToggleWordDifficult}/>}
         
-        {section === 'dictionary' && (
+        {!corpusBlocked && section === 'dictionary' && (
           <StudentDictionaryView
             lang={lang}
             corpus={corpus}
@@ -820,9 +817,9 @@ export default function App() {
           />
         )}
 
-        {section === 'visual' && <VisualLibraryView lang={lang} corpus={corpus} initialMode={visualStart} onBack={()=>navigateSection(visualReturn)}/>}
+        {!corpusBlocked && section === 'visual' && <VisualLibraryView lang={lang} corpus={corpus} initialMode={visualStart} onBack={()=>navigateSection(visualReturn)}/>}
 
-        {section === 'generator' && (
+        {!corpusBlocked && section === 'generator' && (
           <GameGeneratorView
             lang={lang}
             corpus={corpus}
@@ -850,7 +847,7 @@ export default function App() {
         )}
 
         {section === 'play' && dailyLoading && <div role="status" className="max-w-xl mx-auto rounded-2xl bg-white border border-[#D6DDE0] p-6 text-sm text-[#51646F]">{lang==='eu'?'Gaurko hitza kargatzen…':'Cargando la palabra del día…'}</div>}
-        {section === 'play' && !dailyLoading && (
+        {section === 'play' && !dailyLoading && (!corpusBlocked || activePlayGame) && (
           <PlayOnlineView
             lang={lang}
             corpus={corpus}
@@ -885,7 +882,7 @@ export default function App() {
           />
         )}
 
-        {section === 'magazine' && (
+        {!corpusBlocked && section === 'magazine' && (
           <MagazineBuilderView
             lang={lang}
             corpus={corpus}
@@ -923,22 +920,7 @@ export default function App() {
           />
         )}
 
-        {section === 'vocabulary' && (
-          <VocabularySelectorView
-            lang={lang}
-            corpus={corpus}
-            excludedCodes={globalExcludedCodes}
-            onToggleExclude={(code) =>
-              setGlobalExcludedCodes((prev) =>
-                prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
-              )
-            }
-            onConnectOposik={handleConnectOposik}
-            connectionWarning={connectionWarning}
-          />
-        )}
-
-        {section === 'review' && (
+        {!corpusBlocked && section === 'review' && (
           <EditorialReviewView
             lang={lang}
             corpus={corpus}
@@ -966,13 +948,7 @@ export default function App() {
                 ? 'Osasun-hiztegiaren hitz-jokoak (Euskara / Gaztelania)'
                 : 'Pasatiempos interactivos e imprimibles (Euskera / Castellano)'}
             </span>
-            <button
-              type="button"
-              onClick={() => navigateSection('vocabulary')}
-              className="font-mono hover:text-[#0D7A82] cursor-pointer"
-            >
-              {corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly}
-            </button>
+            <span className="font-mono">{corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly}</span>
           </div>
         </footer>
       )}
