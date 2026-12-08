@@ -109,8 +109,9 @@ export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameIns
       'Adivina la palabra sanitaria de hoy en seis intentos. Hay una sola palabra cada día.',word.length);
   }
   if(config.gameType==='hitz_loturak'){
-    const entries=shuffleDeterministic(definitions(corpus,config),rng).slice(0,Math.max(4,Math.min(8,Math.floor(config.wordCount||6))));
-    if(entries.length<4)throw new Error('Gutxienez lau termino behar dira / Se necesitan cuatro términos publicados con definiciones distintas.');
+    const requested=Math.max(4,Math.min(16,Math.floor(config.wordCount||6)));
+    const entries=shuffleDeterministic(definitions(corpus,config),rng).slice(0,requested);
+    if(entries.length<requested)throw new Error(requested+' termino behar dira / Se necesitan '+requested+' términos publicados con definiciones distintas. Elige un ámbito más amplio o una dificultad menor.');
     const clues=entries.map((e,i)=>entryClue(e,'P'+(i+1),String(i+1),config));
     const opaque=shuffleDeterministic(entries.map((_,i)=>'F'+(i+1)),rng);
     const tiles=entries.map((e,i)=>({id:opaque[i],term:e.lemma_eu,nextClue:i+1<entries.length?formatClueText(clues[i+1],config.clueLang):'',sourceCode:e.code}));

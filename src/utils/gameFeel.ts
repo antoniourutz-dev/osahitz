@@ -183,7 +183,7 @@ export function computeHintPatch(
 
     case 'osasun_roskoa': {
       for (const slot of b.slots) {
-        if (normalizeAnswer(currentAnswers[slot.letter] || '') !== slot.answer) {
+        if (!isSingleItemCorrect(game,slot.letter,currentAnswers[slot.letter]||'')) {
           return {
             key: slot.letter,
             value: slot.original,
@@ -269,7 +269,7 @@ export function computeProgressiveHint(
         }
       } else if (b.kind === 'osasun_roskoa') {
         const sl = b.slots.find((x) => x.letter === preferredKey);
-        if (sl && normalizeAnswer(currentAnswers[sl.letter] || '') !== sl.answer) {
+        if (sl && !isSingleItemCorrect(game,sl.letter,currentAnswers[sl.letter]||'')) {
           return { key: sl.letter, value: sl.original, hintLabel: `${sl.letter} → ${sl.original}` };
         }
       } else if (b.kind === 'hitzsudokua') {

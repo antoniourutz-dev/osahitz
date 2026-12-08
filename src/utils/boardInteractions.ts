@@ -6,6 +6,7 @@ import type {
   CrosswordBoard,
   CorpusSnapshot,
   HitzeraikuntzaBoard,
+  HitzkodeaBoard,
   HitzlabirintoaBoard,
 } from '../types/osasun';
 import { normalizeAnswer, normalizePhrase } from '../engines/prng';
@@ -309,4 +310,12 @@ export function isSingleItemCorrect(
     default:
       return false;
   }
+}
+
+/** Secret letters are earned from complete correct rows, never raw guesses. */
+export function unlockedSecretLetters(board:HitzkodeaBoard,answers:Record<string,string>,reveal=false):string[]{
+ return board.rows.map(row=>reveal||normalizeAnswer(answers[row.code]||'')===row.word?row.word[row.extractIndex]:'');
+}
+export function canEditExpression(game:GameInstance,answers:Record<string,string>,id:string,showSolutions=false):boolean{
+ return game.board.kind==='hitzeraikuntza'&&!showSolutions&&game.board.expressions.some(e=>e.id===id)&&!isSingleItemCorrect(game,id,answers[id]||'');
 }

@@ -445,7 +445,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'hitz_loturak', number: '14', name_eu: 'Hitz Loturak', name_es: 'Dominó lingüístico',
     tagline_eu: 'Lotu hitzak eta definizioak kate bakarrean.', tagline_es: 'Encadena términos y definiciones en un dominó.',
-    phase: 3, mood: 'logic', defaultCount: 6, countOptions: [4,6,8], supportsPhrases: true,
+    phase: 3, mood: 'logic', defaultCount: 6, countOptions: [4,6,8,10,16], supportsPhrases: true,
     accentHex: '#0D7A82', softBgHex: '#E6F5F6', motif: 'domino',
   },
   {

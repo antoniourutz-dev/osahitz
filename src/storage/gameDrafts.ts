@@ -18,6 +18,8 @@ export interface GameDraft {
   nudgedKeys?: string[];
   activeCrosswordId?: string;
   activeCrosswordPos?: number;
+  activeRoscoLetter?: string;
+  roscoWrongLetters?: string[];
   showSolutions?: boolean;
   updatedAt: number;
 }

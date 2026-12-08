@@ -1321,7 +1321,7 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
   for (const ex of reviewedExamples) {
     if (tasks.length >= desired) break;
     const entry = entries.find((e) => e.code === ex.entry_code);
-    if (!entry) continue;
+    if (!entry||usedEntryCodes.has(entry.code)) continue;
     usedEntryCodes.add(entry.code);
 
     const taskIndex = tasks.length;
@@ -1344,8 +1344,9 @@ export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig):
     } else if (taskIndex % 3 === 1 && config.clueLang === 'es') {
       // Identify/correct Spanish-to-Basque equivalent
       const distractor = entries.find(
-        (e) => e.code !== entry.code && !usedEntryCodes.has(e.code)
+        (e) => e.code !== entry.code && !usedEntryCodes.has(e.code) && normalizeAnswer(e.lemma_eu)!==normalizeAnswer(entry.lemma_eu) && normalizePhrase(e.meaning_es)!==normalizePhrase(entry.meaning_es)
       );
+      if(!distractor)continue;
       tasks.push({
         id: `TASK-${taskIndex + 1}`,
         taskType: 'fix_translation',
@@ -1550,6 +1551,7 @@ export function validatePhase3Game(game: GameInstance): ValidationReport {
     }
     case 'osasun_roskoa': {
       for (const slot of game.board.slots) {
+        if(slot.acceptedForms&&(!slot.acceptedForms.length||!slot.acceptedForms.some(form=>normalizeAnswer(form)===slot.answer)||slot.acceptedForms.some(form=>slot.rule==='starts'?!normalizeAnswer(form).startsWith(slot.letter):!normalizeAnswer(form).includes(slot.letter))))errors.push('Invalid accepted forms for '+slot.letter);
         if (!isValidDefinitionClue(slot, slot.answer, game.clueLang)) errors.push(`Invalid definition clue: ${slot.code}`);
         if (slot.rule === 'starts' && !slot.answer.startsWith(slot.letter)) {
           errors.push(`Rosco slot ${slot.letter} does not start with ${slot.letter}.`);

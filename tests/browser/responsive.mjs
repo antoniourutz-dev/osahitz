@@ -38,6 +38,7 @@ async function testApp(page,label){
   await checkPage(page,label+' home EU');
   await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
   await checkPage(page,label+' home ES');
+  const size=page.viewportSize();
   if(label.startsWith('chromium')&&size.width===1440){
     const before=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('osahitz_wordle_v1:')).sort());
     await page.getByTestId('wordle-training-start').click();
@@ -58,7 +59,6 @@ async function testApp(page,label){
     await page.getByRole('button',{name:'Osahitz',exact:true}).click();await page.getByTestId('learning-home').waitFor();
   }
   const nav=page.getByTestId('mobile-navigation');
-  const size=page.viewportSize();
   const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));
   assert.equal(await nav.isVisible(),phone,label+' correct phone navigation');
   if(phone){
