@@ -137,6 +137,7 @@ export function PlayOnlineView({
   ) => {
     setErrorMsg(null);
     if(type==='hitz_ezkutua'){setShowPrintSheet(false);onStartDailyWordle?.();return;}
+    if(activePlayGame && !isDaily && !progress.solvedGameIds.includes(activePlayGame.id) && !window.confirm(lang === 'eu' ? 'Beste partida bat hasi? Uneko partida ordezkatuko da.' : '¿Iniciar una nueva partida? Se reemplazará la partida en curso.')) return;
     onDismissChallenge();
     if (!isAvailableGame(type)) {
       setErrorMsg(lang === 'eu'
@@ -516,6 +517,7 @@ export function PlayOnlineView({
                 </div>
 
                 <GameBoardInteractive
+                  key={activePlayGame.id+'::'+activePlayGame.seed+'::'+activePlayGame.engineVersion}
                   game={activePlayGame}
                   lang={lang}
                   allowRevealSolutions={true}
