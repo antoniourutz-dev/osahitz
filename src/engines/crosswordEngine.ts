@@ -290,6 +290,7 @@ export function validateCrosswordBoard(board: CrosswordBoard, clueLang: ClueLang
 
 export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries: eligibleEntries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,

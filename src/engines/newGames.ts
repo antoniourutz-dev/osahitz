@@ -5,6 +5,7 @@ import { madridDate, parseDailyWordle, parseKontsultaScenario } from '../data/ac
 import { buildClueFields, createSeededRng, hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase, shortHash, shuffleDeterministic } from './prng';
 import { formatClueText } from '../utils/clueFormatter';
 import { WORDLE_GENERAL_GUESSES } from '../data/wordleGeneral';
+import { eligibleForDailySolution, gameplayRole } from '../data/gameLexicon';
 
 function definitions(corpus: CorpusSnapshot, config: GameConfig) {
   const seenTerms = new Set<string>(), seenClues = new Set<string>();
@@ -22,12 +23,12 @@ function definitions(corpus: CorpusSnapshot, config: GameConfig) {
  * The general list never participates in dailyRecord().
  */
 export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
-  const clinical=new Set(filterEligibleEntries(corpus).entries
-    .filter(e=>e.status==='published'&&e.lemma_eu.trim().length===length&&/^[A-Za-z]+$/.test(e.lemma_eu.trim()))
+  const published=new Set(filterEligibleEntries(corpus).entries
+    .filter(e=>e.status==='published'&&gameplayRole(e)!=='hold'&&e.lemma_eu.trim().length===length&&/^[A-Za-z]+$/.test(e.lemma_eu.trim()))
     .map(e=>e.lemma_eu.trim().toUpperCase()));
-  const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)).map(e=>e.lemma_eu.trim().toUpperCase()));
-  const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!held.has(word)||clinical.has(word)):[];
-  return [...new Set([...clinical,...general])].sort();
+  const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)||gameplayRole(e)==='hold').map(e=>e.lemma_eu.trim().toUpperCase()));
+  const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!held.has(word)||published.has(word)):[];
+  return [...new Set([...published,...general])].sort();
 }
 export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{
   return /^[A-Z]+$/.test(guess)&&guess.length===board.length&&Array.isArray(board.allowedGuesses)&&board.allowedGuesses.includes(guess);
@@ -35,7 +36,7 @@ export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutua
 function dailyRecord(corpus:CorpusSnapshot){
   const daily=parseDailyWordle(corpus.dailyWordle);
   return daily && daily.play_date===madridDate() &&
-    filterEligibleEntries(corpus).entries.some(e=>e.code===daily.entry_code&&e.status==='published'&&e.lemma_eu.trim().toUpperCase()===daily.word_eu) ? daily : null;
+    filterEligibleEntries(corpus).entries.some(e=>e.code===daily.entry_code&&e.status==='published'&&eligibleForDailySolution(e,corpus.sourceMode==='demo')&&e.lemma_eu.trim().toUpperCase()===daily.word_eu) ? daily : null;
 }
 function scenarios(corpus:CorpusSnapshot,config:GameConfig):KontsultaScenario[]{
   const groups=config.selectedGroupIds||[];
