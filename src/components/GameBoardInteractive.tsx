@@ -517,8 +517,9 @@ function StandardGameBoard({
               ? board.slots[Math.min(activeRoscoIdx, Math.max(0, board.slots.length - 1))]?.letter
               : undefined;
 
+  const isNextHintLetter = Boolean(board.kind === 'gurutzegrama' && activePreferredHintKey && nudgedKeys.has(activePreferredHintKey) && !nudgedKeys.has(activePreferredHintKey+'::letter'));
   const isNextHintFullReveal = Boolean(
-    activePreferredHintKey && nudgedKeys.has(activePreferredHintKey)
+    activePreferredHintKey && nudgedKeys.has(activePreferredHintKey) && !isNextHintLetter
   );
 
   const handleHint = () => {
@@ -534,6 +535,7 @@ function StandardGameBoard({
       return;
     }
 
+    if (board.kind==='gurutzegrama' && result.level==='reveal' && !window.confirm(lang==='eu'?'Hitz osoa erakutsi?':'¿Revelar la palabra completa?')) return;
     playHintSound(soundEnabled);
     // Every help request counts, including the first nudge.
     setHintsUsed((n) => n + 1);
@@ -547,6 +549,12 @@ function StandardGameBoard({
       return;
     }
 
+    if (result.level==='letter' && board.kind==='gurutzegrama' && result.position!==undefined) {
+      setAnswers(updateCrosswordAnswer(board,answers,result.key,result.value||'',result.position));
+      setNudgedKeys(prev=>new Set([...prev,result.key+'::letter'])); setGrade(null); setCombo(0);
+      setLastFeedback({tone:'hint',text:lang==='eu'?result.nudge_eu:result.nudge_es});
+      return;
+    }
     const revealValue = result.value ?? '';
     const nextAnswers = board.kind === 'gurutzegrama'
       ? updateCrosswordAnswer(board, answers, result.key, revealValue)
@@ -555,6 +563,7 @@ function StandardGameBoard({
     setNudgedKeys((prev) => {
       const next = new Set(prev);
       next.delete(result.key);
+      next.delete(result.key+'::letter');
       return next;
     });
     setCombo(0);
@@ -802,7 +811,7 @@ function StandardGameBoard({
               className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#FEF3C7] text-[#1B2A32] hover:bg-[#FDE68A] whitespace-nowrap cursor-pointer"
             >
               <Lightbulb className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-              {isNextHintFullReveal
+              {isNextHintLetter ? (lang==='eu'?'Letra bat jarri':'Revelar una letra') : isNextHintFullReveal
                 ? lang === 'eu'
                   ? 'Hitza erakutsi'
                   : 'Revelar palabra'

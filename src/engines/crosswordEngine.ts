@@ -23,7 +23,7 @@ import {
   sortByDifficulty,
 } from './prng';
 
-export const CROSSWORD_ENGINE_VERSION = '3.1.0';
+export const CROSSWORD_ENGINE_VERSION = '3.2.0';
 
 export interface CrosswordCandidate extends StructuredClueFields {
   id: string;
@@ -36,6 +36,8 @@ export interface CrosswordCandidate extends StructuredClueFields {
   category_general: string;
   meaning_es: string;
   editorial_notes?: string;
+  /** Generation-only heuristic, not a certified linguistic level. */
+  complexity: number;
 }
 
 export interface CrosswordCandidateOptions {
@@ -81,6 +83,7 @@ export function buildCrosswordCandidate(
     category_general: String(item.category_general || ''),
     meaning_es: String(item.meaning_es || ''),
     editorial_notes: item.editorial_notes,
+    complexity: answer.length + (/\s|-/u.test(original) ? 2 : 0) + (/\b(?:ADITZA|ADITZ|verb|collocation|ADJEKTIBOA)\b/i.test(item.entry_type) ? 1 : 0) + Math.min(2, Math.floor(clue.split(/\s+/).length / 12)),
   };
 }
 
@@ -114,7 +117,8 @@ function constructCrossword(
   items: CrosswordCandidate[],
   target: number,
   size: number,
-  random: () => number
+  random: () => number,
+  difficulty: GameConfig['difficulty']
 ): { placed: PlacedWord[]; cells: Map<string, PlacedCell> } {
   const cells = new Map<string, PlacedCell>();
   const placed: PlacedWord[] = [];
@@ -197,7 +201,14 @@ function constructCrossword(
             const overlaps = check(w.word, row, col, dir, true);
             if (overlaps < 1) continue;
             const proximity = Math.abs(row - size / 2) + Math.abs(col - size / 2);
-            const score = overlaps * 90 - proximity * 0.8 + random() * 12;
+            const counts = placed.filter(p => p.word.length === w.word.length).length;
+            const group = lengthBand(w.word.length);
+            const groupCount = placed.filter(p => lengthBand(p.word.length) === group).length;
+            const share = lengthShares(difficulty)[group];
+            // Reward new lengths while respecting the actual feasible crossings.
+            const balance = (share * (placed.length + 1) - groupCount) * 22 + (counts === 0 ? 24 : -counts * 8);
+            const rank = complexityDistance(w, difficulty);
+            const score = overlaps * 90 - proximity * 0.8 + random() * 12 + balance - rank * 3;
             if (!picked || score > picked.score) picked = { w, row, col, dir, score };
           }
         }
@@ -288,6 +299,31 @@ export function validateCrosswordBoard(board: CrosswordBoard, clueLang: ClueLang
   return matrix;
 }
 
+function lengthBand(length: number): number { return length <= 6 ? 0 : length <= 9 ? 1 : 2; }
+function lengthShares(difficulty: GameConfig['difficulty']): readonly number[] {
+  return difficulty === 'oinarrizkoa' ? [.60, .30, .10] : difficulty === 'aurreratua' ? [.15, .35, .50] : [.30, .45, .25];
+}
+function complexityDistance(w: CrosswordCandidate, difficulty: GameConfig['difficulty']): number {
+  const target = difficulty === 'oinarrizkoa' ? 6 : difficulty === 'aurreratua' ? 12 : 9;
+  return Math.abs(w.complexity - target);
+}
+/** Stratified candidate pool: prevent the first 100 entries from all sharing the preferred length. */
+export function balancedCrosswordPool(candidates: CrosswordCandidate[], difficulty: GameConfig['difficulty'], rng: () => number, limit = 100): CrosswordCandidate[] {
+  const byLength = new Map<number, CrosswordCandidate[]>();
+  for (const w of shuffleDeterministic(candidates, rng).sort((a,b)=>complexityDistance(a,difficulty)-complexityDistance(b,difficulty))) {
+    const group = byLength.get(w.word.length) || []; group.push(w); byLength.set(w.word.length,group);
+  }
+  const shares=lengthShares(difficulty), groups=[0,1,2].map(band=>[...byLength.entries()].filter(([length])=>lengthBand(length)===band).map(([,words])=>words));
+  const result: CrosswordCandidate[]=[];
+  const counts=[0,0,0];
+  while(result.length<limit){
+    const available=groups.map((lists,i)=>({i,score:shares[i]*(result.length+1)-counts[i],lists:lists.filter(l=>l.length)})).filter(g=>g.lists.length).sort((a,b)=>b.score-a.score);
+    if(!available.length)break;
+    const {i,lists}=available[0]; const chosen=lists[counts[i]%lists.length]; result.push(chosen.shift()!); counts[i]++;
+  }
+  return result;
+}
+
 export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries: eligibleEntries, provisionalCodes } = filterEligibleEntries(corpus, {
         gameType: config.gameType,
@@ -322,15 +358,17 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
     if(!points.length)return -Infinity;
     const rs=points.map(p=>p[0]),cs=points.map(p=>p[1]);
     const height=Math.max(...rs)-Math.min(...rs)+1,width=Math.max(...cs)-Math.min(...cs)+1;
-    return crosses*100+100*trial.cells.size/(height*width)-0.25*(height+width);
+    const lengths = new Set(trial.placed.map(w => w.word.length)).size;
+    const bands = new Set(trial.placed.map(w => lengthBand(w.word.length))).size;
+    const rank = trial.placed.reduce((n,w)=>n+complexityDistance(w,config.difficulty),0)/Math.max(1,trial.placed.length);
+    return crosses*100+100*trial.cells.size/(height*width)-0.25*(height+width)+lengths*35+bands*45-rank*12;
   };
-  const difficultyRank=(w:CrosswordCandidate)=>config.difficulty==='aurreratua'?-w.word.length:Math.abs(w.word.length-(config.difficulty==='oinarrizkoa'?6:8));
   let best:Trial|null=null;
   for (let attempt = 0; attempt < 24; attempt++) {
-    const ordered=attempt===0?candidates:shuffleDeterministic(candidates,rng).sort((a,b)=>difficultyRank(a)-difficultyRank(b));
-    const trial=constructCrossword(ordered.slice(0,Math.min(100,ordered.length)),target,size,rng);
+    const ordered=balancedCrosswordPool(candidates,config.difficulty,rng);
+    const trial=constructCrossword(ordered,target,size,rng,config.difficulty);
     if(!best||trial.placed.length>best.placed.length||(trial.placed.length===best.placed.length&&quality(trial)>quality(best)))best=trial;
-    if(best.placed.length===target&&attempt>=2)break;
+    if(best.placed.length===target&&attempt>=3&&new Set(best.placed.map(w=>w.word.length)).size>=Math.min(4,new Set(candidates.map(w=>w.word.length)).size))break;
   }
 
   if (!best || best.placed.length !== target) {
