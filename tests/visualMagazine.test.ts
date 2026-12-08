@@ -50,3 +50,10 @@ test('Servier magazine pages preserve exact image identity and old Health Icons 
  validateVisualMagazinePages([old,detailed],visualCards(corpus,'all'));
  assert.throws(()=>validateVisualMagazinePages([detailed],visualCards(corpus)));
 });
+
+test('new standalone anatomical illustrations resolve in saved sheets and crosswords',()=>{
+ const anatomy=visualCards(buildDemoCorpus(),'servier').filter(c=>['servier:drive-vertebra','servier:drive-pelvis','servier:drive-femur','servier:drive-muscle','servier:drive-skull','servier:drive-spine'].includes(c.id));
+ assert.equal(anatomy.length,6);
+ const sheet=createVisualMagazinePage(anatomy,'sheet','anatomy-014');assert.equal(resolveVisualMagazinePage(sheet).cards.length,6);
+ const grid=createVisualMagazinePage(anatomy,'crossword','anatomy-014-grid');assert.ok(resolveVisualMagazinePage(grid).board);
+});

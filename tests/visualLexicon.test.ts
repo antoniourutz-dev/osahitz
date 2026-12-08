@@ -44,8 +44,8 @@ test('expanded catalogue has 181 distinct concepts; context excluded from games'
 
 test('Servier originals are hashed, licensed and variants of the same lexical code',()=>{
  const corpus=buildDemoCorpus(),original=visualCards(corpus),all=visualCards(corpus,'all'),servier=visualCards(corpus,'servier'),mixed=visualCards(corpus,'mixed');
- assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,8);assert.equal(SERVIER_DRIVE_STANDALONE.length,8);assert.equal(servier.length,26);assert.equal(all.length,original.length+26);assert.equal(mixed.length,original.length+8);
- assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+8);
+ assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,10);assert.equal(SERVIER_DRIVE_STANDALONE.length,15);assert.equal(servier.length,35);assert.equal(all.length,original.length+35);assert.equal(mixed.length,original.length+15);
+ assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+15);
  for(const a of [...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS]){
   const bytes=readFileSync('public'+a.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);
   assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
@@ -78,7 +78,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  const all=visualCards(buildDemoCorpus(),'all'),ids=new Set<string>();
  for(let i=0;i<30;i++){
   const cards=selectVisualPracticeSource(all,'mixed','round-'+i);
-  assert.equal(cards.length,VISUAL_PILOT.length+8);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+8);
+  assert.equal(cards.length,VISUAL_PILOT.length+15);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+15);
   assert.deepEqual(cards,selectVisualPracticeSource(all,'mixed','round-'+i));
   ids.add(cards.find(c=>c.eu==='bihotz')!.id);
  }
@@ -96,7 +96,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
 
  test('Drive variants preserve clinical identity, attribution and safe practice boundary',()=>{
  const corpus=buildDemoCorpus(),cards=visualCards(corpus,'servier');
- for(const a of SERVIER_DRIVE_ASSETS){const c=cards.find(x=>x.id===a.id)!;assert.ok(c);assert.ok(['SMART-Medical-equipment.pptx','SMART-Medical-acts.pptx'].includes(a.sourceFile));assert.match(a.sourceFileSha256,/^[a-f0-9]{64}$/);assert.ok(a.sourceSlide>=1);assert.ok(visualCredits([c]).some(line=>line.includes('rasterized')));}
+ for(const a of SERVIER_DRIVE_ASSETS){const c=cards.find(x=>x.id===a.id)!;assert.ok(c);assert.ok(['SMART-Medical-equipment.pptx','SMART-Medical-acts.pptx','SMART-Bones.pptx','SMART-Muscles.pptx'].includes(a.sourceFile));assert.match(a.sourceFileSha256,/^[a-f0-9]{64}$/);assert.ok(a.sourceSlide>=1);assert.ok(visualCredits([c]).some(line=>line.includes('rasterized')));}
  assert.equal(cards.find(c=>c.id==='servier:drive-dialysis')!.practice,false);
  for(const slug of ['tensiometer','glucometer','thermometer'])assert.equal(cards.find(c=>c.id==='servier:drive-'+slug)!.practice,true);
  const mixed=visualCards(corpus,'mixed');assert.equal(new Set(mixed.map(c=>c.code)).size,mixed.length);
@@ -104,12 +104,12 @@ test('visual recognition options are deterministic, relevant and never ambiguous
 
  test('IRUDITEGIA-012 independent Servier cards obey live corpus identity and contextual use',()=>{
  const demo=buildDemoCorpus(),all=visualCards(demo,'all'),mixed=visualCards(demo,'mixed');
- assert.equal(all.length,207);assert.equal(mixed.length,189);
+ assert.equal(all.length,216);assert.equal(mixed.length,196);
  for(const a of SERVIER_DRIVE_STANDALONE){
   const bytes=readFileSync('public'+a.src);assert.equal(bytes.length,a.bytes);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
   const entry={...demo.entries[0],code:a.code,lemma_eu:a.eu,meaning_es:a.es,definition_eu:'Testuingurua.',status:'published',editorial_state:'approved'};
   const live={...demo,sourceMode:'oposik' as const,entries:[entry]};
-  for(const source of ['all','mixed','servier'] as const){const cards=visualCards(live,source);assert.equal(cards.length,1);assert.equal(cards[0].id,a.id);assert.equal(cards[0].practice,false);assert.equal(cards[0].definitionEu,'Testuingurua.');assert.equal(cards[0].sourcePage,a.page);assert.ok(visualCredits(cards).some(x=>x.includes('rasterized')));assert.equal(practiceVisualCards(cards).length,0);}
+  for(const source of ['all','mixed','servier'] as const){const cards=visualCards(live,source);assert.equal(cards.length,1);assert.equal(cards[0].id,a.id);assert.equal(cards[0].practice,a.practice);assert.equal(cards[0].definitionEu,'Testuingurua.');assert.equal(cards[0].sourcePage,a.page);assert.ok(visualCredits(cards).some(x=>x.includes('rasterized')));assert.equal(practiceVisualCards(cards).length,a.practice?1:0);}
   assert.equal(visualCards(live,'healthicons').length,0);
   assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]},'all').length,0);
   assert.equal(visualCards({...live,entries:[{...entry,lemma_eu:'aldaketa'}]},'all').length,0);
@@ -121,11 +121,26 @@ test('visual recognition options are deterministic, relevant and never ambiguous
 
 test('IRUDITEGIA-013 equipment variants and contextual laboratory illustrations',()=>{
  const corpus=buildDemoCorpus(),all=visualCards(corpus,'all'),mixed=visualCards(corpus,'mixed'),practice=practiceVisualCards(all);
- const batch=[...SERVIER_DRIVE_ASSETS,...SERVIER_DRIVE_STANDALONE].filter(a=>a.sourceGroupIds);
+ const batch=[...SERVIER_DRIVE_ASSETS,...SERVIER_DRIVE_STANDALONE].filter(a=>a.sourceGroupIds&&a.sourceFile==='SMART-Medical-equipment.pptx');
  assert.equal(batch.length,9);assert.ok(batch.every(a=>a.sourceGroupIds!.length>0&&a.sourceGroupIds!.every(n=>Number.isInteger(n)&&n>0)));
  for(const slug of ['crutch','wheelchair'])assert.ok(practice.some(c=>c.id==='servier:drive-'+slug));
  for(const slug of ['pcr-strip','blood-sample','urine-sample','stool-culture','perfusion','compression-stocking','walker'])assert.ok(!practice.some(c=>c.id==='servier:drive-'+slug));
  for(const slug of ['stethoscope','otoscope','hospital-bed','scale','sling'])assert.ok(!all.some(c=>c.id==='servier:drive-'+slug));
  for(const a of batch){assert.ok(mixed.some(c=>c.id===a.id));assert.ok(visualCredits([{id:a.id}]).join(' ').includes('palette reduced'));}
+ assert.equal(new Set(mixed.map(c=>c.code)).size,mixed.length);
+});
+
+test('IRUDITEGIA-014 anatomy cards preserve aliases and exclude broad ambiguous bone distractors',()=>{
+ const corpus=buildDemoCorpus(),all=visualCards(corpus,'all'),mixed=visualCards(corpus,'mixed'),practice=practiceVisualCards(all);
+ const batch=[...SERVIER_DRIVE_ASSETS,...SERVIER_DRIVE_STANDALONE].filter(a=>['SMART-Bones.pptx','SMART-Muscles.pptx'].includes(a.sourceFile));
+ assert.equal(batch.length,9);assert.ok(batch.every(a=>a.sourceGroupIds?.length===1));
+ for(const slug of ['skull','spine','vertebra','pelvis','femur','muscle'])assert.ok(practice.some(c=>c.id==='servier:drive-'+slug));
+ for(const slug of ['knee','elbow','smooth-muscle'])assert.ok(!practice.some(c=>c.id==='servier:drive-'+slug));
+ const femur=mixed.find(c=>c.id==='servier:drive-femur')!,muscle=mixed.find(c=>c.id==='servier:drive-muscle')!,bone=mixed.find(c=>c.code==='OS-C083')!;
+ assert.ok(acceptsVisualAnswer(femur,'izterrezurra'));assert.ok(acceptsVisualAnswer(muscle,'giharra'));assert.ok(visualCardsConflict(femur,bone));
+ assert.ok(!visualChoices(all,femur,'anatomy').some(c=>c.code===bone.code));
+ const entry={...corpus.entries[0],code:femur.code,lemma_eu:femur.eu,meaning_es:femur.es,status:'published',editorial_state:'approved'};
+ const live={...corpus,sourceMode:'oposik' as const,entries:[entry]};
+ assert.ok(!acceptsVisualAnswer(visualCards(live,'mixed')[0],'izterrezur'));
  assert.equal(new Set(mixed.map(c=>c.code)).size,mixed.length);
 });

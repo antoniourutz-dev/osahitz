@@ -104,3 +104,9 @@ test('dictionary uses the wheelchair illustration without changing the existing 
  const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
  assert.ok(html.includes('/iruditegia/servier/drive-wheelchair.png'));assert.ok(html.includes('gurpil-aulki'));assert.ok(html.includes('Servier Medical Art'));
 });
+
+test('dictionary uses standalone femur illustration and credits',()=>{
+ const entry={...corpus.entries[0],code:'OS-G14-D572166907E81EC4EA',lemma_eu:'femur',meaning_es:'fémur',status:'published',editorial_state:'approved'};
+ const html=renderToStaticMarkup(createElement(StudentDictionaryView,{lang:'es',savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},corpus:{...corpus,sourceMode:'oposik',entries:[entry],items:[]}}));
+ assert.ok(html.includes('/iruditegia/servier/drive-femur.png'));assert.ok(html.includes('Servier Medical Art'));
+});
