@@ -1,3 +1,5 @@
+import { ActivityPager } from './ActivityPager';
+import { usePhoneLayout, useKeyboardOpen } from '../utils/deviceLayout';
 import { KorapiloBoard } from './KorapiloBoard';
 import { DailyWordleBoard } from './DailyWordleBoard';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -220,6 +222,13 @@ function StandardGameBoard({
   const { board } = game;
   const meta = getGameMeta(game.gameType);
   const t = UI_COPY[lang];
+
+  const phone=usePhoneLayout();
+  const keyboardOpen=useKeyboardOpen(phone);
+  const [activeTaskId,setActiveTaskId]=useState('');
+  const taskIds=board.kind==='hitzkodea'?[...board.rows.map(r=>r.code),'TARGET']:board.kind==='kontsulta'?board.cards.map(c=>c.id):board.kind==='osasun_espedientea'?board.tasks.map(t=>t.id):[];
+  const activeTask=taskIds.includes(activeTaskId)?activeTaskId:taskIds[0];
+  const hiddenTask=(id:string)=>phone&&!showSolutions&&id!==activeTask;
 
   // Core game state
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -511,7 +520,7 @@ function StandardGameBoard({
             ? activeSudokuCell
             : board.kind === 'osasun_roskoa'
               ? board.slots[Math.min(activeRoscoIdx, Math.max(0, board.slots.length - 1))]?.letter
-              : undefined;
+              : board.kind==='hitzeraikuntza'?activePhraseId:activeTask;
 
   const isNextHintFullReveal = Boolean(
     activePreferredHintKey && nudgedKeys.has(activePreferredHintKey)
@@ -530,6 +539,8 @@ function StandardGameBoard({
       return;
     }
 
+    if(taskIds.includes(result.key))setActiveTaskId(result.key);
+    if(board.kind==='hitzeraikuntza'&&board.expressions.some(e=>e.id===result.key))setActivePhraseId(result.key);
     playHintSound(soundEnabled);
     // Every help request counts, including the first nudge.
     setHintsUsed((n) => n + 1);
@@ -716,7 +727,7 @@ function StandardGameBoard({
   }
 
   return (
-    <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board">
+    <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board" data-game-kind={board.kind} data-mobile-keyboard={keyboardOpen||undefined}>
       {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
       <div className="game-match-hud space-y-2 border-b border-[#F1E8D8] pb-2">
@@ -806,6 +817,7 @@ function StandardGameBoard({
                   : 'Dame una pista'}
             </button>
 
+            <details className="game-extra-actions" open={!phone}><summary aria-label={lang==='eu'?'Kontrol gehiago':'Más controles'}>•••</summary><div>
             <button
               type="button"
               onClick={handleClear}
@@ -832,6 +844,8 @@ function StandardGameBoard({
                 {showSolutions ? t.common.hideSolutions : t.common.showSolutions}
               </button>
             )}
+            </div></details>
+            {lastFeedback&&<p role="status" className="dock-feedback text-xs font-semibold">{lastFeedback.text}</p>}
           </div>
         </div>
 
@@ -860,20 +874,6 @@ function StandardGameBoard({
           </span>
         </div>
 
-        {lastFeedback && (
-          <p
-            role="status"
-            className={`text-xs font-bold animate-pop-in ${
-              lastFeedback.tone === 'good'
-                ? 'text-[#15805E]'
-                : lastFeedback.tone === 'warn'
-                  ? 'text-[#E85D4A]'
-                  : 'text-[#B45309]'
-            }`}
-          >
-            {lastFeedback.text}
-          </p>
-        )}
       </div>
 
       {/* ==================== VICTORY CELEBRATION CARD ==================== */}
@@ -1579,7 +1579,7 @@ function StandardGameBoard({
         const unsolvedGroups = board.groups.filter((g) => !connSolvedGroupIds.includes(g.id));
 
         return (
-          <div className="space-y-3.5">
+          <div className="connections-workspace space-y-3">
             {/* Solved Group Banners Snapped to Top */}
             {solvedGroups.length > 0 && (
               <div className="space-y-2">
@@ -1669,7 +1669,7 @@ function StandardGameBoard({
               orderedTiles.length > 0 && (
                 <>
                   <div
-                    className={`grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 ${
+                    className={`connections-grid grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 ${
                       shakeKey === 'conn-grid' ? 'animate-shake' : ''
                     }`}
                   >
@@ -1702,7 +1702,7 @@ function StandardGameBoard({
                   </div>
 
                   {/* Tactile Connections Action Dock with 4-Life Heart Meter */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="connections-dock flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <div
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FBF7F0] border-2 border-[#E2D9C8] text-xs font-bold text-[#1B2A32]"
@@ -2204,9 +2204,10 @@ function StandardGameBoard({
 
       {/* ==================== 05. HITZKODEA (LIVE SECRET VAULT) ==================== */}
       {board.kind === 'hitzkodea' && (
-        <div className="space-y-5">
+        <div className="secret-code-workspace space-y-3">
+          <ActivityPager ids={taskIds} active={activeTask} onChange={setActiveTaskId} lang={lang}/>
           {/* Live Glowing Secret Code Vault Strip */}
-          <div className={`rounded-2xl border-2 border-[#1B2A32] bg-[#F3EEFF] p-5 space-y-3 ${statusBorder('TARGET')}`}>
+          <div hidden={hiddenTask('TARGET')} className={`rounded-2xl border-2 border-[#1B2A32] bg-[#F3EEFF] p-3 space-y-2 ${statusBorder('TARGET')}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="secret-code-target" className="font-display text-lg font-extrabold text-[#5B21B6]">
                 {lang === 'eu' ? 'Azken kode sekretua' : 'Caja fuerte · Código secreto'} ({board.targetWord.length})
@@ -2251,7 +2252,7 @@ function StandardGameBoard({
             {board.rows.map((row) => {
               const typed = showSolutions ? row.word : normalizeAnswer(answers[row.code] || '');
               return (
-                <div key={row.code} className={`p-4 rounded-2xl bg-white border-2 ${statusBorder(row.code)} space-y-2.5`}>
+                <div key={row.code} hidden={hiddenTask(row.code)} className={`p-3 rounded-2xl bg-white border-2 ${statusBorder(row.code)} space-y-2.5`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#51646F]">
                     <span className="font-mono text-[#7C3AED]">
                       {row.index}. · {row.word.length} {lang === 'eu' ? 'letra' : 'letras'} ·{' '}
@@ -2538,9 +2539,10 @@ function StandardGameBoard({
         };
 
         return (
-          <div className="space-y-5">
+          <div className="expression-workspace space-y-3">
+            <ActivityPager ids={board.expressions.map(e=>e.id)} active={activeExpr.id} onChange={setActivePhraseId} lang={lang}/>
             {/* Clickable Domino Fragment Bank */}
-            <div className="rounded-2xl border-2 border-[#1B2A32] bg-[#FFEDD5]/60 p-5 space-y-3">
+            <div className="fragment-bank rounded-xl border-2 border-[#1B2A32] bg-[#FFEDD5] p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-display text-base font-extrabold text-[#EA580C]">
                   {lang === 'eu'
@@ -2559,6 +2561,7 @@ function StandardGameBoard({
                       key={frag.id}
                       type="button"
                       data-fragment-id={frag.id}
+                      hidden={phone&&isUsed}
                       disabled={isUsed}
                       onClick={() => addFragToActive(frag.id)}
                       className={`px-3.5 py-2 rounded-xl border-2 font-mono text-sm font-bold transition-all ${
@@ -2575,13 +2578,14 @@ function StandardGameBoard({
             </div>
 
             {/* Expression Target Slots */}
-            <div className="space-y-3">
+            <div className="expression-targets space-y-3">
               {board.expressions.map((expr, idx) => {
                 const isSel = expr.id === activeExpr?.id;
                 const placedIds = phraseBankSelections[expr.id] || [];
                 return (
                   <div
                     key={expr.id}
+                    hidden={phone&&!showSolutions&&!isSel}
                     onClick={() => setActivePhraseId(expr.id)}
                     className={`p-4 rounded-2xl border-2 transition-all cursor-pointer space-y-2.5 ${
                       isSel
@@ -3018,9 +3022,9 @@ function StandardGameBoard({
         };
 
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-7 items-center">
+          <div className="rosco-workspace grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
             {/* Circular Rosco Wheel */}
-            <div className="lg:col-span-6 min-w-0 flex items-center justify-center">
+            <div className="rosco-wheel lg:col-span-6 min-w-0 flex items-center justify-center">
               <div className="relative w-full max-w-[230px] sm:max-w-[350px] aspect-square rounded-full bg-[#FCE7F3]/50 [container-type:inline-size] border-2 border-[#1B2A32] shadow-[0_5px_0_0_#1B2A32]">
                 {/* Center Counter */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-8 sm:px-14">
@@ -3083,7 +3087,7 @@ function StandardGameBoard({
             {/* Active Letter Spotlight Card */}
             {activeSlot && (
               <div
-                className={`lg:col-span-6 min-w-0 rounded-2xl border-2 border-[#1B2A32] bg-white p-3 sm:p-6 space-y-3 sm:space-y-4 shadow-[0_4px_0_0_#1B2A32] ${
+                className={`rosco-question lg:col-span-6 min-w-0 rounded-2xl border-2 border-[#1B2A32] bg-white p-3 sm:p-6 space-y-3 sm:space-y-4 shadow-[0_4px_0_0_#1B2A32] ${
                   shakeKey === 'rosco-card' ? 'animate-shake' : ''
                 }`}
               >
@@ -3160,9 +3164,9 @@ function StandardGameBoard({
         const prev = nextPosition>0 ? board.tiles.find(t=>t.id===board.solutionOrder[nextPosition-1]) : undefined;
         const remaining = board.tiles.filter(t=>!placed.includes(t.id));
         const last = nextPosition===-1;
-        return <div className="space-y-4">
-          <div className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
-          {placed.length>0&&<div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-2 sm:p-3 break-words bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-2 sm:p-3 break-words text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div>}
+        return <div className="domino-workspace space-y-3">
+          <div hidden={phone&&!last} className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
+          {placed.length>0&&<details className="domino-history" open={!phone||last}><summary>{lang==='eu'?'Osatutako katea':'Cadena completada'} · {placed.length}/{board.tiles.length}</summary><div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-2 sm:p-3 break-words bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-2 sm:p-3 break-words text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div></details>}
           {!last&&!showSolutions&&<><p className="font-bold text-sm">{lang==='eu'?'Bilatu definizio honi dagokion fitxa:':'Busca la ficha que corresponde a esta definición:'}</p><p className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{remaining.map(tile=><button key={tile.id} type="button" onClick={()=>{
               const key='P'+(nextPosition+1);
@@ -3174,12 +3178,13 @@ function StandardGameBoard({
         </div>;
       })()}
       {/* Kontsulta: editorially selected turns and distractors, never clinical decisions. */}
-      {board.kind === 'kontsulta' && <div className="space-y-5">
+      {board.kind === 'kontsulta' && <div className="consultation-workspace space-y-3">
+        <ActivityPager ids={taskIds} active={activeTask} onChange={setActiveTaskId} lang={lang}/>
         {board.cards.map((card,idx)=>{
           const correct=isSingleItemCorrect(game,card.id,answers[card.id]||'');
-          return <section key={card.id} className={'rounded-2xl border-2 p-4 sm:p-5 space-y-3 '+(correct?'border-[#15805E]':'border-[#DCE2E5]')}>
+          return <section key={card.id} hidden={hiddenTask(card.id)} className={'rounded-2xl border-2 p-4 sm:p-5 space-y-3 '+(correct?'border-[#15805E]':'border-[#DCE2E5]')}>
             <header><p className="text-xs font-bold text-[#0D7A82]">{idx+1}/{board.cards.length} · {card.level}</p><h3 className="text-lg font-bold">{lang==='eu'?card.title_eu:card.title_es}</h3><p className="text-sm text-[#51646F]">{lang==='eu'?card.context_eu:card.context_es}</p></header>
-            {card.turns.map(turn=><div key={turn.id} className={'max-w-[95%] p-3 rounded-xl '+(turn.role==='professional'?'ml-auto bg-[#E6F5F6]':'bg-[#FBF7F0]')}><p className="text-xs font-bold text-[#51646F]">{lang==='eu'?turn.speaker_eu:turn.speaker_es}</p><p>{turn.text_eu}</p></div>)}
+            <details className="consultation-history" open={!phone}><summary className="text-xs font-semibold">{lang==='eu'?'Elkarrizketa osoa':'Conversación completa'}</summary>{card.turns.slice(0,-1).map(turn=><div key={turn.id} className={'max-w-[95%] p-3 rounded-xl '+(turn.role==='professional'?'ml-auto bg-[#E6F5F6]':'bg-[#FBF7F0]')}><p className="text-xs font-bold text-[#51646F]">{lang==='eu'?turn.speaker_eu:turn.speaker_es}</p><p>{turn.text_eu}</p></div>)}</details>{card.turns.slice(-1).map(turn=><div key={turn.id} className="rounded-xl bg-[#E6F5F6] p-3 text-sm"><b>{lang==='eu'?turn.speaker_eu:turn.speaker_es}: </b>{turn.text_eu}</div>)}
             <div className="ml-auto max-w-[95%] rounded-xl border border-dashed border-[#0D7A82] p-3"><p className="text-xs font-bold text-[#0D7A82]">{lang==='eu'?card.target_speaker_eu:card.target_speaker_es}</p>{correct||showSolutions?card.answer:'…'}</div>
             <p className="font-bold">{lang==='eu'?card.prompt_eu:card.prompt_es}</p>
             <div className="space-y-2">{card.options.map((option,i)=>{
@@ -3198,7 +3203,8 @@ function StandardGameBoard({
 
       {/* ==================== 12. OSASUN ESPEDIENTEA (DETECTIVE CASE FILE) ==================== */}
       {board.kind === 'osasun_espedientea' && (
-        <div className="space-y-4">
+        <div className="dossier-workspace space-y-3">
+          <ActivityPager ids={taskIds} active={activeTask} onChange={setActiveTaskId} lang={lang}/>
           <p className="text-xs font-semibold text-[#51646F] border-b-2 border-[#F1E8D8] pb-3">
             {lang === 'eu' ? board.disclaimer_eu : board.disclaimer_es}
           </p>
@@ -3207,7 +3213,8 @@ function StandardGameBoard({
             return (
               <div
                 key={task.id}
-                className={`p-5 rounded-2xl bg-white border-2 ${statusBorder(task.id)} space-y-3`}
+                hidden={hiddenTask(task.id)}
+                className={`p-3 rounded-2xl bg-white border-2 ${statusBorder(task.id)} space-y-3`}
               >
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="font-mono text-[#B45309] inline-flex items-center gap-1.5">

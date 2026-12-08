@@ -99,7 +99,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
       {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint)persist({...current.current,hint:true});setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición'}{session.hint?' ✓':' (+1)'}</button>}
     </header>
     {hintOpen&&<p data-testid="wordle-definition" className="rounded-lg bg-[#E6F5F6] px-3 py-2 text-sm">{board.clue.definition_eu}</p>}
-    <div className="wordle-workspace">
+    <form onSubmit={submit} className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
     <div className="wordle-play-area">
     <div data-testid="wordle-grid" className="wordle-grid mx-auto grid" style={{gridTemplateColumns:'repeat('+board.length+', var(--wordle-cell))'}}>
       {Array.from({length:6},(_,r)=>{
@@ -107,22 +107,21 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
         const text=attempted||(r===session.guesses.length&&session.result==='playing'?guess:'');
         return Array.from({length:board.length},(_,c)=>{
           const mark=feedback?.[c];
-          return <div key={r+'-'+c} aria-label={(text[c]||'—')+(mark?' · '+statusLabel[mark]:'')} className={'aspect-square rounded-md border-2 flex flex-col items-center justify-center font-bold leading-none '+(mark?statusStyle[mark]:'border-[#D6DDE0] bg-white text-[#1B2A32]')}>
+          return <div key={r+'-'+c} data-wordle-active={r===session.guesses.length&&session.result==='playing'||undefined} data-wordle-cursor={r===session.guesses.length&&c===Math.min(guess.length,board.length-1)&&session.result==='playing'||undefined} aria-label={(text[c]||'—')+(mark?' · '+statusLabel[mark]:'')} className={'aspect-square rounded-md border-2 flex flex-col items-center justify-center font-bold leading-none '+(mark?statusStyle[mark]:'border-[#D6DDE0] bg-white text-[#1B2A32]')}>
             <span className="text-sm min-[375px]:text-lg sm:text-xl">{text[c]||''}</span>{mark&&<span className="text-[9px] mt-0.5" aria-hidden="true">{mark==='exact'?'✓':mark==='present'?'↔':'×'}</span>}
           </div>;
         });
       })}
     </div>
+    <input ref={inputRef} aria-label={eu?'Idatzi hitza':'Escribe la palabra'} inputMode={nativeKeyboard?'text':'none'} enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={guess} onChange={e=>{setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,board.length));setNotice('');}} maxLength={board.length} className={nativeKeyboard?"studio-input wordle-native-input w-full min-h-11 px-3 text-base":"wordle-board-input"} />
     </div>
     <div className="wordle-entry-area">
     {session.result==='playing'?<>
-      <form onSubmit={submit} className="flex gap-2">
-        <input ref={inputRef} aria-label={eu?'Idatzi hitza':'Escribe la palabra'} inputMode={nativeKeyboard?'text':'none'} enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={guess} onChange={e=>{setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,board.length));setNotice('');}} maxLength={board.length} className="studio-input flex-1 min-w-0 px-2 sm:px-3 py-2 text-base font-mono font-bold uppercase tracking-wider" />
-        <button type="submit" className="tile-btn shrink-0 px-3 sm:px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>
-      </form>
+      {nativeKeyboard&&<button type="submit" className="tile-btn min-h-11 px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>}
       {!nativeKeyboard&&<div data-testid="wordle-keyboard" role="group" aria-label={eu?'Hitzaren teklatua':'Teclado de Wordle'} className="space-y-1.5 select-none">
         {['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,r)=><div key={row} className="flex justify-center gap-1">
-          {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[42px] min-h-11 rounded-md border font-bold text-xs sm:text-sm '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32]')}>{letter}</button>;})}
+          {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[48px] min-h-11 rounded-md border font-bold text-xs sm:text-sm '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32]')}>{letter}</button>;})}
+          {r===2&&<button type="submit" className="wordle-key-submit min-h-11 rounded-md border font-bold text-xs bg-[#0D7A82] text-white px-2">{eu?'Bidali':'Enviar'}</button>}
           {r===2&&<button type="button" data-testid="wordle-key-delete" aria-label={eu?'Azken letra ezabatu':'Borrar última letra'} onClick={()=>{setGuess(old=>old.slice(0,-1));setNotice('');}} className="min-h-11 px-2 rounded-md border border-[#D6DDE0] bg-white font-bold text-sm">⌫</button>}
         </div>)}
       </div>}
@@ -133,7 +132,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
       <button type="button" onClick={share} className="tile-btn px-4 py-2 bg-[#0D7A82] text-white font-bold">{eu?'Emaitza partekatu':'Compartir resultado'}</button>
     </div>}
     </div>
-    </div>
+    </form>
     {!storageOK&&<p role="alert" className="text-sm text-[#B45309]">{eu?'Ezin izan da aurrerapena gorde.':'No se ha podido guardar el progreso en este navegador.'}</p>}
     {notice&&<p role="status" className="text-sm">{notice}</p>}
     <details className="wordle-help text-xs text-[#51646F]"><summary>{eu?'Nola jokatu eta teklatua':'Cómo jugar y teclado'}</summary>

@@ -437,3 +437,100 @@
 .wordle-grid { grid-auto-rows:var(--wordle-cell); }
 .wordle-grid>div { position:relative; min-height:0; }
 .wordle-grid>div>span+span { position:absolute; bottom:1px; right:2px; margin:0; font-size:8px; }
+
+/* Mobile activities retain answers while paging through long task lists. */
+.activity-pager { display:none; }
+.game-extra-actions>summary { display:none; }
+.game-extra-actions>div { display:flex; gap:8px; }
+.game-extra-actions button { min-height:44px; }
+.dock-feedback { flex-basis:100%; margin:0; }
+[hidden] { display:none !important; }
+@media screen and (max-width:767px), screen and (max-width:1023px) and (max-height:500px) and (pointer:coarse) {
+  [data-testid="interactive-game-board"] { padding-bottom:88px; --activity-dock-height:74px; }
+  .activity-pager { display:flex; align-items:center; gap:8px; padding-block:4px; }
+  .activity-pager button { min-width:44px; min-height:44px; border:1px solid #bcdde0; border-radius:8px; background:white; cursor:pointer; }
+  .activity-pager button:disabled { opacity:.35; cursor:default; }
+  .activity-pager select { min-width:0; flex:1; min-height:44px; border:1px solid #bcdde0; border-radius:8px; padding:6px; background:white; }
+  .game-match-hud>.flex { gap:8px; }
+  .responsive-board .game-actions { position:fixed; z-index:35; inset-inline:max(8px,env(safe-area-inset-left)); bottom:calc(var(--phone-nav-reserve,0px) + 6px); width:auto; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; gap:6px; padding:6px; background:#fff; border:1px solid #bcdde0; border-radius:12px; box-shadow:0 -3px 14px #1b2a321a; }
+  .game-actions .dock-feedback { grid-column:1/-1; max-height:72px; overflow-y:auto; font-size:12px; }
+  .game-extra-actions>summary { display:flex; align-items:center; justify-content:center; min-height:44px; cursor:pointer; border:1px solid #d6dde0; border-radius:8px; }
+  .game-extra-actions[open]>div { position:absolute; bottom:100%; right:0; padding:8px; background:white; border:1px solid #d6dde0; border-radius:10px; box-shadow:0 -2px 8px #1b2a321a; }
+  [data-mobile-keyboard=true] .game-actions { position:static; width:100%; }
+  [data-mobile-keyboard=true] { padding-bottom:8px; }
+  .game-actions>button { padding-inline:8px; }
+  .connections-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  .connections-grid>button { min-height:66px; padding:5px 3px; border-radius:9px; }
+  .connections-grid>button>span { font-size:11px; letter-spacing:0; overflow-wrap:anywhere; }
+  .connections-dock { position:sticky; bottom:calc(var(--phone-nav-reserve,0px) + var(--activity-dock-height,74px) + 20px); z-index:10; background:white; border:1px solid #e2d9c8; border-radius:10px; padding:8px; gap:8px; }
+  .connections-dock>div { gap:5px; }
+  .connections-dock button { min-height:44px; padding:6px 8px; }
+  .expression-workspace { display:flex; flex-direction:column; gap:8px; }
+  .expression-workspace>* { margin-top:0 !important; }
+  .expression-workspace>.activity-pager { order:0; }
+  .expression-targets { order:1; }
+  .expression-targets>div { padding:10px; }
+  .fragment-bank { order:2; }
+  .fragment-bank button { min-height:44px; padding:6px 8px; }
+  .rosco-workspace { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
+  .rosco-wheel>div { width:100%; max-width:none; aspect-ratio:auto; border:0; border-radius:0; box-shadow:none; background:none; display:flex; flex-wrap:wrap; gap:4px; }
+  .rosco-wheel>div>div { display:none; }
+  .rosco-wheel>div>button { position:static; transform:none !important; width:36px !important; height:36px !important; border-radius:8px; }
+  .rosco-question { padding:12px; }
+  .rosco-question .text-xl { font-size:17px; }
+  .domino-workspace>.domino-history { font-size:12px; }
+  .domino-workspace>.grid { gap:6px; }
+  .domino-workspace>.grid>button strong,.domino-workspace>.grid>button span { padding:8px; font-size:13px; }
+  .consultation-workspace section>header { font-size:13px; }
+  .consultation-workspace section>header h3 { font-size:16px; }
+  .consultation-history { font-size:13px; }
+  .consultation-history summary { min-height:36px; cursor:pointer; }
+}
+
+/* Direct entry in the active Wordle row, using Osahitz colors and controls. */
+.wordle-workspace { position:relative; }
+.wordle-play-area { position:relative; }
+.wordle-board-input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:text; font-size:16px; }
+.wordle-play-area:focus-within .wordle-grid { outline:2px solid #0d7a82; outline-offset:3px; border-radius:6px; }
+.wordle-native-input { margin-top:8px; }
+@media screen and (max-width:767px) and (min-height:501px) {
+  #main-content:has(.daily-wordle) { padding-inline:8px; padding-top:4px; }
+  .play-workspace:has(.daily-wordle) { padding-bottom:8px; }
+  .play-workspace:has(.daily-wordle) .tile-card { box-shadow:none; border:0; border-radius:12px; }
+  .play-workspace:has(.daily-wordle) .play-game-content { padding:8px; }
+  .daily-wordle { gap:6px; --wordle-keyboard-height:calc(clamp(44px, 7dvh, 60px)*3 + 12px); }
+  .wordle-workspace:not([data-native-keyboard]) { height:calc(100dvh - 250px); min-height:300px; grid-template-rows:minmax(0,1fr) auto; gap:8px; }
+  .wordle-workspace:not([data-native-keyboard]) .wordle-grid { --wordle-cell:min(calc((100cqw - (var(--wordle-length) - 1)*4px) / var(--wordle-length)),max(26px,calc((100dvh - 270px - var(--wordle-keyboard-height)) / 6))); }
+  [data-testid="wordle-keyboard"] button { min-height:44px; height:clamp(44px,7dvh,60px); }
+  [data-testid="wordle-keyboard"] button.wordle-key-submit { order:-1; }
+  .daily-wordle:has([data-testid="wordle-definition"]) .wordle-workspace:not([data-native-keyboard]) { height:calc(100dvh - 290px); }
+  .daily-wordle:has([data-testid="wordle-definition"]) .wordle-grid { --wordle-cell:min(calc((100cqw - (var(--wordle-length) - 1)*4px)/var(--wordle-length)),max(26px,calc((100dvh - 310px - var(--wordle-keyboard-height))/6))) !important; }
+  [data-visual-mode]:not([data-visual-mode=dictionary])>div:first-child>header { padding:8px; }
+  [data-visual-mode]:not([data-visual-mode=dictionary])>div:first-child>header p,[data-visual-mode]:not([data-visual-mode=dictionary])>div:first-child>header>div[aria-hidden] { display:none; }
+  [data-visual-mode]:not([data-visual-mode=dictionary]) h1 { font-size:20px; margin:0; }
+  .visual-mode-nav { display:flex; gap:6px; overflow-x:auto; }
+  .visual-mode-nav>button { flex:0 0 110px; min-height:44px; padding:6px; }
+  .visual-game-filters { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  [data-testid="visual-identify"] .w-36 { width:120px; height:120px; }
+  [data-testid="visual-crossword"] .visual-crossword-clues { position:sticky; top:4px; background:white; z-index:12; }
+}
+
+.wordle-grid>[data-wordle-active=true] { border-color:#93bdbf; }
+.wordle-grid>[data-wordle-cursor=true] { border-color:#0d7a82; box-shadow:inset 0 0 0 1px #0d7a82; }
+@media screen and (max-width:767px) {
+  [data-testid="visual-crossword"]>div.no-print { display:flex; flex-direction:column; }
+  [data-testid="visual-crossword"]>div.no-print>.activity-pager { order:1; }
+  [data-testid="visual-crossword"]>div.no-print>.visual-crossword-clues { order:2; }
+  [data-testid="visual-crossword"]>div.no-print>.board-scroll-region { order:3; }
+  [data-testid="visual-crossword"]>div.no-print>p { order:4; }
+  [data-testid="visual-crossword"]>div.no-print>div.flex.flex-wrap { order:5; }
+  [data-testid="visual-crossword"]>div.no-print>label { order:6; }
+}
+
+@media screen and (max-width:767px), screen and (max-width:1023px) and (max-height:500px) and (pointer:coarse) {
+  [data-testid="interactive-game-board"]:has(.dock-feedback):not([data-mobile-keyboard=true]) { padding-bottom:164px; --activity-dock-height:132px; }
+  .game-actions .dock-feedback { max-height:48px; }
+  [data-testid="visual-crossword"] { padding-bottom:110px; }
+  .visual-crossword-controls { position:fixed; bottom:calc(var(--phone-nav-reserve,0px) + 6px); inset-inline:8px; z-index:35; background:white; border:1px solid #bcdde0; border-radius:12px; padding:6px; }
+  .visual-crossword-controls button { flex:1; min-width:0; font-size:12px; padding:6px; }
+}

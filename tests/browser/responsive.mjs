@@ -243,13 +243,25 @@ async function fixtures(page,label){
     await page.goto(base+'/tests/browser/fixture.html?game='+game);
     await page.getByTestId(game==='hitz_ezkutua'?'daily-wordle-board':'interactive-game-board').waitFor();
     await checkPage(page,label+' '+game);
+    if(['hitzkodea','hitzeraikuntza','osasun_espedientea'].includes(game)&&page.viewportSize().width<768){
+      const picker=page.getByRole('combobox',{name:'Actividad',exact:true});
+      const first=await picker.inputValue();
+      const field=page.getByRole('textbox').filter({visible:true}).first();
+      await field.fill('ABC');
+      await page.getByRole('button',{name:'Actividad siguiente',exact:true}).click();
+      await page.getByRole('button',{name:'Actividad anterior',exact:true}).click();
+      assert.equal(await picker.inputValue(),first);
+      assert.equal(await field.inputValue(),'ABC',label+' answers survive activity changes');
+      const dock=await page.locator('.game-actions').boundingBox();
+      assert.ok(dock&&dock.y>=0&&dock.y+dock.height<=page.viewportSize().height,label+' controls remain on screen');
+    }
     if(game==='hitz_ezkutua'){
       const input=page.getByRole('textbox',{name:'Escribe la palabra'});
       const submit=page.getByRole('button',{name:'Enviar',exact:true});
       const attempts=page.getByTestId('wordle-attempts');
       assert.equal(await input.getAttribute('inputmode'),'none',label+' no duplicate native keyboard');
       const gridHeight=await page.getByTestId('wordle-grid').evaluate(el=>el.getBoundingClientRect().height);
-      assert.ok(gridHeight<=310,label+' Wordle grid is capped in height');
+      assert.ok(gridHeight<=Math.max(310,page.viewportSize().height-380),label+' Wordle grid uses available height');
       await page.getByText('Cómo jugar y teclado',{exact:true}).click();
       await page.getByRole('checkbox',{name:'Usar el teclado del dispositivo',exact:true}).check();
       assert.equal(await page.getByTestId('wordle-keyboard').count(),0);
