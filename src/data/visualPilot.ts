@@ -2573,5 +2573,83 @@ export const VISUAL_PILOT: readonly VisualRecord[] = [
     "answers": [],
     "alternatives": [],
     "practice": false
+  },
+  {
+    "id": "healthicons:objects/i-certificate_paper",
+    "group": "services",
+    "code": "OS-G14-DEF1E74AF8AF097E65",
+    "eu": "ziurtagiri",
+    "es": "certificado",
+    "src": "/iruditegia/healthicons/outline/objects/i-certificate_paper.svg",
+    "sha": "4072cfefc82c26fe3979546ef50b41b46aa0b00e",
+    "sourceTitle": "Certificate",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "healthicons:objects/running-water",
+    "group": "care",
+    "code": "OS-S26DEC05-0047",
+    "eu": "txorrota",
+    "es": "grifo",
+    "src": "/iruditegia/healthicons/outline/objects/running-water.svg",
+    "sha": "e3f63e3e4aa34900392557334edef190bcefea74",
+    "sourceTitle": "Water Tap",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "healthicons:devices/virus-sanitizer-spray",
+    "group": "care",
+    "code": "OS-G14-936FF288554A2FE15F",
+    "eu": "desinfektatzaile",
+    "es": "desinfectante",
+    "src": "/iruditegia/healthicons/outline/devices/virus-sanitizer-spray.svg",
+    "sha": "8089b025c879390d09714b1f4c63f21a4eff6014",
+    "sourceTitle": "PPE Virus Sanitizer Spray",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "healthicons:ppe/ppe-gloves",
+    "group": "equipment",
+    "code": "OS-G14-3FCCA13BFC8901CBD3",
+    "eu": "gomazko eskularru",
+    "es": "guante de goma",
+    "src": "/iruditegia/healthicons/outline/ppe/ppe-gloves.svg",
+    "sha": "2bc5d86aa32c91b49e2453ffa2baf399d6904c7a",
+    "sourceTitle": "PPE Gloves",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "healthicons:conditions/deaf",
+    "group": "symptoms",
+    "code": "OS-G14-705B16B4DA15B82478",
+    "eu": "gortasun",
+    "es": "sordera",
+    "src": "/iruditegia/healthicons/outline/conditions/deaf.svg",
+    "sha": "6d8324689613bc7cc2c4e5d7b60ac0d30bd985a3",
+    "sourceTitle": "Deaf",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
+  },
+  {
+    "id": "healthicons:ppe/ppe-face_mask",
+    "group": "equipment",
+    "code": "OS-G14-D509BF194524F0B224",
+    "eu": "mozorro",
+    "es": "mascarilla",
+    "src": "/iruditegia/healthicons/outline/ppe/ppe-face_mask.svg",
+    "sha": "a4767e1c0e389f76b1d2d631b70bdf535b3a23bc",
+    "sourceTitle": "PPE Face Mask",
+    "answers": [],
+    "alternatives": [],
+    "practice": false
   }
 ];
