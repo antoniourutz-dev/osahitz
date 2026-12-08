@@ -65,8 +65,8 @@ test('dictionary cards display the matching illustration and only reviewed bilin
     ] },
   }));
   assert.match(html, /\/iruditegia\/healthicons\/outline\/body\/colon\.svg/);
-  assert.match(html, /lang="eu">Kolona irudian ageri da\./);
-  assert.match(html, /lang="es">El colon aparece en la imagen\./);
+  assert.match(html, /<p\b[^>]*\blang="eu"[^>]*>Kolona irudian ageri da\./);
+  assert.match(html, /<p\b[^>]*\blang="es"[^>]*>El colon aparece en la imagen\./);
   assert.doesNotMatch(html, /Borrador interno|Pendiente de revisión|Itzulpenik gabe/);
 });
 
