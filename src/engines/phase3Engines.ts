@@ -51,6 +51,7 @@ export const PHASE3_ENGINE_VERSION = '2.0.0';
  * ========================================================================== */
 export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -170,6 +171,7 @@ export function generateHexahitzGame(corpus: CorpusSnapshot, config: GameConfig)
  * ========================================================================== */
 export function generateOsasunmetroGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -445,6 +447,7 @@ export function countSudoku4x4Solutions(grid: number[][], limit = 2): number {
 
 export function generateSudokuGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -756,6 +759,7 @@ export function generateVerbCircuitGame(corpus: CorpusSnapshot, config: GameConf
  * ========================================================================== */
 export function generateConstellationsGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -974,6 +978,7 @@ function findShortestPaths(
 
 export function generateMazeGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes, entrySpecialtiesMap } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -1147,6 +1152,7 @@ const BASQUE_ROSCO_ALPHABET = [
 
 export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,
@@ -1284,6 +1290,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
  * ========================================================================== */
 export function generateDossierGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
   const { entries: filteredEntries, provisionalCodes } = filterEligibleEntries(corpus, {
+        gameType: config.gameType,
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
     excludedCodes: config.excludedCodes,

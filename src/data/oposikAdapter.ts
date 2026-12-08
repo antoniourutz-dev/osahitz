@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   CorpusSnapshot,
+  GameType,
   OposikConnectionConfig,
   OsasunEntry,
   OsasunEntrySpecialty,
@@ -12,6 +13,7 @@ import type {
   SpecialtyGroup,
 } from '../types/osasun';
 import { buildDemoCorpus } from './demoCorpus';
+import { eligibleForGame, uniqueGameConcepts } from './gameLexicon';
 import { STUDY_AREAS } from './studyAreas';
 import { parseDailyWordle, parseKontsultaScenario } from './activityRecords';
 
@@ -197,6 +199,8 @@ export function describeStudyScopes(corpus: CorpusSnapshot, config: { selectedGr
  * - Tracks whether an entry's specialty link is 'suggested' (provisional).
  */
 export interface FilterCorpusOptions {
+  /** Omitted for the dictionary; set by puzzle generators and availability checks. */
+  gameType?: GameType;
   selectedGroupIds?: string[];
   selectedSpecialtyCodes?: string[];
   excludedCodes?: string[];
@@ -256,6 +260,7 @@ export function filterEligibleEntries(
       return false;
     }
     if (entry.status !== 'published' && !(includeDrafts && entry.status === 'draft')) return false;
+    if (options.gameType && !eligibleForGame(entry, options.gameType)) return false;
     if (excluded.has(entry.code)) return false;
     if (options.restrictToIncludedCodes && !forceIncluded.has(entry.code)) return false;
     // Disabling provisional links must also apply when all groups are selected.
@@ -278,7 +283,7 @@ export function filterEligibleEntries(
     return assigned.some((sp) => allowedRoots.has(rootSpecialtyCode(sp)));
   });
 
-  return { entries, provisionalCodes, entrySpecialtiesMap };
+  return { entries: options.gameType && options.gameType !== 'hitz_ezkutua' ? uniqueGameConcepts(entries) : entries, provisionalCodes, entrySpecialtiesMap };
 }
 
 export function getValidItems(corpus: CorpusSnapshot, options: FilterCorpusOptions = {}): OsasunItem[] {
