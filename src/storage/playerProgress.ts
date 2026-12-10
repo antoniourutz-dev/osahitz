@@ -57,6 +57,11 @@ const RANK_TIERS: readonly Omit<PlayerRankInfo, 'nextLevelPoints' | 'pctToNext'>
   { level: 3, title_eu: 'Taulako Estratega', title_es: 'Estratega', minPoints: 650, accentHex: '#2563EB' },
   { level: 4, title_eu: 'Hizki-maisu', title_es: 'As del Tablero', minPoints: 1300, accentHex: '#7C3AED' },
   { level: 5, title_eu: 'Joko-elezaharra', title_es: 'Leyenda del Juego', minPoints: 2400, accentHex: '#E85D4A' },
+  { level: 6, title_eu: 'Osasun Mentorea', title_es: 'Mentor Sanitario', minPoints: 4000, accentHex: '#0D7A82' },
+  { level: 7, title_eu: 'Hiztegi Zaindaria', title_es: 'Guardián del Léxico', minPoints: 6000, accentHex: '#15805E' },
+  { level: 8, title_eu: 'Jakintza Klinikoa', title_es: 'Referente Clínico', minPoints: 8500, accentHex: '#2563EB' },
+  { level: 9, title_eu: 'Euskara Ardatza', title_es: 'Embajador del Euskera', minPoints: 11500, accentHex: '#7C3AED' },
+  { level: 10, title_eu: 'Ohorezko Maisua', title_es: 'Maestro Honorífico', minPoints: 15000, accentHex: '#C83E2B' },
 ];
 
 export function getPlayerRank(totalPoints: number): PlayerRankInfo {

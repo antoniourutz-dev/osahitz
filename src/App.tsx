@@ -66,6 +66,16 @@ import {
   type ThemePreference,
 } from './storage/themePreference';
 import {
+  loadWeeklyGoal,
+  saveWeeklyGoal,
+  type WeeklyGoalConfig,
+} from './storage/weeklyGoals';
+import {
+  buildProgressBackup,
+  downloadProgressBackup,
+  parseProgressBackup,
+} from './storage/progressBackup';
+import {
   loadLastActivePlayGame,
   loadGameDraft,
   saveLastActivePlayGame,
@@ -167,6 +177,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     loadDiscoveredWords()
   );
   const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference());
+  const [weeklyGoal, setWeeklyGoal] = useState<WeeklyGoalConfig>(() => loadWeeklyGoal());
   const [srsStore, setSrsStore] = useState<SrsStore>(() => loadSrsStore());
   const srsSummary = useMemo(() => evaluateSpacedReview(srsStore, discoveredWords), [srsStore, discoveredWords]);
   const tomorrowReviewCount = useMemo(
@@ -1150,12 +1161,72 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             }
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
-          discoveredCount={discoveredWords.length} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
+          discoveredCount={discoveredWords.length} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
-        {section === 'progress' && <ProgressView lang={lang} progress={progress} discoveredWords={discoveredWords} srsStore={srsStore}
-          onStartDailyChallenge={startDailyChallenge} onPracticeDiscoveredWords={startPracticeDiscoveredWords} onStartSpacedReview={startSpacedReview} onToggleWordDifficult={handleToggleWordDifficult}/>}
+        {section === 'progress' && (
+          <ProgressView
+            lang={lang}
+            progress={progress}
+            discoveredWords={discoveredWords}
+            srsStore={srsStore}
+            weeklyGoal={weeklyGoal}
+            onChangeWeeklyGoal={(next) => {
+              saveWeeklyGoal(next);
+              setWeeklyGoal(next);
+            }}
+            onExportBackup={() => {
+              downloadProgressBackup(
+                buildProgressBackup({
+                  progress,
+                  discoveredWords,
+                  srsStore,
+                  lexikoBookmarks,
+                  weeklyGoal,
+                  themePreference: themePref,
+                })
+              );
+            }}
+            onImportBackup={(rawJson) => {
+              try {
+                const parsed = parseProgressBackup(rawJson);
+                savePlayerProgress(parsed.progress);
+                saveDiscoveredWords(parsed.discoveredWords);
+                saveSrsStore(parsed.srsStore);
+                saveLexikoBookmarks(parsed.lexikoBookmarks);
+                saveWeeklyGoal(parsed.weeklyGoal);
+                setProgress(parsed.progress);
+                setDiscoveredWords(parsed.discoveredWords);
+                setSrsStore(parsed.srsStore);
+                setLexikoBookmarks(parsed.lexikoBookmarks);
+                setWeeklyGoal(parsed.weeklyGoal);
+                setThemePref(parsed.themePreference);
+                return {
+                  ok: true,
+                  message:
+                    lang === 'eu'
+                      ? `Kopia berreskuratuta (${parsed.discoveredWords.length} hitz, ${parsed.progress.totalPoints} puntu).`
+                      : `Copia restaurada (${parsed.discoveredWords.length} palabras, ${parsed.progress.totalPoints} puntos).`,
+                };
+              } catch (error) {
+                return {
+                  ok: false,
+                  message:
+                    error instanceof Error
+                      ? error.message
+                      : lang === 'eu'
+                        ? 'Ezin izan da kopia berreskuratu.'
+                        : 'No se pudo restaurar la copia.',
+                };
+              }
+            }}
+            onStartDailyChallenge={startDailyChallenge}
+            onPracticeDiscoveredWords={startPracticeDiscoveredWords}
+            onStartSpacedReview={startSpacedReview}
+            onToggleWordDifficult={handleToggleWordDifficult}
+          />
+        )}
         
         {section === 'dictionary' && (
           <StudentDictionaryView

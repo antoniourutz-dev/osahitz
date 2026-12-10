@@ -145,8 +145,9 @@ test('getPlayerRank, formatElapsedTime, buildShareSummary, and mastery/best-time
   assert.equal(getPlayerRank(650).level, 3);
   assert.equal(getPlayerRank(1300).level, 4);
   assert.equal(getPlayerRank(2500).level, 5);
-  assert.equal(getPlayerRank(2500).pctToNext, 100);
-  assert.equal(getPlayerRank(2500).nextLevelPoints, null);
+  assert.equal(getPlayerRank(15000).level, 10);
+  assert.equal(getPlayerRank(15000).pctToNext, 100);
+  assert.equal(getPlayerRank(15000).nextLevelPoints, null);
 
   assert.equal(formatElapsedTime(0), '00:00');
   assert.equal(formatElapsedTime(75), '01:15');
