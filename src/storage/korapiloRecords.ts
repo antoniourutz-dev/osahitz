@@ -11,5 +11,5 @@ export function recordKorapilo(id:string,seconds:number,hints:number):KorapiloRe
   const record={id,seconds,hints,score:seconds+hints*30};
   const old=readKorapiloRecords();const previous=old.find(r=>r.id===id);
   const rows=[...old.filter(r=>r.id!==id),previous&&previous.score<record.score?previous:record].sort((a,b)=>a.score-b.score||a.id.localeCompare(b.id)).slice(0,30);
-  if(typeof window!=='undefined')window.localStorage.setItem(KEY,JSON.stringify(rows));return rows;
+  if(typeof window!=='undefined'){try{window.localStorage.setItem(KEY,JSON.stringify(rows));}catch{/* storage optional */}}return rows;
 }

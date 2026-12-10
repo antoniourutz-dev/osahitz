@@ -517,7 +517,7 @@ export function PlayOnlineView({
             <div className="tile-card responsive-board">
               <div className="h-2 w-full" style={{ backgroundColor: activeMeta.accentHex }} />
               <div className="play-game-content p-2 sm:p-3 space-y-3">
-                {!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&<div className="flex items-center gap-3">
+                {!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&<div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
                     <div
                       className="w-9 h-9 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"
@@ -528,13 +528,14 @@ export function PlayOnlineView({
                     >
                       <GameMotifIcon type={activePlayGame.gameType} className="w-6 h-6" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-bold text-[#51646F]">
                         {isDaily?(lang==='eu'?'Gaurko hitza':'Palabra del día'):t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}
                       </p>
                       <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
                         {isDaily?(lang==='eu'?'Hitz Ezkutua':'Palabra oculta'):activePlayGame.title}
                       </h2>
+                      <p className="text-xs text-[#51646F]">{lang==='eu'?activeMeta.didacticGoal_eu:activeMeta.didacticGoal_es}</p>
                     </div>
                   </div>
                 </div>}

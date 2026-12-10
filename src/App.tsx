@@ -1,5 +1,5 @@
 import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AppSection,
   CorpusSnapshot,
@@ -42,6 +42,14 @@ import {
   type DiscoveredWordRecord,
 } from './storage/discoveredWords';
 import {
+  evaluateSpacedReview,
+  loadSrsStore,
+  recordDifficultInSrs,
+  recordGameReviewInSrs,
+  saveSrsStore,
+  type SrsStore,
+} from './storage/spacedRepetition';
+import {
   loadLastActivePlayGame,
   loadGameDraft,
   saveLastActivePlayGame,
@@ -52,6 +60,11 @@ import {
   type ChallengeSpec,
 } from './utils/challengeLink';
 import {
+  parseAppRouteFromSearch,
+  syncBrowserUrlForRoute,
+  type VisualTabMode,
+} from './utils/urlState';
+import {
   computeMarathonMedal,
   createExpressMarathon,
   type MarathonRunState,
@@ -61,6 +74,7 @@ import { publicSourceText } from './utils/publicText';
 import { OsahitzLogo } from './components/OsahitzLogo';
 import { AchievementToast } from './components/AchievementToast';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { StatusBanner } from './components/ui/OsahitzUI';
 import { HomeView } from './components/HomeView';
 import { chooseResumableGame, quickGameCount } from './utils/learningNavigation';
 import type { SolvedMetrics } from './components/GameBoardInteractive';
@@ -83,11 +97,23 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const phoneLayout=usePhoneLayout();
   const keyboardOpen=useKeyboardOpen(phoneLayout);
   const dailyRequest = useRef(0);
+  const [initialRoute] = useState(() =>
+    typeof window !== 'undefined' ? parseAppRouteFromSearch(window.location.search) : null
+  );
+  const pendingRouteGameRef = useRef<GameType | null>(
+    initialRoute?.section === 'play' && initialRoute.gameType ? initialRoute.gameType : null
+  );
   const [dailyLoading, setDailyLoading] = useState(false);
   const [lang, setLang] = useState<UILang>(()=>{try{return localStorage.getItem('osahitz_ui_lang')==='es'?'es':'eu';}catch{return 'eu';}});
-  const [section, setSection] = useState<AppSection>('home');
-  const [visualStart, setVisualStart] = useState<'dictionary'|'identify'>('dictionary');
+  const [section, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
+  const [visualStart, setVisualStart] = useState<VisualTabMode>(() => initialRoute?.visualMode || 'dictionary');
   const [visualReturn, setVisualReturn] = useState<AppSection>('dictionary');
+  const [visualQuery, setVisualQuery] = useState<string>(() =>
+    initialRoute?.section === 'visual' ? initialRoute.query || '' : ''
+  );
+  const [dictionaryQuery, setDictionaryQuery] = useState<string>(() =>
+    initialRoute?.section === 'dictionary' ? initialRoute.query || '' : ''
+  );
   const [focusMode, setFocusMode] = useState(false);
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
@@ -123,6 +149,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [discoveredWords, setDiscoveredWords] = useState<DiscoveredWordRecord[]>(() =>
     loadDiscoveredWords()
   );
+  const [srsStore, setSrsStore] = useState<SrsStore>(() => loadSrsStore());
+  const srsSummary = useMemo(() => evaluateSpacedReview(srsStore, discoveredWords), [srsStore, discoveredWords]);
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
@@ -296,7 +324,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
 
     // Automatically log mastered vocabulary entries into the player's collectible Word Album
-    const newlyFound = extractDiscoveredWordsFromGame(game, corpus, getTodayIsoDate());
+    const today = getTodayIsoDate();
+    const newlyFound = extractDiscoveredWordsFromGame(game, corpus, today);
     if (newlyFound.length > 0) {
       const merged = mergeDiscoveredWords(discoveredWords, newlyFound);
       try {
@@ -305,6 +334,18 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       } catch (error) {
         setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum de palabras.');
       }
+    }
+
+    const reviewedCodes = newlyFound.length > 0
+      ? newlyFound.map((w) => w.code)
+      : game.sourceTerms.map((term) => term.code);
+    if (reviewedCodes.length > 0) {
+      const nextSrs = recordGameReviewInSrs(srsStore, reviewedCodes, {
+        hintsUsed: metrics.hintsUsed,
+        todayStr: today,
+      });
+      saveSrsStore(nextSrs);
+      setSrsStore(nextSrs);
     }
 
     // Track current round result if inside an active Express Marathon
@@ -420,6 +461,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     try {
       saveDiscoveredWords(next);
       setDiscoveredWords(next);
+      const isNowDifficult = Boolean(next.find((w) => w.code === code)?.difficult);
+      const nextSrs = recordDifficultInSrs(srsStore, code, isNowDifficult);
+      saveSrsStore(nextSrs);
+      setSrsStore(nextSrs);
     } catch (error) {
       setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum.');
     }
@@ -455,15 +500,25 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   const navigateSection = (target: AppSection) => {
     if(target!=='play')setDictionaryReturnCode(null);
-    if(target==='dictionary')setDictionaryFocusCode(undefined);
+    if(target==='dictionary'){setDictionaryFocusCode(undefined);setDictionaryQuery('');}
+    if(target!=='visual')setVisualQuery('');
     dailyRequest.current++;
     setDailyLoading(false);
     setSection(target);
     if (target !== 'play') setFocusMode(false);
+    syncBrowserUrlForRoute({ section: target }, 'push');
   };
 
-  const openVisual = (from: AppSection, mode:'dictionary'|'identify'='dictionary') => {
-    setVisualReturn(from); setVisualStart(mode); navigateSection('visual');
+  const openVisual = (from: AppSection, mode: VisualTabMode = 'dictionary', query = '') => {
+    setVisualReturn(from);
+    setVisualStart(mode);
+    setVisualQuery(query);
+    if (from !== 'play') setDictionaryReturnCode(null);
+    dailyRequest.current++;
+    setDailyLoading(false);
+    setFocusMode(false);
+    setSection('visual');
+    syncBrowserUrlForRoute({ section: 'visual', visualMode: mode, query: query || undefined }, 'push');
   };
 
   const startGeneratorFor = (type: GameType) => {
@@ -608,6 +663,102 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         : 'No se ha podido generar el repaso con las palabras seleccionadas.'));
     }
   };
+
+  const startSpacedReview = () => {
+    if (corpusLoading) return;
+    dailyRequest.current++;
+    setDailyLoading(false);
+    const prioritized = srsSummary.dueWords.length >= 4
+      ? srsSummary.dueWords
+      : [
+          ...srsSummary.dueWords,
+          ...discoveredWords.filter((w) => !srsSummary.dueWords.some((d) => d.code === w.code)),
+        ];
+    const preferredCodes = prioritized.slice(0, 14).map((w) => w.code);
+    if (preferredCodes.length < 4) {
+      setApplicationError(lang === 'eu'
+        ? 'Errepaso espaziatua hasteko, gutxienez lau hitz behar dira zure bilduman.'
+        : 'El repaso espaciado necesita al menos cuatro palabras en tu colección.');
+      return;
+    }
+    const meta = getGameMeta('gurutzegrama');
+    setMarathonRun(null);
+    setIncomingChallenge(null);
+    setSection('play');
+    syncBrowserUrlForRoute({ section: 'play', gameType: 'gurutzegrama' }, 'push');
+    try {
+      const fresh = generateGame(corpus, {
+        gameType: 'gurutzegrama',
+        seed: `SRS-${Date.now().toString(36).toUpperCase().slice(-5)}`,
+        title: lang === 'eu'
+          ? 'Errepaso espaziatua · Hitz gomendatuak'
+          : 'Repaso espaciado · Palabras recomendadas',
+        selectedGroupIds: allGroupIds(),
+        selectedSpecialtyCodes: [],
+        wordCount: Math.min(meta.defaultCount, preferredCodes.length),
+        difficulty: 'ertaina',
+        includePhrases: false,
+        clueLang: 'eu',
+        excludedCodes: globalExcludedCodes,
+        includedCodes: preferredCodes,
+        restrictToIncludedCodes: true,
+        allowProvisionalSpecialties: true,
+      });
+      setActivePlayGame(fresh);
+    } catch (error) {
+      setApplicationError(error instanceof Error ? error.message : (lang === 'eu'
+        ? 'Ezin izan da errepaso espaziatua sortu.'
+        : 'No se ha podido generar el repaso espaciado.'));
+    }
+  };
+
+  useEffect(() => {
+    if (corpusLoading || incomingChallenge || !pendingRouteGameRef.current) return;
+    const targetGame = pendingRouteGameRef.current;
+    pendingRouteGameRef.current = null;
+    if (targetGame === 'hitz_ezkutua') {
+      void startDailyChallenge();
+    } else {
+      startPlayFor(targetGame);
+    }
+    // Runs once when corpus finishes loading for deep-linked game URLs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [corpusLoading, incomingChallenge]);
+
+  useEffect(() => {
+    if (incomingChallenge) return;
+    syncBrowserUrlForRoute(
+      {
+        section,
+        gameType: section === 'play' ? activePlayGame?.gameType : undefined,
+        visualMode: section === 'visual' ? visualStart : undefined,
+        query:
+          section === 'dictionary'
+            ? dictionaryQuery || undefined
+            : section === 'visual' && visualStart === 'dictionary'
+              ? visualQuery || undefined
+              : undefined,
+      },
+      'replace'
+    );
+  }, [section, activePlayGame?.gameType, visualStart, dictionaryQuery, visualQuery, incomingChallenge]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseAppRouteFromSearch(window.location.search);
+      setFocusMode(false);
+      if (!parsed) {
+        setSection('home');
+        return;
+      }
+      setSection(parsed.section);
+      if (parsed.visualMode) setVisualStart(parsed.visualMode);
+      if (parsed.section === 'dictionary') setDictionaryQuery(parsed.query || '');
+      if (parsed.section === 'visual') setVisualQuery(parsed.query || '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const isStudioSection =
     section === 'generator' ||
@@ -810,23 +961,34 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         }`}
       >
         {corpusLoading && (
-          <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6]/70 px-4 py-3 space-y-2 text-sm text-[#1B2A32]">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="w-5 h-5 shrink-0 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin"/>
-              <span className="font-semibold">{lang === 'eu' ? 'Hiztegia kargatzen… Jokoak prest egongo dira karga amaitzean.' : 'Cargando el vocabulario… Los juegos estarán disponibles al terminar.'}</span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80" aria-hidden="true">
-              <div className="h-full w-2/3 rounded-full bg-[#0D7A82] motion-safe:animate-pulse" />
-            </div>
+          <div className="mb-4">
+            <StatusBanner tone="loading">
+              <div className="space-y-2">
+                <span className="font-semibold block">{lang === 'eu' ? 'Hiztegia kargatzen… Jokoak prest egongo dira karga amaitzean.' : 'Cargando el vocabulario… Los juegos estarán disponibles al terminar.'}</span>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80" aria-hidden="true">
+                  <div className="h-full w-2/3 rounded-full bg-[#0D7A82] motion-safe:animate-pulse" />
+                </div>
+              </div>
+            </StatusBanner>
           </div>
         )}
-        {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{publicSourceText(connectionWarning)}</p>}
+        {connectionWarning && !corpusLoading && (
+          <div className="mb-4">
+            <StatusBanner tone="warning">{publicSourceText(connectionWarning)}</StatusBanner>
+          </div>
+        )}
         {applicationError && (
-          <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
-            {publicSourceText(applicationError)}
-            <button type="button" className="ml-3 underline" onClick={() => setApplicationError(null)}>
-              {lang === 'eu' ? 'Itxi' : 'Cerrar'}
-            </button>
+          <div className="mb-4">
+            <StatusBanner
+              tone="error"
+              action={
+                <button type="button" className="underline font-bold cursor-pointer" onClick={() => setApplicationError(null)}>
+                  {lang === 'eu' ? 'Itxi' : 'Cerrar'}
+                </button>
+              }
+            >
+              {publicSourceText(applicationError)}
+            </StatusBanner>
           </div>
         )}
         <ErrorBoundary lang={lang} onReset={() => navigateSection('home')}>
@@ -839,12 +1001,12 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             }
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
-          discoveredCount={discoveredWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
-          onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame}/>}
+          discoveredCount={discoveredWords.length} dueReviewCount={srsSummary.dueWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
+          onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
-        {section === 'progress' && <ProgressView lang={lang} progress={progress} discoveredWords={discoveredWords}
-          onStartDailyChallenge={startDailyChallenge} onPracticeDiscoveredWords={startPracticeDiscoveredWords} onToggleWordDifficult={handleToggleWordDifficult}/>}
+        {section === 'progress' && <ProgressView lang={lang} progress={progress} discoveredWords={discoveredWords} srsStore={srsStore}
+          onStartDailyChallenge={startDailyChallenge} onPracticeDiscoveredWords={startPracticeDiscoveredWords} onStartSpacedReview={startSpacedReview} onToggleWordDifficult={handleToggleWordDifficult}/>}
         
         {section === 'dictionary' && (
           <StudentDictionaryView
@@ -856,11 +1018,32 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onPracticeEntry={code=>startPlayFor('kontsulta',['all'],code)}
             excludedCodes={globalExcludedCodes}
             initialEntryCode={dictionaryFocusCode}
+            initialQuery={dictionaryQuery}
             onOpenVisual={()=>openVisual('dictionary')}
+            onOpenVisualTerm={lemma=>openVisual('dictionary','dictionary',lemma)}
           />
         )}
 
-        {section === 'visual' && <VisualLibraryView lang={lang} corpus={corpus} initialMode={visualStart} onBack={()=>navigateSection(visualReturn)}/>}
+        {section === 'visual' && (
+          <VisualLibraryView
+            lang={lang}
+            corpus={corpus}
+            initialMode={visualStart}
+            initialQuery={visualQuery}
+            onModeChange={(mode) => {
+              setVisualStart(mode);
+              syncBrowserUrlForRoute(
+                { section: 'visual', visualMode: mode, query: mode === 'dictionary' ? visualQuery || undefined : undefined },
+                'replace'
+              );
+            }}
+            onOpenDictionaryTerm={(code) => {
+              navigateSection('dictionary');
+              setDictionaryFocusCode(code);
+            }}
+            onBack={() => navigateSection(visualReturn)}
+          />
+        )}
 
         {section === 'generator' && (
           <GameGeneratorView
