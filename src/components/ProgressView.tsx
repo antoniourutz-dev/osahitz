@@ -20,7 +20,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
   return <div data-testid="learning-progress" className="max-w-5xl mx-auto space-y-5 pb-12">
     <header className="space-y-2"><h1 className="font-display text-3xl font-extrabold">{lang==='eu'?'Nire aurrerapena':'Mi progreso'}</h1><p className="text-sm text-[#51646F]">{lang==='eu'?'Zure hiztegia eta ikasteko ohitura.':'Tu vocabulario y tu hábito de aprendizaje.'}</p></header>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {[[lang==='eu'?'Hitzak':'Palabras',discoveredWords.length],[lang==='eu'?'Partidak':'Partidas',progress.totalSolved],[lang==='eu'?'Bolada':'Racha',progress.streakDays],[lang==='eu'?'Puntuak':'Puntos',progress.totalPoints]].map(([label,n])=><div key={label} className="rounded-2xl border border-[#D6DDE0] bg-white p-4"><p className="text-xs text-[#51646F]">{label}</p><p className="font-display text-2xl font-extrabold tabular-nums">{n}</p></div>)}
+      {[[lang==='eu'?'Hitzak':'Palabras',discoveredWords.length],[lang==='eu'?'Amaitutako partidak':'Partidas completadas',progress.totalSolved],[lang==='eu'?'Bolada':'Racha',progress.streakDays],[lang==='eu'?'Puntuak':'Puntos',progress.totalPoints]].map(([label,n])=><div key={label} className="rounded-2xl border border-[#D6DDE0] bg-white p-4"><p className="text-xs text-[#51646F]">{label}</p><p className="font-display text-2xl font-extrabold tabular-nums">{n}</p></div>)}
     </div>
     <p className="text-sm font-semibold text-[#0D7A82]">{lang==='eu'?'Maila':'Nivel'} {rank.level} · {lang==='eu'?rank.title_eu:rank.title_es}</p>
       <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
