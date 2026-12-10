@@ -241,6 +241,6 @@ export function buildChallengeInviteText(params: {
         : ' ¡A ver quién resuelve antes este mismo tablero!';
 
   return params.lang === 'eu'
-    ? `🎯 Erronka Osasun Jokoak-en: ${params.gameName}!${timeTag}\n${params.url}`
-    : `🎯 ¡Te reto en Osasun Jokoak (${params.gameName})!${timeTag}\n${params.url}`;
+    ? `🎯 Erronka Osahitz-en: ${params.gameName}!${timeTag}\n${params.url}`
+    : `🎯 ¡Te reto en Osahitz (${params.gameName})!${timeTag}\n${params.url}`;
 }

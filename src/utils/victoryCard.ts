@@ -187,12 +187,12 @@ export function downloadVictoryCardPng(spec: VictoryCardSpec): boolean {
   ctx.fillStyle = '#0D7A82';
   ctx.textAlign = 'right';
   ctx.font = '800 20px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Osasun Jokoak Studio', 866, 446);
+  ctx.fillText('Osahitz', 866, 446);
 
   const dataUrl = canvas.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = dataUrl;
-  a.download = `osasun-jokoak-${spec.gameName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+  a.download = `osahitz-${spec.gameName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -34,7 +34,6 @@ import { formatElapsedTime } from '../storage/playerProgress';
 import { resolveStudyScopes } from '../data/oposikAdapter';
 import { StudyScopeSelect, scopeLabel } from './StudyScopeSelect';
 import { generateGame } from '../engines/registry';
-import { downloadGamePdf } from '../exporters/pdfExporter';
 import { GAME_CATALOG, getGameMeta, isAvailableGame, UI_COPY } from '../i18n/translations';
 import {
   buildChallengeInviteText,
@@ -188,13 +187,29 @@ export function PlayOnlineView({
     launchQuickPractice(pick.id);
   };
 
+  const handleDownloadPdf = async () => {
+    if (!activePlayGame) return;
+    try {
+      const { downloadGamePdf } = await import('../exporters/pdfExporter');
+      downloadGamePdf(activePlayGame, { teacher: false, settings: printSettings, lang });
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : lang === 'eu'
+            ? 'Ezin izan da PDF fitxategia sortu.'
+            : 'No se pudo generar el archivo PDF.'
+      );
+    }
+  };
+
   const handleShareChallenge = async (metrics?: { elapsedSec: number; hintsUsed: number }) => {
     if (!activePlayGame || activePlayGame.gameType==='hitz_ezkutua') return;
     const meta = getGameMeta(activePlayGame.gameType);
     const baseUrl =
       typeof window !== 'undefined'
         ? `${window.location.origin}${window.location.pathname}`
-        : 'https://osasun-jokoak.app/';
+        : 'https://osahitz.vercel.app/';
     setChallengeCopied(false);
     try {
       const spec = await createChallengeSpec(activePlayGame, corpus, metrics);
@@ -277,7 +292,7 @@ export function PlayOnlineView({
           {activePlayGame&&!isMarathonActive&&<>
             <button type="button" onClick={()=>handleShareChallenge()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Share2 className="w-4 h-4" aria-hidden="true"/>{challengeCopied?(lang==='eu'?'Kopiatuta':'Copiado'):(lang==='eu'?'Erronka':'Retar')}</button>
             {!phoneLayout&&activePlayGame.gameType!=='hitz_korapiloak'&&<><button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
-            <button type="button" onClick={()=>downloadGamePdf(activePlayGame,{teacher:false,settings:printSettings,lang})} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button></>}
+            <button type="button" onClick={()=>void handleDownloadPdf()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button></>}
           </>}
         </div>
       </section>}
@@ -296,7 +311,7 @@ export function PlayOnlineView({
               {incomingChallenge.challengerTimeSec ? (
                 <strong className="ml-2 font-mono text-[#5B21B6]">
                   {lang === 'eu' ? 'Helburua:' : 'Marca a batir:'}{' '}
-                  {formatElapsedTime(incomingChallenge.challengerTimeSec)}{incomingChallenge.gameType==='hitz_korapiloak'&&` + ${incomingChallenge.challengerHints||0} laguntza = ${incomingChallenge.challengerTimeSec+(incomingChallenge.challengerHints||0)*30} puntu`}
+                  {formatElapsedTime(incomingChallenge.challengerTimeSec)}{incomingChallenge.gameType==='hitz_korapiloak'&&(lang==='eu'?` + ${incomingChallenge.challengerHints||0} laguntza = ${incomingChallenge.challengerTimeSec+(incomingChallenge.challengerHints||0)*30} puntu`:` + ${incomingChallenge.challengerHints||0} ayudas = ${incomingChallenge.challengerTimeSec+(incomingChallenge.challengerHints||0)*30} puntos`)}
                 </strong>
               ) : null}
             </span>
@@ -411,7 +426,7 @@ export function PlayOnlineView({
             <button
               type="button"
               onClick={onStartMarathon}
-              className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold bg-[#E85D4A] text-white cursor-pointer"
+              className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold bg-[#C83E2B] text-white cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" aria-hidden="true" />
               {lang === 'eu' ? 'Beste maratoi bat' : 'Nuevo Maratón 3×'}
@@ -420,13 +435,13 @@ export function PlayOnlineView({
         </div>
       )}
 
-      {activePlayGame?.gameType==='hitz_korapiloak'&&<section lang="eu" className="max-w-5xl mx-auto rounded-xl bg-violet-50 px-3 py-2" aria-label="Korapiloaren modalitateak"><details key={activePlayGame.id}><summary className="text-sm font-semibold cursor-pointer">Modalitateak eta espezialitateak</summary><div className="flex flex-wrap items-center gap-2 pt-2">
-        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak','ertaina','all',4,true)}>Eguneko korapiloa</button>
-        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,'all',4)}>Osasun korapiloa</button>
-        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,4)}>Korapilo txikia</button>
-        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,7)}>Korapilo handia</button>
-        <StudyScopeSelect lang="eu" corpus={corpus} value={selectedThemeGroupId} onChange={id=>launchQuickPractice('hitz_korapiloak',quickDifficulty,id,activePlayGame.configSnapshot.wordCount)}/>
-        <label>Zailtasuna <select className="studio-input px-2 py-2" value={activePlayGame.difficulty} onChange={e=>launchQuickPractice('hitz_korapiloak',e.target.value as DifficultyLevel,selectedThemeGroupId,activePlayGame.configSnapshot.wordCount)}><option value="oinarrizkoa">Oinarrizkoa</option><option value="ertaina">Ertaina</option><option value="aurreratua">Aurreratua</option></select></label>
+      {activePlayGame?.gameType==='hitz_korapiloak'&&<section lang={lang} className="max-w-5xl mx-auto rounded-xl bg-violet-50 px-3 py-2" aria-label={lang==='eu'?'Korapiloaren modalitateak':'Modalidades de Hitz Korapiloak'}><details key={activePlayGame.id}><summary className="text-sm font-semibold cursor-pointer">{lang==='eu'?'Modalitateak eta espezialitateak':'Modalidades y ámbitos'}</summary><div className="flex flex-wrap items-center gap-2 pt-2">
+        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak','ertaina','all',4,true)}>{lang==='eu'?'Eguneko korapiloa':'Reto diario'}</button>
+        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,'all',4)}>{lang==='eu'?'Osasun korapiloa':'Tablero sanitario'}</button>
+        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,4)}>{lang==='eu'?'Korapilo txikia':'Tablero pequeño'}</button>
+        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,7)}>{lang==='eu'?'Korapilo handia':'Tablero grande'}</button>
+        <StudyScopeSelect lang={lang} corpus={corpus} value={selectedThemeGroupId} onChange={id=>launchQuickPractice('hitz_korapiloak',quickDifficulty,id,activePlayGame.configSnapshot.wordCount)}/>
+        <label className="text-xs font-semibold text-[#51646F]">{lang==='eu'?'Zailtasuna':'Dificultad'} <select className="studio-input px-2 py-2 text-sm text-[#1B2A32]" value={activePlayGame.difficulty} onChange={e=>launchQuickPractice('hitz_korapiloak',e.target.value as DifficultyLevel,selectedThemeGroupId,activePlayGame.configSnapshot.wordCount)}><option value="oinarrizkoa">{lang==='eu'?'Oinarrizkoa':'Fácil'}</option><option value="ertaina">{lang==='eu'?'Ertaina':'Media'}</option><option value="aurreratua">{lang==='eu'?'Aurreratua':'Avanzada'}</option></select></label>
       </div></details></section>}
       {errorMsg && (
         <div role="alert" className="p-4 bg-white border-2 border-[#B42318] rounded-xl text-sm text-[#B42318]">
@@ -452,7 +467,7 @@ export function PlayOnlineView({
               <button
                 type="button"
                 onClick={onOpenCatalog}
-                className="tile-btn px-6 py-3 bg-[#0D7A82] text-white text-sm font-extrabold hover:bg-[#D64B38] cursor-pointer"
+                className="tile-btn px-6 py-3 bg-[#0D7A82] text-white text-sm font-extrabold hover:bg-[#095C63] cursor-pointer"
               >
                 {lang === 'eu' ? 'Joko guztiak' : 'Todos los juegos'}
               </button>
@@ -476,13 +491,7 @@ export function PlayOnlineView({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      downloadGamePdf(activePlayGame, {
-                        teacher: false,
-                        settings: printSettings,
-                        lang,
-                      })
-                    }
+                    onClick={() => void handleDownloadPdf()}
                     className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold bg-[#0D7A82] text-white hover:bg-[#095C63] cursor-pointer whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />

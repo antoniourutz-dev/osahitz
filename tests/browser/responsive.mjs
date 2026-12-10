@@ -247,6 +247,7 @@ async function testApp(page,label){
       await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
       await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
       await page.getByRole('button',{name:'Revistas',exact:true}).filter({visible:true}).first().click();
+      await page.locator('#magazine-visual-source').waitFor();
       assert.equal(await page.getByRole('button',{name:'Eliminar página visual',exact:true}).count(),2);
     }
   }

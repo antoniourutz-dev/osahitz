@@ -97,7 +97,7 @@ function ClueText({
 
   return (
     <div className="space-y-1.5">
-      <p className={className}>{main || (lang === 'eu' ? 'Euskarazko azalpena falta da.' : 'Falta la explicación en euskera.')}</p>
+      <p lang={clueLang === 'es' ? 'es' : 'eu'} className={className}>{main || (lang === 'eu' ? 'Euskarazko azalpena falta da.' : 'Falta la explicación en euskera.')}</p>
       {clueLang === 'bilingual' && helperEs && (
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -118,7 +118,7 @@ function ClueText({
                 : 'Ver traducción'}
           </button>
           {showHelper && (
-            <span className="text-xs font-semibold text-[#51646F] italic">
+            <span lang="es" className="text-xs font-semibold text-[#51646F] italic">
               {helperEs}
             </span>
           )}
@@ -193,12 +193,12 @@ const BLITZ_LIMIT_SEC = 180;
 
 export function GameBoardInteractive(props: Props) {
   if(props.game.board.kind==='hitz_korapiloak'){
-    if(!validateGame(props.game).valid)return <p role="alert">Korapiloaren datuak baliogabeak dira.</p>;
-    return <KorapiloBoard lang={props.lang} game={props.game} onSolved={props.onSolved} onShare={props.onChallengeFriend} copied={props.challengeCopied}/>;
+    if(!validateGame(props.game).valid)return <p role="alert">{props.lang==='eu'?'Korapiloaren datuak baliogabeak dira.':'Los datos del tablero no son válidos.'}</p>;
+    return <KorapiloBoard lang={props.lang} game={props.game} soundEnabled={props.soundEnabled} onSolved={props.onSolved} onShare={props.onChallengeFriend} copied={props.challengeCopied}/>;
   }
   if(props.game.board.kind==='hitz_ezkutua'){
     if(!validateGame(props.game).valid)return <p role="alert">{props.lang==='eu'?'Gaurko hitzaren datuak baliogabeak dira.':'Los datos de la palabra diaria no son válidos.'}</p>;
-    return <DailyWordleBoard key={props.game.board.playDate+'::'+props.game.board.word} board={props.game.board} lang={props.lang} onSolved={props.onSolved} onRefresh={props.onPlayAnother}/>;
+    return <DailyWordleBoard key={props.game.board.playDate+'::'+props.game.board.word} board={props.game.board} lang={props.lang} soundEnabled={props.soundEnabled} onSolved={props.onSolved} onRefresh={props.onPlayAnother}/>;
   }
   return <StandardGameBoard key={props.game.id+'::'+props.game.seed} {...props}/>;
 }
@@ -2424,7 +2424,7 @@ function StandardGameBoard({
                           </span>
                         </>
                       ) : (
-                        <span className="text-xs font-mono text-[#94A3B8] mt-1">
+                        <span className="text-xs font-mono text-[#51646F] mt-1">
                           {isSelected ? '▼' : '·'}
                         </span>
                       )}
@@ -2546,7 +2546,7 @@ function StandardGameBoard({
             {/* Clickable Domino Fragment Bank */}
             <div className="fragment-bank rounded-xl border-2 border-[#1B2A32] bg-[#FFEDD5] p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-display text-base font-extrabold text-[#EA580C]">
+                <h4 className="font-display text-base font-extrabold text-[#9A3412]">
                   {lang === 'eu'
                     ? 'Zatien bankua — sakatu piezak sartzeko'
                     : 'Piezas disponibles — tócalas para encajarlas'}
@@ -2568,7 +2568,7 @@ function StandardGameBoard({
                       onClick={() => addFragToActive(frag.id)}
                       className={`px-3.5 py-2 rounded-xl border-2 font-mono text-sm font-bold transition-all ${
                         isUsed
-                          ? 'bg-[#F1E8D8] border-dashed border-[#C8BDA9] text-[#94A3B8] cursor-default'
+                          ? 'bg-[#F1E8D8] border-dashed border-[#C8BDA9] text-[#51646F] opacity-70 cursor-default'
                           : 'bg-white border-[#1B2A32] text-[#1B2A32] shadow-[0_3px_0_0_#1B2A32] hover:-translate-y-0.5 hover:bg-[#FEF3C7] cursor-pointer'
                       }`}
                     >
@@ -2630,7 +2630,7 @@ function StandardGameBoard({
 
                     <input
                       type="text"
-                      aria-label={`Esamoldea ${idx + 1}`}
+                      aria-label={lang === 'eu' ? `Esamoldea ${idx + 1}` : `Expresión ${idx + 1}`}
                       onFocus={() => setActivePhraseId(expr.id)}
                       value={showSolutions ? expr.original : answers[expr.id] || ''}
                       onChange={(e) => setField(expr.id, e.target.value)}
@@ -3267,7 +3267,7 @@ function StandardGameBoard({
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    aria-label={`Espedientea ${idx + 1}`}
+                    aria-label={lang === 'eu' ? `Espedientea ${idx + 1}` : `Caso ${idx + 1}`}
                     value={showSolutions ? task.answer : answers[task.id] || ''}
                     onChange={(e) => setField(task.id, e.target.value)}
                     onKeyDown={(e) => {

@@ -21,15 +21,34 @@ function definitions(corpus: CorpusSnapshot, config: GameConfig) {
 /** Clinical publication boundary plus a separately licensed general list.
  * The general list never participates in dailyRecord().
  */
+/**
+ * Explicitly reviewed 5-letter definite-singular (-a, mugatua singularra, Euskaltzaindia Hiztegia)
+ * guesses derived from high-frequency 4-letter anatomical/clinical nouns.
+ * Never used as daily solutions and always excluded if either the base or inflected lemma is held.
+ */
+export const WORDLE_REVIEWED_INFLECTIONS: readonly { form: string; base: string }[] = Object.freeze([
+  { form: 'AZALA', base: 'AZAL' },
+  { form: 'BEGIA', base: 'BEGI' },
+  { form: 'BESOA', base: 'BESO' },
+  { form: 'BURUA', base: 'BURU' },
+  { form: 'ESKUA', base: 'ESKU' },
+  { form: 'HITZA', base: 'HITZ' },
+  { form: 'LEPOA', base: 'LEPO' },
+  { form: 'ODOLA', base: 'ODOL' },
+  { form: 'ORPOA', base: 'ORPO' },
+]);
+
 export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
   const clinical=new Set(filterEligibleEntries(corpus).entries
     .filter(e=>e.status==='published'&&e.lemma_eu.trim().length===length&&/^[A-Za-z]+$/.test(e.lemma_eu.trim()))
     .map(e=>e.lemma_eu.trim().toUpperCase()));
   const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)).map(e=>e.lemma_eu.trim().toUpperCase()));
   const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!held.has(word)||clinical.has(word)):[];
-  // Explicitly reviewed inflected guess (buru + definite singular -a).
-  // Do not generate arbitrary inflections or use them as daily solutions.
-  const inflected=length===5&&!held.has('BURUA')&&!held.has('BURU')?['BURUA']:[];
+  const inflected=length===5
+    ? WORDLE_REVIEWED_INFLECTIONS
+        .filter(({ form, base }) => !held.has(form) && !held.has(base))
+        .map(({ form }) => form)
+    : [];
   return [...new Set([...clinical,...general,...inflected])].sort();
 }
 export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{

@@ -24,8 +24,6 @@ import { resolveStudyScopes } from '../data/oposikAdapter';
 import { STUDY_AREAS } from '../data/studyAreas';
 import { StudyScopeSelect } from './StudyScopeSelect';
 import { countEligibleTerms, generateGame, validateGame } from '../engines/registry';
-import { downloadGamePdf } from '../exporters/pdfExporter';
-import { downloadGameWord } from '../exporters/wordExporter';
 import { PRINT_GAME_CATALOG, getGameMeta, UI_COPY } from '../i18n/translations';
 import { getClueParts, localizeEditorialWarning, type ClueTextSource } from '../utils/clueFormatter';
 import { GameBoardInteractive } from './GameBoardInteractive';
@@ -237,10 +235,11 @@ export function GameGeneratorView({
     }
   };
 
-  const handleExportPdf = (teacher: boolean) => {
+  const handleExportPdf = async (teacher: boolean) => {
     if (!activeGame) return;
     setBusyExport(teacher ? 'pdf-t' : 'pdf-s');
     try {
+      const { downloadGamePdf } = await import('../exporters/pdfExporter');
       downloadGamePdf(activeGame, {
         teacher,
         settings: previewSettings,
@@ -262,6 +261,7 @@ export function GameGeneratorView({
     if (!activeGame) return;
     setBusyExport(teacher ? 'word-t' : 'word-s');
     try {
+      const { downloadGameWord } = await import('../exporters/wordExporter');
       await downloadGameWord(activeGame, {
         teacher,
         settings: previewSettings,
@@ -567,7 +567,7 @@ export function GameGeneratorView({
               <p className="text-sm text-[#52626D] max-w-md mx-auto">
                 {lang === 'eu'
                   ? 'Sakatu «Jokoa sortu» ezkerreko panelean taula determinista, pista editagarriak eta inprimatzeko bertsioa aldi berean sortzeko.'
-                  : 'Pulsa «Generar pasatiempo» en el panel izquierdo para crear el tablero determinista, pistas editables y versión imprimible.'}
+                  : 'Pulsa «Crear partida» en el panel izquierdo para crear el tablero determinista, pistas editables y versión imprimible.'}
               </p>
               <button
                 type="button"

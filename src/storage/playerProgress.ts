@@ -112,7 +112,7 @@ export function buildShareSummary(params: {
     : '';
   const comboTag = params.comboMax >= 2 ? ` · ⚡×${params.comboMax}` : '';
   const streakLabel = params.lang === 'eu' ? 'Bolada' : 'Racha';
-  return `Osasun Jokoak${dailyTag}\n${params.gameName} · ${params.scorePct}% · ⏱ ${timeStr}${comboTag}\n${stars} · 🔥 ${streakLabel} ${params.streakDays}`;
+  return `Osahitz${dailyTag}\n${params.gameName} · ${params.scorePct}% · ⏱ ${timeStr}${comboTag}\n${stars} · 🔥 ${streakLabel} ${params.streakDays}`;
 }
 
 export function getTodayIsoDate(now = new Date()): string {

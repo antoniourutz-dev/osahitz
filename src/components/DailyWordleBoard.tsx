@@ -3,6 +3,7 @@ import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
 import { WORDLE_GENERAL_SOURCE } from '../data/wordleGeneral';
 import { isWordleGuessAllowed, wordleFeedback, wordleKeyboardFeedback } from '../engines/newGames';
+import { playCorrectSound, playHintSound, playTapSound, playVictoryFanfare, playWrongSound } from '../utils/gameFeel';
 import type { SolvedMetrics } from './GameBoardInteractive';
 
 export interface WordleSession { guesses:string[]; hint:boolean; startedAt:number; result:'playing'|'won'|'lost' }
@@ -25,13 +26,14 @@ function readSession(board:HitzEzkutuaBoard):WordleSession{
 function history():{date:string;result:string}[]{
   try{return Object.keys(localStorage).filter(k=>k.startsWith(STORAGE)).map(k=>({date:k.slice(STORAGE.length),result:JSON.parse(localStorage.getItem(k)||'{}')?.result})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['won','lost'].includes(x.result));}catch{return [];}
 }
-interface Props{board:HitzEzkutuaBoard;lang:UILang;onSolved?:(metrics:SolvedMetrics)=>unknown;onRefresh?:()=>void}
-export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
+interface Props{board:HitzEzkutuaBoard;lang:UILang;soundEnabled?:boolean;onSolved?:(metrics:SolvedMetrics)=>unknown;onRefresh?:()=>void}
+export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefresh}:Props){
   const eu=lang==='eu';
   const [session,setSession]=useState(()=>readSession(board));
   const [guess,setGuess]=useState('');
   const [notice,setNotice]=useState('');
   const [hintOpen,setHintOpen]=useState(false);
+  const [allowedFilter,setAllowedFilter]=useState('');
   const [nativeKeyboard,setNativeKeyboard]=useState(false);
   const [expired,setExpired]=useState(()=>madridDate()!==board.playDate);
   const [storageOK,setStorageOK]=useState(true);
@@ -66,18 +68,27 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     if(madridDate()!==board.playDate){setExpired(true);return;}
     const saved=readSession(board),prev=saved.guesses.length>current.current.guesses.length?saved:current.current;
     if(prev.result!=='playing')return;
-    if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');return;}
+    if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');playWrongSound(soundEnabled);return;}
     if(!isWordleGuessAllowed(board,guess)){
       setNotice(eu?'Hitz hori ez dago OSAHITZ hiztegian. Ez duzu saiakerarik galdu.':'Esta palabra no está en el diccionario de OSAHITZ. No pierdes ningún intento.');
+      playWrongSound(soundEnabled);
       inputRef.current?.focus();return;
     }
     if(prev.guesses.includes(guess)){
-      setNotice(eu?'Hitz hori dagoeneko erabili duzu. Ez duzu saiakerarik galdu.':'Ya has utilizado esa palabra. No pierdes ningún intento.');return;
+      setNotice(eu?'Hitz hori dagoeneko erabili duzu. Ez duzu saiakerarik galdu.':'Ya has utilizado esa palabra. No pierdes ningún intento.');
+      playWrongSound(soundEnabled);return;
     }
     const guesses=[...prev.guesses,guess],result=guess===board.word?'won':guesses.length===6?'lost':'playing';
     const next:WordleSession={...prev,hint:prev.hint||current.current.hint,guesses,result};
     persist(next);setGuess('');setNotice('');
-    if(result==='won')onSolved?.({hintsUsed:next.hint?1:0,elapsedSec:Math.max(1,Math.round((Date.now()-next.startedAt)/1000)),maxCombo:0,blitzMode:false});
+    if(result==='won'){
+      playVictoryFanfare(soundEnabled);
+      onSolved?.({hintsUsed:next.hint?1:0,elapsedSec:Math.max(1,Math.round((Date.now()-next.startedAt)/1000)),maxCombo:0,blitzMode:false});
+    } else if(result==='lost') {
+      playWrongSound(soundEnabled);
+    } else {
+      playCorrectSound(soundEnabled);
+    }
   };
   const share=async()=>{
     const marks={exact:'🟩',present:'🟨',absent:'⬜'};
@@ -93,10 +104,12 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};
   const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
   const keyboardFeedback=wordleKeyboardFeedback(board.word,session.guesses);
-  const typeLetter=(letter:string)=>{setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
+  const typeLetter=(letter:string)=>{playTapSound(soundEnabled);setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
+  const normalizedAllowedFilter=allowedFilter.trim().toUpperCase().replace(/[^A-Z]/g,'');
+  const filteredAllowed=normalizedAllowedFilter?board.allowedGuesses.filter(w=>w.includes(normalizedAllowedFilter)):board.allowedGuesses;
   return <section data-testid="daily-wordle-board" className="responsive-board daily-wordle mx-auto w-full max-w-3xl" style={{'--wordle-length':board.length} as CSSProperties}>
     <header className="wordle-heading"><div><h2 className="font-display text-lg font-extrabold">{eu?'Hitz Ezkutua':'Palabra oculta'}</h2><p className="text-xs text-[#51646F]">{board.playDate} · <span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></p></div>
-      {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint)persist({...current.current,hint:true});setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición en euskera'}{session.hint?' ✓':' (+1)'}</button>}
+      {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint){persist({...current.current,hint:true});playHintSound(soundEnabled);}setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición en euskera'}{session.hint?' ✓':' (+1)'}</button>}
     </header>
     {hintOpen&&<p data-testid="wordle-definition" lang="eu" className="rounded-lg bg-[#E6F5F6] px-3 py-2 text-sm">{board.clue.definition_eu}</p>}
     <form onSubmit={submit} className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
@@ -118,16 +131,16 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     <div className="wordle-entry-area">
     {session.result==='playing'?<>
       {nativeKeyboard&&<button type="submit" className="tile-btn min-h-11 px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>}
-      {!nativeKeyboard&&<div data-testid="wordle-keyboard" role="group" aria-label={eu?'Hitzaren teklatua':'Teclado de Wordle'} className="space-y-1.5 select-none">
+      {!nativeKeyboard&&<div data-testid="wordle-keyboard" role="group" aria-label={eu?'Hitzaren teklatua':'Teclado de Palabra oculta'} className="space-y-1.5 select-none">
         {['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,r)=><div key={row} className="flex justify-center gap-1">
           {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[48px] min-h-11 rounded-md border font-bold text-xs sm:text-sm '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32]')}>{letter}</button>;})}
           {r===2&&<button type="submit" className="wordle-key-submit min-h-11 rounded-md border font-bold text-xs bg-[#0D7A82] text-white px-2">{eu?'Bidali':'Enviar'}</button>}
-          {r===2&&<button type="button" data-testid="wordle-key-delete" aria-label={eu?'Azken letra ezabatu':'Borrar última letra'} onClick={()=>{setGuess(old=>old.slice(0,-1));setNotice('');}} className="min-h-11 px-2 rounded-md border border-[#D6DDE0] bg-white font-bold text-sm">⌫</button>}
+          {r===2&&<button type="button" data-testid="wordle-key-delete" aria-label={eu?'Azken letra ezabatu':'Borrar última letra'} onClick={()=>{playTapSound(soundEnabled);setGuess(old=>old.slice(0,-1));setNotice('');}} className="min-h-11 px-2 rounded-md border border-[#D6DDE0] bg-white font-bold text-sm">⌫</button>}
         </div>)}
       </div>}
     </>:<div role="status" className="rounded-2xl border border-[#D6DDE0] bg-[#FBF7F0] p-4 space-y-2">
       <strong className="text-lg">{session.result==='won'?(eu?'Asmatu duzu!':'¡Acertado!'):(eu?'Sei saiakerak amaitu dira.':'Has agotado los seis intentos.')}</strong>
-      <p className="text-xl font-bold">{board.clue.original} · {board.clue.translation_es}</p><p className="text-sm">{board.clue.definition_eu}</p>
+      <p className="text-xl font-bold"><span lang="eu">{board.clue.original}</span> · <span lang="es">{board.clue.translation_es}</span></p><p lang="eu" className="text-sm">{board.clue.definition_eu}</p>
       <p className="text-sm text-[#51646F]">{eu?'Hurrengo hitza bihar.':'Mañana habrá una nueva palabra.'}</p>
       <button type="button" onClick={share} className="tile-btn px-4 py-2 bg-[#0D7A82] text-white font-bold">{eu?'Emaitza partekatu':'Compartir resultado'}</button>
     </div>}
@@ -146,6 +159,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     </div>
     <p className="text-xs text-[#51646F]">{eu?'Estatistikak gailu honetako nabigatzailean gordetzen dira.':'Las estadísticas se guardan en este navegador.'}</p>
     </details>
-    {<details className="text-xs text-[#51646F]"><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary>{<ul data-testid="wordle-allowed-list" aria-label={eu?'Onartutako hitzak':'Palabras admitidas'} className="grid grid-cols-3 sm:grid-cols-5 gap-1 max-h-56 overflow-y-auto p-2 border rounded-lg">{board.allowedGuesses.map(word=><li key={word}>{word}</li>)}</ul>}{board.length===5&&<p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p>}</details>}
+    {<details className="text-xs text-[#51646F]"><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary><div className="space-y-2 py-2"><input type="search" value={allowedFilter} onChange={e=>setAllowedFilter(e.target.value)} aria-label={eu?'Iragazi onartutako hitzak':'Filtrar palabras admitidas'} placeholder={eu?'Egiaztatu hitz bat…':'Comprobar una palabra…'} className="studio-input w-full min-h-10 px-3 py-1.5 text-xs"/><ul data-testid="wordle-allowed-list" aria-label={eu?'Onartutako hitzak':'Palabras admitidas'} className="grid grid-cols-3 sm:grid-cols-5 gap-1 max-h-56 overflow-y-auto p-2 border rounded-lg">{filteredAllowed.map(word=><li key={word}>{word}</li>)}</ul>{filteredAllowed.length===0&&<p>{eu?'Ez dago bat datorren hitzik.':'No hay palabras coincidentes.'}</p>}{board.length===5&&<p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p>}</div></details>}
   </section>;
 }
