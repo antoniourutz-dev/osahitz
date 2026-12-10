@@ -21,11 +21,60 @@
   --color-hairline: #E2D9C8;
 }
 
+:root {
+  /* Semantic surface & ink tokens (Light mode — default Osahitz identity) */
+  --surface-app: #FBF7F0;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #F3EBDD;
+  --surface-control: #EFE6D6;
+  --surface-accent-soft: #E6F5F6;
+  --surface-warm-soft: #FFFBEB;
+  --text-primary: #1B2A32;
+  --text-secondary: #51646F;
+  --text-accent: #0D7A82;
+  --text-accent-strong: #095C63;
+  --border-subtle: #D6DDE0;
+  --border-hairline: #E2D9C8;
+  --border-accent: #BCDDE0;
+  --border-strong: #1B2A32;
+  --shadow-card-color: #1B2A32;
+  --dot-pattern: rgba(27, 42, 50, 0.055);
+  --focus-ring: #0D7A82;
+  --korapilo-accent: #7C3AED;
+  --korapilo-border: #C4B5FD;
+  --korapilo-soft: #F5F3FF;
+  --illustration-stage: #F4F7F8;
+}
+
+html[data-theme="dark"] {
+  --surface-app: #0F181C;
+  --surface-card: #162329;
+  --surface-subtle: #1D2E36;
+  --surface-control: #22353E;
+  --surface-accent-soft: #123338;
+  --surface-warm-soft: #2A2315;
+  --text-primary: #EBF3F5;
+  --text-secondary: #A6BAC4;
+  --text-accent: #3BC1CC;
+  --text-accent-strong: #6ED8E0;
+  --border-subtle: #2C414B;
+  --border-hairline: #293B44;
+  --border-accent: #1E545C;
+  --border-strong: #3E5966;
+  --shadow-card-color: #060B0D;
+  --dot-pattern: rgba(235, 243, 245, 0.045);
+  --focus-ring: #3BC1CC;
+  --korapilo-accent: #A78BFA;
+  --korapilo-border: #5B3FB3;
+  --korapilo-soft: #231D38;
+  --illustration-stage: #F1F5F6;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: var(--color-ink);
-    background-color: var(--color-cream);
+    color: var(--text-primary);
+    background-color: var(--surface-app);
     scroll-behavior: smooth;
   }
 
@@ -39,7 +88,7 @@
   }
 
   :where(button, a, summary, select, input):focus-visible {
-    outline: 3px solid #0d7a82;
+    outline: 3px solid var(--focus-ring);
     outline-offset: 3px;
   }
 }
@@ -50,8 +99,9 @@
   left: 0.5rem;
   z-index: 100;
   padding: 0.75rem 1rem;
-  background: white;
-  border: 2px solid #0d7a82;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 2px solid var(--focus-ring);
   border-radius: 0.5rem;
   transform: translateY(-200%);
 }
@@ -59,60 +109,61 @@
 
 /* Subtle warm tabletop dot texture for playful depth without visual noise */
 .arcade-backdrop {
-  background-color: #fbf7f0;
-  background-image: radial-gradient(rgba(27, 42, 50, 0.055) 1px, transparent 1px);
+  background-color: var(--surface-app);
+  background-image: radial-gradient(var(--dot-pattern) 1px, transparent 1px);
   background-size: 22px 22px;
+  color: var(--text-primary);
 }
 
 /* Playful tactile boardgame tile elevation (compositor-only hover/active transitions) */
 .tile-card {
-  background-color: #ffffff;
-  border: 2px solid #1b2a32;
+  background-color: var(--surface-card);
+  border: 2px solid var(--border-strong);
   border-radius: 1rem;
-  box-shadow: 0 4px 0 0 #1b2a32;
+  box-shadow: 0 4px 0 0 var(--shadow-card-color);
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tile-card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 0 0 #1b2a32;
+  box-shadow: 0 6px 0 0 var(--shadow-card-color);
 }
 
 .tile-btn {
-  border: 2px solid #1b2a32;
+  border: 2px solid var(--border-strong);
   border-radius: 0.75rem;
-  box-shadow: 0 3px 0 0 #1b2a32;
+  box-shadow: 0 3px 0 0 var(--shadow-card-color);
   transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
 }
 
 .tile-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 0 0 #1b2a32;
+  box-shadow: 0 4px 0 0 var(--shadow-card-color);
 }
 
 .tile-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 0 0 0 #1b2a32;
+  box-shadow: 0 0 0 0 var(--shadow-card-color);
 }
 
 .studio-panel {
-  background-color: #ffffff;
-  border: 2px solid #e2d9c8;
+  background-color: var(--surface-card);
+  border: 2px solid var(--border-hairline);
   border-radius: 1rem;
 }
 
 .studio-input {
-  border: 2px solid #e2d9c8;
+  border: 2px solid var(--border-hairline);
   border-radius: 0.75rem;
-  background-color: #ffffff;
-  color: #1b2a32;
+  background-color: var(--surface-card);
+  color: var(--text-primary);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .studio-input:focus {
   outline: none;
-  border-color: #0d7a82;
-  box-shadow: 0 0 0 3px rgba(13, 122, 130, 0.14);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px rgba(13, 122, 130, 0.22);
 }
 
 @keyframes popIn {
@@ -364,50 +415,50 @@
 @media screen and (min-width:1024px) {
   .play-workspace .crossword-clue-deck { max-height:calc(100dvh - 260px); overflow-y:auto; overscroll-behavior:contain; }
 }
-.korapilo-shell { min-width:0; grid-template-columns:minmax(0,1fr); padding:clamp(8px,2vw,16px); background:#fff; border:1px solid #a78bfa; border-radius:14px; display:grid; gap:8px; color:#1b2a32; }
+.korapilo-shell { min-width:0; grid-template-columns:minmax(0,1fr); padding:clamp(8px,2vw,16px); background:var(--surface-card); border:1px solid var(--korapilo-border); border-radius:14px; display:grid; gap:8px; color:var(--text-primary); }
 .korapilo-tools { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .korapilo-tools details { flex:1; min-width:100px; }
-.korapilo-spotlight { padding:8px 12px; background:#f5f3ff; border:1px solid #c4b5fd; border-radius:10px; }
+.korapilo-spotlight { padding:8px 12px; background:var(--korapilo-soft); border:1px solid var(--korapilo-border); border-radius:10px; }
 .korapilo-spotlight>p { margin-top:4px; }
-.korapilo-step { min-width:44px; min-height:36px; border:1px solid #c4b5fd; border-radius:8px; cursor:pointer; }
+.korapilo-step { min-width:44px; min-height:36px; border:1px solid var(--korapilo-border); border-radius:8px; cursor:pointer; }
 .korapilo-current-bag { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; align-items:center; }
 .korapilo-current-bag span { font-family:monospace; letter-spacing:2px; }
 .korapilo-actions { display:flex; flex-wrap:wrap; gap:6px; }
 .korapilo-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(210px,1fr); gap:12px; align-items:start; }
 .korapilo-scroll { min-width:0; max-width:100%; overflow-x:auto; padding:4px; container-type:inline-size; --korapilo-cell-size:min(44px, max(24px, calc((100cqw - 8px) / var(--korapilo-cols))), max(24px, calc((100dvh - 360px) / var(--korapilo-rows)))); }
 .korapilo-grid { display:grid; width:max-content; max-width:none; margin-inline:auto; gap:0; }
-.korapilo-cell { position:relative; aspect-ratio:1; border:1px solid #64748b; min-width:24px; }
-.korapilo-cell>span { position:absolute; top:0; left:2px; font-size:9px; line-height:11px; pointer-events:none; }
-.korapilo-cell input { width:100%; height:100%; min-width:0; padding:8px 0 0; text-align:center; font-size:clamp(14px,2.4vw,23px); font-weight:700; background:transparent; border:0; border-radius:0; }
+.korapilo-cell { position:relative; aspect-ratio:1; border:1px solid #64748b; min-width:24px; color:#1B2A32; }
+.korapilo-cell>span { position:absolute; top:0; left:2px; font-size:9px; line-height:11px; pointer-events:none; color:#334155; }
+.korapilo-cell input { width:100%; height:100%; min-width:0; padding:8px 0 0; text-align:center; font-size:clamp(14px,2.4vw,23px); font-weight:700; background:transparent; border:0; border-radius:0; color:#1B2A32; }
 .korapilo-cell input[readonly] { color:#475569; }
 .korapilo-cell input[aria-invalid=true] { box-shadow:inset 0 0 0 3px #be123c; }
-.korapilo-word input { box-shadow:inset 0 -3px #6d28d9; }
-.korapilo-selected { z-index:1; outline:3px solid #6d28d9; outline-offset:1px; }
-.korapilo-action { min-height:44px; padding:7px 10px; border:1px solid #a78bfa; border-radius:9px; background:white; font-size:13px; font-weight:600; cursor:pointer; }
-.korapilo-action:focus-visible,.korapilo-bag:focus-visible,.korapilo-step:focus-visible { outline:3px solid #6d28d9; outline-offset:2px; }
-.korapilo-action[aria-pressed=true] { background:#ede9fe; border-color:#6d28d9; }
+.korapilo-word input { box-shadow:inset 0 -3px var(--korapilo-accent); }
+.korapilo-selected { z-index:1; outline:3px solid var(--korapilo-accent); outline-offset:1px; }
+.korapilo-action { min-height:44px; padding:7px 10px; border:1px solid var(--korapilo-border); border-radius:9px; background:var(--surface-card); color:var(--text-primary); font-size:13px; font-weight:600; cursor:pointer; }
+.korapilo-action:focus-visible,.korapilo-bag:focus-visible,.korapilo-step:focus-visible { outline:3px solid var(--korapilo-accent); outline-offset:2px; }
+.korapilo-action[aria-pressed=true] { background:var(--korapilo-soft); border-color:var(--korapilo-accent); }
 .korapilo-action:disabled { opacity:.5; cursor:default; }
 .korapilo-deck { display:grid; gap:8px; min-width:0; padding-top:4px; }
 .korapilo-deck-content { max-height:min(480px, 60dvh); overflow-y:auto; overscroll-behavior:contain; padding:4px 3px 14px; }
 .korapilo-definitions { display:grid; gap:6px; }
-.korapilo-definition-item { display:grid; gap:4px; width:100%; text-align:left; font-size:13px; line-height:1.4; padding:8px; border:1px solid #d6dde0; border-radius:8px; cursor:pointer; }
-.korapilo-definition-item b { font-size:11px; color:#6d28d9; }
-.korapilo-definition-item[aria-pressed=true] { border-color:#6d28d9; background:#f5f3ff; }
+.korapilo-definition-item { display:grid; gap:4px; width:100%; text-align:left; font-size:13px; line-height:1.4; padding:8px; border:1px solid var(--border-subtle); border-radius:8px; background:var(--surface-card); color:var(--text-primary); cursor:pointer; }
+.korapilo-definition-item b { font-size:12px; color:var(--korapilo-accent); }
+.korapilo-definition-item[aria-pressed=true] { border-color:var(--korapilo-accent); background:var(--korapilo-soft); }
 .korapilo-bags { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:6px; }
-.korapilo-bag { border:1px solid #94a3b8; border-radius:8px; padding:6px; text-align:left; min-height:48px; font-size:13px; cursor:pointer; }
-.korapilo-bag[aria-pressed=true] { outline:2px solid #6d28d9; }
-.korapilo-bag small { display:block; font-size:10px; }
-@media(max-width:899px) {
+.korapilo-bag { border:1px solid #94a3b8; border-radius:8px; padding:6px; text-align:left; min-height:48px; font-size:13px; color:#1B2A32; cursor:pointer; }
+.korapilo-bag[aria-pressed=true] { outline:2px solid var(--korapilo-accent); }
+.korapilo-bag small { display:block; font-size:11px; color:#334155; }
+@media screen and (max-width:1023px) {
   .korapilo-layout { grid-template-columns:minmax(0,1fr); }
-  .korapilo-deck-content { max-height:220px; }
+  .korapilo-deck-content { max-height:240px; }
   .korapilo-shell h2 { font-size:20px; }
   .korapilo-shell>div:first-child>div:first-child>p:first-child { display:none; }
 }
 
 .korapilo-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; }
-.korapilo-timer { font-size:11px; line-height:1.4; text-align:right; }
+.korapilo-timer { font-size:12px; line-height:1.4; text-align:right; }
 .korapilo-timer>p:first-child { font-size:15px; font-weight:700; }
-.korapilo-context { position:sticky; top:4px; z-index:12; background:white; display:grid; gap:6px; padding-block:3px; }
+.korapilo-context { position:sticky; top:4px; z-index:12; background:var(--surface-card); display:grid; gap:6px; padding-block:3px; }
 @media screen and (max-width:1023px) {
   .play-workspace .crossword-spotlight { position:sticky; top:4px; z-index:12; }
 }
@@ -421,15 +472,15 @@
 /* Hitz Ezkutua keeps the six attempts and one keyboard in the play area. */
 .daily-wordle { display:grid; gap:8px; container-type:inline-size; }
 .wordle-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.wordle-hint-toggle { min-height:44px; padding:6px 10px; border:1px solid #bcdde0; border-radius:8px; background:#e6f5f6; color:#0d7a82; font-size:12px; font-weight:700; cursor:pointer; }
+.wordle-hint-toggle { min-height:44px; padding:6px 10px; border:1px solid var(--border-accent); border-radius:8px; background:var(--surface-accent-soft); color:var(--text-accent); font-size:12px; font-weight:700; cursor:pointer; }
 .wordle-workspace { display:grid; gap:8px; align-items:center; }
 .wordle-play-area { min-width:0; }
 .wordle-grid { width:max-content; max-width:100%; gap:4px; --wordle-cell:min(48px, calc((100cqw - (var(--wordle-length) - 1) * 4px) / var(--wordle-length)), max(26px, calc((100dvh - 500px) / 6))); }
 .wordle-entry-area { display:grid; gap:8px; min-width:0; }
 .wordle-entry-area form input,.wordle-entry-area form button { min-height:44px; }
 .daily-wordle summary { min-height:32px; display:list-item; padding-block:6px; cursor:pointer; font-size:12px; }
-.wordle-stats { border-top:1px solid #d6dde0; }
-@media screen and (min-width:900px), screen and (min-width:640px) and (max-height:550px) {
+.wordle-stats { border-top:1px solid var(--border-subtle); }
+@media screen and (min-width:1024px), screen and (min-width:768px) and (max-height:550px) {
   .wordle-workspace { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
   .wordle-grid { --wordle-cell:min(44px, calc((50cqw - 16px - (var(--wordle-length) - 1) * 4px) / var(--wordle-length)), max(26px, calc((100dvh - 230px) / 6))); }
 }
@@ -449,14 +500,14 @@
 @media screen and (max-width:767px), screen and (max-width:1023px) and (max-height:500px) and (pointer:coarse) {
   [data-testid="interactive-game-board"] { padding-bottom:8px; --activity-dock-height:0px; }
   .activity-pager { display:flex; align-items:center; gap:8px; padding-block:4px; }
-  .activity-pager button { min-width:44px; min-height:44px; border:1px solid #bcdde0; border-radius:8px; background:white; cursor:pointer; }
+  .activity-pager button { min-width:44px; min-height:44px; border:1px solid var(--border-accent); border-radius:8px; background:var(--surface-card); color:var(--text-primary); cursor:pointer; }
   .activity-pager button:disabled { opacity:.35; cursor:default; }
-  .activity-pager select { min-width:0; flex:1; min-height:44px; border:1px solid #bcdde0; border-radius:8px; padding:6px; background:white; }
+  .activity-pager select { min-width:0; flex:1; min-height:44px; border:1px solid var(--border-accent); border-radius:8px; padding:6px; background:var(--surface-card); color:var(--text-primary); }
   .game-match-hud>.flex { gap:8px; }
-  .responsive-board .game-actions { position:relative; z-index:10; width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; gap:6px; padding:6px; background:#fff; border:1px solid #bcdde0; border-radius:12px; box-shadow:0 -3px 14px #1b2a321a; }
+  .responsive-board .game-actions { position:relative; z-index:10; width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; gap:6px; padding:6px; background:var(--surface-card); border:1px solid var(--border-accent); border-radius:12px; box-shadow:0 -3px 14px rgba(10, 20, 24, 0.14); }
   .game-actions .dock-feedback { grid-column:1/-1; max-height:72px; overflow-y:auto; font-size:12px; }
-  .game-extra-actions>summary { display:flex; align-items:center; justify-content:center; min-height:44px; cursor:pointer; border:1px solid #d6dde0; border-radius:8px; }
-  .game-extra-actions[open]>div { position:absolute; bottom:100%; right:0; padding:8px; background:white; border:1px solid #d6dde0; border-radius:10px; box-shadow:0 -2px 8px #1b2a321a; }
+  .game-extra-actions>summary { display:flex; align-items:center; justify-content:center; min-height:44px; cursor:pointer; border:1px solid var(--border-subtle); border-radius:8px; }
+  .game-extra-actions[open]>div { position:absolute; bottom:100%; right:0; padding:8px; background:var(--surface-card); border:1px solid var(--border-subtle); border-radius:10px; box-shadow:0 -2px 8px rgba(10, 20, 24, 0.18); }
   .game-extra-actions[open]>div { width:max-content; max-width:min(100%, calc(100vw - 32px)); flex-wrap:wrap; justify-content:flex-end; }
   .game-extra-actions[open]>div>button { min-width:0; max-width:100%; white-space:normal; }
   [data-mobile-keyboard=true] .game-actions { position:relative; inset:auto; }
@@ -468,7 +519,7 @@
   .connections-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
   .connections-grid>button { min-height:66px; padding:5px 3px; border-radius:9px; }
   .connections-grid>button>span { font-size:11px; letter-spacing:0; overflow-wrap:anywhere; }
-  .connections-dock { position:relative; z-index:1; background:white; border:1px solid #e2d9c8; border-radius:10px; padding:8px; gap:8px; }
+  .connections-dock { position:relative; z-index:1; background:var(--surface-card); border:1px solid var(--border-hairline); border-radius:10px; padding:8px; gap:8px; }
   .connections-dock>div { gap:5px; }
   .connections-dock button { min-height:44px; padding:6px 8px; }
   .expression-workspace { display:flex; flex-direction:column; gap:8px; }
@@ -497,7 +548,7 @@
 .wordle-workspace { position:relative; }
 .wordle-play-area { position:relative; }
 .wordle-board-input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:text; font-size:16px; }
-.wordle-play-area:focus-within .wordle-grid { outline:2px solid #0d7a82; outline-offset:3px; border-radius:6px; }
+.wordle-play-area:focus-within .wordle-grid { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:6px; }
 .wordle-native-input { margin-top:8px; }
 @media screen and (max-width:767px) and (min-height:501px) {
   #main-content:has(.daily-wordle) { padding-inline:8px; padding-top:4px; }
@@ -517,11 +568,11 @@
   .visual-mode-nav>button { min-width:0; min-height:44px; padding:6px; }
   .visual-game-filters { grid-template-columns:minmax(0,1fr); }
   [data-testid="visual-identify"] .w-36 { width:120px; height:120px; }
-  [data-testid="visual-crossword"] .visual-crossword-clues { position:sticky; top:4px; background:white; z-index:12; }
+  [data-testid="visual-crossword"] .visual-crossword-clues { position:sticky; top:4px; background:var(--surface-card); z-index:12; }
 }
 
 .wordle-grid>[data-wordle-active=true] { border-color:#93bdbf; }
-.wordle-grid>[data-wordle-cursor=true] { border-color:#0d7a82; box-shadow:inset 0 0 0 1px #0d7a82; }
+.wordle-grid>[data-wordle-cursor=true] { border-color:var(--focus-ring); box-shadow:inset 0 0 0 1px var(--focus-ring); }
 @media screen and (max-width:767px) {
   [data-testid="visual-crossword"]>div.no-print { display:flex; flex-direction:column; }
   [data-testid="visual-crossword"]>div.no-print>.activity-pager { order:1; }
@@ -536,6 +587,120 @@
   [data-testid="interactive-game-board"]:has(.dock-feedback):not([data-mobile-keyboard=true]) { padding-bottom:8px; --activity-dock-height:0px; }
   .game-actions .dock-feedback { max-height:48px; }
   [data-testid="visual-crossword"] { padding-bottom:8px; }
-  .visual-crossword-controls { position:relative; z-index:10; background:white; border:1px solid #bcdde0; border-radius:12px; padding:6px; }
+  .visual-crossword-controls { position:relative; z-index:10; background:var(--surface-card); border:1px solid var(--border-accent); border-radius:12px; padding:6px; }
   .visual-crossword-controls button { flex:1; min-width:0; font-size:12px; padding:6px; }
 }
+
+/* Neutral light backing for clinical SVGs and anatomical diagrams so dark mode never distorts anatomy. */
+.visual-illustration-stage {
+  background-color: var(--illustration-stage);
+  border-radius: 0.75rem;
+}
+
+/* =========================================================================
+   OSAHITZ DARK THEME (screen only — print sheets remain crisp paper light)
+   ========================================================================= */
+@media screen {
+  html[data-theme="dark"] body {
+    background-color: var(--surface-app) !important;
+    color: var(--text-primary) !important;
+  }
+
+  html[data-theme="dark"] .app-top-header,
+  html[data-theme="dark"] footer,
+  html[data-theme="dark"] .phone-bottom-navigation {
+    background-color: var(--surface-card) !important;
+    border-color: var(--border-subtle) !important;
+  }
+
+  /* Semantic dark surface & ink adaptation for interactive views, explicitly protecting print previews */
+  html[data-theme="dark"] :where(.bg-white):not(.print-sheet):not(.print-sheet *):not(.visual-print-sheet):not(.visual-print-sheet *):not(.atlas-print-sheet):not(.atlas-print-sheet *) {
+    background-color: var(--surface-card);
+  }
+  html[data-theme="dark"] :where(.bg-\[\#FBF7F0\]):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--surface-app);
+  }
+  html[data-theme="dark"] :where(.bg-\[\#F3EBDD\], .bg-\[\#F3EBDD\]\/80, .bg-\[\#F1F5F5\], .bg-\[\#F4F9F9\]):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--surface-subtle);
+  }
+  html[data-theme="dark"] :where(.bg-\[\#EFE6D6\]):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--surface-control);
+  }
+  html[data-theme="dark"] :where(.bg-\[\#E6F5F6\], .bg-\[\#E6F5F6\]\/60, .bg-\[\#E6F5F6\]\/70, .bg-\[\#E6F5F6\]\/75, .bg-\[\#E6F5F6\]\/80):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--surface-accent-soft);
+  }
+  html[data-theme="dark"] :where(.bg-\[\#FFFBEB\], .bg-\[\#FEF3C7\], .bg-\[\#FEF3C7\]\/75):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--surface-warm-soft);
+  }
+  html[data-theme="dark"] :where(.bg-\[\#E6F6F0\], .bg-\[\#D1FAE5\]):not(.print-sheet):not(.print-sheet *) {
+    background-color: #123328;
+  }
+  html[data-theme="dark"] :where(.bg-\[\#FEF2F2\]):not(.print-sheet):not(.print-sheet *) {
+    background-color: #36181A;
+  }
+  html[data-theme="dark"] :where(.bg-\[\#EDE9FE\]):not(.print-sheet):not(.print-sheet *) {
+    background-color: #261E40;
+  }
+
+  /* Text colors with WCAG AA+ contrast on dark surfaces */
+  html[data-theme="dark"] :where(.text-\[\#1B2A32\], .text-\[\#172026\]):not(.print-sheet):not(.print-sheet *):not(.korapilo-cell):not(.korapilo-cell *):not(.korapilo-bag):not(.korapilo-bag *) {
+    color: var(--text-primary);
+  }
+  html[data-theme="dark"] :where(.text-\[\#51646F\], .text-\[\#52626D\], .text-\[\#31545B\], .text-slate-600):not(.print-sheet):not(.print-sheet *) {
+    color: var(--text-secondary);
+  }
+  html[data-theme="dark"] :where(.text-\[\#0D7A82\], .text-\[\#095C63\], .text-\[\#0E4D52\]):not(.print-sheet):not(.print-sheet *) {
+    color: var(--text-accent);
+  }
+  html[data-theme="dark"] :where(.text-\[\#92400E\], .text-\[\#78350F\]):not(.print-sheet):not(.print-sheet *) {
+    color: #FCD34D;
+  }
+  html[data-theme="dark"] :where(.text-\[\#065F46\], .text-\[\#15805E\]):not(.print-sheet):not(.print-sheet *) {
+    color: #5EEAD4;
+  }
+  html[data-theme="dark"] :where(.text-\[\#5B21B6\], .text-violet-700):not(.print-sheet):not(.print-sheet *) {
+    color: #C4B5FD;
+  }
+  html[data-theme="dark"] :where(.text-\[\#991B1B\]):not(.print-sheet):not(.print-sheet *) {
+    color: #FCA5A5;
+  }
+
+  /* Borders */
+  html[data-theme="dark"] :where(.border-\[\#D6DDE0\], .border-\[\#E5EAEC\], .border-\[\#DCE2E5\]):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--border-subtle);
+  }
+  html[data-theme="dark"] :where(.border-\[\#E2D9C8\], .border-\[\#F1E8D8\]):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--border-hairline);
+  }
+  html[data-theme="dark"] :where(.border-\[\#BCDDE0\]):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--border-accent);
+  }
+  html[data-theme="dark"] :where(.border-\[\#1B2A32\]):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--border-strong);
+  }
+
+  /* Preserve dark ink on bright yellow/gold active tiles (e.g. crossword cursor cell) */
+  html[data-theme="dark"] .bg-\[\#F2A922\] {
+    color: #1B2A32 !important;
+  }
+
+  /* Preserve clean light stage behind clinical diagrams & icons (never invert anatomy!) */
+  html[data-theme="dark"] .atlas-diagram,
+  html[data-theme="dark"] [data-testid="visual-card"] img,
+  html[data-theme="dark"] [data-testid="visual-detail"] img,
+  html[data-theme="dark"] [data-testid="visual-identify"] img,
+  html[data-theme="dark"] [data-testid="dictionary-entry"] img {
+    background-color: var(--illustration-stage);
+    border-radius: 0.5rem;
+    padding: 0.25rem;
+  }
+
+  /* Explicit paper protection for print preview sheets even when user has Dark mode active */
+  html[data-theme="dark"] .print-sheet,
+  html[data-theme="dark"] .visual-print-sheet,
+  html[data-theme="dark"] .atlas-print-sheet {
+    background-color: #FFFFFF !important;
+    color: #1B2A32 !important;
+  }
+}
+

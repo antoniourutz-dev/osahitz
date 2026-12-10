@@ -51,6 +51,7 @@ import {
   type DiscoveredWordRecord,
 } from './storage/discoveredWords';
 import {
+  addDaysIso,
   evaluateSpacedReview,
   loadSrsStore,
   recordDifficultInSrs,
@@ -58,6 +59,12 @@ import {
   saveSrsStore,
   type SrsStore,
 } from './storage/spacedRepetition';
+import {
+  applyThemeToDocument,
+  loadThemePreference,
+  saveThemePreference,
+  type ThemePreference,
+} from './storage/themePreference';
 import {
   loadLastActivePlayGame,
   loadGameDraft,
@@ -83,7 +90,7 @@ import { publicSourceText } from './utils/publicText';
 import { OsahitzLogo } from './components/OsahitzLogo';
 import { AchievementToast } from './components/AchievementToast';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { StatusBanner } from './components/ui/OsahitzUI';
+import { StatusBanner, ThemeToggle } from './components/ui/OsahitzUI';
 import { HomeView } from './components/HomeView';
 import { chooseResumableGame, quickGameCount } from './utils/learningNavigation';
 import type { SolvedMetrics } from './components/GameBoardInteractive';
@@ -159,8 +166,13 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [discoveredWords, setDiscoveredWords] = useState<DiscoveredWordRecord[]>(() =>
     loadDiscoveredWords()
   );
+  const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference());
   const [srsStore, setSrsStore] = useState<SrsStore>(() => loadSrsStore());
   const srsSummary = useMemo(() => evaluateSpacedReview(srsStore, discoveredWords), [srsStore, discoveredWords]);
+  const tomorrowReviewCount = useMemo(
+    () => evaluateSpacedReview(srsStore, discoveredWords, addDaysIso(getTodayIsoDate(), 1)).dueWords.length,
+    [srsStore, discoveredWords]
+  );
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
@@ -313,6 +325,16 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     document.title = lang === 'eu' ? 'Osahitz — Osasun euskara ikasteko' : 'Osahitz — Aprende euskera sanitario';
     try{localStorage.setItem('osahitz_ui_lang',lang);}catch{/* preference is optional */}
   }, [lang]);
+
+  useEffect(() => {
+    saveThemePreference(themePref);
+    applyThemeToDocument(themePref);
+    if (themePref !== 'auto' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (ev: MediaQueryListEvent) => applyThemeToDocument('auto', ev.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, [themePref]);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -788,10 +810,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           ...discoveredWords.filter((w) => !srsSummary.dueWords.some((d) => d.code === w.code)),
         ];
     const preferredCodes = prioritized.slice(0, 14).map((w) => w.code);
-    if (preferredCodes.length < 4) {
+    if (preferredCodes.length === 0) {
       setApplicationError(lang === 'eu'
-        ? 'Errepaso espaziatua hasteko, gutxienez lau hitz behar dira zure bilduman.'
-        : 'El repaso espaciado necesita al menos cuatro palabras en tu colección.');
+        ? 'Oraindik ez dago errepasatzeko hitzik zure bilduman.'
+        : 'Todavía no hay palabras en tu colección para repasar.');
       return;
     }
     const meta = getGameMeta('gurutzegrama');
@@ -808,13 +830,13 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           : 'Repaso espaciado · Palabras recomendadas',
         selectedGroupIds: allGroupIds(),
         selectedSpecialtyCodes: [],
-        wordCount: Math.min(meta.defaultCount, preferredCodes.length),
+        wordCount: Math.max(4, Math.min(meta.defaultCount, preferredCodes.length >= 4 ? preferredCodes.length : 6)),
         difficulty: 'ertaina',
         includePhrases: false,
         clueLang: 'eu',
         excludedCodes: globalExcludedCodes,
         includedCodes: preferredCodes,
-        restrictToIncludedCodes: true,
+        restrictToIncludedCodes: preferredCodes.length >= 4,
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
@@ -968,9 +990,11 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => navigateSection(id)}
                     className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+                      id === 'generator' ? 'ml-1 pl-4 border-l border-l-[#E2D9C8] ' : ''
+                    }${
                       isActive
-                        ? 'border-[#E85D4A] text-[#1B2A32]'
-                        : 'border-transparent hover:text-[#1B2A32]'
+                        ? 'border-b-[#E85D4A] text-[#1B2A32]'
+                        : 'border-b-transparent hover:text-[#1B2A32]'
                     }`}
                   >
                     {label}
@@ -979,8 +1003,9 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               })}
             </nav>
 
-            {/* Zone 3: Compact EU|ES toggle + 1 primary CTA */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            {/* Zone 3: Theme selector (Light/Dark/Auto) + Compact EU|ES toggle */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <ThemeToggle preference={themePref} lang={lang} onChange={setThemePref} />
               <div
                 className="flex items-center gap-0.5 bg-[#EFE6D6] p-0.5 rounded-lg"
                 role="group"
@@ -1125,7 +1150,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             }
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
-          discoveredCount={discoveredWords.length} dueReviewCount={srsSummary.dueWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
+          discoveredCount={discoveredWords.length} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}

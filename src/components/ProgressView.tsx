@@ -47,7 +47,7 @@ export function ProgressView({lang,progress,discoveredWords,srsStore={},onStartD
             </p>
           )}
         </div>
-        {onStartSpacedReview&&(reviewSummary.dueWords.length>=4||discoveredWords.length>=4)&&(
+        {onStartSpacedReview&&(reviewSummary.dueWords.length>=1||discoveredWords.length>=1)&&(
           <button type="button" data-testid="start-spaced-review" onClick={onStartSpacedReview} className="tile-btn min-h-11 inline-flex items-center gap-2 bg-[#0D7A82] text-white px-4 py-2 text-xs sm:text-sm font-bold hover:bg-[#095C63] cursor-pointer">
             <RotateCcw className="w-4 h-4" aria-hidden="true"/>
             {lang==='eu'?'Errepaso saioa hasi':'Iniciar repaso'}

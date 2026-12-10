@@ -28,6 +28,18 @@ export function dailyWordleStatus(date:string, storage?:Pick<Storage,'getItem'>)
     return raw.guesses.length>0||raw.hint===true?'playing':'new';
   }catch{return 'new';}
 }
+export function dailyWordleMarks(date:string, storage?:Pick<Storage,'getItem'>):Array<Array<'exact'|'present'|'absent'>>{
+  try {
+    const source=storage||(typeof window!=='undefined'?window.localStorage:undefined);
+    const raw=JSON.parse(source?.getItem('osahitz_wordle_v1:'+date)||'null');
+    if(!raw||!Array.isArray(raw.marks))return [];
+    return raw.marks
+      .filter((row:unknown):row is Array<'exact'|'present'|'absent'> =>
+        Array.isArray(row)&&row.every((m)=>m==='exact'||m==='present'||m==='absent')
+      )
+      .slice(0,6);
+  }catch{return [];}
+}
 export function chooseResumableGame(active:GameInstance|null,previous:GameInstance|null,solvedIds:readonly string[],hasDraft:(id:string)=>boolean):GameInstance|null{
   const candidate=active?.gameType==='hitz_ezkutua'||!active?previous:active;
   return candidate&&candidate.gameType!=='hitz_ezkutua'&&isAvailableGame(candidate.gameType)&&!solvedIds.includes(candidate.id)&&hasDraft(gameDraftKey(candidate))?candidate:null;

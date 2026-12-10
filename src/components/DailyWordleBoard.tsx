@@ -61,7 +61,8 @@ export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefres
   },[board]);
   const persist=(next:WordleSession)=>{
     current.current=next;setSession(next);
-    try{localStorage.setItem(STORAGE+board.playDate,JSON.stringify(next));setStorageOK(true);}catch{setStorageOK(false);}
+    const marks=next.guesses.map((g)=>wordleFeedback(board.word,g));
+    try{localStorage.setItem(STORAGE+board.playDate,JSON.stringify({...next,marks}));setStorageOK(true);}catch{setStorageOK(false);}
   };
   const submit=(e:React.FormEvent)=>{
     e.preventDefault();
