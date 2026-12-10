@@ -119,9 +119,9 @@ async function testApp(page,label){
   const definition=page.getByTestId('korapilo-definition');
   await definition.waitFor();
   const firstDefinition=await definition.textContent();
-  await page.getByRole('button',{name:'Hurrengo hitza',exact:true}).click();
+  await page.getByRole('button',{name:'Palabra siguiente',exact:true}).click();
   assert.notEqual(await definition.textContent(),firstDefinition,label+' Basque definition follows selected word');
-  assert.match(await page.locator('.korapilo-header').textContent(),/0 laguntza/,label+' definitions are free');
+  assert.match(await page.locator('.korapilo-header').textContent(),/0 ayudas/,label+' definitions are free');
   assert.equal(await page.getByRole('button',{name:'Gaztelaniaz',exact:true}).count(),0);
   assert.equal(await page.locator('.korapilo-context').evaluate(el=>getComputedStyle(el).position),'sticky');
   await checkPage(page,label+' korapilo definitions');
@@ -153,6 +153,9 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Osahitz',exact:true}).click();
   await page.getByTestId('learning-home').waitFor();
   await page.getByTestId('resume-game').waitFor();
+  await page.reload();
+  await page.getByTestId('resume-game').waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'),'es',label+' interface preference survives reload');
   await page.getByTestId('resume-game').click();
   await field.waitFor();
   await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
@@ -349,7 +352,8 @@ async function fixtures(page,label){
       assert.ok(hint&&grid&&hint.y+hint.height<=grid.y+1,label+' hint does not overlap grid');
       await page.getByRole('button',{name:/Definición/}).click();
       await page.getByText(/Palabras admitidas · /).click();
-      assert.ok(await page.getByTestId('wordle-allowed-list').getByText('ABERE',{exact:true}).isVisible());
+      await page.getByTestId('wordle-allowed-list').getByText('ABERE',{exact:true}).waitFor({state:'visible'});
+      await page.getByTestId('wordle-allowed-list').getByText('BURUA',{exact:true}).waitFor({state:'visible'});
       await page.getByText(/Palabras admitidas · /).click();
       const gridHeight=await page.getByTestId('wordle-grid').evaluate(el=>el.getBoundingClientRect().height);
       assert.ok(gridHeight<=Math.max(310,page.viewportSize().height-380),label+' Wordle grid uses available height');

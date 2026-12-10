@@ -101,7 +101,7 @@ test('Wordle keyboard preserves the strongest known status across duplicate lett
  const c=activityFixture();assert.equal(WORDLE_GENERAL_GUESSES.length,740);
  assert.equal(new Set(WORDLE_GENERAL_GUESSES).size,740);
  assert.ok(WORDLE_GENERAL_GUESSES.every(w=>/^[A-Z]{5}$/.test(w)));
- assert.ok(wordleDictionary(c,5).includes('ABERE'));assert.ok(wordleDictionary(c,5).includes('DOINU'));assert.ok(wordleDictionary(c,5).includes('JAUZI'));assert.ok(wordleDictionary(c,5).includes('ZORTE'));assert.ok(!wordleDictionary(c,6).includes('ABERE'));
+ assert.ok(wordleDictionary(c,5).includes('BURUA'));assert.ok(!wordleDictionary(c,5).includes('OSASU'));assert.ok(wordleDictionary(c,5).includes('ABERE'));assert.ok(wordleDictionary(c,5).includes('DOINU'));assert.ok(wordleDictionary(c,5).includes('JAUZI'));assert.ok(wordleDictionary(c,5).includes('ZORTE'));assert.ok(!wordleDictionary(c,6).includes('ABERE'));
  const game=generateGame(c,config('hitz_ezkutua'));
  if(game.board.kind!=='hitz_ezkutua')throw Error('wrong board');
  assert.ok(isWordleGuessAllowed(game.board,'ABERE'));assert.ok(isWordleGuessAllowed(game.board,'DOINU'));assert.notEqual(game.board.word,'ABERE');

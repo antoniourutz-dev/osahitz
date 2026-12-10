@@ -82,7 +82,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const keyboardOpen=useKeyboardOpen(phoneLayout);
   const dailyRequest = useRef(0);
   const [dailyLoading, setDailyLoading] = useState(false);
-  const [lang, setLang] = useState<UILang>('eu');
+  const [lang, setLang] = useState<UILang>(()=>{try{return localStorage.getItem('osahitz_ui_lang')==='es'?'es':'eu';}catch{return 'eu';}});
   const [section, setSection] = useState<AppSection>('home');
   const [visualStart, setVisualStart] = useState<'dictionary'|'identify'>('dictionary');
   const [visualReturn, setVisualReturn] = useState<AppSection>('dictionary');
@@ -177,7 +177,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; try{localStorage.setItem('osahitz_ui_lang',lang);}catch{/* preference is optional */} }, [lang]);
 
   useEffect(() => {
     if (!focusMode) return;

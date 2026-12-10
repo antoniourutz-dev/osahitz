@@ -27,7 +27,10 @@ export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
     .map(e=>e.lemma_eu.trim().toUpperCase()));
   const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)).map(e=>e.lemma_eu.trim().toUpperCase()));
   const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!held.has(word)||clinical.has(word)):[];
-  return [...new Set([...clinical,...general])].sort();
+  // Explicitly reviewed inflected guess (buru + definite singular -a).
+  // Do not generate arbitrary inflections or use them as daily solutions.
+  const inflected=length===5&&!held.has('BURUA')&&!held.has('BURU')?['BURUA']:[];
+  return [...new Set([...clinical,...general,...inflected])].sort();
 }
 export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{
   return /^[A-Z]+$/.test(guess)&&guess.length===board.length&&Array.isArray(board.allowedGuesses)&&board.allowedGuesses.includes(guess);

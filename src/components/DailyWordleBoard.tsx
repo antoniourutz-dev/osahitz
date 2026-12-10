@@ -32,7 +32,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const [guess,setGuess]=useState('');
   const [notice,setNotice]=useState('');
   const [hintOpen,setHintOpen]=useState(false);
-  const [allowedOpen,setAllowedOpen]=useState(false);
   const [nativeKeyboard,setNativeKeyboard]=useState(false);
   const [expired,setExpired]=useState(()=>madridDate()!==board.playDate);
   const [storageOK,setStorageOK]=useState(true);
@@ -96,10 +95,10 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const keyboardFeedback=wordleKeyboardFeedback(board.word,session.guesses);
   const typeLetter=(letter:string)=>{setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
   return <section data-testid="daily-wordle-board" className="responsive-board daily-wordle mx-auto w-full max-w-3xl" style={{'--wordle-length':board.length} as CSSProperties}>
-    <header className="wordle-heading"><div><h2 className="font-display text-lg font-extrabold">Hitz Ezkutua</h2><p className="text-xs text-[#51646F]">{board.playDate} · <span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></p></div>
-      {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint)persist({...current.current,hint:true});setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición'}{session.hint?' ✓':' (+1)'}</button>}
+    <header className="wordle-heading"><div><h2 className="font-display text-lg font-extrabold">{eu?'Hitz Ezkutua':'Palabra oculta'}</h2><p className="text-xs text-[#51646F]">{board.playDate} · <span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></p></div>
+      {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint)persist({...current.current,hint:true});setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición en euskera'}{session.hint?' ✓':' (+1)'}</button>}
     </header>
-    {hintOpen&&<p data-testid="wordle-definition" className="rounded-lg bg-[#E6F5F6] px-3 py-2 text-sm">{board.clue.definition_eu}</p>}
+    {hintOpen&&<p data-testid="wordle-definition" lang="eu" className="rounded-lg bg-[#E6F5F6] px-3 py-2 text-sm">{board.clue.definition_eu}</p>}
     <form onSubmit={submit} className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
     <div className="wordle-play-area">
     <div data-testid="wordle-grid" className="wordle-grid mx-auto grid" style={{gridTemplateColumns:'repeat('+board.length+', var(--wordle-cell))'}}>
@@ -147,6 +146,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     </div>
     <p className="text-xs text-[#51646F]">{eu?'Estatistikak gailu honetako nabigatzailean gordetzen dira.':'Las estadísticas se guardan en este navegador.'}</p>
     </details>
-    {<details className="text-xs text-[#51646F]" onToggle={e=>setAllowedOpen(e.currentTarget.open)}><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary>{allowedOpen&&<ul data-testid="wordle-allowed-list" aria-label={eu?'Onartutako hitzak':'Palabras admitidas'} className="grid grid-cols-3 sm:grid-cols-5 gap-1 max-h-56 overflow-y-auto p-2 border rounded-lg">{board.allowedGuesses.map(word=><li key={word}>{word}</li>)}</ul>}{board.length===5&&<p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p>}</details>}
+    {<details className="text-xs text-[#51646F]"><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary>{<ul data-testid="wordle-allowed-list" aria-label={eu?'Onartutako hitzak':'Palabras admitidas'} className="grid grid-cols-3 sm:grid-cols-5 gap-1 max-h-56 overflow-y-auto p-2 border rounded-lg">{board.allowedGuesses.map(word=><li key={word}>{word}</li>)}</ul>}{board.length===5&&<p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p>}</details>}
   </section>;
 }

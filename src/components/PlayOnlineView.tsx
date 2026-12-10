@@ -524,7 +524,7 @@ export function PlayOnlineView({
                         {isDaily?(lang==='eu'?'Gaurko hitza':'Palabra del día'):t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}
                       </p>
                       <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
-                        {isDaily?'Hitz Ezkutua':activePlayGame.title}
+                        {isDaily?(lang==='eu'?'Hitz Ezkutua':'Palabra oculta'):activePlayGame.title}
                       </h2>
                     </div>
                   </div>

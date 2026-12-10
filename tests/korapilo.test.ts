@@ -69,3 +69,9 @@ test('challenge links reproduce board and UI exposes numbered regions and learni
   }
   assert.match(html,/aria-label="\d+\. errenkada/);assert.match(html,/CC BY 3.0/);
 });
+
+test('Korapilo localizes controls without translating the learning definitions',()=>{
+ const game=generateGame(corpus,config);
+ const html=renderToStaticMarkup(createElement(KorapiloBoard,{game,lang:'es'}));
+ assert.match(html,/Palabra siguiente/);assert.match(html,/Comprobar/);assert.match(html,/aria-label="Fila \d+/);assert.match(html,/Definiciones en euskera/);assert.doesNotMatch(html,/aria-label="Hurrengo hitza"/);
+});
