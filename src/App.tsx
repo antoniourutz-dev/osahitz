@@ -617,6 +617,12 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     section === 'review' ||
     section === 'print';
 
+  useEffect(() => {
+    if (isStudioSection) {
+      void import('./components/MagazineBuilderView');
+    }
+  }, [isStudioSection]);
+
   const studioSecondaryNav: { id: AppSection; label: string }[] =
     lang === 'eu'
       ? [
