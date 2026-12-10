@@ -1,58 +1,175 @@
-import { useMemo, useState } from 'react';
-import { Award, Calendar, CheckCircle2, Flame, Lock, Play, RotateCcw, Search, Star, Zap } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Award, Calendar, CalendarPlus, CheckCircle2, Download, Flame, Lock, Play, RotateCcw, Search, Star, Upload, Zap } from 'lucide-react';
 import type { UILang } from '../types/osasun';
 import { buildLast30DaysActivity, evaluatePlayerAchievements, getPlayerRank, type PlayerProgress } from '../storage/playerProgress';
 import { filterDiscoveredWords, type DiscoveredWordRecord } from '../storage/discoveredWords';
 import { evaluateSpacedReview, type SrsStore } from '../storage/spacedRepetition';
+import { evaluateSpecialtyCollections, evaluateWeeklyGoal, type WeeklyGoalConfig } from '../storage/weeklyGoals';
+import { downloadStudyReminderIcs } from '../utils/reminders';
+import { ProgressBar } from './ui/OsahitzUI';
+
 interface Props {
-  lang:UILang;progress:PlayerProgress;discoveredWords:DiscoveredWordRecord[];
-  srsStore?:SrsStore;
-  onStartDailyChallenge:()=>void;onPracticeDiscoveredWords:(onlyDifficult?:boolean)=>void;onStartSpacedReview?:()=>void;onToggleWordDifficult:(code:string)=>void;
+  lang: UILang;
+  progress: PlayerProgress;
+  discoveredWords: DiscoveredWordRecord[];
+  srsStore?: SrsStore;
+  weeklyGoal?: WeeklyGoalConfig;
+  onChangeWeeklyGoal?: (next: WeeklyGoalConfig) => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (rawJson: string) => { ok: boolean; message: string };
+  onStartDailyChallenge: () => void;
+  onPracticeDiscoveredWords: (onlyDifficult?: boolean) => void;
+  onStartSpacedReview?: () => void;
+  onToggleWordDifficult: (code: string) => void;
 }
-export function ProgressView({lang,progress,discoveredWords,srsStore={},onStartDailyChallenge,onPracticeDiscoveredWords,onStartSpacedReview,onToggleWordDifficult}:Props){
+export function ProgressView({
+  lang,
+  progress,
+  discoveredWords,
+  srsStore = {},
+  weeklyGoal = { targetDays: 3 },
+  onChangeWeeklyGoal,
+  onExportBackup,
+  onImportBackup,
+  onStartDailyChallenge,
+  onPracticeDiscoveredWords,
+  onStartSpacedReview,
+  onToggleWordDifficult,
+}: Props){
+  const eu = lang === 'eu';
   const [passportTab,setPassportTab]=useState<'badges'|'album'>('badges');
   const [albumQuery,setAlbumQuery]=useState('');
   const [onlyDifficultAlbum,setOnlyDifficultAlbum]=useState(false);
   const [albumLimit,setAlbumLimit]=useState(48);
+  const [backupNotice,setBackupNotice]=useState<{ok:boolean;text:string}|null>(null);
+  const fileInputRef=useRef<HTMLInputElement>(null);
   const difficultCount=discoveredWords.filter(w=>w.difficult).length;
   const activityDays=buildLast30DaysActivity(progress.playedDates||[]);
   const achievements=evaluatePlayerAchievements(progress);
   const unlockedAchievements=achievements.filter(a=>a.unlocked).length;
   const rank=getPlayerRank(progress.totalPoints);
   const reviewSummary=useMemo(()=>evaluateSpacedReview(srsStore,discoveredWords),[srsStore,discoveredWords]);
+  const weeklySummary=useMemo(()=>evaluateWeeklyGoal(progress.playedDates||[],weeklyGoal.targetDays),[progress.playedDates,weeklyGoal.targetDays]);
+  const specialtyCollections=useMemo(()=>evaluateSpecialtyCollections(discoveredWords),[discoveredWords]);
+  const weekdayLabels=eu?['Al','As','Az','Og','Or','Lr','Ig']:['L','M','X','J','V','S','D'];
   return <div data-testid="learning-progress" className="max-w-5xl mx-auto space-y-5 pb-12">
-    <header className="space-y-2"><h1 className="font-display text-3xl font-extrabold">{lang==='eu'?'Nire aurrerapena':'Mi progreso'}</h1><p className="text-sm text-[#51646F]">{lang==='eu'?'Zure hiztegia, errepaso espaziatua eta ikasteko ohitura.':'Tu vocabulario, repaso espaciado y hábito de aprendizaje.'}</p></header>
+    <header className="space-y-2"><h1 className="font-display text-3xl font-extrabold">{eu?'Nire aurrerapena':'Mi progreso'}</h1><p className="text-sm text-[#51646F]">{eu?'Zure hiztegia, errepaso espaziatua eta ikasteko ohitura.':'Tu vocabulario, repaso espaciado y hábito de aprendizaje.'}</p></header>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {[[lang==='eu'?'Hitzak':'Palabras',discoveredWords.length],[lang==='eu'?'Amaitutako partidak':'Partidas completadas',progress.totalSolved],[lang==='eu'?'Bolada':'Racha',progress.streakDays],[lang==='eu'?'Puntuak':'Puntos',progress.totalPoints]].map(([label,n])=><div key={label} className="rounded-2xl border border-[#D6DDE0] bg-white p-4"><p className="text-xs text-[#51646F]">{label}</p><p className="font-display text-2xl font-extrabold tabular-nums">{n}</p></div>)}
+      {[[eu?'Hitzak':'Palabras',discoveredWords.length],[eu?'Amaitutako partidak':'Partidas completadas',progress.totalSolved],[eu?'Bolada':'Racha',progress.streakDays],[eu?'Puntuak':'Puntos',progress.totalPoints]].map(([label,n])=><div key={label} className="rounded-2xl border border-[#D6DDE0] bg-white p-4"><p className="text-xs text-[#51646F]">{label}</p><p className="font-display text-2xl font-extrabold tabular-nums">{n}</p></div>)}
     </div>
-    <p className="text-sm font-semibold text-[#0D7A82]">{lang==='eu'?'Maila':'Nivel'} {rank.level} · {lang==='eu'?rank.title_eu:rank.title_es}</p>
-    {discoveredWords.length>0&&(
-      <section data-testid="spaced-review-panel" className="rounded-2xl border border-[#BCDDE0] bg-[#E6F5F6]/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0 flex-1">
-          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#095C63]">{lang==='eu'?'Errepaso espaziatua':'Repaso espaciado'}</p>
-          <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
-            {reviewSummary.dueWords.length>0
-              ? (lang==='eu'?`${reviewSummary.dueWords.length} hitz gaur errepasatzeko`:`${reviewSummary.dueWords.length} palabras recomendadas hoy`)
-              : (lang==='eu'?'Eguneko errepasoa eguneratuta dago':'Tu repaso diario está al día')}
+    <div className="rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="font-bold text-[#0D7A82]">{eu?'Maila':'Nivel'} {rank.level}/10 · {eu?rank.title_eu:rank.title_es}</p>
+        <span className="text-xs font-mono text-[#51646F] tabular-nums">
+          {rank.nextLevelPoints !== null
+            ? `${progress.totalPoints} / ${rank.nextLevelPoints} ${eu ? 'puntu' : 'pts'}`
+            : eu ? 'Maila gorena lortuta ✓' : 'Nivel máximo alcanzado ✓'}
+        </span>
+      </div>
+      <ProgressBar value={rank.pctToNext} max={100} label={eu ? 'Hurrengo mailarako aurrerapena' : 'Progreso al siguiente nivel'} />
+    </div>
+
+    {/* Flexible Weekly Goal & Voluntary Calendar Reminder (ICS) */}
+    <section data-testid="weekly-goal-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">{eu?'Asteko helburu malgua':'Objetivo semanal flexible'}</p>
+          <h2 className="font-display text-lg font-extrabold text-[#1B2A32] tabular-nums">
+            {weeklySummary.activeDays}/{weeklySummary.targetDays} {eu?'egun aste honetan':'días esta semana'}{weeklySummary.completed?' ✓':''}
           </h2>
-          <p className="text-xs text-[#31545B] tabular-nums">
-            {lang==='eu'
-              ? `Finkatuta: ${reviewSummary.masteredCount} · Ikasten: ${reviewSummary.learningCount} · Errepikakorrak: ${reviewSummary.recurrentWords.length}`
-              : `Consolidadas: ${reviewSummary.masteredCount} · En práctica: ${reviewSummary.learningCount} · Recurrentes: ${reviewSummary.recurrentWords.length}`}
-          </p>
-          {reviewSummary.recurrentWords.length>0&&(
-            <p className="text-xs text-[#51646F]">
-              <strong>{lang==='eu'?'Indartzeko hitzak: ':'Términos a reforzar: '}</strong>
-              {reviewSummary.recurrentWords.slice(0,5).map(w=>w.lemma_eu).join(' · ')}
-            </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {onChangeWeeklyGoal && (
+            <div role="group" aria-label={eu?'Asteko helburua':'Objetivo semanal'} className="inline-flex rounded-xl bg-[#EFE6D6] p-0.5 gap-0.5">
+              {([2, 3, 5] as const).map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  data-testid={`weekly-goal-${days}`}
+                  aria-pressed={weeklyGoal.targetDays === days}
+                  onClick={() => onChangeWeeklyGoal({ targetDays: days })}
+                  className={`min-h-11 px-2.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    weeklyGoal.targetDays === days ? 'bg-white text-[#0D7A82] shadow-xs' : 'text-[#51646F]'
+                  }`}
+                >
+                  {days}d
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            data-testid="download-ics-reminder"
+            onClick={() => downloadStudyReminderIcs({ lang, targetDays: weeklyGoal.targetDays })}
+            className="min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-3 py-2 text-xs font-bold text-[#095C63] hover:border-[#0D7A82] cursor-pointer"
+          >
+            <CalendarPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {eu ? 'Egutegira gehitu (.ics)' : 'Recordatorio (.ics)'}
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5" role="list" aria-label={eu?'Aste honetako egunak':'Días de esta semana'}>
+        {weeklySummary.days.map((slot) => (
+          <div
+            key={slot.dateStr}
+            role="listitem"
+            className={`rounded-xl border py-2 text-center text-xs font-bold ${
+              slot.active
+                ? 'bg-[#15805E] border-[#15805E] text-white'
+                : slot.isToday
+                  ? 'bg-[#FEF3C7] border-[#D97706] text-[#1B2A32]'
+                  : 'bg-[#FBF7F0] border-[#E2D9C8] text-[#51646F]'
+            }`}
+          >
+            <span className="block">{weekdayLabels[slot.weekdayIdx]}</span>
+            <span className="text-[11px] font-mono">{slot.active ? '✓' : '·'}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-[#51646F]">
+        {eu
+          ? 'Bolada eteteak ez ditu zure puntuak ezta finkatutako hitzak ezabatzen. Zure erritmoan jarraitu dezakezu.'
+          : 'Pausar un día no borra tus puntos ni tus palabras consolidadas. Adapta el objetivo a tu ritmo.'}
+      </p>
+    </section>
+
+    {discoveredWords.length>0&&(
+      <section data-testid="spaced-review-panel" className="rounded-2xl border border-[#BCDDE0] bg-[#E6F5F6]/60 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0 flex-1">
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#095C63]">{eu?'Errepaso espaziatua':'Repaso espaciado'}</p>
+            <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
+              {reviewSummary.dueWords.length>0
+                ? (eu?`${reviewSummary.dueWords.length} hitz gaur errepasatzeko`:`${reviewSummary.dueWords.length} palabras recomendadas hoy`)
+                : (eu?'Eguneko errepasoa eguneratuta dago':'Tu repaso diario está al día')}
+            </h2>
+            {reviewSummary.recurrentWords.length>0&&(
+              <p className="text-xs text-[#51646F]">
+                <strong>{eu?'Indartzeko hitzak: ':'Términos a reforzar: '}</strong>
+                {reviewSummary.recurrentWords.slice(0,5).map(w=>w.lemma_eu).join(' · ')}
+              </p>
+            )}
+          </div>
+          {onStartSpacedReview&&(reviewSummary.dueWords.length>=1||discoveredWords.length>=1)&&(
+            <button type="button" data-testid="start-spaced-review" onClick={onStartSpacedReview} className="tile-btn min-h-11 inline-flex items-center gap-2 bg-[#0D7A82] text-white px-4 py-2 text-xs sm:text-sm font-bold hover:bg-[#095C63] cursor-pointer">
+              <RotateCcw className="w-4 h-4" aria-hidden="true"/>
+              {eu?'Errepaso saioa hasi':'Iniciar repaso'}
+            </button>
           )}
         </div>
-        {onStartSpacedReview&&(reviewSummary.dueWords.length>=1||discoveredWords.length>=1)&&(
-          <button type="button" data-testid="start-spaced-review" onClick={onStartSpacedReview} className="tile-btn min-h-11 inline-flex items-center gap-2 bg-[#0D7A82] text-white px-4 py-2 text-xs sm:text-sm font-bold hover:bg-[#095C63] cursor-pointer">
-            <RotateCcw className="w-4 h-4" aria-hidden="true"/>
-            {lang==='eu'?'Errepaso saioa hasi':'Iniciar repaso'}
-          </button>
-        )}
+        <div data-testid="srs-stage-breakdown" className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          {[
+            [eu ? 'Ikusiak' : 'Vistas', reviewSummary.stageCounts.seen],
+            [eu ? 'Ezagutuak' : 'Reconocidas', reviewSummary.stageCounts.recognized],
+            [eu ? 'Gogoratuak' : 'Recordadas', reviewSummary.stageCounts.recalled],
+            [eu ? 'Finkatuak' : 'Consolidadas', reviewSummary.stageCounts.consolidated],
+          ].map(([label, count]) => (
+            <div key={String(label)} className="rounded-xl border border-[#BCDDE0] bg-white px-3 py-2 flex items-center justify-between gap-2">
+              <span className="text-[#51646F] font-semibold">{label}</span>
+              <strong className="font-mono text-[#1B2A32] tabular-nums">{count}</strong>
+            </div>
+          ))}
+        </div>
       </section>
     )}
       <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
@@ -385,6 +502,111 @@ export function ProgressView({lang,progress,discoveredWords,srsStore={},onStartD
         )}
       </section>
 
+      {/* Specialty Vocabulary Collections */}
+      {discoveredWords.length > 0 && (
+        <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
+              {eu ? 'Espezialitate-bildumak' : 'Colecciones por especialidad'}
+            </p>
+            <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
+              {eu ? 'Zure hiztegia osasun-arloka' : 'Tu vocabulario por ámbito sanitario'}
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {specialtyCollections.map((spec) => (
+              <div
+                key={spec.groupId}
+                className="rounded-xl border border-[#E2D9C8] bg-[#FBF7F0] px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="font-semibold text-[#1B2A32] truncate">{eu ? spec.label_eu : spec.label_es}</span>
+                <strong className="font-mono text-[#0D7A82] tabular-nums shrink-0">{spec.count}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
+      {/* Local Progress Backup & Cross-Device Portability (No Account Required) */}
+      {(onExportBackup || onImportBackup) && (
+        <section data-testid="progress-backup-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
+              {eu ? 'Segurtasun-kopia lokala' : 'Copia de seguridad local'}
+            </p>
+            <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
+              {eu ? 'Gorde edo berreskuratu zure aurrerapena' : 'Exporta o restaura tu progreso'}
+            </h2>
+            <p className="text-xs text-[#51646F]">
+              {eu
+                ? 'Konturik sortu gabe: deskargatu JSON fitxategi bat zure gailuz aldatzeko edo datuak babesteko.'
+                : 'Sin necesidad de crear cuenta: descarga un archivo JSON para conservar o mover tu progreso a otro dispositivo.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {onExportBackup && (
+              <button
+                type="button"
+                data-testid="export-progress-backup"
+                onClick={() => {
+                  onExportBackup();
+                  setBackupNotice({
+                    ok: true,
+                    text: eu ? 'Aurrerapenaren kopia deskargatu da.' : 'Copia de progreso descargada.',
+                  });
+                }}
+                className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-4 py-2 text-xs sm:text-sm font-bold text-[#095C63] hover:border-[#0D7A82] cursor-pointer"
+              >
+                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {eu ? 'Kopia deskargatu (.json)' : 'Exportar copia (.json)'}
+              </button>
+            )}
+            {onImportBackup && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="sr-only"
+                  aria-label={eu ? 'Kopia fitxategia hautatu' : 'Seleccionar archivo de copia'}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      const text = await file.text();
+                      const res = onImportBackup(text);
+                      setBackupNotice({ ok: res.ok, text: res.message });
+                    } catch {
+                      setBackupNotice({
+                        ok: false,
+                        text: eu ? 'Ezin izan da fitxategia irakurri.' : 'No se pudo leer el archivo.',
+                      });
+                    } finally {
+                      e.target.value = '';
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  data-testid="import-progress-backup"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#1B2A32] hover:border-[#0D7A82] cursor-pointer"
+                >
+                  <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {eu ? 'Kopia berreskuratu (.json)' : 'Restaurar copia (.json)'}
+                </button>
+              </>
+            )}
+          </div>
+          {backupNotice && (
+            <p
+              role={backupNotice.ok ? 'status' : 'alert'}
+              className={`text-xs font-semibold ${backupNotice.ok ? 'text-[#065F46]' : 'text-[#991B1B]'}`}
+            >
+              {backupNotice.text}
+            </p>
+          )}
+        </section>
+      )}
   </div>;
 }

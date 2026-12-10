@@ -1,0 +1,25 @@
+{
+  "name": "Osahitz — Euskera sanitario",
+  "short_name": "Osahitz",
+  "description": "Plataforma de aprendizaje de euskera sanitario con juegos lingüísticos, diccionario bilingüe, diccionario visual y atlas anatómico.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F0",
+  "theme_color": "#0D7A82",
+  "lang": "eu",
+  "icons": [
+    {
+      "src": "/brand/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

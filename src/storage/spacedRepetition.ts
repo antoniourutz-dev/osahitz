@@ -121,11 +121,21 @@ export function recordDifficultInSrs(
   return next;
 }
 
+export type SrsMasteryStage = 'seen' | 'recognized' | 'recalled' | 'consolidated';
+
 export interface SpacedReviewSummary {
   dueWords: DiscoveredWordRecord[];
   recurrentWords: DiscoveredWordRecord[];
   masteredCount: number;
   learningCount: number;
+  stageCounts: Record<SrsMasteryStage, number>;
+}
+
+export function classifySrsStage(box: number, difficult: boolean): SrsMasteryStage {
+  if (difficult || box <= 0) return 'seen';
+  if (box === 1) return 'recognized';
+  if (box <= 3) return 'recalled';
+  return 'consolidated';
 }
 
 export function evaluateSpacedReview(
@@ -135,6 +145,12 @@ export function evaluateSpacedReview(
 ): SpacedReviewSummary {
   const due: { word: DiscoveredWordRecord; priority: number }[] = [];
   const recurrent: { word: DiscoveredWordRecord; lapses: number }[] = [];
+  const stageCounts: Record<SrsMasteryStage, number> = {
+    seen: 0,
+    recognized: 0,
+    recalled: 0,
+    consolidated: 0,
+  };
   let masteredCount = 0;
   let learningCount = 0;
 
@@ -144,7 +160,10 @@ export function evaluateSpacedReview(
     const nextDate = state?.nextReviewDate ?? (word.difficult ? todayStr : addDaysIso(word.lastSeenDate, BOX_INTERVAL_DAYS[box]));
     const lapses = (state?.lapseCount || 0) + (word.difficult ? 1 : 0);
 
-    if (box >= 4 && !word.difficult) masteredCount++;
+    const stage = classifySrsStage(box, Boolean(word.difficult));
+    stageCounts[stage]++;
+
+    if (stage === 'consolidated') masteredCount++;
     else learningCount++;
 
     if (lapses >= 1) {
@@ -166,5 +185,6 @@ export function evaluateSpacedReview(
     recurrentWords: recurrent.map((x) => x.word),
     masteredCount,
     learningCount,
+    stageCounts,
   };
 }
