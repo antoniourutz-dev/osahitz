@@ -34,22 +34,51 @@ export const WORDLE_REVIEWED_INFLECTIONS: readonly { form: string; base: string 
   { form: 'ESKUA', base: 'ESKU' },
   { form: 'HITZA', base: 'HITZ' },
   { form: 'LEPOA', base: 'LEPO' },
+  { form: 'MINAK', base: 'MIN' },
   { form: 'ODOLA', base: 'ODOL' },
   { form: 'ORPOA', base: 'ORPO' },
 ]);
 
+/**
+ * Curated standard 5-letter clinical Basque guesses documented in Euskaltzaindia Hiztegia /
+ * Euskalterm that may be absent from the published clinical table. Guesses-only; never daily solutions.
+ */
+export const WORDLE_REVIEWED_MEDICAL_GUESSES: readonly string[] = Object.freeze([
+  'SUERO',
+]);
+
+/**
+ * Known corrupted transpositions or unlexicalized technical acronyms observed in upstream
+ * entries that should never pollute Wordle's accepted Basque word list.
+ */
+export const WORDLE_EXCLUDED_FORMS: ReadonlySet<string> = new Set([
+  'LMAUB', // Corrupted transposition of ALBUM observed in live published table
+  'DICOM', // Unlexicalized medical imaging protocol acronym
+]);
+
+const ACRONYM_ENTRY_TYPES = new Set(['sigla', 'acronimo', 'acrónimo', 'acronym', 'abreviatura', 'abbreviation']);
+
 export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
   const clinical=new Set(filterEligibleEntries(corpus).entries
-    .filter(e=>e.status==='published'&&e.lemma_eu.trim().length===length&&/^[A-Za-z]+$/.test(e.lemma_eu.trim()))
+    .filter(e=>
+      e.status==='published'&&
+      e.lemma_eu.trim().length===length&&
+      /^[A-Za-z]+$/.test(e.lemma_eu.trim())&&
+      !ACRONYM_ENTRY_TYPES.has((e.entry_type||'').trim().toLowerCase())&&
+      !WORDLE_EXCLUDED_FORMS.has(e.lemma_eu.trim().toUpperCase())
+    )
     .map(e=>e.lemma_eu.trim().toUpperCase()));
   const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)).map(e=>e.lemma_eu.trim().toUpperCase()));
-  const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!held.has(word)||clinical.has(word)):[];
+  const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!WORDLE_EXCLUDED_FORMS.has(word)&&(!held.has(word)||clinical.has(word))):[];
   const inflected=length===5
     ? WORDLE_REVIEWED_INFLECTIONS
         .filter(({ form, base }) => !held.has(form) && !held.has(base))
         .map(({ form }) => form)
     : [];
-  return [...new Set([...clinical,...general,...inflected])].sort();
+  const medical=length===5
+    ? WORDLE_REVIEWED_MEDICAL_GUESSES.filter((word) => !held.has(word))
+    : [];
+  return [...new Set([...clinical,...general,...inflected,...medical])].sort();
 }
 export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{
   return /^[A-Z]+$/.test(guess)&&guess.length===board.length&&Array.isArray(board.allowedGuesses)&&board.allowedGuesses.includes(guess);

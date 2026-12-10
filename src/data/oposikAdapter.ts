@@ -13,7 +13,8 @@ import type {
 } from '../types/osasun';
 import { buildDemoCorpus } from './demoCorpus';
 import { STUDY_AREAS } from './studyAreas';
-import { parseDailyWordle, parseKontsultaScenario } from './activityRecords';
+import { madridDate, parseDailyWordle, parseKontsultaScenario } from './activityRecords';
+import { nowMs, recordPerfField, recordTableTiming } from '../utils/perfMetrics';
 
 /**
  * Eight broad didactic specialty groups adapted directly from SUSTRAI's
@@ -442,7 +443,9 @@ export async function fetchPaginated<T>(
   orderBy: string | string[],
   filters?: Record<string, string | boolean>
 ): Promise<T[]> {
+  const startedAt = nowMs();
   const rows: T[] = [];
+  let requests = 0;
   for (let from = 0; ; ) {
     let query = client.from(table).select(columns);
     for (const column of Array.isArray(orderBy) ? orderBy : [orderBy]) {
@@ -454,6 +457,7 @@ export async function fetchPaginated<T>(
         query = query.eq(k, v);
       }
     }
+    requests++;
     const { data, error } = await query;
     if (error) throw error;
     const batch = (data || []) as T[];
@@ -463,25 +467,77 @@ export async function fetchPaginated<T>(
     // that the table has ended. The next empty page terminates pagination.
     from += batch.length;
   }
+  recordTableTiming({ table, rows: rows.length, requests, durationMs: nowMs() - startedAt });
   return rows;
 }
 
-/** RLS exposes today's published row only. Never fall back to a random word. */
+/** RLS exposes today's published row only. Never fall back to a random or past-date word. */
 export async function loadDailyWordle() {
-  const config=getStoredOposikConfig();
-  if(!config || !validatePublishableKey(config.publishableKey).ok)return null;
-  const client=createClient(config.url,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await client.from('osahitz_wordle_daily').select('play_date,entry_code,word_eu,definition_eu,meaning_es,status').maybeSingle();
-  if(error)throw new Error(error.message);
-  return parseDailyWordle(data);
+  const startedAt = nowMs();
+  const config = getStoredOposikConfig();
+  if (!config || !validatePublishableKey(config.publishableKey).ok) return null;
+  const client = createClient(config.url, config.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await client
+    .from('osahitz_wordle_daily')
+    .select('play_date,entry_code,word_eu,definition_eu,meaning_es,status')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const parsed = parseDailyWordle(data);
+  recordPerfField('dailyWordleMs', nowMs() - startedAt);
+  if (!parsed || parsed.play_date !== madridDate()) return null;
+  return parsed;
+}
+
+/**
+ * Fetches today's Wordle plus its single published entry row so the daily challenge
+ * can start immediately on cold loads without waiting for the full 5,000+ entry corpus.
+ */
+export async function loadDailyWordleWithEntry(): Promise<{
+  daily: NonNullable<ReturnType<typeof parseDailyWordle>>;
+  entry: OsasunEntry | null;
+} | null> {
+  const startedAt = nowMs();
+  const config = getStoredOposikConfig();
+  if (!config || !validatePublishableKey(config.publishableKey).ok) return null;
+  const client = createClient(config.url, config.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await client
+    .from('osahitz_wordle_daily')
+    .select('play_date,entry_code,word_eu,definition_eu,meaning_es,status')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const daily = parseDailyWordle(data);
+  if (!daily || daily.play_date !== madridDate()) {
+    recordPerfField('dailyWordleMs', nowMs() - startedAt);
+    return null;
+  }
+  const { data: entryRow } = await client
+    .from('osasun_entries')
+    .select('code,lemma_eu,meaning_es,definition_eu,clinical_context,entry_type,category_general,area,editorial_state,status,note_eu,metadata')
+    .eq('code', daily.entry_code)
+    .eq('status', 'published')
+    .maybeSingle();
+  recordPerfField('dailyWordleMs', nowMs() - startedAt);
+  const entry = entryRow ? mapOposikEntry(entryRow as Record<string, unknown>) : null;
+  return { daily, entry: entry && entry.code && entry.lemma_eu ? entry : null };
+}
+
+export interface LoadCorpusOptions {
+  /** Fired as soon as core entries + specialties arrive so games and dictionary unlock immediately. */
+  onCoreReady?: (coreCorpus: CorpusSnapshot) => void;
 }
 
 /**
  * Loads read-only vocabulary from Osahitz Supabase if configured,
  * otherwise cleanly returns the clearly labeled Demo Corpus without faking a live connection.
+ * Launches core and enrichment queries concurrently and optionally signals core readiness early.
  */
 export async function loadCorpus(
-  explicitConfig?: OposikConnectionConfig | null
+  explicitConfig?: OposikConnectionConfig | null,
+  options?: LoadCorpusOptions
 ): Promise<{ corpus: CorpusSnapshot; warning?: string }> {
   const config = explicitConfig !== undefined ? explicitConfig : getStoredOposikConfig();
   if (!config || !config.url || !config.publishableKey) {
@@ -498,7 +554,27 @@ export async function loadCorpus(
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const [rawEntries, assignments] = await Promise.all([
+    const loadWarnings: string[] = [];
+    // Auxiliary failures are recoverable but visible; empty published datasets
+    // remain empty and are never replaced with draft or demonstration materials.
+    const safeFetchAny = async (table: string): Promise<Record<string, unknown>[]> => {
+      try {
+        return await fetchPaginated<Record<string, unknown>>(
+          client,
+          table,
+          '*',
+          'code',
+          table === 'osasun_specialties' ? undefined : { status: 'published' }
+        );
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : textValue(asRecord(error).message) || 'error de lectura';
+        loadWarnings.push(`${table}: ${detail}`);
+        return [];
+      }
+    };
+
+    // Start core and enrichment tables in parallel from t=0 to eliminate the 2-wave waterfall.
+    const corePromise = Promise.all([
       fetchPaginated<Record<string, unknown>>(
         client,
         'osasun_entries',
@@ -512,25 +588,10 @@ export async function loadCorpus(
         'entry_code,specialty_code,review_state',
         ['entry_code', 'specialty_code']
       ),
+      safeFetchAny('osasun_specialties'),
     ]);
 
-    const entries = rawEntries.map(mapOposikEntry).filter((entry) => entry.code && entry.lemma_eu);
-    const loadWarnings: string[] = [];
-    // Auxiliary failures are recoverable but visible; empty published datasets
-    // remain empty and are never replaced with draft or demonstration materials.
-    const safeFetchAny = async (table: string): Promise<Record<string, unknown>[]> => {
-      try {
-        return await fetchPaginated<Record<string, unknown>>(client, table, '*', 'code',
-          table === 'osasun_specialties' ? undefined : { status: 'published' });
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : textValue(asRecord(error).message) || 'error de lectura';
-        loadWarnings.push(`${table}: ${detail}`);
-        return [];
-      }
-    };
-
-    const [rawSpecialties, rawItems, rawSenses, rawSources, rawEvidence, rawConsultations] = await Promise.all([
-      safeFetchAny('osasun_specialties'),
+    const enrichmentPromise = Promise.all([
       safeFetchAny('osasun_items'),
       safeFetchAny('osasun_senses'),
       safeFetchAny('osasun_sources'),
@@ -538,6 +599,8 @@ export async function loadCorpus(
       safeFetchAny('osahitz_kontsulta_scenarios'),
     ]);
 
+    const [rawEntries, assignments, rawSpecialties] = await corePromise;
+    const entries = rawEntries.map(mapOposikEntry).filter((entry) => entry.code && entry.lemma_eu);
     const specialties: OsasunSpecialty[] = rawSpecialties
       .map((r) => ({
         code: String(r.code ?? r.specialty_code ?? ''),
@@ -547,6 +610,38 @@ export async function loadCorpus(
         active: r.active !== false,
       }))
       .filter((s) => s.code);
+
+    // Dynamically derive specialties if osasun_specialties table isn't publicly readable via RLS
+    const resolvedSpecialties: OsasunSpecialty[] =
+      specialties.length > 0
+        ? specialties
+        : Array.from(new Set(assignments.map((a) => a.specialty_code)))
+            .sort()
+            .map((code) => ({
+              code,
+              name_eu: code.replace(/_/g, ' '),
+              name_es: code.replace(/_/g, ' '),
+              active: true,
+            }));
+
+    recordPerfField('coreReadyMs', nowMs());
+    if (options?.onCoreReady) {
+      options.onCoreReady({
+        sourceMode: 'oposik',
+        sourceLabel: `Osahitz · irakurtzeko soilik (${entries.length} sarrera)`,
+        loadedAt: new Date().toISOString(),
+        entries,
+        senses: [],
+        items: [],
+        specialties: resolvedSpecialties,
+        assignments,
+        sources: [],
+        evidence: [],
+        consultations: [],
+      });
+    }
+
+    const [rawItems, rawSenses, rawSources, rawEvidence, rawConsultations] = await enrichmentPromise;
 
     const items = rawItems.map(mapOposikItem).filter((item) => item.id && item.entry_code && item.text_eu);
     const senses = rawSenses.map(mapOposikSense).filter((sense) => sense.id && sense.entry_code);
@@ -567,21 +662,12 @@ export async function loadCorpus(
     for (const item of items) for (const type of ['item', 'osasun_items']) parentCodes.set(`${type}:${item.id}`, item.entry_code);
     const evidence = rawEvidence.map((row) => mapOposikEvidence(row, parentCodes)).filter((item) => item.id);
 
-    // Dynamically derive specialties if osasun_specialties table isn't publicly readable via RLS
-    const resolvedSpecialties: OsasunSpecialty[] =
-      specialties.length > 0
-        ? specialties
-        : Array.from(new Set(assignments.map((a) => a.specialty_code)))
-            .sort()
-            .map((code) => ({
-              code,
-              name_eu: code.replace(/_/g, ' '),
-              name_es: code.replace(/_/g, ' '),
-              active: true,
-            }));
-
     const consultations = rawConsultations.map(parseKontsultaScenario).filter((s): s is NonNullable<typeof s> => s !== null);
-    if(consultations.length!==rawConsultations.length)loadWarnings.push('Kontsulta: '+(rawConsultations.length-consultations.length)+' registros publicados con estructura inválida.');
+    if (consultations.length !== rawConsultations.length) {
+      loadWarnings.push('Kontsulta: ' + (rawConsultations.length - consultations.length) + ' registros publicados con estructura inválida.');
+    }
+
+    recordPerfField('fullCorpusReadyMs', nowMs());
     return {
       corpus: {
         sourceMode: 'oposik',

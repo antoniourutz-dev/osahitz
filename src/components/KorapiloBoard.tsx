@@ -62,16 +62,43 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
     onSolved?.({elapsedSec,hintsUsed,maxCombo:0,blitzMode:false});
   },[solved,elapsedSec,hintsUsed,onSolved,soundEnabled]);
   function focus(id:string){setSelected(id);refs.current.get(id)?.focus({preventScroll:true});}
+  function resolveActiveSlotForCell(id:string){
+    return (
+      clinicalSlots.find(s=>s.id===activeWord&&s.cells.includes(id))||
+      clinicalSlots.find(s=>s.cells.includes(id))||
+      board.slots.find(s=>s.id===activeWord&&s.cells.includes(id))||
+      board.slots.find(s=>s.cells.includes(id))
+    );
+  }
+  function findAdjacentEditableCell(id:string,direction:1|-1):string|null{
+    const slot=resolveActiveSlotForCell(id);
+    if(!slot)return null;
+    const idx=slot.cells.indexOf(id);
+    if(idx<0)return null;
+    for(let i=idx+direction;i>=0&&i<slot.cells.length;i+=direction){
+      const candidate=slot.cells[i];
+      if(!board.givens[candidate])return candidate;
+    }
+    return null;
+  }
   function selectWord(id:string){
     const slot=clinicalSlots.find(s=>s.id===id);
     if(!slot)return;
-    setActiveWord(id);setSelected(slot.cells.find(id=>!board.givens[id])||slot.cells[0]);
+    setActiveWord(id);
+    const target=slot.cells.find(cellId=>!board.givens[cellId])||slot.cells[0];
+    focus(target);
   }
   function moveWord(delta:number){selectWord(clinicalSlots[(Math.max(0,activeIndex)+delta+clinicalSlots.length)%clinicalSlots.length].id);}
   function enter(id:string,value:string){
     if(solved||board.givens[id])return;
     playTapSound(soundEnabled);
-    setChecked(false);setAnswers(old=>({...old,[id]:value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1)}));
+    setChecked(false);
+    const letter=value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1);
+    setAnswers(old=>({...old,[id]:letter}));
+    if(letter){
+      const nextId=findAdjacentEditableCell(id,1);
+      if(nextId)focus(nextId);
+    }
   }
   function hint(kind:'image'|'letter'){
     if(solved)return;
@@ -110,9 +137,21 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
             const ri=regionIndex.get(id)!,region=board.regions[ri];
             return <label key={id} className={'korapilo-cell '+(selected===id?'korapilo-selected ':'')+(selectedSlot?.cells.includes(id)?'korapilo-word':'')} style={{background:colors[ri%colors.length],borderTopWidth:regionIndex.get(`${r-1},${c}`)!==ri?3:1,borderLeftWidth:regionIndex.get(`${r},${c-1}`)!==ri?3:1,borderBottomWidth:regionIndex.get(`${r+1},${c}`)!==ri?3:1,borderRightWidth:regionIndex.get(`${r},${c+1}`)!==ri?3:1}}>
               <span aria-hidden="true">{region.id}</span>
-              <input ref={el=>{if(el)refs.current.set(id,el);else refs.current.delete(id);}} aria-label={lang==='eu'?`${r+1}. errenkada, ${c+1}. zutabea, ${region.id}. eskualdea${board.givens[id]?', hasierako letra':''}`:`Fila ${r+1}, columna ${c+1}, región ${region.id}${board.givens[id]?', letra inicial':''}`} aria-invalid={checked&&grade.itemResults[id]==='wrong'} value={answers[id]||''} readOnly={Boolean(board.givens[id])||solved} autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" onFocus={()=>setSelected(id)} onChange={e=>enter(id,e.target.value)} onKeyDown={e=>{
+              <input ref={el=>{if(el)refs.current.set(id,el);else refs.current.delete(id);}} aria-label={lang==='eu'?`${r+1}. errenkada, ${c+1}. zutabea, ${region.id}. eskualdea${board.givens[id]?', hasierako letra':''}`:`Fila ${r+1}, columna ${c+1}, región ${region.id}${board.givens[id]?', letra inicial':''}`} aria-invalid={checked&&grade.itemResults[id]==='wrong'} value={answers[id]||''} readOnly={Boolean(board.givens[id])||solved} autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" onFocus={()=>{setSelected(id);const matching=clinicalSlots.filter(s=>s.cells.includes(id));if(matching.length&&!matching.some(s=>s.id===activeWord))setActiveWord(matching[0].id);}} onClick={()=>{if(selected===id){const matching=board.slots.filter(s=>s.cells.includes(id));if(matching.length>1){const nextSlot=matching.find(s=>s.id!==activeWord);if(nextSlot)setActiveWord(nextSlot.id);}}}} onChange={e=>enter(id,e.target.value)} onKeyDown={e=>{
                 const delta:Record<string,[number,number]>={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
-                if(delta[e.key]){e.preventDefault();const [dr,dc]=delta[e.key];let rr=r+dr,cc=c+dc;while(rr>=0&&cc>=0&&rr<board.rows&&cc<board.cols){if(cells.has(`${rr},${cc}`)){focus(`${rr},${cc}`);break;}rr+=dr;cc+=dc;}}
+                if(delta[e.key]){e.preventDefault();const [dr,dc]=delta[e.key];let rr=r+dr,cc=c+dc;while(rr>=0&&cc>=0&&rr<board.rows&&cc<board.cols){if(cells.has(`${rr},${cc}`)){focus(`${rr},${cc}`);break;}rr+=dr;cc+=dc;}return;}
+                if(e.key==='Backspace'&&!board.givens[id]&&!solved&&!answers[id]){
+                  e.preventDefault();
+                  const prevId=findAdjacentEditableCell(id,-1);
+                  if(prevId){setChecked(false);setAnswers(old=>({...old,[prevId]:''}));focus(prevId);}
+                  return;
+                }
+                if(/^[a-zA-Z]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!board.givens[id]&&!solved&&answers[id]===e.key.toUpperCase()){
+                  // Typing the same letter already in the cell still advances cleanly.
+                  e.preventDefault();
+                  const nextId=findAdjacentEditableCell(id,1);
+                  if(nextId)focus(nextId);
+                }
               }}/>
             </label>;
           })}
