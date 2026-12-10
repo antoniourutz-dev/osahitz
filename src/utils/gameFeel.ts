@@ -407,19 +407,23 @@ function playTone(
   delaySec = 0
 ): void {
   const ctx = getAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime + delaySec;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + durationMs / 1000);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + durationMs / 1000 + 0.02);
+  if (!ctx || ctx.state === 'closed') return;
+  try {
+    const now = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationMs / 1000);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durationMs / 1000 + 0.02);
+  } catch {
+    // Ignore Web Audio playback errors on restricted devices without disrupting play.
+  }
 }
 
 export function playTapSound(enabled: boolean): void {

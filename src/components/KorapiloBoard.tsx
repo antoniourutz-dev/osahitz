@@ -7,13 +7,14 @@ import { gameDraftKey, loadGameDraft, saveGameDraft } from '../storage/gameDraft
 import { formatElapsedTime } from '../storage/playerProgress';
 import { WORDLE_GENERAL_SOURCE } from '../data/wordleGeneral';
 import { VISUAL_PILOT } from '../data/visualPilot';
+import { playHintSound, playTapSound, playVictoryFanfare, playWrongSound } from '../utils/gameFeel';
 
 const colors=['#EDE9FE','#D1FAE5','#FEF3C7','#DBEAFE','#FCE7F3','#CFFAFE'];
-export function KorapiloBoard({game,lang='eu',onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
+export function KorapiloBoard({game,lang='eu',soundEnabled=true,onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;soundEnabled?:boolean;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
   if(game.board.kind!=='hitz_korapiloak')return null;
-  return <KorapiloSession key={game.id} game={game} lang={lang} onSolved={onSolved} onShare={onShare} copied={copied}/>;
+  return <KorapiloSession key={game.id} game={game} lang={lang} soundEnabled={soundEnabled} onSolved={onSolved} onShare={onShare} copied={copied}/>;
 }
-function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
+function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;soundEnabled?:boolean;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
   const t=(eu:string,es:string)=>lang==='eu'?eu:es;
   const board=game.board as Board;
   const draftKey=gameDraftKey(game);
@@ -56,9 +57,10 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
   },[draftKey,answers,elapsedSec,hintsUsed]);
   useEffect(()=>{
     if(!solved||reported.current)return;reported.current=true;
+    playVictoryFanfare(soundEnabled);
     try{setRecords(recordKorapilo(game.id,elapsedSec,hintsUsed));}catch{setStorageError(t('Ezin izan da marka gorde nabigatzaile honetan.','No se ha podido guardar la marca en este navegador.'));}
     onSolved?.({elapsedSec,hintsUsed,maxCombo:0,blitzMode:false});
-  },[solved,elapsedSec,hintsUsed,onSolved]);
+  },[solved,elapsedSec,hintsUsed,onSolved,soundEnabled]);
   function focus(id:string){setSelected(id);refs.current.get(id)?.focus({preventScroll:true});}
   function selectWord(id:string){
     const slot=clinicalSlots.find(s=>s.id===id);
@@ -68,12 +70,14 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
   function moveWord(delta:number){selectWord(clinicalSlots[(Math.max(0,activeIndex)+delta+clinicalSlots.length)%clinicalSlots.length].id);}
   function enter(id:string,value:string){
     if(solved||board.givens[id])return;
+    playTapSound(soundEnabled);
     setChecked(false);setAnswers(old=>({...old,[id]:value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1)}));
   }
   function hint(kind:'image'|'letter'){
     if(solved)return;
     const marker='hint:'+kind+':'+(kind==='letter'?selected:clue?.id);
     if(answers[marker])return;
+    playHintSound(soundEnabled);
     setHints(n=>n+1);setAnswers(old=>({...old,[marker]:'1',...(kind==='letter'?{[selected]:cells.get(selected)!.letter}:{})}));
   }
   return <section className="korapilo-shell" lang={lang} aria-label="Hitz Korapiloak">
@@ -87,12 +91,12 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
         <strong className="text-xs">{selectedSlot?`${activeIndex+1}. ${selectedSlot.cells[0].split(',')[0]===selectedSlot.cells[1].split(',')[0]?t('Horizontala','Horizontal'):t('Bertikala','Vertical')} · ${selectedSlot.word.length} ${t('letra','letras')}`:t('Gurutze osagarria','Cruce complementario')}</strong>
         <div className="flex gap-1"><button type="button" className="korapilo-step" aria-label={t('Aurreko hitza','Palabra anterior')} onClick={()=>moveWord(-1)}>←</button><button type="button" className="korapilo-step" aria-label={t('Hurrengo hitza','Palabra siguiente')} onClick={()=>moveWord(1)}>→</button></div>
       </div>
-      {learning&&<p lang="eu" className="text-sm leading-snug">{clue?.definition_eu||'Hitz orokorra da; ez dago euskarazko definiziorik corpus honetan. Erabili letra-poltsa eta gurutzeak.'}</p>}
-      {solved&&clue&&<strong>{clue.original}</strong>}
+      {learning&&<p lang={clue?.definition_eu?'eu':lang} className="text-sm leading-snug">{clue?.definition_eu||t('Hitz orokorra da; ez dago euskarazko definiziorik corpus honetan. Erabili letra-poltsa eta gurutzeak.','Término general sin definición en este corpus. Usa la bolsa de letras y los cruces.')}</p>}
+      {solved&&clue&&<strong lang="eu">{clue.original}</strong>}
       <p className="korapilo-current-bag"><b>{selectedRegion.id}. {t('eskualdea','región')}</b> <span>{regionOverflow?t('Letra gehiegi','Demasiadas letras'):remainingLetters.length?remainingLetters.join(' '):t('Osatuta ✓','Completa ✓')}</span></p>
     </div>
     <div className="korapilo-actions">
-      <button type="button" className="korapilo-action" disabled={solved} onClick={()=>{setHints(n=>n+1);setChecked(true);setMessage(t('Taula oraindik ez dago osatuta. Markatutako gelaxkak berrikusi.','El tablero aún no está completo. Revisa las casillas marcadas.'));}}>{t('Egiaztatu (+1)','Comprobar (+1)')}</button>
+      <button type="button" className="korapilo-action" disabled={solved} onClick={()=>{playWrongSound(soundEnabled);setHints(n=>n+1);setChecked(true);setMessage(t('Taula oraindik ez dago osatuta. Markatutako gelaxkak berrikusi.','El tablero aún no está completo. Revisa las casillas marcadas.'));}}>{t('Egiaztatu (+1)','Comprobar (+1)')}</button>
       <button type="button" className="korapilo-action" disabled={solved||Boolean(board.givens[selected])||answers[selected]===cells.get(selected)?.letter} onClick={()=>hint('letter')}>{t('Letra (+1)','Letra (+1)')}</button>
       {onShare&&<button type="button" className="korapilo-action" onClick={()=>onShare({elapsedSec,hintsUsed})}>{copied?t('Kopiatuta ✓','Copiado ✓'):t('Partekatu','Compartir')}</button>}
     </div>

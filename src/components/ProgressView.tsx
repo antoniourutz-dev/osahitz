@@ -120,7 +120,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
                       ? 'bg-[#15805E] border-[#1B2A32] text-white'
                       : slot.isToday
                         ? 'bg-[#FEF3C7] border-[#D97706] text-[#1B2A32]'
-                        : 'bg-white border-[#E2D9C8] text-[#82939C]'
+                        : 'bg-white border-[#E2D9C8] text-[#51646F]'
                   }`}
                 >
                   {slot.dayNum}
@@ -143,7 +143,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
                 className={`p-3.5 rounded-2xl border-2 flex flex-col justify-between gap-2 transition-all ${
                   ach.unlocked
                     ? 'bg-white border-[#1B2A32] shadow-[0_3px_0_0_#1B2A32]'
-                    : 'bg-[#FBF7F0]/70 border-[#E2D9C8] opacity-80'
+                    : 'bg-[#FBF7F0]/70 border-[#E2D9C8] opacity-90'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -152,7 +152,7 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
                     style={
                       ach.unlocked
                         ? { backgroundColor: ach.accentHex, color: '#FFFFFF' }
-                        : { backgroundColor: '#EFE6D6', color: '#82939C', borderColor: '#D6CCBA' }
+                        : { backgroundColor: '#EFE6D6', color: '#51646F', borderColor: '#D6CCBA' }
                     }
                   >
                     {ach.unlocked ? (

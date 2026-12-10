@@ -84,7 +84,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
       <header className="flex flex-wrap items-center gap-2 min-w-0">
         <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-[#0D7A82]" aria-hidden="true"/>
         <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Osasun Hiztegia':'Diccionario sanitario'}</h1>
-        {onOpenVisual&&<button data-testid="dictionary-visual" type="button" onClick={onOpenVisual} className="ml-auto shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2 text-xs font-bold text-[#095C63] cursor-pointer"><Image className="w-4 h-4" aria-hidden="true"/><span>Iruditegia</span></button>}
+        {onOpenVisual&&<button data-testid="dictionary-visual" type="button" onClick={onOpenVisual} className="ml-auto shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2.5 text-xs font-bold text-[#095C63] cursor-pointer"><Image className="w-4 h-4" aria-hidden="true"/><span>{eu?'Iruditegia':'Diccionario visual'}</span></button>}
       </header>
 
       <section aria-label={eu?'Hiztegiaren bilaketa':'Búsqueda del diccionario'} className="space-y-2 min-w-0">
@@ -162,7 +162,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
 
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-[#D6DDE0] bg-white p-5 text-center space-y-2">
-          <Search className="w-8 h-8 text-[#82939C] mx-auto" aria-hidden="true" />
+          <Search className="w-8 h-8 text-[#51646F] mx-auto" aria-hidden="true" />
           <h2 className="font-bold">{eu ? 'Ez da hitzik aurkitu' : 'No se encontraron términos'}</h2>
           <p className="text-sm text-[#52626D]">{onlySaved && savedCodes.length === 0 ? (eu ? 'Gorde hitzak fitxetako laster-markarekin.' : 'Guarda palabras pulsando el marcador de cada ficha.') : (eu ? 'Aldatu bilaketa, hizkuntza edo arloa.' : 'Prueba otra palabra, idioma o ámbito.')}</p>
           {hasFilters && <button type="button" onClick={resetFilters} className="min-h-10 font-bold text-[#0E4D52] underline">{eu ? 'Garbitu iragazkiak' : 'Limpiar filtros'}</button>}
@@ -198,7 +198,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 {resources&&<>
                   <ResourceGroup items={resources.examples} eu={eu} kind="examples"/>
                   <ResourceGroup items={resources.collocations} eu={eu} kind="collocations"/>
-                  {resources.consultations>0&&onPracticeEntry&&<button type="button" data-testid="dictionary-kontsulta" onClick={()=>onPracticeEntry(entry.code)} className="min-h-11 w-full rounded-lg border border-[#BCDDE0] bg-[#E6F5F6] px-3 py-2 text-left text-xs font-bold text-[#095C63] cursor-pointer">{eu?'Kontsulta · Elkarrizketak praktikatu':'Kontsulta · Practicar diálogos'} ({resources.consultations}) →</button>}
+                  {resources.consultations>0&&onPracticeEntry&&<button type="button" data-testid="dictionary-kontsulta" onClick={()=>onPracticeEntry(entry.code)} className="min-h-11 w-full rounded-lg border border-[#BCDDE0] bg-[#E6F5F6] px-3 py-2 text-left text-xs font-bold text-[#095C63] cursor-pointer">{eu?'Kontsulta · Elkarrizketak praktikatu':'Consulta sanitaria · Practicar diálogos'} ({resources.consultations}) →</button>}
                 </>}
                 {areas.length > 0 && (
                   <div className="flex flex-wrap gap-1">

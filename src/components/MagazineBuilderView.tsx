@@ -23,8 +23,6 @@ import type {
   UILang,
 } from '../types/osasun';
 import { StudyScopeSelect } from './StudyScopeSelect';
-import { downloadMagazinePdf } from '../exporters/pdfExporter';
-import { downloadMagazineWord } from '../exporters/wordExporter';
 import { validateGame } from '../engines/registry';
 import { analyzeMagazineTermOverlap } from '../storage/editorialLibrary';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
@@ -227,6 +225,7 @@ export function MagazineBuilderView({
     setStatusMsg(null);setBusyExport(true);
     try {
       validateVisualMagazinePages(issue.visualPages,visualCatalogue);
+      const { downloadMagazinePdf } = await import('../exporters/pdfExporter');
       await downloadMagazinePdf(issue, selectedGames, printSettings, lang);
       setStatusMsg(
         lang === 'eu'
@@ -259,6 +258,7 @@ export function MagazineBuilderView({
     setBusyExport(true);
     try {
       validateVisualMagazinePages(issue.visualPages,visualCatalogue);
+      const { downloadMagazineWord } = await import('../exporters/wordExporter');
       await downloadMagazineWord(issue, selectedGames, printSettings, lang);
       setStatusMsg(
         lang === 'eu'
@@ -622,7 +622,7 @@ export function MagazineBuilderView({
           </div>
 
           <div className="studio-panel p-4 sm:p-5 space-y-3" data-testid="visual-magazine-builder">
-            <h2 className="font-display text-lg font-extrabold">{lang==='eu'?'Iruditegia · irudi-orriak':'Iruditegia · páginas visuales'}</h2>
+            <h2 className="font-display text-lg font-extrabold">{lang==='eu'?'Iruditegia · irudi-orriak':'Diccionario visual · páginas visuales'}</h2>
             <p className="text-xs text-[#51646F]">{lang==='eu'?'Gehitu irudi bidezko fitxak eta gurutzegramak. Laneko zirriborroa: berrikuspen bisuala egiteke.':'Añade fichas y crucigramas con imágenes. Borrador didáctico: revisión visual pendiente.'}</p>
             <label className="block text-xs font-bold" htmlFor="magazine-visual-source">{lang==='eu'?'Irudi-bilduma':'Colección de imágenes'}</label>
             <select id="magazine-visual-source" className="studio-input w-full min-h-11 px-2" value={visualSource} onChange={e=>{setVisualSource(e.target.value as VisualSource);setVisualGroup('all');}}>{visualSourceOptions(visualCatalogue).map(s=><option key={s.id} value={s.id}>{lang==='eu'?s.eu:s.es} ({selectVisualSource(visualCatalogue,s.id).length})</option>)}</select>

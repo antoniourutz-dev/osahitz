@@ -1,5 +1,5 @@
 import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type {
   AppSection,
   CorpusSnapshot,
@@ -60,22 +60,24 @@ import { GAME_CATALOG, getGameMeta, isAvailableGame, UI_COPY } from './i18n/tran
 import { publicSourceText } from './utils/publicText';
 import { OsahitzLogo } from './components/OsahitzLogo';
 import { AchievementToast } from './components/AchievementToast';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomeView } from './components/HomeView';
-import { GameCatalogView } from './components/GameCatalogView';
-import { ProgressView } from './components/ProgressView';
 import { chooseResumableGame, quickGameCount } from './utils/learningNavigation';
-import { GameGeneratorView } from './components/GameGeneratorView';
-import { PlayOnlineView } from './components/PlayOnlineView';
 import type { SolvedMetrics } from './components/GameBoardInteractive';
-import { MagazineBuilderView } from './components/MagazineBuilderView';
-import { LibraryView } from './components/LibraryView';
-import { VocabularySelectorView } from './components/VocabularySelectorView';
-import { StudentDictionaryView } from './components/StudentDictionaryView';
-import { VisualLibraryView } from './components/VisualLibraryView';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
-import { EditorialReviewView } from './components/EditorialReviewView';
-import { PrintSettingsView } from './components/PrintSettingsView';
 import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
+
+const GameCatalogView = lazy(() => import('./components/GameCatalogView').then((m) => ({ default: m.GameCatalogView })));
+const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
+const GameGeneratorView = lazy(() => import('./components/GameGeneratorView').then((m) => ({ default: m.GameGeneratorView })));
+const PlayOnlineView = lazy(() => import('./components/PlayOnlineView').then((m) => ({ default: m.PlayOnlineView })));
+const MagazineBuilderView = lazy(() => import('./components/MagazineBuilderView').then((m) => ({ default: m.MagazineBuilderView })));
+const LibraryView = lazy(() => import('./components/LibraryView').then((m) => ({ default: m.LibraryView })));
+const VocabularySelectorView = lazy(() => import('./components/VocabularySelectorView').then((m) => ({ default: m.VocabularySelectorView })));
+const StudentDictionaryView = lazy(() => import('./components/StudentDictionaryView').then((m) => ({ default: m.StudentDictionaryView })));
+const VisualLibraryView = lazy(() => import('./components/VisualLibraryView').then((m) => ({ default: m.VisualLibraryView })));
+const EditorialReviewView = lazy(() => import('./components/EditorialReviewView').then((m) => ({ default: m.EditorialReviewView })));
+const PrintSettingsView = lazy(() => import('./components/PrintSettingsView').then((m) => ({ default: m.PrintSettingsView })));
 
 export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: typeof loadCorpus } = {}) {
   const phoneLayout=usePhoneLayout();
@@ -177,7 +179,11 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { document.documentElement.lang = lang; try{localStorage.setItem('osahitz_ui_lang',lang);}catch{/* preference is optional */} }, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = lang === 'eu' ? 'Osahitz — Osasun euskara ikasteko' : 'Osahitz — Aprende euskera sanitario';
+    try{localStorage.setItem('osahitz_ui_lang',lang);}catch{/* preference is optional */}
+  }, [lang]);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -758,7 +764,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               aria-label={lang === 'eu' ? 'Tailerreko tresnak' : 'Herramientas del taller'}
               className="flex min-w-0 max-w-full items-center gap-4 overflow-x-auto font-semibold text-[#51646F]"
             >
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[#82939C]">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-[#51646F]">
                 {lang === 'eu' ? 'Tailerreko tresnak:' : 'Herramientas editoriales:'}
               </span>
               {studioSecondaryNav.map((item) => (
@@ -797,7 +803,17 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
       >
-        {corpusLoading && <div role="status" className="mb-4 flex items-center gap-3 text-sm text-[#52626D]"><span aria-hidden="true" className="w-5 h-5 shrink-0 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin"/>{lang === 'eu' ? 'Hiztegia kargatzen… Jokoak prest egongo dira karga amaitzean.' : 'Cargando el vocabulario… Los juegos estarán disponibles al terminar.'}</div>}
+        {corpusLoading && (
+          <div role="status" aria-live="polite" className="mb-4 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6]/70 px-4 py-3 space-y-2 text-sm text-[#1B2A32]">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="w-5 h-5 shrink-0 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin"/>
+              <span className="font-semibold">{lang === 'eu' ? 'Hiztegia kargatzen… Jokoak prest egongo dira karga amaitzean.' : 'Cargando el vocabulario… Los juegos estarán disponibles al terminar.'}</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80" aria-hidden="true">
+              <div className="h-full w-2/3 rounded-full bg-[#0D7A82] motion-safe:animate-pulse" />
+            </div>
+          </div>
+        )}
         {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{publicSourceText(connectionWarning)}</p>}
         {applicationError && (
           <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
@@ -807,6 +823,15 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             </button>
           </div>
         )}
+        <ErrorBoundary lang={lang} onReset={() => navigateSection('home')}>
+          <Suspense
+            fallback={
+              <div role="status" className="max-w-xl mx-auto my-6 rounded-2xl bg-white border border-[#D6DDE0] p-6 flex items-center gap-3 text-sm text-[#51646F]">
+                <span aria-hidden="true" className="w-5 h-5 shrink-0 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin" />
+                {lang === 'eu' ? 'Atala kargatzen…' : 'Cargando sección…'}
+              </div>
+            }
+          >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} loading={corpusLoading} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame}/>}
@@ -964,6 +989,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onChange={handlePrintSettingsChange}
           />
         )}
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* Quiet Editorial Footer (hidden in Zen Focus Mode) */}

@@ -104,6 +104,6 @@ export function buildMarathonShareSummary(
           : 'Medalla de Bronce';
 
   return lang === 'eu'
-    ? `Osasun Jokoak · Maratoi Espresa (3/3)\n${medalIcon} ${medalLabel} · ⏱ ${formatElapsedTime(summary.totalElapsedSec)} · +${summary.bonusPoints} pts bonus`
-    : `Osasun Jokoak · Maratón Exprés (3/3)\n${medalIcon} ${medalLabel} · ⏱ ${formatElapsedTime(summary.totalElapsedSec)} · +${summary.bonusPoints} pts bonus`;
+    ? `Osahitz · Maratoi Espresa (3/3)\n${medalIcon} ${medalLabel} · ⏱ ${formatElapsedTime(summary.totalElapsedSec)} · +${summary.bonusPoints} pts bonus`
+    : `Osahitz · Maratón Exprés (3/3)\n${medalIcon} ${medalLabel} · ⏱ ${formatElapsedTime(summary.totalElapsedSec)} · +${summary.bonusPoints} pts bonus`;
 }

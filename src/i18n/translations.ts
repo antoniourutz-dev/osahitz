@@ -261,7 +261,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     motif: 'grid',
   },
   {
-    id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Wordle sanitario',
+    id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Palabra oculta',
     tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
     phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
     accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
