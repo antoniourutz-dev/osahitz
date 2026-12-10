@@ -1,5 +1,5 @@
 import type { GameType, GameInstance } from '../types/osasun';
-import { gameDraftKey } from '../storage/gameDrafts';
+import { gameDraftKey } from '../storage/gameDraftLight';
 import { getGameMeta, isAvailableGame } from '../i18n/translations';
 
 export const LEARNING_GROUPS: readonly {id:string;title_eu:string;title_es:string;description_eu:string;description_es:string;games:readonly GameType[]}[] = [

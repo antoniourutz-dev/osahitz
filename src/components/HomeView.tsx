@@ -19,6 +19,7 @@ interface Props {
   weeklyActiveDays?: number;
   weeklyGoalDays?: number;
   loading?: boolean;
+  syncing?: boolean;
   dailyLoading?: boolean;
   resumableGame?: GameInstance | null;
   onNavigate: (section: AppSection) => void;
@@ -39,6 +40,7 @@ export function HomeView({
   weeklyActiveDays,
   weeklyGoalDays = 3,
   loading = false,
+  syncing = false,
   dailyLoading = false,
   resumableGame,
   onNavigate,
@@ -91,15 +93,30 @@ export function HomeView({
   return (
     <div data-testid="learning-home" className="max-w-5xl mx-auto space-y-6 sm:space-y-8 pb-10">
       <section className="space-y-2 pt-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0D7A82]">
-            <Clock3 className="w-4 h-4" aria-hidden="true" />
-            {eu ? 'Zure 5–10 minutuko tartea' : 'Tu pausa de 5–10 minutos'}
-          </p>
-          {progress.streakDays > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#E5C77B] px-2.5 py-0.5 text-xs font-bold text-[#92400E] tabular-nums">
-              <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-              {progress.streakDays} {eu ? 'eguneko bolada' : 'días de racha'}
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0D7A82]">
+              <Clock3 className="w-4 h-4" aria-hidden="true" />
+              {eu ? 'Zure 5–10 minutuko tartea' : 'Tu pausa de 5–10 minutos'}
+            </p>
+            {progress.streakDays > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#E5C77B] px-2.5 py-0.5 text-xs font-bold text-[#92400E] tabular-nums">
+                <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                {progress.streakDays} {eu ? 'eguneko bolada' : 'días de racha'}
+              </span>
+            )}
+          </div>
+          {syncing && (
+            <span
+              role="status"
+              aria-live="polite"
+              data-testid="home-sync-status"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#BCDDE0] bg-[#E6F5F6]/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#095C63]"
+            >
+              <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin" />
+              {loading
+                ? eu ? 'Hiztegia prestatzen…' : 'Preparando vocabulario…'
+                : eu ? 'Eguneratzen…' : 'Actualizando…'}
             </span>
           )}
         </div>

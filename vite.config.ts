@@ -57,8 +57,9 @@ export default defineConfig(() => {
               },
               {
                 name: 'game-engines',
-                test: /src\/engines\//,
+                test: /src\/engines\/(?!prng\.ts)/,
                 priority: 15,
+                includeDependenciesRecursively: false,
               },
             ],
           },

@@ -57,3 +57,32 @@ export function applyThemeToDocument(pref: ThemePreference, systemPrefersDark = 
   }
   return resolved;
 }
+
+export const REDUCE_MOTION_STORAGE_KEY = 'osahitz_reduce_motion_v1';
+
+export function loadReduceMotionPreference(storage?: Pick<Storage, 'getItem'>): boolean {
+  try {
+    const source = storage || (typeof window !== 'undefined' ? window.localStorage : undefined);
+    return source?.getItem(REDUCE_MOTION_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveReduceMotionPreference(enabled: boolean, storage?: Pick<Storage, 'setItem'>): void {
+  try {
+    const target = storage || (typeof window !== 'undefined' ? window.localStorage : undefined);
+    target?.setItem(REDUCE_MOTION_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Optional UI preference.
+  }
+}
+
+export function applyReduceMotionToDocument(enabled: boolean): void {
+  if (typeof document === 'undefined') return;
+  if (enabled) {
+    document.documentElement.dataset.reduceMotion = 'true';
+  } else {
+    delete document.documentElement.dataset.reduceMotion;
+  }
+}

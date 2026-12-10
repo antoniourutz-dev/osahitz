@@ -151,7 +151,41 @@ test('Production bundle adheres to initial JS size budget and excludes unused he
   assert.ok(files.some((f) => /^pdfExporter-.*\.js$/.test(f)), 'pdfExporter should remain a lazy chunk');
   assert.ok(files.some((f) => /^wordExporter-.*\.js$/.test(f)), 'wordExporter should remain a lazy chunk');
 
+  // Initial HTML must NOT eagerly preload heavy engines, Supabase SDK, visual lexicon, demo corpus, or studio library.
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'dist', 'index.html'), 'utf8');
+  for (const forbidden of ['game-engines-', 'vendor-supabase-', 'visualLexicon-', 'demoCorpus-', 'editorialLibrary-']) {
+    assert.equal(
+      indexHtml.includes(forbidden),
+      false,
+      `dist/index.html must not eagerly preload lazy chunk "${forbidden}" on first paint`
+    );
+  }
+
   // Unused 881 KB hero image must not be copied into dist/src/assets.
   const heroPath = path.resolve(process.cwd(), 'dist', 'src', 'assets', 'images', 'puzzle_arcade_hero_1796369279702.jpg');
   assert.equal(fs.existsSync(heroPath), false, 'Unused oversized hero image should not be shipped in dist/');
 });
+
+test('voluntary reduce-motion preference persists cleanly and SectionSkeleton renders accessible status markup', async () => {
+  const { loadReduceMotionPreference, saveReduceMotionPreference } = await import('../src/storage/themePreference');
+  const { SectionSkeleton } = await import('../src/components/ui/OsahitzUI');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const React = await import('react');
+
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+  };
+  assert.equal(loadReduceMotionPreference(mockStorage), false);
+  saveReduceMotionPreference(true, mockStorage);
+  assert.equal(loadReduceMotionPreference(mockStorage), true);
+  saveReduceMotionPreference(false, mockStorage);
+  assert.equal(loadReduceMotionPreference(mockStorage), false);
+
+  const html = renderToStaticMarkup(React.createElement(SectionSkeleton, { variant: 'board', label: 'Cargando tablero' }));
+  assert.ok(html.includes('role="status"'));
+  assert.ok(html.includes('data-testid="skeleton-board"'));
+  assert.ok(html.includes('Cargando tablero'));
+});
+

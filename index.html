@@ -25,7 +25,15 @@
     <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <script>
       (function () {
         try {
@@ -35,6 +43,9 @@
           document.documentElement.dataset.theme = resolved;
           document.documentElement.dataset.themePref = pref;
           document.documentElement.style.colorScheme = resolved;
+          if (localStorage.getItem('osahitz_reduce_motion_v1') === '1') {
+            document.documentElement.dataset.reduceMotion = 'true';
+          }
         } catch (e) {}
       })();
     </script>

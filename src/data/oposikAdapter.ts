@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   CorpusSnapshot,
   OposikConnectionConfig,
@@ -11,10 +11,38 @@ import type {
   OsasunSpecialty,
   SpecialtyGroup,
 } from '../types/osasun';
-import { buildDemoCorpus } from './demoCorpus';
 import { STUDY_AREAS } from './studyAreas';
 import { madridDate, parseDailyWordle, parseKontsultaScenario } from './activityRecords';
 import { nowMs, recordPerfField, recordTableTiming } from '../utils/perfMetrics';
+
+/** Lightweight empty corpus placeholder for instant initial render before IndexedDB/Supabase hydration. */
+export function createEmptyCorpus(): CorpusSnapshot {
+  return {
+    sourceMode: 'oposik',
+    sourceLabel: 'Osahitz',
+    loadedAt: '',
+    entries: [],
+    senses: [],
+    items: [],
+    specialties: [],
+    assignments: [],
+    sources: [],
+    evidence: [],
+    consultations: [],
+  };
+}
+
+async function createOposikClient(url: string, publishableKey: string): Promise<SupabaseClient> {
+  const { createClient } = await import('@supabase/supabase-js');
+  return createClient(url, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function loadDemoCorpusFallback(): Promise<CorpusSnapshot> {
+  const { buildDemoCorpus } = await import('./demoCorpus');
+  return buildDemoCorpus();
+}
 
 /**
  * Eight broad didactic specialty groups adapted directly from SUSTRAI's
@@ -476,9 +504,7 @@ export async function loadDailyWordle() {
   const startedAt = nowMs();
   const config = getStoredOposikConfig();
   if (!config || !validatePublishableKey(config.publishableKey).ok) return null;
-  const client = createClient(config.url, config.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const client = await createOposikClient(config.url, config.publishableKey);
   const { data, error } = await client
     .from('osahitz_wordle_daily')
     .select('play_date,entry_code,word_eu,definition_eu,meaning_es,status')
@@ -501,9 +527,7 @@ export async function loadDailyWordleWithEntry(): Promise<{
   const startedAt = nowMs();
   const config = getStoredOposikConfig();
   if (!config || !validatePublishableKey(config.publishableKey).ok) return null;
-  const client = createClient(config.url, config.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const client = await createOposikClient(config.url, config.publishableKey);
   const { data, error } = await client
     .from('osahitz_wordle_daily')
     .select('play_date,entry_code,word_eu,definition_eu,meaning_es,status')
@@ -541,18 +565,16 @@ export async function loadCorpus(
 ): Promise<{ corpus: CorpusSnapshot; warning?: string }> {
   const config = explicitConfig !== undefined ? explicitConfig : getStoredOposikConfig();
   if (!config || !config.url || !config.publishableKey) {
-    return { corpus: buildDemoCorpus() };
+    return { corpus: await loadDemoCorpusFallback() };
   }
 
   const keyCheck = validatePublishableKey(config.publishableKey);
   if (!keyCheck.ok) {
-    return { corpus: buildDemoCorpus(), warning: keyCheck.reason };
+    return { corpus: await loadDemoCorpusFallback(), warning: keyCheck.reason };
   }
 
   try {
-    const client = createClient(config.url, config.publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const client = await createOposikClient(config.url, config.publishableKey);
 
     const loadWarnings: string[] = [];
     // Auxiliary failures are recoverable but visible; empty published datasets
@@ -688,7 +710,7 @@ export async function loadCorpus(
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Ezin izan da Osahitz datu-basera konektatu.';
     return {
-      corpus: buildDemoCorpus(),
+      corpus: await loadDemoCorpusFallback(),
       warning: `Osahitz konexioa ez dago erabilgarri (${msg}). Demo corpus lokala aktibatu da.`,
     };
   }
