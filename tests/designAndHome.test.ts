@@ -124,3 +124,69 @@ test('HomeView shows honest blank mini-grid before play, onboarding for new lear
   assert.match(barHtml, /role="progressbar"/);
   assert.match(barHtml, /aria-valuenow="2"/);
 });
+
+test('P1 HomeView differentiates new vs returning users and GameCatalogView shows open visual game cards', async () => {
+  const { GameCatalogView } = await import('../src/components/GameCatalogView');
+  const { GAME_CATALOG } = await import('../src/i18n/translations');
+  const corpus = buildDemoCorpus();
+  const noop = () => {};
+
+  const htmlNew = renderToStaticMarkup(
+    createElement(HomeView, {
+      lang: 'es',
+      corpus,
+      progress: defaultPlayerProgress(),
+      discoveredCount: 0,
+      onNavigate: noop,
+      onStartPlay: noop,
+      onStartDailyChallenge: noop,
+      onResume: noop,
+    })
+  );
+  assert.match(htmlNew, /data-user-segment="new"/);
+  assert.match(htmlNew, /data-testid="home-quick-starter"/);
+  assert.doesNotMatch(htmlNew, /data-testid="home-returning-ribbon"/);
+
+  const htmlReturning = renderToStaticMarkup(
+    createElement(HomeView, {
+      lang: 'es',
+      corpus,
+      progress: { ...defaultPlayerProgress(), totalSolved: 5, totalPoints: 420 },
+      discoveredCount: 18,
+      consolidatedCount: 6,
+      onNavigate: noop,
+      onStartPlay: noop,
+      onStartDailyChallenge: noop,
+      onResume: noop,
+    })
+  );
+  assert.match(htmlReturning, /data-user-segment="returning"/);
+  assert.match(htmlReturning, /data-testid="home-returning-ribbon"/);
+  assert.match(htmlReturning, /6 consolidadas/);
+
+  const catalogHtml = renderToStaticMarkup(
+    createElement(GameCatalogView, {
+      lang: 'es',
+      corpus,
+      progress: {
+        ...defaultPlayerProgress(),
+        solvedByType: { gurutzegrama: 3 },
+      },
+      onBack: noop,
+      onStartPlay: noop,
+      onSurprise: noop,
+      onMarathon: noop,
+      onOpenVisual: noop,
+    })
+  );
+  assert.match(catalogHtml, /data-testid="catalog-quick-modes"/);
+  assert.match(catalogHtml, /data-testid="catalog-quick-daily"/);
+  assert.match(catalogHtml, /data-testid="catalog-quick-marathon"/);
+  // Zero games hidden behind collapsed accordions.
+  assert.doesNotMatch(catalogHtml, /hidden=""/);
+  assert.match(catalogHtml, /3 partidas/);
+  for (const game of GAME_CATALOG) {
+    assert.match(catalogHtml, new RegExp(`data-testid="catalog-${game.id}"`));
+  }
+});
+
