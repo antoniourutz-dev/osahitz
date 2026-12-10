@@ -739,4 +739,69 @@ html[data-reduce-motion="true"] *::after {
   }
 }
 
+/* ==================== EDITORIAL-ARCADE VISUAL SYSTEM (P1) ==================== */
+.thumb-bg-teal    { fill: #E6F5F6; }
+.thumb-bg-emerald { fill: #E6F6F0; }
+.thumb-bg-violet  { fill: #F3EFFE; }
+.thumb-bg-coral   { fill: #FFF1EE; }
+.thumb-bg-amber   { fill: #FFF6E5; }
+.thumb-bg-cobalt  { fill: #EAF2FF; }
+.thumb-bg-rose    { fill: #FDF2F8; }
+
+html[data-theme="dark"] .thumb-bg-teal    { fill: #123136; }
+html[data-theme="dark"] .thumb-bg-emerald { fill: #103227; }
+html[data-theme="dark"] .thumb-bg-violet  { fill: #251B3D; }
+html[data-theme="dark"] .thumb-bg-coral   { fill: #371C19; }
+html[data-theme="dark"] .thumb-bg-amber   { fill: #352711; }
+html[data-theme="dark"] .thumb-bg-cobalt  { fill: #152542; }
+html[data-theme="dark"] .thumb-bg-rose    { fill: #36192B; }
+
+html[data-theme="dark"] .dark-thumb-teal    { background-color: #123136 !important; }
+html[data-theme="dark"] .dark-thumb-emerald { background-color: #103227 !important; }
+html[data-theme="dark"] .dark-thumb-violet  { background-color: #251B3D !important; }
+html[data-theme="dark"] .dark-thumb-coral   { background-color: #371C19 !important; }
+html[data-theme="dark"] .dark-thumb-amber   { background-color: #352711 !important; }
+html[data-theme="dark"] .dark-thumb-cobalt  { background-color: #152542 !important; }
+html[data-theme="dark"] .dark-thumb-rose    { background-color: #36192B !important; }
+
+.osahitz-hero-daily {
+  background: linear-gradient(135deg, #E3F5F6 0%, #F4FBF9 55%, #FFF8EC 100%);
+  border: 2px solid #9FCFD3;
+  box-shadow: 0 8px 24px -12px rgba(13, 122, 130, 0.28);
+}
+
+html[data-theme="dark"] .osahitz-hero-daily {
+  background: linear-gradient(135deg, #112D32 0%, #14272D 55%, #1E2420 100%);
+  border-color: #25575F;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.65);
+}
+
+.osahitz-game-card {
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .osahitz-game-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -12px rgba(27, 42, 50, 0.22);
+  }
+}
+
+html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.6);
+}
+
+.osahitz-pill-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.osahitz-pill-strip::-webkit-scrollbar {
+  display: none;
+}
+
+
 

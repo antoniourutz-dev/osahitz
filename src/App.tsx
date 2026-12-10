@@ -1256,9 +1256,9 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             }
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
-          discoveredCount={discoveredWords.length} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
+          discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
-        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} loading={corpusLoading} onBack={()=>navigateSection('home')}
+        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
           <ProgressView
