@@ -797,7 +797,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
       >
-        {corpusLoading && <p role="status" className="mb-4 text-sm text-[#52626D]">{lang === 'eu' ? 'Hiztegia kargatzen…' : 'Cargando el vocabulario…'}</p>}
+        {corpusLoading && <div role="status" className="mb-4 flex items-center gap-3 text-sm text-[#52626D]"><span aria-hidden="true" className="w-5 h-5 shrink-0 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin"/>{lang === 'eu' ? 'Hiztegia kargatzen… Jokoak prest egongo dira karga amaitzean.' : 'Cargando el vocabulario… Los juegos estarán disponibles al terminar.'}</div>}
         {connectionWarning && !corpusLoading && <p role="status" className="mb-4 rounded-xl bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">{publicSourceText(connectionWarning)}</p>}
         {applicationError && (
           <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">

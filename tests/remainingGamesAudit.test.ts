@@ -5,6 +5,7 @@ import { allGroupIds } from '../src/data/oposikAdapter';
 import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { restorePhraseSelections, restoreMazeTrail, evaluateConnectionsGuess } from '../src/utils/boardInteractions';
+import { normalizeAnswer } from '../src/engines/prng';
 import { assembleExpressionFragments } from '../src/engines/phase2Engines';
 import { computeHintPatch } from '../src/utils/gameFeel';
 import type { GameType } from '../src/types/osasun';
@@ -66,4 +67,18 @@ test('connections reject duplicate guesses and tiles assigned to inconsistent gr
   assert.equal(evaluateConnectionsGuess(game.board, [code, code, code, code]).matchedGroup, null);
   game.board.tiles[0].groupId = 'MISSING';
   assert.equal(validateGame(game).valid, false);
+});
+
+
+test('connections distinguish visible lemmas, including entries with different codes', () => {
+  for (let seed = 0; seed < 20; seed++) {
+    const game = make('hitz_multzoak', 'UNIQUE-' + seed);
+    if (game.board.kind !== 'hitz_multzoak') throw Error('wrong board');
+    assert.equal(new Set(game.board.tiles.map(t => normalizeAnswer(t.label))).size, 16);
+    const original = game.board.tiles[0], duplicate = game.board.tiles[1];
+    const group = game.board.groups.find(g => g.id === duplicate.groupId)!;
+    group.terms.find(t => t.code === duplicate.code)!.lemma_eu = original.label;
+    duplicate.label = original.label;
+    assert.equal(validateGame(game).valid, false);
+  }
 });

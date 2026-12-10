@@ -32,6 +32,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const [guess,setGuess]=useState('');
   const [notice,setNotice]=useState('');
   const [hintOpen,setHintOpen]=useState(false);
+  const [allowedOpen,setAllowedOpen]=useState(false);
   const [nativeKeyboard,setNativeKeyboard]=useState(false);
   const [expired,setExpired]=useState(()=>madridDate()!==board.playDate);
   const [storageOK,setStorageOK]=useState(true);
@@ -146,6 +147,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     </div>
     <p className="text-xs text-[#51646F]">{eu?'Estatistikak gailu honetako nabigatzailean gordetzen dira.':'Las estadísticas se guardan en este navegador.'}</p>
     </details>
-    {board.length===5&&<details className="text-xs text-[#51646F]"><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary><p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p></details>}
+    {<details className="text-xs text-[#51646F]" onToggle={e=>setAllowedOpen(e.currentTarget.open)}><summary className="cursor-pointer min-h-8">{eu?'Onartutako hitzak':'Palabras admitidas'} · {board.allowedGuesses.length}</summary>{allowedOpen&&<ul data-testid="wordle-allowed-list" aria-label={eu?'Onartutako hitzak':'Palabras admitidas'} className="grid grid-cols-3 sm:grid-cols-5 gap-1 max-h-56 overflow-y-auto p-2 border rounded-lg">{board.allowedGuesses.map(word=><li key={word}>{word}</li>)}</ul>}{board.length===5&&<p><a className="underline" href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a className="underline" href={WORDLE_GENERAL_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.license}</a>. {eu?WORDLE_GENERAL_SOURCE.changesEu:WORDLE_GENERAL_SOURCE.changesEs}</p>}</details>}
   </section>;
 }

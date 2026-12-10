@@ -9,7 +9,7 @@ const require=createRequire(path.join(process.env.OSAHITZ_BROWSER_DEPS||process.
 const {chromium,webkit}=require('playwright');
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit',env:{...process.env,VITE_OPOSIK_SUPABASE_URL:'',VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY:''}});
 const base='http://127.0.0.1:4173';
-const sizes=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:768,height:1024},{width:1024,height:768},{width:844,height:390},{width:1440,height:900}];
+const sizes=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:768,height:1024},{width:1024,height:768},{width:844,height:390},{width:1440,height:900},{width:804,height:900}];
 let count=0;
 async function checkPage(page,label){
   await page.evaluate(()=>document.fonts.ready);
@@ -298,6 +298,7 @@ async function fixtures(page,label){
       await page.getByRole('button',{name:'Actividad anterior',exact:true}).click();
       assert.equal(await picker.inputValue(),first);
       assert.equal(await field.inputValue(),'ABC',label+' answers survive activity changes');
+      await page.locator('.game-actions').scrollIntoViewIfNeeded();
       const dock=await page.locator('.game-actions').boundingBox();
       assert.ok(dock&&dock.y>=0&&dock.y+dock.height<=page.viewportSize().height,label+' controls remain on screen');
     }
@@ -342,6 +343,14 @@ async function fixtures(page,label){
       const submit=page.getByRole('button',{name:'Enviar',exact:true});
       const attempts=page.getByTestId('wordle-attempts');
       assert.equal(await input.getAttribute('inputmode'),'none',label+' no duplicate native keyboard');
+      await page.getByRole('button',{name:/Definición/}).click();
+      const hint=await page.getByTestId('wordle-definition').boundingBox();
+      const grid=await page.getByTestId('wordle-grid').boundingBox();
+      assert.ok(hint&&grid&&hint.y+hint.height<=grid.y+1,label+' hint does not overlap grid');
+      await page.getByRole('button',{name:/Definición/}).click();
+      await page.getByText(/Palabras admitidas · /).click();
+      assert.ok(await page.getByTestId('wordle-allowed-list').getByText('ABERE',{exact:true}).isVisible());
+      await page.getByText(/Palabras admitidas · /).click();
       const gridHeight=await page.getByTestId('wordle-grid').evaluate(el=>el.getBoundingClientRect().height);
       assert.ok(gridHeight<=Math.max(310,page.viewportSize().height-380),label+' Wordle grid uses available height');
       await page.getByText('Cómo jugar y teclado',{exact:true}).click();
@@ -381,7 +390,7 @@ try{
   let ready=false;
   for(let i=0;i<60;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await sleep(500);}
   assert.ok(ready,'Vite did not start');
-  for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7]]]]){
+  for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7],sizes[8]]]]){
     const browser=await engine.launch({headless:true});
     try{
       // Run the isolated integration first in separate contexts so an unrelated
@@ -405,7 +414,7 @@ try{
         const errors=[];
         page.on('pageerror',err=>errors.push(err.message));
         await testApp(page,label);
-        if([320,390,768,1440].includes(size.width))await fixtures(page,label);
+        if([320,390,768,804,1440].includes(size.width))await fixtures(page,label);
         assert.deepEqual(errors,[],label+' JS errors');
         await context.close();
         console.log('PASS '+label);

@@ -111,7 +111,7 @@ export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConf
       attempt === 0 ? shuffledBuckets.slice(0, 4) : shuffleDeterministic(shuffledBuckets, rng).slice(0, 4);
     if (candidateFour.length < 4) break;
 
-    const memberSets = candidateFour.map((b) => new Set(b.members.map((m) => m.code)));
+    const memberSets = candidateFour.map((b) => new Set(b.members.map((m) => normalizeAnswer(m.lemma_eu))));
     const usedLemmas = new Set<string>();
     const built: ConnectionsGroup[] = [];
     let ok = true;
@@ -123,12 +123,18 @@ export function generateConnectionsGame(corpus: CorpusSnapshot, config: GameConf
         const norm = normalizeAnswer(m.lemma_eu);
         if (usedLemmas.has(norm)) return false;
         for (let j = 0; j < 4; j++) {
-          if (j !== i && memberSets[j].has(m.code)) return false;
+          if (j !== i && memberSets[j].has(norm)) return false;
         }
         return true;
       });
 
-      const ordered = sortByDifficulty(exclusive, config.difficulty, rng);
+      const unique = new Set<string>();
+      const ordered = sortByDifficulty(exclusive, config.difficulty, rng).filter(entry => {
+        const lemma = normalizeAnswer(entry.lemma_eu);
+        if (!lemma || unique.has(lemma)) return false;
+        unique.add(lemma);
+        return true;
+      });
       if (ordered.length < 4) {
         ok = false;
         break;
@@ -254,6 +260,7 @@ export function validateConnectionsGame(game: GameInstance): ValidationReport {
   })) errors.push('Fitxak eta taldeak ez datoz bat / Las fichas no coinciden con sus grupos.');
   if (groups.length !== 4) errors.push('Must contain exactly 4 groups.');
   if (tiles.length !== 16) errors.push('Must contain exactly 16 tiles.');
+  if (new Set(tiles.map(tile => normalizeAnswer(tile.label))).size !== tiles.length) errors.push('Duplicate visible terms / Términos repetidos.');
   const seenCodes = new Set<string>();
   for (const g of groups) {
     if (g.terms.length !== 4) errors.push(`Group ${g.id} must have 4 terms.`);
