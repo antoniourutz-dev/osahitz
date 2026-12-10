@@ -803,5 +803,18 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
   display: none;
 }
 
+@keyframes wordleTileReveal {
+  0% { transform: scale(0.92); opacity: 0.85; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wordle-tile-reveal {
+    animation: wordleTileReveal 220ms ease-out;
+  }
+}
+
+
 
 

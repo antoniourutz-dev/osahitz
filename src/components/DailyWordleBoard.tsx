@@ -121,7 +121,7 @@ export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefres
         const text=attempted||(r===session.guesses.length&&session.result==='playing'?guess:'');
         return Array.from({length:board.length},(_,c)=>{
           const mark=feedback?.[c];
-          return <div key={r+'-'+c} data-wordle-active={r===session.guesses.length&&session.result==='playing'||undefined} data-wordle-cursor={r===session.guesses.length&&c===Math.min(guess.length,board.length-1)&&session.result==='playing'||undefined} aria-label={(text[c]||'—')+(mark?' · '+statusLabel[mark]:'')} className={'aspect-square rounded-md border-2 flex flex-col items-center justify-center font-bold leading-none '+(mark?statusStyle[mark]:'border-[#D6DDE0] bg-white text-[#1B2A32]')}>
+          return <div key={r+'-'+c} data-wordle-active={r===session.guesses.length&&session.result==='playing'||undefined} data-wordle-cursor={r===session.guesses.length&&c===Math.min(guess.length,board.length-1)&&session.result==='playing'||undefined} aria-label={(text[c]||'—')+(mark?' · '+statusLabel[mark]:'')} className={'aspect-square rounded-md border-2 flex flex-col items-center justify-center font-bold leading-none transition-colors '+(mark?statusStyle[mark]+' wordle-tile-reveal':'border-[#D6DDE0] bg-white text-[#1B2A32]')}>
             <span className="text-sm min-[375px]:text-lg sm:text-xl">{text[c]||''}</span>{mark&&<span className="text-[9px] mt-0.5" aria-hidden="true">{mark==='exact'?'✓':mark==='present'?'↔':'×'}</span>}
           </div>;
         });
@@ -134,16 +134,22 @@ export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefres
       {nativeKeyboard&&<button type="submit" className="tile-btn min-h-11 px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>}
       {!nativeKeyboard&&<div data-testid="wordle-keyboard" role="group" aria-label={eu?'Hitzaren teklatua':'Teclado de Palabra oculta'} className="space-y-1.5 select-none">
         {['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,r)=><div key={row} className="flex justify-center gap-1">
-          {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[48px] min-h-11 rounded-md border font-bold text-xs sm:text-sm '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32]')}>{letter}</button>;})}
-          {r===2&&<button type="submit" className="wordle-key-submit min-h-11 rounded-md border font-bold text-xs bg-[#0D7A82] text-white px-2">{eu?'Bidali':'Enviar'}</button>}
+          {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[48px] min-h-11 rounded-md border font-bold text-xs sm:text-sm transition-colors '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32] hover:border-[#0D7A82]')}>{letter}</button>;})}
+          {r===2&&<button type="submit" className="wordle-key-submit min-h-11 rounded-md border font-bold text-xs bg-[#0D7A82] text-white px-2 hover:bg-[#095C63]">{eu?'Bidali':'Enviar'}</button>}
           {r===2&&<button type="button" data-testid="wordle-key-delete" aria-label={eu?'Azken letra ezabatu':'Borrar última letra'} onClick={()=>{playTapSound(soundEnabled);setGuess(old=>old.slice(0,-1));setNotice('');}} className="min-h-11 px-2 rounded-md border border-[#D6DDE0] bg-white font-bold text-sm">⌫</button>}
         </div>)}
       </div>}
-    </>:<div role="status" className="rounded-2xl border border-[#D6DDE0] bg-[#FBF7F0] p-4 space-y-2">
-      <strong className="text-lg">{session.result==='won'?(eu?'Asmatu duzu!':'¡Acertado!'):(eu?'Sei saiakerak amaitu dira.':'Has agotado los seis intentos.')}</strong>
-      <p className="text-xl font-bold"><span lang="eu">{board.clue.original}</span> · <span lang="es">{board.clue.translation_es}</span></p><p lang="eu" className="text-sm">{board.clue.definition_eu}</p>
-      <p className="text-sm text-[#51646F]">{eu?'Hurrengo hitza bihar.':'Mañana habrá una nueva palabra.'}</p>
-      <button type="button" onClick={share} className="tile-btn px-4 py-2 bg-[#0D7A82] text-white font-bold">{eu?'Emaitza partekatu':'Compartir resultado'}</button>
+    </>:<div role="status" data-testid="wordle-result-card" className="rounded-2xl border-2 border-[#BCDDE0] bg-[#FBF7F0] p-4 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong className="font-display text-lg text-[#1B2A32]">{session.result==='won'?(eu?'Asmatu duzu!':'¡Acertado!'):(eu?'Sei saiakerak amaitu dira.':'Has agotado los seis intentos.')}</strong>
+        <span className="rounded-full bg-[#E6F5F6] border border-[#BCDDE0] px-2.5 py-0.5 text-xs font-mono font-bold text-[#095C63] tabular-nums">{session.result==='won'?`${session.guesses.length}/6`:'X/6'} · {eu?'Bolada':'Racha'} {streak}</span>
+      </div>
+      <div className="rounded-xl bg-white border border-[#E2D9C8] p-3 space-y-1">
+        <p className="font-display text-xl font-extrabold text-[#1B2A32]"><span lang="eu">{board.clue.original}</span> <span className="font-normal text-sm text-[#0D7A82]" lang="es">· {board.clue.translation_es}</span></p>
+        <p lang="eu" className="text-sm text-[#31545B] leading-relaxed">{board.clue.definition_eu}</p>
+      </div>
+      <p className="text-xs text-[#51646F]">{eu?'Hitza gogoratzeko, berrikusi bihar errepaso espaziatuan. Hurrengo hitza bihar.':'Para consolidar este término, vuelve a practicarlo en tu repaso espaciado. Mañana habrá una nueva palabra.'}</p>
+      <button type="button" onClick={share} className="tile-btn min-h-11 px-4 py-2 bg-[#0D7A82] text-white font-bold text-sm">{eu?'Emaitza partekatu':'Compartir resultado'}</button>
     </div>}
     </div>
     </form>

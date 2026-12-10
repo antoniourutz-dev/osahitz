@@ -71,6 +71,15 @@ import {
   type WeeklyGoalConfig,
 } from './storage/weeklyGoals';
 import {
+  createEmptyTelemetry,
+  loadLearningTelemetry,
+  recordGameCompletionEvent,
+  recordGameStartEvent,
+  saveLearningTelemetry,
+  type LearningTelemetryStore,
+} from './storage/learningTelemetry';
+import type { MissionAction } from './storage/learningMissions';
+import {
   hasStoredLastPlayGame,
   loadGameDraft,
   saveLastActivePlayGame,
@@ -177,6 +186,18 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [themePref, setThemePref] = useState<ThemePreference>(() => loadThemePreference());
   const [reduceMotion, setReduceMotion] = useState<boolean>(() => loadReduceMotionPreference());
   const [weeklyGoal, setWeeklyGoal] = useState<WeeklyGoalConfig>(() => loadWeeklyGoal());
+  const [telemetry, setTelemetry] = useState<LearningTelemetryStore>(() => {
+    const loaded = loadLearningTelemetry();
+    saveLearningTelemetry(loaded);
+    return loaded;
+  });
+  const trackGameStart = (gameType: GameType, opts?: { isSpacedReview?: boolean; scopeGroupId?: string }) => {
+    setTelemetry((prev) => {
+      const next = recordGameStartEvent(prev, gameType, opts);
+      saveLearningTelemetry(next);
+      return next;
+    });
+  };
   const [srsStore, setSrsStore] = useState<SrsStore>(() => loadSrsStore());
   const srsSummary = useMemo(() => evaluateSpacedReview(srsStore, discoveredWords), [srsStore, discoveredWords]);
   const tomorrowReviewCount = useMemo(
@@ -561,12 +582,29 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       ? newlyFound.map((w) => w.code)
       : game.sourceTerms.map((term) => term.code);
     if (reviewedCodes.length > 0) {
+      const recalledDelta = metrics.hintsUsed === 0
+        ? reviewedCodes.filter((code) => {
+            const card = srsStore[code];
+            return Boolean(card && card.lastReviewedDate && card.lastReviewedDate < today);
+          }).length
+        : 0;
       const nextSrs = recordGameReviewInSrs(srsStore, reviewedCodes, {
         hintsUsed: metrics.hintsUsed,
         todayStr: today,
       });
       saveSrsStore(nextSrs);
       setSrsStore(nextSrs);
+      setTelemetry((prev) => {
+        const next = recordGameCompletionEvent(prev, game.gameType, { recalledAfterIntervalDelta: recalledDelta });
+        saveLearningTelemetry(next);
+        return next;
+      });
+    } else {
+      setTelemetry((prev) => {
+        const next = recordGameCompletionEvent(prev, game.gameType);
+        saveLearningTelemetry(next);
+        return next;
+      });
     }
 
     // Track current round result if inside an active Express Marathon
@@ -784,6 +822,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       setDictionaryReturnCode(type==='kontsulta'?relatedEntryCode||null:null);
       setActivePlayGame(fresh);
       setSection('play');
+      trackGameStart(type, { scopeGroupId: scopes?.[0] });
     } catch (error) {
       setApplicationError(type === 'aditz_zirkuitua'
         ? lang === 'eu'
@@ -835,6 +874,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
+      trackGameStart(daily.gameType);
     } catch (error) {
       if (request !== dailyRequest.current) return;
       setSection('home');
@@ -892,6 +932,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
+      trackGameStart('gurutzegrama', { isSpacedReview: true });
     } catch (error) {
       setApplicationError(error instanceof Error ? error.message : (lang === 'eu'
         ? 'Ezin izan da hautatutako hitzekin errepasoa sortu.'
@@ -941,11 +982,28 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         allowProvisionalSpecialties: true,
       });
       setActivePlayGame(fresh);
+      trackGameStart('gurutzegrama', { isSpacedReview: true });
     } catch (error) {
       setApplicationError(error instanceof Error ? error.message : (lang === 'eu'
         ? 'Ezin izan da errepaso espaziatua sortu.'
         : 'No se ha podido generar el repaso espaciado.'));
     }
+  };
+
+  const handleLaunchMission = (action: MissionAction) => {
+    if (action.kind === 'daily') {
+      void startDailyChallenge();
+      return;
+    }
+    if (action.kind === 'review') {
+      void startSpacedReview();
+      return;
+    }
+    if (action.kind === 'visual') {
+      openVisual('progress', action.mode);
+      return;
+    }
+    void startPlayFor(action.gameType, action.scopeGroupId ? [action.scopeGroupId] : undefined);
   };
 
   useEffect(() => {
@@ -1267,9 +1325,17 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             discoveredWords={discoveredWords}
             srsStore={srsStore}
             weeklyGoal={weeklyGoal}
+            telemetry={telemetry}
+            hasConsultations={Boolean(corpus.consultations?.length)}
             reduceMotion={reduceMotion}
             onToggleReduceMotion={() => setReduceMotion((v) => !v)}
             onToggleSound={handleToggleSound}
+            onResetTelemetry={() => {
+              const fresh = createEmptyTelemetry();
+              saveLearningTelemetry(fresh);
+              setTelemetry(fresh);
+            }}
+            onLaunchMission={handleLaunchMission}
             onChangeWeeklyGoal={(next) => {
               saveWeeklyGoal(next);
               setWeeklyGoal(next);

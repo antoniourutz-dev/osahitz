@@ -222,12 +222,12 @@ export function GameCatalogView({
         )}
       </section>
 
-      {/* Pedagogical skill filters — touch-scrollable on narrow screens */}
+      {/* Pedagogical skill filters — wrapped cleanly inside 320px+ viewports */}
       <div
         data-testid="catalog-skill-filter"
         role="group"
         aria-label={eu ? 'Iragazi trebetasunaren arabera' : 'Filtrar por destreza pedagógica'}
-        className="osahitz-pill-strip"
+        className="flex flex-wrap gap-2"
       >
         <button
           type="button"
