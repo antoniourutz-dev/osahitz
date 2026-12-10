@@ -224,6 +224,37 @@ export const UI_COPY: Record<
 };
 
 export type GameMood = 'letters' | 'logic' | 'visual' | 'speed';
+export type LearningSkill = 'recognition' | 'comprehension' | 'recall' | 'application';
+
+export const LEARNING_SKILLS: Record<
+  LearningSkill,
+  { label_eu: string; label_es: string; desc_eu: string; desc_es: string }
+> = {
+  recognition: {
+    label_eu: 'Aitorpena',
+    label_es: 'Reconocimiento',
+    desc_eu: 'Identifikatu eta sailkatu osasun-hitzak eta familiak.',
+    desc_es: 'Identifica y agrupa términos y familias sanitarias.',
+  },
+  comprehension: {
+    label_eu: 'Ulermena',
+    label_es: 'Comprensión',
+    desc_eu: 'Lotu definizioak, esanahiak eta erabilera-testuinguruak.',
+    desc_es: 'Relaciona definiciones, significados y contextos de uso.',
+  },
+  recall: {
+    label_eu: 'Berreskurapena',
+    label_es: 'Recuperación',
+    desc_eu: 'Gogoratu eta idatzi hitz zehatza oroimenetik.',
+    desc_es: 'Recuerda y escribe el término exacto desde la memoria.',
+  },
+  application: {
+    label_eu: 'Aplikazioa',
+    label_es: 'Aplicación',
+    desc_eu: 'Erabili euskara benetako egoera eta esamolde sanitarioetan.',
+    desc_es: 'Aplica el euskera en diálogos y expresiones sanitarias reales.',
+  },
+};
 
 export interface GameCatalogMeta {
   id: GameType;
@@ -232,6 +263,10 @@ export interface GameCatalogMeta {
   name_es: string;
   tagline_eu: string;
   tagline_es: string;
+  skill: LearningSkill;
+  didacticGoal_eu: string;
+  didacticGoal_es: string;
+  estimatedMin: number;
   phase: 1 | 2 | 3;
   mood: GameMood;
   defaultCount: number;
@@ -243,7 +278,12 @@ export interface GameCatalogMeta {
 }
 
 const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
-  {id:'hitz_korapiloak',number:'16',name_eu:'Hitz Korapiloak',name_es:'Hitz Korapiloak',tagline_eu:'Askatu letra-korapiloak eta gurutzatu osasun-hitzak.',tagline_es:'Resuelve regiones de letras y descubre palabras sanitarias.',phase:3,mood:'logic',defaultCount:4,countOptions:[4,7],supportsPhrases:false,accentHex:'#6D28D9',softBgHex:'#EDE9FE',motif:'knots'},
+  {
+    id:'hitz_korapiloak',number:'16',name_eu:'Hitz Korapiloak',name_es:'Hitz Korapiloak',
+    tagline_eu:'Askatu letra-korapiloak eta gurutzatu osasun-hitzak.',tagline_es:'Resuelve regiones de letras y descubre palabras sanitarias.',
+    skill:'recall',didacticGoal_eu:'Berreskuratu osasun-hitzak definizioen eta letra-egituren bidez.',didacticGoal_es:'Recupera términos sanitarios apoyándote en definiciones y letras de cada región.',estimatedMin:6,
+    phase:3,mood:'logic',defaultCount:4,countOptions:[4,7],supportsPhrases:false,accentHex:'#6D28D9',softBgHex:'#EDE9FE',motif:'knots',
+  },
   {
     id: 'gurutzegrama',
     number: '01',
@@ -251,6 +291,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Crucigrama',
     tagline_eu: 'Gurutzatu letrak, lotu pistak eta osatu taula osoa erritmo onean.',
     tagline_es: 'Cruza letras, encaja pistas y completa todo el tablero paso a paso.',
+    skill: 'recall',
+    didacticGoal_eu: 'Finkatu osasun-hiztegiaren ortografia eta oroimen aktiboa definizioetatik abiatuta.',
+    didacticGoal_es: 'Afianza la ortografía y recuperación activa de vocabulario sanitario a partir de definiciones.',
+    estimatedMin: 5,
     phase: 1,
     mood: 'letters',
     defaultCount: 10,
@@ -263,6 +307,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Palabra oculta',
     tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
+    skill: 'recall', didacticGoal_eu: 'Landu eguneroko oroimen lexikoa eta hitzen egitura ortografikoa.', didacticGoal_es: 'Entrena la recuperación léxica diaria y la estructura ortográfica en euskera.', estimatedMin: 3,
     phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
     accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
   },
@@ -273,6 +318,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Conexiones 4×4',
     tagline_eu: '16 fitxa nahastuta: aurkitu 4 talde ezkutuak hutsik egin gabe!',
     tagline_es: '16 fichas mezcladas: ¡descubre las 4 familias ocultas antes de fallar!',
+    skill: 'recognition',
+    didacticGoal_eu: 'Bereizi eta sailkatu terminoak arlo eta familia klinikoen arabera.',
+    didacticGoal_es: 'Distingue y clasifica términos sanitarios según su familia y ámbito clínico.',
+    estimatedMin: 4,
     phase: 2,
     mood: 'logic',
     defaultCount: 16,
@@ -289,6 +338,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Panal de letras',
     tagline_eu: 'Osatu erlauntzaren petalo guztiak erdiko gaiaren inguruan.',
     tagline_es: 'Completa cada celda del panal alrededor del núcleo temático.',
+    skill: 'recall',
+    didacticGoal_eu: 'Berreskuratu espezialitate bereko terminoak erdiko ardatzaren inguruan.',
+    didacticGoal_es: 'Recupera vocabulario de una misma especialidad alrededor de un núcleo temático.',
+    estimatedMin: 5,
     phase: 3,
     mood: 'letters',
     defaultCount: 6,
@@ -305,6 +358,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Metro exprés',
     tagline_eu: 'Bidaiatu lineaz linea eta asmatu falta diren geltoki sekretuak.',
     tagline_es: 'Recorre las líneas de colores y descubre las estaciones ocultas.',
+    skill: 'comprehension',
+    didacticGoal_eu: 'Lotu arlo desberdinetako terminoak zubi lexikoen bidez.',
+    didacticGoal_es: 'Conecta vocabulario de distintas áreas mediante términos puente.',
+    estimatedMin: 5,
     phase: 3,
     mood: 'visual',
     defaultCount: 9,
@@ -321,6 +378,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Código secreto',
     tagline_eu: 'Asmatu hitzak, bildu letra giltzarriak eta desblokeatu kodea.',
     tagline_es: 'Resuelve cada fila, extrae las letras clave y descifra el código final.',
+    skill: 'comprehension',
+    didacticGoal_eu: 'Ulertu definizio klinikoak eta berreskuratu dagokien terminoa zehaztasunez.',
+    didacticGoal_es: 'Comprende definiciones clínicas y deduce cada término hasta descifrar la clave.',
+    estimatedMin: 5,
     phase: 2,
     mood: 'letters',
     defaultCount: 6,
@@ -337,6 +398,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Sudoku 4×4',
     tagline_eu: 'Logika purua euskaraz eta gaztelaniaz: ez errepikatu errenkadetan!',
     tagline_es: 'Lógica bilingüe rápida: ¡sin repetir ningún concepto en fila ni caja!',
+    skill: 'recognition',
+    didacticGoal_eu: 'Aitortu baliokidetasun elebidunak logika bidez.',
+    didacticGoal_es: 'Reconoce equivalencias bilingües mediante lógica.',
+    estimatedMin: 4,
     phase: 3,
     mood: 'logic',
     defaultCount: 4,
@@ -353,6 +418,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Rompecabezas',
     tagline_eu: 'Hartu zati solteak eta muntatu esamolde osoak piezak ahokatuz.',
     tagline_es: 'Toma las piezas sueltas y encaja expresiones completas como un puzle.',
+    skill: 'application',
+    didacticGoal_eu: 'Eraiki hitz elkartuak eta esamolde sanitarioak egitura zuzenean.',
+    didacticGoal_es: 'Construye compuestos y expresiones sanitarias respetando su estructura.',
+    estimatedMin: 5,
     phase: 2,
     mood: 'logic',
     defaultCount: 6,
@@ -369,6 +438,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Circuito de verbos',
     tagline_eu: 'Konektatu bikote egokiak eta piztu zirkuitu osoa hutsegiterik gabe.',
     tagline_es: 'Conecta cada pareja con su acción exacta para cerrar el circuito.',
+    skill: 'application',
+    didacticGoal_eu: 'Lotu izenak eta aditzak osasun-kolokazio naturaletan.',
+    didacticGoal_es: 'Combina sustantivos y verbos en colocaciones sanitarias naturales.',
+    estimatedMin: 5,
     phase: 3,
     mood: 'speed',
     defaultCount: 6,
@@ -385,6 +458,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Constelaciones',
     tagline_eu: 'Lotu izar-hitzak mapa galaktikoan eta argitu konstelazio bakoitza.',
     tagline_es: 'Une las estrellas del mapa para iluminar cada constelación oculta.',
+    skill: 'recognition',
+    didacticGoal_eu: 'Taldekatu eremu semantiko bereko osasun-kontzeptuak.',
+    didacticGoal_es: 'Agrupa conceptos sanitarios pertenecientes al mismo campo semántico.',
+    estimatedMin: 4,
     phase: 3,
     mood: 'visual',
     defaultCount: 8,
@@ -401,6 +478,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Laberinto',
     tagline_eu: 'Aurkitu irteeratik helmugara doan bide bakarra tranpetan erori gabe.',
     tagline_es: 'Traza el único camino seguro desde la salida hasta la meta.',
+    skill: 'recognition',
+    didacticGoal_eu: 'Bereizi espezialitate jakin bateko terminoak distraigarrietatik.',
+    didacticGoal_es: 'Discrimina términos de una especialidad frente a distractores.',
+    estimatedMin: 4,
     phase: 3,
     mood: 'visual',
     defaultCount: 16,
@@ -417,6 +498,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'El Rosco',
     tagline_eu: 'Biratu gurpila letroz letra eta osatu erroska osoa berdez!',
     tagline_es: '¡Gira la rueda letra por letra y enciende todo el rosco en verde!',
+    skill: 'recall',
+    didacticGoal_eu: 'Indartu hiztegiaren berreskurapen azkarra hasierako letraren arabera.',
+    didacticGoal_es: 'Entrena la recuperación ágil de vocabulario sanitario a partir de la inicial.',
+    estimatedMin: 5,
     phase: 3,
     mood: 'speed',
     defaultCount: 12,
@@ -433,6 +518,10 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     name_es: 'Caso misterioso',
     tagline_eu: 'Jarri detektibe-txapela eta argitu fitxa misteriotsuaren zati guztiak.',
     tagline_es: 'Ponte la lupa de detective y descifra todas las pistas del expediente.',
+    skill: 'application',
+    didacticGoal_eu: 'Aplikatu terminologia testuinguru dokumental eta esaldi sanitarioetan.',
+    didacticGoal_es: 'Aplica terminología sanitaria en frases y documentación asistencial.',
+    estimatedMin: 5,
     phase: 3,
     mood: 'logic',
     defaultCount: 4,
@@ -445,12 +534,14 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'hitz_loturak', number: '14', name_eu: 'Hitz Loturak', name_es: 'Dominó lingüístico',
     tagline_eu: 'Lotu hitzak eta definizioak kate bakarrean.', tagline_es: 'Encadena términos y definiciones en un dominó.',
+    skill: 'comprehension', didacticGoal_eu: 'Lotu definizio bakoitza dagokion termino zehatzarekin.', didacticGoal_es: 'Asocia cada definición en euskera con su término sanitario exacto.', estimatedMin: 4,
     phase: 3, mood: 'logic', defaultCount: 6, countOptions: [4,6,8], supportsPhrases: true,
     accentHex: '#0D7A82', softBgHex: '#E6F5F6', motif: 'domino',
   },
   {
     id: 'kontsulta', number: '15', name_eu: 'Kontsulta', name_es: 'Consulta sanitaria',
     tagline_eu: 'Landu osasun-arloko komunikazioa benetako esamoldeekin.', tagline_es: 'Practica la comunicación sanitaria con expresiones documentadas.',
+    skill: 'application', didacticGoal_eu: 'Aukeratu eta barneratu komunikazio-esaldi egokiak pazientearen arretan.', didacticGoal_es: 'Elige e interioriza frases de comunicación profesional en consulta sanitaria.', estimatedMin: 7,
     phase: 3, mood: 'speed', defaultCount: 12, countOptions: [3,4,6,12], supportsPhrases: true,
     accentHex: '#2563EB', softBgHex: '#E8F0FE', motif: 'consultation',
   },

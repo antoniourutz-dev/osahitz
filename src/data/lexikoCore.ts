@@ -22,6 +22,8 @@ export interface LexikoSearchOptions {
   studyScopes?: string[];
   searchLanguage?: 'both' | 'eu' | 'es';
   savedCodes?: string[];
+  restrictCodes?: ReadonlySet<string>;
+  sortOrder?: 'relevance' | 'az' | 'za';
   entryCode?: string;
   allowProvisionalSpecialties?: boolean;
   page?: number;
@@ -148,14 +150,25 @@ export function searchLexiko(corpus: CorpusSnapshot, opts: LexikoSearchOptions =
     assigned.set(assignment.entry_code, list);
   }
   const saved = opts.savedCodes ? new Set(opts.savedCodes) : null;
+  const restrict = opts.restrictCodes || null;
+  const sortOrder = opts.sortOrder || 'relevance';
   const ranked = entries
-    .filter((entry) => (!saved || saved.has(entry.code)) && (!opts.entryCode || entry.code === opts.entryCode))
+    .filter((entry) => (!saved || saved.has(entry.code)) && (!restrict || restrict.has(entry.code)) && (!opts.entryCode || entry.code === opts.entryCode))
     .map((entry) => ({ entry, rank: relevance(entry, senses.get(entry.code) || [], query, opts.searchLanguage || 'both') }))
     .filter((item) => item.rank > 0)
-    .sort((a, b) =>
-      b.rank - a.rank ||
-      a.entry.lemma_eu.localeCompare(b.entry.lemma_eu, 'eu') ||
-      a.entry.code.localeCompare(b.entry.code));
+    .sort((a, b) => {
+      if (sortOrder === 'az') {
+        return a.entry.lemma_eu.localeCompare(b.entry.lemma_eu, 'eu') || a.entry.code.localeCompare(b.entry.code);
+      }
+      if (sortOrder === 'za') {
+        return b.entry.lemma_eu.localeCompare(a.entry.lemma_eu, 'eu') || a.entry.code.localeCompare(b.entry.code);
+      }
+      return (
+        b.rank - a.rank ||
+        a.entry.lemma_eu.localeCompare(b.entry.lemma_eu, 'eu') ||
+        a.entry.code.localeCompare(b.entry.code)
+      );
+    });
   const pageSize = Math.max(1, Math.min(100, Math.floor(opts.pageSize || 24)));
   const total = ranked.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

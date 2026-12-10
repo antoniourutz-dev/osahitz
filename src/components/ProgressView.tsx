@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { Award, Calendar, CheckCircle2, Flame, Lock, Play, Search, Star, Zap } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Award, Calendar, CheckCircle2, Flame, Lock, Play, RotateCcw, Search, Star, Zap } from 'lucide-react';
 import type { UILang } from '../types/osasun';
 import { buildLast30DaysActivity, evaluatePlayerAchievements, getPlayerRank, type PlayerProgress } from '../storage/playerProgress';
 import { filterDiscoveredWords, type DiscoveredWordRecord } from '../storage/discoveredWords';
+import { evaluateSpacedReview, type SrsStore } from '../storage/spacedRepetition';
 interface Props {
   lang:UILang;progress:PlayerProgress;discoveredWords:DiscoveredWordRecord[];
-  onStartDailyChallenge:()=>void;onPracticeDiscoveredWords:(onlyDifficult?:boolean)=>void;onToggleWordDifficult:(code:string)=>void;
+  srsStore?:SrsStore;
+  onStartDailyChallenge:()=>void;onPracticeDiscoveredWords:(onlyDifficult?:boolean)=>void;onStartSpacedReview?:()=>void;onToggleWordDifficult:(code:string)=>void;
 }
-export function ProgressView({lang,progress,discoveredWords,onStartDailyChallenge,onPracticeDiscoveredWords,onToggleWordDifficult}:Props){
+export function ProgressView({lang,progress,discoveredWords,srsStore={},onStartDailyChallenge,onPracticeDiscoveredWords,onStartSpacedReview,onToggleWordDifficult}:Props){
   const [passportTab,setPassportTab]=useState<'badges'|'album'>('badges');
   const [albumQuery,setAlbumQuery]=useState('');
   const [onlyDifficultAlbum,setOnlyDifficultAlbum]=useState(false);
@@ -17,12 +19,42 @@ export function ProgressView({lang,progress,discoveredWords,onStartDailyChalleng
   const achievements=evaluatePlayerAchievements(progress);
   const unlockedAchievements=achievements.filter(a=>a.unlocked).length;
   const rank=getPlayerRank(progress.totalPoints);
+  const reviewSummary=useMemo(()=>evaluateSpacedReview(srsStore,discoveredWords),[srsStore,discoveredWords]);
   return <div data-testid="learning-progress" className="max-w-5xl mx-auto space-y-5 pb-12">
-    <header className="space-y-2"><h1 className="font-display text-3xl font-extrabold">{lang==='eu'?'Nire aurrerapena':'Mi progreso'}</h1><p className="text-sm text-[#51646F]">{lang==='eu'?'Zure hiztegia eta ikasteko ohitura.':'Tu vocabulario y tu hábito de aprendizaje.'}</p></header>
+    <header className="space-y-2"><h1 className="font-display text-3xl font-extrabold">{lang==='eu'?'Nire aurrerapena':'Mi progreso'}</h1><p className="text-sm text-[#51646F]">{lang==='eu'?'Zure hiztegia, errepaso espaziatua eta ikasteko ohitura.':'Tu vocabulario, repaso espaciado y hábito de aprendizaje.'}</p></header>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {[[lang==='eu'?'Hitzak':'Palabras',discoveredWords.length],[lang==='eu'?'Amaitutako partidak':'Partidas completadas',progress.totalSolved],[lang==='eu'?'Bolada':'Racha',progress.streakDays],[lang==='eu'?'Puntuak':'Puntos',progress.totalPoints]].map(([label,n])=><div key={label} className="rounded-2xl border border-[#D6DDE0] bg-white p-4"><p className="text-xs text-[#51646F]">{label}</p><p className="font-display text-2xl font-extrabold tabular-nums">{n}</p></div>)}
     </div>
     <p className="text-sm font-semibold text-[#0D7A82]">{lang==='eu'?'Maila':'Nivel'} {rank.level} · {lang==='eu'?rank.title_eu:rank.title_es}</p>
+    {discoveredWords.length>0&&(
+      <section data-testid="spaced-review-panel" className="rounded-2xl border border-[#BCDDE0] bg-[#E6F5F6]/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0 flex-1">
+          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#095C63]">{lang==='eu'?'Errepaso espaziatua':'Repaso espaciado'}</p>
+          <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
+            {reviewSummary.dueWords.length>0
+              ? (lang==='eu'?`${reviewSummary.dueWords.length} hitz gaur errepasatzeko`:`${reviewSummary.dueWords.length} palabras recomendadas hoy`)
+              : (lang==='eu'?'Eguneko errepasoa eguneratuta dago':'Tu repaso diario está al día')}
+          </h2>
+          <p className="text-xs text-[#31545B] tabular-nums">
+            {lang==='eu'
+              ? `Finkatuta: ${reviewSummary.masteredCount} · Ikasten: ${reviewSummary.learningCount} · Errepikakorrak: ${reviewSummary.recurrentWords.length}`
+              : `Consolidadas: ${reviewSummary.masteredCount} · En práctica: ${reviewSummary.learningCount} · Recurrentes: ${reviewSummary.recurrentWords.length}`}
+          </p>
+          {reviewSummary.recurrentWords.length>0&&(
+            <p className="text-xs text-[#51646F]">
+              <strong>{lang==='eu'?'Indartzeko hitzak: ':'Términos a reforzar: '}</strong>
+              {reviewSummary.recurrentWords.slice(0,5).map(w=>w.lemma_eu).join(' · ')}
+            </p>
+          )}
+        </div>
+        {onStartSpacedReview&&(reviewSummary.dueWords.length>=4||discoveredWords.length>=4)&&(
+          <button type="button" data-testid="start-spaced-review" onClick={onStartSpacedReview} className="tile-btn min-h-11 inline-flex items-center gap-2 bg-[#0D7A82] text-white px-4 py-2 text-xs sm:text-sm font-bold hover:bg-[#095C63] cursor-pointer">
+            <RotateCcw className="w-4 h-4" aria-hidden="true"/>
+            {lang==='eu'?'Errepaso saioa hasi':'Iniciar repaso'}
+          </button>
+        )}
+      </section>
+    )}
       <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#F1E8D8]">
           <div className="space-y-1">
