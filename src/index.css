@@ -707,3 +707,36 @@ html[data-theme="dark"] {
   }
 }
 
+@keyframes osahitzShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.osahitz-skeleton {
+  background: linear-gradient(90deg, #EFE6D6 25%, #F7F2E8 50%, #EFE6D6 75%);
+  background-size: 200% 100%;
+  animation: osahitzShimmer 1.6s ease-in-out infinite;
+}
+
+html[data-theme="dark"] .osahitz-skeleton {
+  background: linear-gradient(90deg, #1A2830 25%, #233540 50%, #1A2830 75%);
+  background-size: 200% 100%;
+}
+
+/* Voluntary user toggle to disable non-essential animations & transitions */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .osahitz-skeleton {
+    animation: none;
+  }
+}
+
+

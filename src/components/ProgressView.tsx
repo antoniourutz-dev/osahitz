@@ -14,9 +14,12 @@ interface Props {
   discoveredWords: DiscoveredWordRecord[];
   srsStore?: SrsStore;
   weeklyGoal?: WeeklyGoalConfig;
+  reduceMotion?: boolean;
+  onToggleReduceMotion?: () => void;
+  onToggleSound?: () => void;
   onChangeWeeklyGoal?: (next: WeeklyGoalConfig) => void;
-  onExportBackup?: () => void;
-  onImportBackup?: (rawJson: string) => { ok: boolean; message: string };
+  onExportBackup?: () => void | Promise<void>;
+  onImportBackup?: (rawJson: string) => { ok: boolean; message: string } | Promise<{ ok: boolean; message: string }>;
   onStartDailyChallenge: () => void;
   onPracticeDiscoveredWords: (onlyDifficult?: boolean) => void;
   onStartSpacedReview?: () => void;
@@ -28,6 +31,9 @@ export function ProgressView({
   discoveredWords,
   srsStore = {},
   weeklyGoal = { targetDays: 3 },
+  reduceMotion = false,
+  onToggleReduceMotion,
+  onToggleSound,
   onChangeWeeklyGoal,
   onExportBackup,
   onImportBackup,
@@ -548,8 +554,8 @@ export function ProgressView({
               <button
                 type="button"
                 data-testid="export-progress-backup"
-                onClick={() => {
-                  onExportBackup();
+                onClick={async () => {
+                  await onExportBackup();
                   setBackupNotice({
                     ok: true,
                     text: eu ? 'Aurrerapenaren kopia deskargatu da.' : 'Copia de progreso descargada.',
@@ -574,7 +580,7 @@ export function ProgressView({
                     if (!file) return;
                     try {
                       const text = await file.text();
-                      const res = onImportBackup(text);
+                      const res = await onImportBackup(text);
                       setBackupNotice({ ok: res.ok, text: res.message });
                     } catch {
                       setBackupNotice({
@@ -598,6 +604,46 @@ export function ProgressView({
               </>
             )}
           </div>
+          {(onToggleSound || onToggleReduceMotion) && (
+            <div data-testid="comfort-preferences" className="pt-3 border-t border-[#E5EAEC] flex flex-wrap gap-2">
+              {onToggleSound && (
+                <button
+                  type="button"
+                  data-testid="pref-toggle-sound"
+                  aria-pressed={progress.soundEnabled}
+                  onClick={onToggleSound}
+                  className={`min-h-11 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer ${
+                    progress.soundEnabled
+                      ? 'border-[#BCDDE0] bg-[#E6F5F6] text-[#095C63]'
+                      : 'border-[#D6DDE0] bg-white text-[#51646F]'
+                  }`}
+                >
+                  <span>{progress.soundEnabled ? '🔊' : '🔇'}</span>
+                  {progress.soundEnabled
+                    ? eu ? 'Soinuak aktibatuta' : 'Sonidos activados'
+                    : eu ? 'Soinuak isilduta' : 'Sonidos silenciados'}
+                </button>
+              )}
+              {onToggleReduceMotion && (
+                <button
+                  type="button"
+                  data-testid="pref-toggle-motion"
+                  aria-pressed={reduceMotion}
+                  onClick={onToggleReduceMotion}
+                  className={`min-h-11 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer ${
+                    reduceMotion
+                      ? 'border-[#BCDDE0] bg-[#E6F5F6] text-[#095C63]'
+                      : 'border-[#D6DDE0] bg-white text-[#51646F]'
+                  }`}
+                >
+                  <span>{reduceMotion ? '⏸' : '✨'}</span>
+                  {reduceMotion
+                    ? eu ? 'Animazioak murriztuta' : 'Animaciones reducidas'
+                    : eu ? 'Animazio estandarrak' : 'Animaciones estándar'}
+                </button>
+              )}
+            </div>
+          )}
           {backupNotice && (
             <p
               role={backupNotice.ok ? 'status' : 'alert'}

@@ -272,3 +272,69 @@ export function ThemeToggle({
     </div>
   );
 }
+
+/**
+ * Content-shaped skeleton loader that preserves section geometry during lazy chunk
+ * or corpus transitions, avoiding abrupt layout shifts.
+ */
+export function SectionSkeleton({
+  variant = 'catalog',
+  label,
+}: {
+  variant?: 'catalog' | 'board' | 'dictionary' | 'progress' | 'visual';
+  label: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid={`skeleton-${variant}`}
+      className="max-w-5xl mx-auto space-y-5 py-2 pb-12"
+    >
+      <span className="sr-only">{label}</span>
+      <div className="space-y-2">
+        <div className="osahitz-skeleton h-4 w-32 rounded-lg" />
+        <div className="osahitz-skeleton h-9 w-64 max-w-full rounded-xl" />
+        <div className="osahitz-skeleton h-4 w-96 max-w-full rounded-lg" />
+      </div>
+      {variant === 'board' ? (
+        <div className="rounded-3xl border border-[#D6DDE0] bg-white p-5 space-y-4">
+          <div className="flex justify-between gap-3">
+            <div className="osahitz-skeleton h-6 w-40 rounded-lg" />
+            <div className="osahitz-skeleton h-6 w-20 rounded-lg" />
+          </div>
+          <div className="osahitz-skeleton h-64 w-full rounded-2xl" />
+          <div className="grid grid-cols-3 gap-2">
+            <div className="osahitz-skeleton h-11 rounded-xl" />
+            <div className="osahitz-skeleton h-11 rounded-xl" />
+            <div className="osahitz-skeleton h-11 rounded-xl" />
+          </div>
+        </div>
+      ) : variant === 'dictionary' ? (
+        <div className="space-y-3">
+          <div className="osahitz-skeleton h-12 w-full rounded-xl" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-2">
+                <div className="osahitz-skeleton h-5 w-40 rounded-md" />
+                <div className="osahitz-skeleton h-4 w-28 rounded-md" />
+                <div className="osahitz-skeleton h-3 w-full rounded-md" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-3">
+              <div className="osahitz-skeleton h-28 w-full rounded-xl" />
+              <div className="osahitz-skeleton h-5 w-36 rounded-md" />
+              <div className="osahitz-skeleton h-3.5 w-full rounded-md" />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
