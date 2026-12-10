@@ -1250,10 +1250,12 @@ function StandardGameBoard({
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       {statusText(activeEntry.id)}
-                      <span className="text-[11px] font-medium text-[#51646F]">
+                      <span className="text-xs font-medium text-[#51646F]">
                         {lang === 'eu'
                           ? 'Hautatu pista eta idatzi hitza'
-                          : 'Selecciona la pista y escribe la palabra'}
+                          : game.clueLang === 'eu'
+                            ? 'Definiciones en euskera por criterio pedagógico'
+                            : 'Selecciona la pista y escribe la palabra'}
                       </span>
                     </div>
                   </div>
@@ -1275,6 +1277,12 @@ function StandardGameBoard({
                       type="text" inputMode="text" enterKeyHint="next" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                       value={answers[activeEntry.id] || ''}
                       onChange={(e) => setField(activeEntry.id, e.target.value)}
+                      onSelect={(e) => {
+                        const pos = e.currentTarget.selectionStart;
+                        if (typeof pos === 'number') {
+                          setActiveCrosswordPos(Math.min(activeEntry.word.length - 1, Math.max(0, pos)));
+                        }
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
@@ -1286,6 +1294,24 @@ function StandardGameBoard({
                           playTapSound(soundEnabled);
                           setActiveCrosswordId(nextId);
                           setActiveCrosswordPos(0);
+                          return;
+                        }
+                        if (/^[a-zA-ZñÑáéíóúÁÉÍÓÚüÜ]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                          const inputEl = e.currentTarget;
+                          const val = inputEl.value || '';
+                          const start = inputEl.selectionStart ?? val.length;
+                          const end = inputEl.selectionEnd ?? start;
+                          if (val.length >= activeEntry.word.length && start === end && start < activeEntry.word.length) {
+                            e.preventDefault();
+                            const ch = normalizeAnswer(e.key);
+                            if (!ch) return;
+                            writeCrosswordCellLetter(activeEntry.id, start, ch[0]);
+                            const nextPos = Math.min(activeEntry.word.length - 1, start + 1);
+                            setActiveCrosswordPos(nextPos);
+                            window.requestAnimationFrame(() => {
+                              inputEl.setSelectionRange(nextPos, Math.min(activeEntry.word.length, nextPos + 1));
+                            });
+                          }
                         }
                       }}
                       maxLength={activeEntry.word.length}
@@ -1390,12 +1416,23 @@ function StandardGameBoard({
                             }
                             const nextEntry = board.entries.find((e) => e.id === nextEntryId);
                             setActiveCrosswordId(nextEntryId);
+                            const nextPos = nextEntry
+                              ? nextEntry.dir === 'H' ? c - nextEntry.c : r - nextEntry.r
+                              : 0;
                             if (nextEntry) {
-                              setActiveCrosswordPos(
-                                nextEntry.dir === 'H' ? c - nextEntry.c : r - nextEntry.r
-                              );
+                              setActiveCrosswordPos(nextPos);
                             }
-                            if(window.matchMedia('(pointer: coarse)').matches)crosswordInputRef.current?.focus();
+                            if (window.matchMedia('(pointer: coarse)').matches) {
+                              const inputEl = crosswordInputRef.current;
+                              if (inputEl) {
+                                inputEl.focus();
+                                window.requestAnimationFrame(() => {
+                                  const len = inputEl.value.length;
+                                  const start = Math.min(nextPos, len);
+                                  inputEl.setSelectionRange(start, Math.min(start + 1, len));
+                                });
+                              }
+                            }
                           }}
                           aria-label={`${lang==='eu'?'Laukia':'Casilla'} ${r + 1},${c + 1}${cell.number ? ` (${cell.number})` : ''}${letter ? ` · ${letter}` : ''}`}
                           data-cw-active={inActive ? "true" : undefined}

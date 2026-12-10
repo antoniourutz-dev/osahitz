@@ -244,7 +244,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 <div className="pt-1">
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
                   {showImage && onOpenVisualTerm && (
-                    <button type="button" onClick={() => onOpenVisualTerm(entry.lemma_eu)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer">
+                    <button type="button" onClick={() => onOpenVisualTerm(`"${entry.lemma_eu}"`)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer">
                       <Image className="w-3.5 h-3.5" aria-hidden="true" />
                       {eu ? 'Ikusi Iruditegian →' : 'Ver en diccionario visual →'}
                     </button>
@@ -258,11 +258,18 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 </>}
                 {areas.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {areas.map((area) => (
-                      <span key={area.id} className="text-[11px] text-[#51646F] bg-[#F1F5F5] px-2 py-0.5 rounded-md">
-                        {eu ? area.label_eu : area.label_es}{tags.filter((tag) => areaForSpecialty(tag.code)?.id === area.id).every((tag) => tag.provisional) ? ' *' : ''}
-                      </span>
-                    ))}
+                    {areas.map((area) => {
+                      const isProvisional = tags.filter((tag) => areaForSpecialty(tag.code)?.id === area.id).every((tag) => tag.provisional);
+                      return (
+                        <span
+                          key={area.id}
+                          title={isProvisional ? (eu ? 'Behin-behineko espezialitate-esleipena (berrikusteko)' : 'Asignación de especialidad provisional (pendiente de revisión)') : undefined}
+                          className="text-xs text-[#51646F] bg-[#F1F5F5] px-2 py-0.5 rounded-md"
+                        >
+                          {eu ? area.label_eu : area.label_es}{isProvisional ? ' *' : ''}
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
                 {(tags.length > 0 || senses.length > 0 || entry.clinical_context || entry.source_ref) && (

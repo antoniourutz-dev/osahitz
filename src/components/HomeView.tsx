@@ -40,7 +40,7 @@ export function HomeView({lang,corpus,progress,discoveredCount,dueReviewCount=0,
         </div>
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1B2A32]">{eu?dailyMeta.name_eu:dailyMeta.name_es}</h2>
         <p className="text-sm text-[#31545B]">{eu?'Eguneko osasun-hitz bat. Sei saiakera.':'Una palabra sanitaria al día. Seis intentos.'} · ~{dailyMeta.estimatedMin} min</p>
-        <button type="button" data-testid="daily-start" disabled={loading||dailyLoading} onClick={onStartDailyChallenge} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0D7A82] px-4 sm:px-5 py-2.5 text-white font-bold text-sm hover:bg-[#095C63] disabled:opacity-60 cursor-pointer">
+        <button type="button" data-testid="daily-start" disabled={dailyLoading} onClick={onStartDailyChallenge} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0D7A82] px-4 sm:px-5 py-2.5 text-white font-bold text-sm hover:bg-[#095C63] disabled:opacity-60 cursor-pointer">
           <Play className="w-4 h-4" aria-hidden="true"/>{dailyLoading?(eu?'Kargatzen…':'Cargando…'):completed?(eu?'Emaitza ikusi':'Ver resultado'):status==='playing'?(eu?'Jarraitu':'Continuar'):(eu?'Jokatu':'Jugar')}
         </button>
       </div>

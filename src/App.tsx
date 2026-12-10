@@ -14,13 +14,22 @@ import type {
 import { buildDemoCorpus } from './data/demoCorpus';
 import {
   allGroupIds,
+  getStoredOposikConfig,
   resolveStudyScopes,
   scopeFromGameConfig,
   loadCorpus,
-  loadDailyWordle,
+  loadDailyWordleWithEntry,
   saveOposikConfig,
 } from './data/oposikAdapter';
 import { generateGame } from './engines/registry';
+import { wordleDictionary } from './engines/newGames';
+import {
+  clearCachedCorpus,
+  isCachedCorpusStale,
+  loadCachedCorpus,
+  saveCachedCorpus,
+} from './storage/corpusCache';
+import { nowMs, observeWebVitals, recordPerfField } from './utils/perfMetrics';
 import { localEditorialStorage } from './storage/editorialLibrary';
 import {
   findNewlyUnlockedAchievements,
@@ -118,6 +127,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [corpus, setCorpus] = useState<CorpusSnapshot>(() => buildDemoCorpus());
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
   const [corpusLoading, setCorpusLoading] = useState(true);
+  const [corpusRefreshing, setCorpusRefreshing] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
   const [printSettings, setPrintSettings] = useState<PrintSettings>(() =>
     localEditorialStorage.loadPrintSettings()
@@ -177,31 +187,122 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   useEffect(() => {
     let cancelled = false;
+    observeWebVitals();
     if (incomingChallenge) {
       setSection('play');
       setActivePlayGame(null);
       if (incomingChallenge.config) setSelectedThemeGroupId(scopeFromGameConfig(incomingChallenge.config));
       else if (incomingChallenge.groupId) setSelectedThemeGroupId(incomingChallenge.groupId);
     }
-    corpusLoader().then(async ({ corpus: loaded, warning }) => {
-      if (cancelled) return;
-      setCorpus(loaded);
-      setConnectionWarning(warning || null);
-      if (incomingChallenge) {
-        try {
-          if (incomingChallenge.gameType === 'hitz_ezkutua' || !isAvailableGame(incomingChallenge.gameType)) throw new Error('Joko hau ez dago erabilgarri / Este juego no está disponible.');
-          const restored = await restoreChallengeGame(loaded, incomingChallenge);
-          if (!cancelled) setActivePlayGame(restored);
-        } catch (error) {
-          if (!cancelled) {
-            setActivePlayGame(null);
-            setApplicationError(error instanceof Error ? error.message : 'No se ha podido verificar este reto.');
+
+    const restoreIncoming = async (targetCorpus: CorpusSnapshot) => {
+      if (!incomingChallenge) return;
+      try {
+        if (incomingChallenge.gameType === 'hitz_ezkutua' || !isAvailableGame(incomingChallenge.gameType)) {
+          throw new Error('Joko hau ez dago erabilgarri / Este juego no está disponible.');
+        }
+        const restored = await restoreChallengeGame(targetCorpus, incomingChallenge);
+        if (!cancelled) setActivePlayGame(restored);
+      } catch (error) {
+        if (!cancelled) {
+          setActivePlayGame(null);
+          setApplicationError(error instanceof Error ? error.message : 'No se ha podido verificar este reto.');
+        }
+      }
+    };
+
+    const syncActiveWordleGuesses = (freshCorpus: CorpusSnapshot) => {
+      setActivePlayGame((prev) => {
+        if (!prev || prev.board.kind !== 'hitz_ezkutua') return prev;
+        const nextAllowed = wordleDictionary(freshCorpus, prev.board.length);
+        if (nextAllowed.length === prev.board.allowedGuesses.length) return prev;
+        return {
+          ...prev,
+          board: {
+            ...prev.board,
+            allowedGuesses: nextAllowed,
+          },
+        };
+      });
+    };
+
+    const runLoad = async () => {
+      const isDefaultLoader = corpusLoader === loadCorpus;
+      const liveConfig = isDefaultLoader ? getStoredOposikConfig() : null;
+      let cachedHit: Awaited<ReturnType<typeof loadCachedCorpus>> = null;
+
+      if (isDefaultLoader && liveConfig?.url) {
+        const cacheStart = nowMs();
+        cachedHit = await loadCachedCorpus(liveConfig.url);
+        if (cancelled) return;
+        recordPerfField('cacheReadMs', nowMs() - cacheStart);
+        recordPerfField('cacheHit', Boolean(cachedHit));
+        if (cachedHit) {
+          setCorpus(cachedHit.corpus);
+          setCorpusLoading(false);
+          setCorpusRefreshing(true);
+          if (incomingChallenge) {
+            void restoreIncoming(cachedHit.corpus);
           }
         }
       }
-    }).catch((error) => {
-      if (!cancelled) setApplicationError(error instanceof Error ? error.message : 'No se pudo cargar el corpus.');
-    }).finally(() => { if (!cancelled) setCorpusLoading(false); });
+
+      try {
+        const { corpus: loaded, warning } = isDefaultLoader
+          ? await loadCorpus(undefined, {
+              onCoreReady: (coreCorpus) => {
+                if (cancelled || cachedHit) return;
+                setCorpus(coreCorpus);
+                setCorpusLoading(false);
+                setCorpusRefreshing(true);
+              },
+            })
+          : await corpusLoader();
+
+        if (cancelled) return;
+
+        if (cachedHit && loaded.sourceMode !== 'oposik') {
+          const cachedDate = cachedHit.meta.updatedAt.slice(0, 10);
+          const staleFlag = isCachedCorpusStale(cachedHit.meta);
+          setConnectionWarning(
+            staleFlag
+              ? `Konexiorik gabe: cache lokala erabiltzen (${cachedDate}, eguneratzea gomendatua) / Sin conexión: usando copia local del ${cachedDate} (pendiente de actualizar).`
+              : `Konexiorik gabe: cache lokala erabiltzen (${cachedDate}) / Sin conexión: usando copia local del ${cachedDate}.`
+          );
+          return;
+        }
+
+        setCorpus(loaded);
+        setConnectionWarning(warning || null);
+        syncActiveWordleGuesses(loaded);
+
+        if (isDefaultLoader && liveConfig?.url && loaded.sourceMode === 'oposik') {
+          void saveCachedCorpus(liveConfig.url, loaded);
+        }
+
+        if (incomingChallenge && !cachedHit) {
+          await restoreIncoming(loaded);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          if (cachedHit) {
+            const cachedDate = cachedHit.meta.updatedAt.slice(0, 10);
+            setConnectionWarning(
+              `Konexiorik gabe: cache lokala erabiltzen (${cachedDate}) / Sin conexión: usando copia local del ${cachedDate}.`
+            );
+          } else {
+            setApplicationError(error instanceof Error ? error.message : 'No se pudo cargar el corpus.');
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setCorpusLoading(false);
+          setCorpusRefreshing(false);
+        }
+      }
+    };
+
+    void runLoad();
     return () => { cancelled = true; };
     // The incoming link is read once on initial navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -278,9 +379,15 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setCorpusLoading(true);
     try {
       saveOposikConfig(config);
+      if (!config) {
+        await clearCachedCorpus();
+      }
       const { corpus: loaded, warning } = await loadCorpus(config);
       setCorpus(loaded);
       setConnectionWarning(warning || null);
+      if (config?.url && loaded.sourceMode === 'oposik') {
+        void saveCachedCorpus(config.url, loaded);
+      }
     } finally { setCorpusLoading(false); }
   };
 
@@ -573,17 +680,23 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setApplicationError(null);
     setIncomingChallenge(null);
     setMarathonRun(null);
-    if(corpusLoading){setApplicationError(lang==='eu'?'Hiztegia kargatzen ari da.':'El vocabulario todavía se está cargando.');return;}
     const daily = getDailyChallengeSpec();
     const meta = getGameMeta(daily.gameType);
     setFocusMode(false);
     setDailyLoading(true);
     setSection('play');
     try {
-      const row = await loadDailyWordle();
-      if(request !== dailyRequest.current)return;
-      if(!row)throw new Error(lang==='eu'?'Gaurko hitza ez dago argitaratuta.':'La palabra de hoy todavía no está publicada.');
-      const fresh = generateGame({...corpus,dailyWordle:row}, {
+      const payload = await loadDailyWordleWithEntry();
+      if (request !== dailyRequest.current) return;
+      if (!payload) {
+        throw new Error(lang === 'eu' ? 'Gaurko hitza ez dago argitaratuta.' : 'La palabra de hoy todavía no está publicada.');
+      }
+      const { daily: row, entry } = payload;
+      const entriesWithDaily =
+        entry && !corpus.entries.some((e) => e.code === entry.code)
+          ? [...corpus.entries, entry]
+          : corpus.entries;
+      const fresh = generateGame({ ...corpus, entries: entriesWithDaily, dailyWordle: row }, {
         gameType: daily.gameType,
         seed: daily.seed,
         title:
@@ -602,10 +715,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       });
       setActivePlayGame(fresh);
     } catch (error) {
-      if(request !== dailyRequest.current)return;
+      if (request !== dailyRequest.current) return;
       setSection('home');
       setApplicationError(error instanceof Error ? error.message : 'El reto de hoy no tiene material suficiente en este corpus.');
-    } finally { if(request===dailyRequest.current)setDailyLoading(false); }
+    } finally { if (request === dailyRequest.current) setDailyLoading(false); }
   };
 
   const startSurpriseGame = () => {
@@ -963,13 +1076,24 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         {corpusLoading && (
           <div className="mb-4">
             <StatusBanner tone="loading">
-              <div className="space-y-2">
-                <span className="font-semibold block">{lang === 'eu' ? 'Hiztegia kargatzen… Jokoak prest egongo dira karga amaitzean.' : 'Cargando el vocabulario… Los juegos estarán disponibles al terminar.'}</span>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80" aria-hidden="true">
-                  <div className="h-full w-2/3 rounded-full bg-[#0D7A82] motion-safe:animate-pulse" />
-                </div>
-              </div>
+              <span className="font-semibold block">
+                {lang === 'eu'
+                  ? 'Osasun-hiztegia prestatzen… Gaurko hitza jada jokatzeko prest dago.'
+                  : 'Preparando el vocabulario sanitario… Ya puedes jugar a la Palabra del día.'}
+              </span>
             </StatusBanner>
+          </div>
+        )}
+        {!corpusLoading && corpusRefreshing && (
+          <div className="mb-3 flex justify-end">
+            <span
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#BCDDE0] bg-[#E6F5F6]/80 px-2.5 py-1 text-xs font-semibold text-[#095C63]"
+            >
+              <span aria-hidden="true" className="w-3 h-3 rounded-full border-2 border-[#BCDDE0] border-t-[#0D7A82] motion-safe:animate-spin" />
+              {lang === 'eu' ? 'Hiztegia eguneratzen…' : 'Actualizando diccionario…'}
+            </span>
           </div>
         )}
         {connectionWarning && !corpusLoading && (
