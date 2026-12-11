@@ -1,0 +1,8 @@
+# Wordle guess sources (2026-12-11)
+
+2189 distinct five-letter forms selected from Oposik, with review_state=ready. The owner explicitly confirmed authorization for the entire integrated word bank and public game use. Only individual Basque forms are shipped, never translations, glosses, source rows or examples. The daily calendar remains separately controlled and uses clinical candidates only.
+
+- Euskal WordNet / MCR / OMW: 1483 forms with documented evidence. IXA; Pociello, Agirre and Aldezabal, *Methodology and construction of the Basque WordNet*, LRE 45(2), 121–142. [Source](https://github.com/omwn/omw-data/blob/main/wns/mcr/wn-data-eus.tab), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: selected, uppercased, deduplicated.
+- 706 additional owner-approved forms without EusWN evidence: 604 have Lexikoa evidence, 159 have Apertium evidence, 71 have existing Osahitz evidence (overlapping categories). Lexikoa is the owner's integrated bank; original source records remain in Supabase.
+- Apertium: [Basque–Spanish and morphological dictionaries](https://github.com/apertium/apertium-eu-es), [Basque–English dictionary](https://github.com/apertium/apertium-eu-en); original repositories and GPL-2.0 notices apply to their source dictionaries. No dictionary files, definitions, translations or morphological rules are redistributed here.
+- Alternative lexical verification: [Euskaltzaindia](https://www.euskaltzaindia.eus/), [Elhuyar](https://hiztegiak.elhuyar.eus/), [Euskalterm](https://www.euskadi.eus/euskalterm/). These links are reference sources, not claims that each individual word was independently verified there.

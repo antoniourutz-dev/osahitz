@@ -98,8 +98,8 @@ test('Wordle keyboard preserves the strongest known status across duplicate lett
 });
 
  test('general guesses are separate from the medical daily calendar',()=>{
- const c=activityFixture();assert.equal(WORDLE_GENERAL_GUESSES.length,1483);
- assert.equal(new Set(WORDLE_GENERAL_GUESSES).size,1483);
+ const c=activityFixture();assert.equal(WORDLE_GENERAL_GUESSES.length,2189);
+ assert.equal(new Set(WORDLE_GENERAL_GUESSES).size,2189);
  assert.ok(WORDLE_GENERAL_GUESSES.every(w=>/^[A-Z]{5}$/.test(w)));
  assert.ok(wordleDictionary(c,5).includes('BURUA'));assert.ok(!wordleDictionary(c,5).includes('OSASU'));assert.ok(wordleDictionary(c,5).includes('ABERE'));assert.ok(wordleDictionary(c,5).includes('DOINU'));assert.ok(wordleDictionary(c,5).includes('JAUZI'));assert.ok(wordleDictionary(c,5).includes('ZORTE'));assert.ok(!wordleDictionary(c,6).includes('ABERE'));
  const game=generateGame(c,config('hitz_ezkutua'));
