@@ -98,12 +98,13 @@ test('Wordle keyboard preserves the strongest known status across duplicate lett
 });
 
  test('general guesses are separate from the medical daily calendar',()=>{
- const c=activityFixture();assert.equal(WORDLE_GENERAL_GUESSES.length,740);
- assert.equal(new Set(WORDLE_GENERAL_GUESSES).size,740);
+ const c=activityFixture();assert.equal(WORDLE_GENERAL_GUESSES.length,1483);
+ assert.equal(new Set(WORDLE_GENERAL_GUESSES).size,1483);
  assert.ok(WORDLE_GENERAL_GUESSES.every(w=>/^[A-Z]{5}$/.test(w)));
  assert.ok(wordleDictionary(c,5).includes('BURUA'));assert.ok(!wordleDictionary(c,5).includes('OSASU'));assert.ok(wordleDictionary(c,5).includes('ABERE'));assert.ok(wordleDictionary(c,5).includes('DOINU'));assert.ok(wordleDictionary(c,5).includes('JAUZI'));assert.ok(wordleDictionary(c,5).includes('ZORTE'));assert.ok(!wordleDictionary(c,6).includes('ABERE'));
  const game=generateGame(c,config('hitz_ezkutua'));
  if(game.board.kind!=='hitz_ezkutua')throw Error('wrong board');
+ for (const word of WORDLE_GENERAL_GUESSES) assert.ok(isWordleGuessAllowed(game.board,word),word);
  assert.ok(isWordleGuessAllowed(game.board,'ABERE'));assert.ok(isWordleGuessAllowed(game.board,'DOINU'));assert.notEqual(game.board.word,'ABERE');
  assert.throws(()=>generateGame({...c,dailyWordle:{...c.dailyWordle!,word_eu:'ABERE'}},config('hitz_ezkutua')));
  const held={...c,entries:[...c.entries,{...c.entries[0],code:'TEST-HOLD-GENERAL',lemma_eu:'abere',editorial_state:'blocked'}]};

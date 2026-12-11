@@ -9,7 +9,7 @@ const str = (v:unknown):string => typeof v==='string' ? v.trim() : '';
 const nonempty = (obj:Record<string,unknown>, fields:string[]) => fields.every(k=>Boolean(str(obj[k])));
 export function parseDailyWordle(value:unknown): DailyWordleRecord|null {
   const r=record(value);
-  if(r.status!=='published' || !/^\d{4}-\d{2}-\d{2}$/.test(str(r.play_date)) || !/^[A-Za-z]{5,8}$/.test(str(r.word_eu)) || !nonempty(r,['entry_code','definition_eu','meaning_es'])) return null;
+  if(r.status!=='published' || !/^\d{4}-\d{2}-\d{2}$/.test(str(r.play_date)) || !/^[A-Za-z]{5}$/.test(str(r.word_eu)) || !nonempty(r,['entry_code','definition_eu','meaning_es'])) return null;
   return {play_date:str(r.play_date),entry_code:str(r.entry_code),word_eu:str(r.word_eu).toUpperCase(),definition_eu:str(r.definition_eu),meaning_es:str(r.meaning_es),status:'published'};
 }
 export function parseKontsultaScenario(value:unknown): KontsultaScenario|null {
