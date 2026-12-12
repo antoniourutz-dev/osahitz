@@ -1345,7 +1345,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
           onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
-        {section === 'daily' && <EguneroView lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
+        {section === 'daily' && <EguneroView soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
           onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
           onDictionary={code=>{navigateSection('dictionary');setDictionaryFocusCode(code);}}
@@ -1354,7 +1354,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         {section === 'catalog' && <GameCatalogView onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
-          <ProgressView
+          <ProgressView practiceCorpus={corpus} excluded={globalExcludedCodes}
             onEgunero={()=>navigateSection('daily')}
             lang={lang}
             progress={progress}

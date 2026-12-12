@@ -990,3 +990,37 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
   .eg-cta button:hover {transform:translateY(-2px)}
   html:not([data-reduce-motion=true]) .eg-cover:has(button:hover) .eg-tiles {transform:rotate(5deg) scale(1.035)}
 }
+
+/* Egunero · daily debrief and independent practice */
+.eg-training,.eg-league {text-align:left;overflow-wrap:anywhere;display:grid;gap:12px;padding:18px;border:1px solid var(--border-subtle);border-radius:20px;background:var(--surface-card);font-size:15px}
+.eg-league {padding:0;border:0}
+.eg-training h3,.eg-league h3 {font:800 21px/1.2 var(--font-display)}
+.eg-training label,.eg-league label,.eg-label {font-size:13px;font-weight:700;color:var(--text-secondary)}
+:is(.eg-training,.eg-league) :is(input,select) {display:block;width:100%;margin-block:5px 10px;padding:10px;border:1px solid var(--border-subtle);background:var(--surface-subtle);color:var(--text-primary);border-radius:12px;font-size:16px;min-height:46px}
+.eg-league fieldset {min-width:0;display:grid;gap:10px}
+.eg-training button,.eg-league button,.eu-audio button,.eg-download {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-weight:700;color:var(--text-accent-strong);padding:8px 12px;border-radius:13px;font-size:14px;cursor:pointer}
+.eg-training .eg-main,.eg-league .eg-main {background:#075b60;color:white;padding-inline:20px}
+.eg-training summary {cursor:pointer;padding:10px 0;font-weight:700}
+.eg-training button:disabled,.eg-league button:disabled {opacity:.55}
+.eg-segments,.eu-audio {display:flex;flex-wrap:wrap;gap:5px}
+.eu-audio button,.eg-segments button {background:var(--surface-subtle)}
+.eg-segments button {flex:1}
+.eg-segments [aria-pressed=true],.eu-audio [aria-pressed=true] {background:#07383e;color:#ddfb91}
+.eu-audio p {width:100%;font-size:14px}
+.eg-league li {display:grid;grid-template-columns:30px 1fr auto;padding:10px;align-items:center;border-bottom:1px solid var(--border-subtle)}
+.eg-league li[data-mine=true] {background:var(--surface-accent-soft)}
+.eg-league small {display:block}
+.eg-stamps {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(96px,45%),1fr));gap:14px 6px;padding:10px 0;text-align:center}
+.eg-stamps span {margin:0 auto 6px;display:grid;place-items:center;width:66px;aspect-ratio:1;border:1px dashed var(--border-subtle);border-radius:50%;background:var(--surface-subtle)}
+.eg-stamps [data-earned=true] span {background:#ddfb91;border:4px double #07383e}
+.eg-stamps [data-earned=true]:nth-child(even) span {background:#a6e3d6}
+.eg-stamps [data-earned=true]:nth-child(3n) span {background:#ffbf95}
+.eg-stamps strong,.eg-stamps small {display:block;font-size:13px}
+.eg-stamps small {color:var(--text-secondary)}
+@keyframes eg-arrive {from{opacity:.35;transform:translateY(7px)}}
+@keyframes eg-bloom {from{transform:scale(.3);opacity:0}40%{opacity:1}to{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-reduce-motion=true]) :is([data-testid^="egunero-round-"],.eg-score,.eg-training [role=status]) {animation:eg-arrive .26s ease-out}
+  .eg-score {position:relative;overflow:hidden}
+  html:not([data-reduce-motion=true]) .eg-score::after {content:"";position:absolute;left:50%;top:58%;width:6px;height:6px;border-radius:50%;pointer-events:none;opacity:0;box-shadow:-90px -32px #ddfb91,91px -26px #ffbf95,126px 8px #ddfb91,-129px 5px #a6e3d6,-85px 28px #ffbf95,99px 34px #a6e3d6;animation:eg-bloom .82s ease-out}
+}

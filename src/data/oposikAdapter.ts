@@ -520,12 +520,11 @@ export async function loadDailyWordle() {
  * Fetches today's Wordle plus its single published entry row so the daily challenge
  * can start immediately on cold loads without waiting for the full 5,000+ entry corpus.
  */
-export async function loadDailyWordleWithEntry(): Promise<{
+export async function loadDailyWordleWithEntry(config = getStoredOposikConfig()): Promise<{
   daily: NonNullable<ReturnType<typeof parseDailyWordle>>;
   entry: OsasunEntry | null;
 } | null> {
   const startedAt = nowMs();
-  const config = getStoredOposikConfig();
   if (!config || !validatePublishableKey(config.publishableKey).ok) return null;
   const client = await createOposikClient(config.url, config.publishableKey);
   const { data, error } = await client

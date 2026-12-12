@@ -1,3 +1,10 @@
+import {Training} from './Training';
+import {LeagueAccess} from './LeagueAccess';
+import {Collection,ResultImage} from './EguneroRewards';
+import {BasqueAudio} from './BasqueAudio';
+import {Volume2,VolumeX} from 'lucide-react';
+import {playEguneroCue} from '../utils/gameFeel';
+import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, CalendarCheck2, Check, CircleHelp, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
@@ -25,10 +32,11 @@ const panel = 'rounded-3xl border border-[var(--border-subtle)] bg-[var(--surfac
 const neutralImage = 'block h-20 sm:h-24 w-full object-contain rounded-xl bg-[var(--illustration-stage)] p-2';
 const marksClass = { exact:'bg-[#15805E] text-white', present:'bg-[#A54C0A] text-white', absent:'bg-[#64748B] text-white' };
 
-export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLearn }: {
+export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLearn }: {
   onDictionary?:(code:string)=>void;
   onPractice?:()=>void;
   onProgress?:()=>void;
+  soundEnabled?:boolean;onToggleSound?:()=>void;excluded?:string[];
   onLearn?:(evidence:DailyEvidence)=>void;
   lang: UILang; corpus: CorpusSnapshot; loading: boolean; onBack:()=>void;
 }) {
@@ -126,7 +134,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
     const finishing=challenge && next.scores.length===EGUNERO_ROUNDS && session?.scores.length===EGUNERO_ROUNDS-1;
     if(finishing && challenge){
       const {question,wordle,crossword,pairs}=challenge;
-      next={...next,recap:{
+      next={...next,recap:{missed:missedTerms(challenge,next),
         prompt:question.turns.at(-1)?.text_eu || question.prompt_eu, answer:question.answer,
         terms:[{code:wordle.clue.sourceCode,eu:wordle.clue.original},
           ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu})=>({code,eu}))],
@@ -135,7 +143,10 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
     setSession(next);
     const saved=saveEguneroSession(next);
     setSaving(saved);
-    if(saved && finishing && challenge)onLearn?.(dailyEvidence(challenge,next));
+    if(saved && finishing && challenge){
+      queueMissed(next.recap?.missed??[],next.date);
+      onLearn?.(dailyEvidence(challenge,next));
+    }
   };
   const active=session ? session.scores.length-(session.reviewing?1:0) : 0;
   const complete=Boolean(session&&session.date===date&&session.scores.length===EGUNERO_ROUNDS&&(!session.reviewing||failure));
@@ -153,6 +164,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
   const progress=session?.scores.length||0;
   const finish=(score:number,patch:Partial<EguneroSession>={})=>{
     if(!session||session.reviewing||session.scores.length>=EGUNERO_ROUNDS)return;
+    playEguneroCue(!!soundEnabled,session.scores.length,score);
     commit({...session,...patch,scores:[...session.scores,score],reviewing:true});
     setNotice('');setGuess('');setSelectedImage(null);
   };
@@ -168,7 +180,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
   };
 
   const back=<button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-11 font-bold text-sm text-[var(--text-accent)]"><ArrowLeft size={18}/>{t('Hasiera','Inicio')}</button>;
-  const title=<header className="flex justify-between items-center gap-2 flex-wrap">{back}<span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]"><CalendarCheck2 size={16}/>{date}</span></header>;
+  const title=<header className="flex justify-between items-center gap-2 flex-wrap">{back}{onToggleSound&&<button type="button" className="p-3" aria-label={t('Soinua','Sonido')} aria-pressed={!!soundEnabled} onClick={onToggleSound}>{soundEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}<span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]"><CalendarCheck2 size={16}/>{date}</span></header>;
   const saveIssue=!saving&&<p role="alert" className="text-sm text-[#B45309]">{t('Ezin izan da partida nabigatzaile honetan gorde.','No se pudo guardar la partida en este navegador.')}</p>;
 
   if(complete&&session){
@@ -183,14 +195,18 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
         <p className="font-display"><span data-testid="egunero-total">{score}</span><small> / 100</small></p>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{rounds.map((round,i)=><div key={round.eu} className="rounded-xl bg-[var(--surface-subtle)] p-2.5 space-y-1"><p className="text-xs font-semibold">{eu?round.eu:round.es}</p><p className="font-bold tabular-nums text-lg">{session.scores[i]}/25</p></div>)}</div>
-      <div className="grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl border border-[var(--border-subtle)] p-3"><Flame className="mx-auto text-[#B45309]" size={22}/><strong className="block text-xl">{stats.streak}</strong>{t('eguneko bolada','días de racha')}</div><div className="rounded-xl border border-[var(--border-subtle)] p-3"><Trophy className="mx-auto text-[var(--text-accent)]" size={22}/><strong className="block text-xl">{Math.max(score,stats.best)}</strong>{t('Zure marka','Tu récord')}</div></div>
+      <div className="grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl border border-[var(--border-subtle)] p-3"><Flame className="mx-auto text-[#B45309]" size={22}/><strong className="block text-xl">{stats.streak}</strong>{t('eguneko bolada',stats.streak===1?'día de racha':'días de racha')}</div><div className="rounded-xl border border-[var(--border-subtle)] p-3"><Trophy className="mx-auto text-[var(--text-accent)]" size={22}/><strong className="block text-xl">{Math.max(score,stats.best)}</strong>{t('Zure marka','Tu récord')}</div></div>
       <button type="button" onClick={share} className={primary+' w-full inline-flex items-center justify-center gap-2'}><Share2 size={18}/>{t('Emaitza partekatu','Compartir resultado')}</button>
+      <ResultImage session={session} streak={stats.streak} lang={lang}/>
+      <Collection lang={lang} stats={stats} compact/>
+      <LeagueAccess lang={lang} result={session}/>
       {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
       {manualShare&&<textarea readOnly aria-label={t('Emaitza','Resultado')} className="w-full text-sm p-2" rows={4} value={manualShare} onFocus={e=>e.target.select()}/>}
       {session.recap&&<section className="eg-takeaway">
         <h2>{t('Gaurko esaldia','La frase de hoy')}</h2>
         <p lang="eu">{session.recap.prompt}</p>
         <blockquote lang="eu">{session.recap.answer}</blockquote>
+        <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
         {onPractice&&corpus.consultations?.length ? <button className="font-bold min-h-11" type="button" onClick={onPractice}>{t('Jarraitu Kontsultan','Practicar en Kontsulta')} →</button>:null}
         {onDictionary&&<details><summary>{t('Gaurko hiztegia','Vocabulario de hoy')}</summary>
           <div className="flex flex-wrap gap-2">{session.recap.terms.map(({code,eu:term})=>
@@ -198,6 +214,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
         </details>}
       </section>}
       <p className="text-sm text-[var(--text-secondary)]">{t('Bihar, beste lau proba.','Mañana, cuatro pruebas nuevas.')}</p>
+      <Training lang={lang} corpus={corpus} session={session} excluded={excluded}/>
       {onProgress&&<button type="button" className="font-bold min-h-11" onClick={onProgress}>{t('Nire astea ikusi','Ver mi semana')} →</button>}
       <button type="button" onClick={onBack} className={secondary+' w-full'}>{t('Hasierara itzuli','Volver al inicio')}</button>
     </section></div>;
@@ -230,7 +247,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
       <span className={'block h-2 rounded-full '+(i<progress?'bg-[#15805E]':i===active?'bg-[#0D7A82]':'bg-[var(--border-subtle)]')}/>
       <span className={'block mt-1 text-[10px] sm:text-xs '+(i===active?'font-bold text-[var(--text-primary)]':'text-[var(--text-secondary)]')}>{i+1}. {i===0?t('Hitza','Palabra'):i===1?t('Gurutzea','Crucigrama'):i===2?'Kontsulta':t('Bikoteak','Parejas')}</span>
     </li>)}</ol>
-    <section className={panel} data-testid={'egunero-round-'+active}>
+    <section key={active} className={panel} data-testid={'egunero-round-'+active}>
       <header className="flex items-center gap-3"><div className="shrink-0 h-11 w-11 rounded-xl bg-[var(--surface-accent-soft)] text-[var(--text-accent)] flex items-center justify-center"><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/4 · 25 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
       {active===0&&<>
@@ -276,6 +293,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
           <p className="font-bold" lang={lang}>{eu?challenge.question.title_eu:challenge.question.title_es}</p>
           <p className="text-sm">{eu?challenge.question.context_eu:challenge.question.context_es}</p>
           <p className="text-xs text-[var(--text-secondary)]">{t('Helburua: ','Objetivo: ')}{eu?challenge.question.objective_eu:challenge.question.objective_es}</p>
+          <BasqueAudio lang={lang} lines={challenge.question.turns.map(t=>t.text_eu)}/>
           {challenge.question.turns.map(turn=><div key={turn.id} className="rounded-lg bg-[var(--surface-card)] p-2 text-sm"><p className="text-xs font-bold text-[var(--text-accent)]">{eu?turn.speaker_eu:turn.speaker_es}</p><p lang="eu">{turn.text_eu}</p></div>)}
         </div>
         <p className="font-bold text-sm">{eu?challenge.question.prompt_eu:challenge.question.prompt_es}</p>
@@ -320,7 +338,7 @@ export function EguneroView({ lang, corpus, loading, onBack, onDictionary, onPra
         <button type="button" data-testid="egunero-next" onClick={()=>{commit({...session,reviewing:false});setNotice('');}} className={primary+' w-full inline-flex justify-center items-center gap-2'}>{active===3?t('Emaitza ikusi','Ver resultado'):t('Hurrengo proba','Siguiente prueba')}<ArrowRight size={18}/></button>
       </div>:skipRequested?<div className="flex items-center justify-between gap-2 flex-wrap">
         <button type="button" className={secondary} onClick={()=>setSkipRequested(false)}>{t('Jokatzen jarraitu','Seguir jugando')}</button>
-        <button type="button" className={primary} onClick={()=>finish(0)}>{t('Bai, saltatu (0 puntu)','Sí, omitir (0 puntos)')}</button>
+        <button type="button" className={primary} onClick={()=>finish(0,{skipped:[...(session.skipped||[]),active]})}>{t('Bai, saltatu (0 puntu)','Sí, omitir (0 puntos)')}</button>
       </div>:<button type="button" data-testid="egunero-skip" className="flex items-center justify-center gap-1.5 w-full min-h-11 text-xs font-bold text-[var(--text-secondary)] hover:underline" onClick={()=>setSkipRequested(true)}><X size={14}/>{t('Proba saltatu (0 puntu)','Omitir prueba (0 puntos)')}</button>}
       {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
     </section>

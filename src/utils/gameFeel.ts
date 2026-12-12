@@ -479,3 +479,10 @@ export function playTickSound(enabled: boolean): void {
   playTone(440, 35, 'sine', 0.03, 0);
 }
 
+
+export function playEguneroCue(enabled:boolean,round:number,score:number){
+  if(!enabled)return;
+  const notes=[392,493.88,587.33,783.99];
+  const cue=round===3?notes:score?[notes[round],notes[round+1]]:[329.63];
+  cue.forEach((hz,i)=>playTone(hz,190,'sine',0.045,i*0.095));
+}

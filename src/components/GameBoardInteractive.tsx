@@ -1,3 +1,4 @@
+import {BasqueAudio} from './BasqueAudio';
 import { affectedCodes } from '../storage/reviewEvidence';
 import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout, useKeyboardOpen } from '../utils/deviceLayout';
@@ -3339,6 +3340,7 @@ function StandardGameBoard({
               {renderSpeakerBadge('professional')}
               <div className="flex-1 rounded-2xl border-2 border-dashed border-[#0D7A82] bg-[#E6F5F6]/40 p-3 text-sm"><p className="text-[11px] font-bold text-[#0D7A82] mb-0.5">{lang==='eu'?card.target_speaker_eu:card.target_speaker_es}</p><p lang="eu" className="font-semibold">{correct||showSolutions?card.answer:'…'}</p></div>
             </div>}
+            <BasqueAudio lang={lang} lines={[...card.turns.map(t=>t.text_eu),...(correct||showSolutions?[card.answer]:[])]}/>
             <p className="font-bold text-[#1B2A32]">{lang==='eu'?card.prompt_eu:card.prompt_es}</p>
             <div className="space-y-2">{card.options.map((option,i)=>{
               const picked=answers[card.id]===option,ok=option===card.answer;

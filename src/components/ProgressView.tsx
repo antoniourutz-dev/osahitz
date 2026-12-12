@@ -1,3 +1,6 @@
+import {Training} from './Training';
+import {LeagueAccess} from './LeagueAccess';
+import {Collection} from './EguneroRewards';
 import { EguneroHistory } from './EguneroHomeCard';
 import { useEguneroHistory } from './useEguneroHistory';
 import { practiceDates } from '../storage/egunero';
@@ -48,6 +51,7 @@ const SPECIALTY_EMBLEM: Record<string, { icon: typeof HeartPulse; accent: string
 };
 
 interface Props {
+  practiceCorpus?:import("../types/osasun").CorpusSnapshot; excluded?:string[];
   lang: UILang;
   progress: PlayerProgress;
   discoveredWords: DiscoveredWordRecord[];
@@ -69,7 +73,7 @@ interface Props {
   onStartSpacedReview?: () => void;
   onToggleWordDifficult: (code: string) => void;
 }
-export function ProgressView({
+export function ProgressView({practiceCorpus,excluded,
   lang,
   progress,
   discoveredWords,
@@ -134,6 +138,9 @@ export function ProgressView({
     </header>
 
     {onEgunero&&<EguneroHistory snapshot={daily} lang={lang} onStart={onEgunero}/>}
+    <LeagueAccess lang={lang} result={daily.current}/>
+    {practiceCorpus&&<Training lang={lang} corpus={practiceCorpus} session={daily.current} excluded={excluded}/>}
+    <Collection lang={lang} stats={daily}/>
     {/* 1. Primary Visual Mastery Overview: Consolidated Vocabulary & 4-stage evidence */}
     <section data-testid="vocabulary-mastery-visual" className="rounded-3xl border-2 border-[#BCDDE0] bg-white p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
