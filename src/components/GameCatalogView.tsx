@@ -1,3 +1,4 @@
+import { GameMark } from './GameMark';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Dice5, Image, Play, Sparkles, Zap } from 'lucide-react';
 import type { CorpusSnapshot, GameType, UILang } from '../types/osasun';
@@ -35,6 +36,14 @@ export function GameCatalogView({
   onOpenVisual,
 }: Props) {
   const eu = lang === 'eu';
+  const [short,setShort]=useState(false);
+  const [expanded,setExpanded]=useState(()=>{
+    try{return localStorage.getItem('osahitz_catalog_view')==='details';}catch{return false;}
+  });
+  const switchView=()=>{
+    setExpanded(!expanded);
+    try{localStorage.setItem('osahitz_catalog_view',expanded?'compact':'details');}catch{ /* The current session still works. */ }
+  };
   const [skillFilter, setSkillFilter] = useState<LearningSkill | 'all'>('all');
 
   const renderGameCard = (type: GameType) => {
@@ -50,10 +59,12 @@ export function GameCatalogView({
         key={type}
         data-testid={'catalog-' + type}
         disabled={disabled}
+        data-game={type} data-skill={meta.skill}
         onClick={() => onStartPlay(type)}
         className="osahitz-game-card group w-full rounded-2xl border border-[#D6DDE0] bg-white p-3.5 text-left flex flex-col gap-3 hover:border-[#0D7A82] disabled:opacity-65 cursor-pointer disabled:cursor-not-allowed"
       >
-        <div className="relative overflow-hidden rounded-xl border border-[#E5EAEC]">
+        <GameMark type={type}/>
+        <div className="catalog-art relative overflow-hidden rounded-xl border border-[#E5EAEC]">
           <GameThumbnail kind={type} className="w-full h-24 sm:h-28 block" />
           <span
             className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#1B2A32] shadow-xs tabular-nums"
@@ -69,14 +80,15 @@ export function GameCatalogView({
           )}
         </div>
 
-        <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+        <div className="catalog-copy flex-1 flex flex-col gap-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <strong className="font-display text-base font-extrabold text-[#1B2A32] group-hover:text-[#0D7A82] transition-colors">
               {eu ? meta.name_eu : meta.name_es}
             </strong>
             <SkillBadge skill={meta.skill} lang={lang} />
           </div>
-          <p className="text-xs text-[#51646F] leading-relaxed">
+          <span className="catalog-time"><Clock3 size={13}/>~{meta.estimatedMin} min {solvedCount>0&&<><CheckCircle2 size={13}/>{solvedCount}</>}</span>
+          <p className="catalog-objective text-xs text-[#51646F] leading-relaxed">
             {unavailable
               ? eu
                 ? 'Edukiak argitaratzeko zain'
@@ -87,7 +99,7 @@ export function GameCatalogView({
           </p>
         </div>
 
-        <div className="pt-2 border-t border-[#EFE6D6] flex items-center justify-between gap-2 text-xs">
+        <div className="catalog-foot pt-2 border-t border-[#EFE6D6] flex items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[#51646F]">
             {isDaily
               ? eu ? 'Eguneko erronka' : 'Reto diario'
@@ -109,32 +121,17 @@ export function GameCatalogView({
     );
   };
 
-  const filteredBySkill =
-    skillFilter === 'all' ? [] : GAME_CATALOG.filter((g) => g.skill === skillFilter).map((g) => g.id);
-
+  const filtered=GAME_CATALOG.filter(g=>
+    (skillFilter==='all'||g.skill===skillFilter)&&(!short||g.estimatedMin<=5)
+  );
   return (
-    <div data-testid="learning-catalog" className="max-w-5xl mx-auto space-y-6 pb-12">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-[#0D7A82] cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-        {eu ? 'Hasiera' : 'Inicio'}
-      </button>
-
-      <header className="space-y-1.5">
-        <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
-          {eu ? 'Joko-zentroa' : 'Centro de juegos'}
-        </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1B2A32]">
-          {eu ? 'Joko guztiak' : 'Todos los juegos'}
-        </h1>
-        <p className="text-sm text-[#51646F] max-w-2xl">
-          {eu
-            ? 'Aukeratu mekanika edo helburu didaktikoa: partida berehala hasten da, erregistrorik gabe.'
-            : 'Elige mecánica u objetivo didáctico: cada partida comienza al instante, sin registro.'}
-        </p>
+    <div data-testid="learning-catalog" data-expanded={expanded} className="max-w-5xl mx-auto space-y-6 pb-12">
+      <header className="catalog-head">
+        <button type="button" onClick={onBack} aria-label={eu?'Hasiera':'Inicio'}><ArrowLeft size={20}/></button>
+        <h1 className="font-display">{eu?'Joko guztiak':'Todos los juegos'}</h1>
+        <button type="button" data-testid="catalog-density" aria-pressed={expanded} onClick={switchView}>
+          {expanded?(eu?'Trinkoa':'Compacto'):(eu?'Xehetasunak':'Detalles')}
+        </button>
       </header>
 
       {/* Spotlight quick-launch modes */}
@@ -231,17 +228,12 @@ export function GameCatalogView({
         aria-label={eu ? 'Iragazi trebetasunaren arabera' : 'Filtrar por destreza pedagógica'}
         className="flex flex-wrap gap-2"
       >
-        <button
-          type="button"
-          aria-pressed={skillFilter === 'all'}
-          onClick={() => setSkillFilter('all')}
-          className={`min-h-11 shrink-0 px-3.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-            skillFilter === 'all'
-              ? 'bg-[#0D7A82] text-white border-[#0D7A82]'
-              : 'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]'
-          }`}
-        >
-          {eu ? 'Guztiak' : 'Todas'} ({GAME_CATALOG.length})
+        <select className="skill-select" aria-label={eu?'Trebetasuna':'Destreza'} value={skillFilter} onChange={e=>setSkillFilter(e.target.value as LearningSkill|'all')}>
+          <option value="all">{eu?'Trebetasun guztiak':'Todas las destrezas'}</option>
+          {SKILL_ORDER.map(skill=><option key={skill} value={skill}>{eu?LEARNING_SKILLS[skill].label_eu:LEARNING_SKILLS[skill].label_es}</option>)}
+        </select>
+        <button type="button" className="skill-all" aria-pressed={skillFilter==='all'} onClick={()=>setSkillFilter('all')}>
+          {eu?'Guztiak':'Todas'} ({GAME_CATALOG.length})
         </button>
         {SKILL_ORDER.map((skill) => (
           <button
@@ -259,20 +251,23 @@ export function GameCatalogView({
             {eu ? LEARNING_SKILLS[skill].label_eu : LEARNING_SKILLS[skill].label_es}
           </button>
         ))}
+        <button type="button" className="quick-time" aria-pressed={short} onClick={()=>setShort(v=>!v)}>
+          <Clock3 size={15}/> ≤ 5 min
+        </button>
       </div>
 
-      {skillFilter !== 'all' ? (
+      {skillFilter !== 'all'||short ? (
         <section data-testid="catalog-skill-results" className="space-y-3">
           <div className="rounded-xl border border-[#E5EAEC] bg-[#FBF7F0] px-4 py-2.5 flex items-center gap-2 text-xs font-semibold text-[#51646F]">
             <Sparkles className="w-4 h-4 text-[#0D7A82] shrink-0" aria-hidden="true" />
-            <span>{eu ? LEARNING_SKILLS[skillFilter].desc_eu : LEARNING_SKILLS[skillFilter].desc_es}</span>
+            <span role="status">{filtered.length} {eu?'joko':'juegos'} · {skillFilter==='all'?(eu?'Gehienez 5 minutu inguru':'Duración estimada de hasta 5 minutos'):eu?LEARNING_SKILLS[skillFilter].desc_eu:LEARNING_SKILLS[skillFilter].desc_es}</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredBySkill.map(renderGameCard)}
+          <div className="catalog-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map(g=>renderGameCard(g.id))}
           </div>
         </section>
       ) : (
-        <div className="space-y-8">
+        <div className="catalog-groups space-y-8">
           {LEARNING_GROUPS.map((group) => (
             <section
               key={group.id}
@@ -292,7 +287,7 @@ export function GameCatalogView({
                   {group.games.length} {eu ? 'joko' : 'juegos'}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="catalog-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {group.games.map(renderGameCard)}
               </div>
             </section>

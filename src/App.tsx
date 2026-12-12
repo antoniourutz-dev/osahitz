@@ -1142,7 +1142,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     navigateSection('play');
   };
   const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer} as const;
-  const isFocusActive = focusMode && section === 'play';
+  const isFocusActive = focusMode && (section === 'play'||section === 'daily');
   const phoneNavVisible=phoneLayout&&!isFocusActive&&!keyboardOpen;
   useEffect(()=>{if(phoneLayout)window.scrollTo({top:0,behavior:'instant'});},[section,phoneLayout]);
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
@@ -1347,7 +1347,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onSearch={query=>{navigateSection('dictionary');setHomeSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
           onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
-        {section === 'daily' && <EguneroView soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
+        {section === 'daily' && <EguneroView focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
           onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
           onDictionary={code=>{navigateSection('dictionary');setFromDaily(true);setDictionaryFocusCode(code);}}

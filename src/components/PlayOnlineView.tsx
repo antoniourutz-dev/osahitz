@@ -2,6 +2,7 @@ import { madridDate } from '../data/activityRecords';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Copy,
   Dice5,
   Download,
@@ -46,7 +47,7 @@ import {
   type MarathonRunState,
 } from '../utils/marathonEngine';
 import { GameBoardInteractive, type SolvedMetrics } from './GameBoardInteractive';
-import { GameMotifIcon } from './GameMotifIcon';
+import { GameMark } from './GameMark';
 import { PrintSheetPreview } from './PrintSheetPreview';
 import { quickGameCount } from '../utils/learningNavigation';
 import { usePhoneLayout } from '../utils/deviceLayout';
@@ -130,6 +131,10 @@ export function PlayOnlineView({
   const [marathonCopied, setMarathonCopied] = useState(false);
   const isDaily=activePlayGame?.gameType==='hitz_ezkutua';
   useEffect(()=>{setMobileControlsOpen(false);setShowPrintSheet(false);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftScope(selectedThemeGroupId);setDraftWordCount(crosswordCount);},[activePlayGame?.id,selectedThemeGroupId,crosswordCount]);
+
+  useEffect(()=>{
+    if(phoneLayout&&activePlayGame)window.scrollTo({top:0,behavior:'instant'});
+  },[activePlayGame?.id,phoneLayout,focusMode]);
 
   const launchQuickPractice = (
     type: GameType,
@@ -240,6 +245,9 @@ export function PlayOnlineView({
   };
 
   const activeMeta = activePlayGame ? getGameMeta(activePlayGame.gameType) : null;
+  const customTitle=activePlayGame&&activeMeta&&!isDaily&&
+    ![activeMeta.name_es,activeMeta.name_eu].includes(activePlayGame.title)
+    ? activePlayGame.title : null;
 
   const isMarathonActive = Boolean(marathonRun && !marathonRun.completed);
   const currentRoundSolvedInMarathon =
@@ -259,13 +267,27 @@ export function PlayOnlineView({
       : undefined;
 
   return (
-    <div className={focusMode ? 'play-workspace space-y-3 pb-6' : 'play-workspace space-y-3 pb-8'}>
+    <div data-play={activePlayGame?.gameType} data-skill={activeMeta?.skill} data-focused={focusMode} className={focusMode ? 'play-workspace space-y-3 pb-6' : 'play-workspace space-y-3 pb-8'}>
       <header data-testid="compact-play-header" className="no-print max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
-        {focusMode?<button type="button" onClick={onToggleFocusMode} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><Minimize2 className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Irten fokutik':'Salir de foco'}</button>:<button type="button" data-testid="back-to-catalog" onClick={onOpenCatalog} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0D7A82] cursor-pointer"><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Jokoak':'Juegos'}</button>}
+        <button type="button" data-testid="back-to-catalog" onClick={onOpenCatalog} aria-label={lang==='eu'?'Jokoak':'Juegos'} className="play-back"><ArrowLeft size={18}/><span>{lang==='eu'?'Jokoak':'Juegos'}</span></button>
+        {activeMeta&&activePlayGame&&<div className="play-identity">
+          <GameMark type={activePlayGame.gameType}/>
+          <div className="min-w-0">
+            <h1 className="font-display">{lang==='eu'?activeMeta.name_eu:activeMeta.name_es}</h1>
+            {customTitle&&<p className="play-context">{customTitle}</p>}
+            {phoneLayout&&!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&
+              <p className="play-level">{t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}</p>}
+          </div>
+        </div>}
         <div className="flex flex-wrap items-center gap-2">
-          {!focusMode&&onReturnToDictionary&&<button type="button" data-testid="dictionary-return" onClick={onReturnToDictionary} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2 text-xs font-bold text-[#095C63] cursor-pointer"><ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true"/>{lang==='eu'?'Hiztegira itzuli':'Volver a la ficha'}</button>}
-          {activePlayGame&&!isDaily&&!isMarathonActive&&<button type="button" onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Berria':'Nueva'}</button>}
-          {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftWordCount(crosswordCount);setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Aukerak':'Opciones'}</button>}
+          {activePlayGame&&<button type="button" className="play-focus" data-testid="play-focus" onClick={()=>{setMobileControlsOpen(false);onToggleFocusMode();}}
+            title={focusMode?(lang==='eu'?'Irten fokutik':'Salir de foco'):(lang==='eu'?'Foku modua':'Modo foco')}
+            aria-label={lang==='eu'?'Foku modua':'Modo foco'} aria-pressed={focusMode}>
+            {focusMode?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
+          </button>}
+          {!focusMode&&onReturnToDictionary&&<button aria-label={lang==='eu'?'Hiztegira itzuli':'Volver a la ficha'} type="button"  data-testid="dictionary-return" onClick={onReturnToDictionary} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2 text-xs font-bold text-[#095C63] cursor-pointer"><BookOpen size={18}/><span>{lang==='eu'?'Hiztegira itzuli':'Volver a la ficha'}</span></button>}
+          {activePlayGame&&!focusMode&&!isDaily&&!isMarathonActive&&<button type="button" data-testid="play-new" aria-label={lang==='eu'?'Partida berria':'Nueva partida'} onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/><span>{lang==='eu'?'Berria':'Nueva'}</span></button>}
+          {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-label={lang==='eu'?'Aukerak':'Opciones'} aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftWordCount(crosswordCount);setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/><span>{lang==='eu'?'Aukerak':'Opciones'}</span></button>}
         </div>
       </header>
       {mobileControlsOpen&&!focusMode&&!isDaily&&<section id="play-options" data-testid="play-options-panel" className="no-print max-w-5xl mx-auto rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-4">
@@ -287,7 +309,6 @@ export function PlayOnlineView({
         {savedGames.length>0&&!isMarathonActive&&<div><label htmlFor="play-saved" className="block text-xs font-semibold mb-1 text-[#51646F]">{lang==='eu'?'Gordetako partidak':'Partidas guardadas'}</label><select id="play-saved" className="studio-input w-full px-3 py-2 text-sm" value={savedGames.some(g=>g.id===activePlayGame?.id)?activePlayGame?.id||'':''} onChange={e=>{const game=savedGames.find(g=>g.id===e.target.value);if(game){onSelectPlayGame(game);setMobileControlsOpen(false);}}}><option value="">{lang==='eu'?'Ireki gordetakoa':'Abrir guardada'}</option>{savedGames.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></div>}
         <div className="flex flex-wrap gap-2 border-t border-[#D6DDE0] pt-3">
           <button type="button" onClick={onToggleSound} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">{progress.soundEnabled?<Volume2 className="w-4 h-4" aria-hidden="true"/>:<VolumeX className="w-4 h-4" aria-hidden="true"/>}{progress.soundEnabled?(lang==='eu'?'Soinua':'Sonido'):(lang==='eu'?'Isila':'Silencio')}</button>
-          {activePlayGame&&<button type="button" onClick={()=>{onToggleFocusMode();setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Maximize2 className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Foku modua':'Modo foco'}</button>}
           {!isMarathonActive&&<button type="button" onClick={()=>{onStartMarathon();setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Zap className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Maratoia':'Maratón'}</button>}
           {activePlayGame&&!isMarathonActive&&<>
             <button type="button" onClick={()=>handleShareChallenge()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Share2 className="w-4 h-4" aria-hidden="true"/>{challengeCopied?(lang==='eu'?'Kopiatuta':'Copiado'):(lang==='eu'?'Erronka':'Retar')}</button>
@@ -514,32 +535,13 @@ export function PlayOnlineView({
               />
             </div>
           ) : (
-            <div className="tile-card responsive-board">
-              <div className="h-2 w-full" style={{ backgroundColor: activeMeta.accentHex }} />
+            <div className="tile-card responsive-board play-surface">
               <div className="play-game-content p-2 sm:p-3 space-y-3">
-                {!['hitz_korapiloak','hitz_ezkutua','kontsulta'].includes(activePlayGame.gameType)&&<div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
-                    <div
-                      className="w-9 h-9 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"
-                      style={{
-                        backgroundColor: activeMeta.softBgHex,
-                        color: activeMeta.accentHex,
-                      }}
-                    >
-                      <GameMotifIcon type={activePlayGame.gameType} className="w-6 h-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#51646F]">
-                        {isDaily?(lang==='eu'?'Gaurko hitza':'Palabra del día'):t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}
-                      </p>
-                      <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
-                        {isDaily?(lang==='eu'?'Hitz Ezkutua':'Palabra oculta'):activePlayGame.title}
-                      </h2>
-                      <p className="text-xs text-[#51646F]">{lang==='eu'?activeMeta.didacticGoal_eu:activeMeta.didacticGoal_es}</p>
-                    </div>
-                  </div>
-                </div>}
-
+                {!phoneLayout&&!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&
+                  <div className="play-goal">
+                    <strong>{t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}</strong>
+                    <span>{lang==='eu'?activeMeta.didacticGoal_eu:activeMeta.didacticGoal_es}</span>
+                  </div>}
                 <GameBoardInteractive
                   game={activePlayGame}
                   lang={lang}

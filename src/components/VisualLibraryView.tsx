@@ -2,7 +2,7 @@ import { galleryTopics } from '../data/galleryTopics';
 import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout } from '../utils/deviceLayout';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Grid3X3, Image, Layers, Printer, RefreshCw, Search, X } from 'lucide-react';
+import { SlidersHorizontal, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Grid3X3, Image, Layers, Printer, RefreshCw, Search, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { VISUAL_GROUPS, acceptsVisualAnswer, buildVisualCrossword, crosswordCells, newVisualSeed, practiceVisualCards, sampleVisual, searchVisualCards, visualCards, visualPairs, visualChoices, selectVisualSource, selectVisualPracticeSource, visualSourceOptions, visualCredits, isServier, isServierDrive, isAnnotatedVisual, type VisualSource, type VisualCard, type VisualCrossword } from '../data/visualLexicon';
 import type { VisualGroup } from '../data/visualPilot';
@@ -33,6 +33,10 @@ function Empty({eu,onReset}:{eu:boolean;onReset:()=>void}){
 }
 export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQuery='',onModeChange,onOpenDictionaryTerm,onBack}:{lang:UILang;corpus:CorpusSnapshot;initialMode?:Mode;initialQuery?:string;onModeChange?:(mode:Mode)=>void;onOpenDictionaryTerm?:(code:string)=>void;onBack:()=>void}){
  const eu=lang==='eu',[mode,setMode]=useState<Mode>(initialMode),[group,setGroup]=useState<VisualGroup|'all'>('all');
+ const phoneLayout=usePhoneLayout();
+ const playing=['identify','pairs','crossword'].includes(mode);
+ const compact=phoneLayout&&playing;
+ const [expandedFilters,setExpandedFilters]=useState(false);
  const [source,setSource]=useState<VisualSource>('mixed');
  const [identifyMethod,setIdentifyMethod]=useState<IdentifyMethod>('write');
  const [seed,setSeed]=useState(newVisualSeed);
@@ -57,12 +61,20 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const allPool=useMemo(()=>searchVisualCards(cards,'',group),[cards,group]);
  const pool=useMemo(()=>mode==='dictionary'?allPool:practiceVisualCards(allPool),[mode,allPool]);
  const reset=()=>{setGroup('all');setSeed(newVisualSeed());};
- const chooseMode=(value:Mode)=>{if(value==='dictionary')setGalleryPractice([]);setMode(value);setSeed(newVisualSeed());onModeChange?.(value);};
+ const chooseMode=(value:Mode)=>{if(value===mode)return;setExpandedFilters(false);if(value==='dictionary')setGalleryPractice([]);setMode(value);setSeed(newVisualSeed());onModeChange?.(value);};
  const gameKey=mode+':'+source+':'+group+':'+seed+':'+pool.map(c=>c.id).join('|');
- return <div data-testid="visual-library" data-visual-mode={mode} className="max-w-5xl mx-auto space-y-4 sm:space-y-5 pb-12 min-w-0">
+ return <div data-testid="visual-library" data-visual-mode={mode} data-practice={playing} data-compact={compact} className="max-w-5xl mx-auto space-y-4 sm:space-y-5 pb-12 min-w-0">
    <div className="no-print space-y-3">
     <button className="inline-flex items-center gap-2 min-h-11 text-sm font-bold text-[#0D7A82] cursor-pointer" onClick={onBack}><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{eu?'Atzera':'Volver'}</button>
-    <header className="rounded-2xl bg-[#E6F5F6] border border-[#BCDDE0] px-4 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-3">
+    {compact&&<>
+      <select className="visual-picker" aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} value={mode} onChange={event=>chooseMode(event.target.value as Mode)}>
+        {MODES.map(m=><option key={m.id} value={m.id}>{eu?m.eu:m.es}</option>)}
+      </select>
+      <button className="visual-settings" type="button" aria-expanded={expandedFilters} aria-controls="image-filters" aria-label={eu?'Iragazkiak':'Filtros'} onClick={()=>setExpandedFilters(v=>!v)}>
+        <SlidersHorizontal size={18}/>{(group!=='all'||source!=='mixed')&&<span>•</span>}
+      </button>
+    </>}
+    {!compact&&<><header className="rounded-2xl bg-[#E6F5F6] border border-[#BCDDE0] px-4 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-3">
      <div className="min-w-0">
        <div className="flex flex-wrap items-center gap-2">
          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Iruditegia':'Diccionario visual'}</h1>
@@ -74,7 +86,8 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
     </header>
     <nav aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} className="visual-mode-nav board-scroll-region grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
      {MODES.map(m=><button type="button" key={m.id} data-testid={'visual-tab-'+m.id} aria-pressed={mode===m.id} onClick={()=>chooseMode(m.id)} className={'min-h-11 flex items-center gap-2 sm:flex-col sm:justify-center p-2 rounded-xl border text-xs font-bold text-left sm:text-center cursor-pointer '+(mode===m.id?'bg-[#0D7A82] text-white border-[#0D7A82]':'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]')}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{eu?m.eu:m.es}</span></button>)}
-    </nav>
+    </nav></>}
+    <div id="image-filters" hidden={compact&&!expandedFilters} className="space-y-2">
     {mode!=='atlas'&&mode!=='dictionary'&&source==='mixed'&&<p className="text-xs text-[#51646F]">{eu?'Bi bildumetan dauden kontzeptuak behin bakarrik zenbatzen dira.':'Los conceptos presentes en ambas colecciones se cuentan una sola vez.'}</p>}
     {mode!=='atlas'&&<div className="visual-game-filters grid grid-cols-1 sm:grid-cols-2 gap-2">
      <div className="min-w-0"><label htmlFor="visual-source" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Irudi-bilduma':'Colección de imágenes'}</label><select id="visual-source" value={source} onChange={e=>{setGalleryPractice([]);setSource(e.target.value as VisualSource);setGroup('all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm">{visualSourceOptions(allCards).map(s=><option key={s.id} value={s.id}>{s.id==='servier'&&galleryPractice.length
@@ -83,6 +96,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
      <div className="min-w-0"><label htmlFor="visual-group" className="block text-xs font-bold text-[#51646F] mb-1">{mode==='dictionary'&&source==='servier'?(eu?'Fitxen arloa':'Categoría de las fichas'):(eu?'Arloa':'Categoría')}</label>
      <select id="visual-group" value={group} onChange={e=>{setGroup(e.target.value as VisualGroup|'all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm"><option value="all">{eu?'Arlo guztiak':'Todas las categorías'} ({mode==='dictionary'?cards.length:practiceVisualCards(cards).length})</option>{VISUAL_GROUPS.filter(g=>cards.some(c=>c.group===g.id&&(mode==='dictionary'||c.practice))||g.id===group).map(g=><option key={g.id} value={g.id}>{eu?g.eu:g.es} ({cards.filter(c=>c.group===g.id&&(mode==='dictionary'||c.practice)).length})</option>)}</select></div>
     </div>}
+    </div>
    </div>
    {galleryPractice.length>0&&<button className={secondary+' no-print'} onClick={()=>{setGalleryPractice([]);reset();}}>{eu?'Bilduma osoa berreskuratu':'Volver a la colección completa'}</button>}
    {mode==='dictionary'&&source!=='healthicons'&&failed&&<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}

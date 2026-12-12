@@ -883,7 +883,7 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
   .consultation-workspace [data-testid=kontsulta-card] {padding:6px;border:none}
 }
 @media (max-width:639px) {
-  .practice-options>button,button[data-testid^=catalog-]:has(.relative.overflow-hidden) {display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;padding:11px}
+  .practice-options>button {display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;padding:11px}
   .practice-options>button>div:first-child>span {top:auto;bottom:2px;right:2px}
 }
 

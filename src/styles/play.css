@@ -1,0 +1,258 @@
+/* Osahitz play surfaces. Skill colours identify the activity, never the correctness of an answer. */
+[data-skill=recall] {--mark-paper:#dff798;--mark-ink:#174639;--mark-radius:50% 50% 14% 50%}
+[data-skill=comprehension] {--mark-paper:#c7c0fa;--mark-ink:#402f72;--mark-radius:30%}
+[data-skill=application] {--mark-paper:#91dfd2;--mark-ink:#0c4247;--mark-radius:50% 50% 50% 12%}
+[data-skill=recognition] {--mark-paper:#ffb49a;--mark-ink:#672f20;--mark-radius:50%}
+.game-mark {
+  display:grid;place-items:center;flex:none;width:46px;aspect-ratio:1;
+  background:var(--mark-paper,#b5e7db);color:var(--mark-ink,#07383e);
+  border-radius:var(--mark-radius,30%);
+}
+.game-symbol {width:63%;height:63%}
+.catalog-head,.play-identity,.catalog-time,[data-testid=compact-play-header] button,.catalog-head button {
+  display:flex;align-items:center;gap:8px;
+}
+.catalog-head,.play-identity {gap:14px}
+.catalog-head h1,.play-identity h1 {font-size:clamp(23px,3vw,34px);line-height:1.12;letter-spacing:-.035em;font-weight:800;overflow-wrap:anywhere}
+.catalog-head button,[data-testid=compact-play-header] button,
+[data-testid=catalog-skill-filter] :is(button,select),.visual-picker,.visual-settings {
+  min-height:44px;min-width:44px;justify-content:center;cursor:pointer;
+  border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface-card);
+  color:var(--text-primary);padding:7px 12px;font-size:13px;font-weight:700;
+}
+.catalog-head button:last-child,.quick-time {margin-left:auto}
+[data-testid=catalog-skill-filter] button[aria-pressed=true],
+[data-testid=compact-play-header] :is([aria-pressed=true],[aria-expanded=true]),
+.catalog-head button[aria-pressed=true],.visual-settings[aria-expanded=true] {
+  background:#07383e;color:#ddfb91;border-color:#07383e;
+}
+.skill-select {display:none}
+.quick-time {display:flex;align-items:center;gap:6px}
+[data-testid=catalog-quick-modes] button {border-radius:20px;box-shadow:none}
+[data-testid=catalog-quick-modes] [data-testid=catalog-quick-daily] {
+  background:repeating-radial-gradient(circle at 110% 50%,transparent 0 15px,#ffffff0c 16px 17px),#07383e;
+  color:#fff;border:1px solid #07383e;
+}
+[data-testid=catalog-quick-daily]>span:first-child {background:#ddfb91;color:#07383e;border-radius:50%}
+[data-testid=catalog-quick-daily]>span:last-child :is(strong,span) {color:inherit}
+[data-testid=catalog-quick-daily]>span:last-child span {opacity:.85}
+.catalog-grid [data-game] {
+  align-items:center;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;
+  min-width:0;padding:16px;border:1px solid var(--border-subtle);border-radius:20px;
+  box-shadow:0 6px 15px -12px #07383e45;overflow-wrap:anywhere;
+}
+.catalog-grid [data-game]:enabled:hover {border-color:var(--text-accent);background:var(--surface-accent-soft)}
+.catalog-grid [data-game] strong {letter-spacing:-.02em;line-height:1.2;font-size:17px}
+.catalog-time {font-size:12px;gap:5px;color:var(--text-secondary);font-weight:600;font-variant-numeric:tabular-nums}
+.catalog-time svg:nth-child(2) {color:var(--text-accent-strong);margin-left:5px}
+.catalog-art,.catalog-foot {grid-column:1/-1}
+.catalog-art {grid-row:1}
+.catalog-foot {border-color:var(--border-subtle)}
+.catalog-foot>span:last-child {color:var(--text-accent-strong)!important}
+[data-expanded=false] :is(.catalog-art,.catalog-foot),
+[data-expanded=false] [data-game]:enabled .catalog-objective,
+[data-expanded=false] .catalog-groups h2+p,
+[data-expanded=true] .catalog-time {display:none}
+.catalog-groups>section>div:first-child {border-color:var(--border-subtle)}
+.catalog-groups h2 {letter-spacing:-.025em}
+[data-expanded=false] .catalog-groups>section {margin-bottom:20px}
+[data-expanded=false] .catalog-grid {gap:10px}
+
+/* A single identity strip, separate from the live play state. */
+.play-identity {min-width:0;flex:1}
+.play-identity h1 {font-size:clamp(18px,2.4vw,25px)}
+.play-identity .game-mark {width:42px}
+[data-testid=compact-play-header] {gap:16px}
+[data-testid=compact-play-header] .play-back {background:transparent;border-color:transparent;color:var(--text-accent-strong)}
+.play-workspace .play-surface {
+  border-radius:24px;border:1px solid var(--border-subtle);
+  background:var(--surface-card);box-shadow:0 12px 40px -28px #07383e55;
+}
+.play-surface .play-game-content {padding:clamp(12px,2vw,24px)}
+.play-goal {display:flex;gap:10px;align-items:center;color:var(--text-secondary);font-size:14px}
+.play-goal strong {flex:none;font-size:12px;padding:5px 10px;border-radius:10px;background:var(--mark-paper);color:var(--mark-ink)}
+.play-surface .game-match-hud {border-color:var(--border-subtle)}
+.play-surface :is(.tile-btn,.game-extra-actions button) {border:1px solid var(--border-subtle);box-shadow:none;border-radius:13px}
+.play-surface .game-actions>button {justify-content:center;min-height:44px;font-size:14px}
+.play-surface [data-action=check] {background:#075b60;color:white;border-color:#075b60}
+.play-surface [data-action=hint] {background:var(--surface-subtle);color:var(--text-primary)}
+.play-surface .play-guide summary {padding-block:7px;font-size:13px;font-weight:650;color:var(--text-accent-strong)}
+.play-meter>div:first-child {border:none;background:var(--surface-subtle);height:7px}
+.play-surface .activity-pager :is(button,select),.consultation-workspace>nav :is(button,select) {border-radius:13px;border-color:var(--border-subtle)}
+.play-surface .korapilo-shell {border:0;padding:0}
+.play-surface .korapilo-step {min-height:44px}
+.play-surface :is(.wordle-heading h2,.korapilo-header h2,.korapilo-header>div:first-child>p:first-child) {display:none}
+.play-surface [data-testid=game-complete] {border-radius:20px;border:1px solid var(--border-accent);scroll-margin-top:12px}
+.play-surface .game-match-hud button[aria-pressed] {min-height:40px;border-width:1px;border-radius:12px}
+.play-surface .game-match-hud button[aria-pressed=false] {background:var(--surface-subtle);border-color:var(--border-subtle);color:var(--text-secondary)}
+[data-testid=visual-library][data-practice=true] :is([data-testid=visual-pairs],[data-testid=visual-identify],[data-testid=visual-crossword]>div.no-print) {
+  border:1px solid var(--border-subtle);background:var(--surface-card);border-radius:22px;box-shadow:0 12px 40px -28px #07383e55;
+}
+[data-practice=true] .visual-mode-nav [aria-pressed=true] {background:#07383e;color:#ddfb91;border-color:#07383e}
+@media (max-width:767px), (max-width:1023px) and (max-height:500px) and (pointer:coarse) {
+  #main-content:has(.play-workspace,[data-testid=learning-catalog],[data-compact=true]) {padding:6px max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left))}
+  [data-testid=learning-catalog]>* {margin-block:0 12px}
+  .catalog-head {gap:8px}
+  .catalog-head h1 {font-size:21px}
+  .catalog-head button {padding:6px 9px}
+  [data-testid=catalog-quick-modes] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  [data-testid=catalog-quick-modes] button {min-height:54px;padding:8px;gap:7px;border-radius:15px;overflow-wrap:anywhere}
+  [data-testid=catalog-quick-modes] button>span:first-child {width:32px;height:32px;border-radius:11px}
+  [data-testid=catalog-quick-modes] button svg {width:17px}
+  [data-testid=catalog-quick-modes] strong {font-size:13px;line-height:1.2}
+  [data-testid=catalog-quick-modes] button>span:last-child>span {font-size:11px;line-height:1.2;margin-top:3px}
+  [data-testid=learning-catalog][data-expanded=false] [data-testid=catalog-quick-modes] button>span:last-child>span {display:none}
+  [data-testid=catalog-skill-filter] button:not(.quick-time) {display:none}
+  [data-testid=catalog-skill-filter] .skill-select {display:block;flex:1;min-width:0;text-overflow:ellipsis}
+  .catalog-groups h2 {font-size:17px}
+  .catalog-groups>section>div:first-child {padding-bottom:4px;margin-bottom:8px}
+  [data-expanded=false] .catalog-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  [data-expanded=false] .catalog-grid [data-game] {padding:10px 8px;gap:7px;border-radius:16px}
+  [data-expanded=false] .catalog-grid .game-mark {width:34px}
+  [data-expanded=false] .catalog-grid strong {font-size:14px}
+  [data-expanded=false] .catalog-copy>div:first-child>span {display:none}
+  [data-expanded=false] .catalog-copy {gap:4px}
+  [data-expanded=false] .catalog-groups>section {margin-bottom:14px}
+  .play-workspace>[data-testid=compact-play-header] {gap:6px;flex-wrap:nowrap;margin-bottom:7px}
+  .play-workspace>[data-testid=compact-play-header] button {padding:0;flex:none}
+  [data-testid=compact-play-header] button>span {display:none}
+  [data-testid=compact-play-header]>div:last-child {flex-shrink:0;gap:3px;flex-wrap:nowrap}
+  .play-identity {gap:7px;min-width:0}
+  .play-identity h1 {font-size:16px;hyphens:auto}
+  .play-identity .game-mark {width:32px}
+  .play-workspace .play-surface {border-radius:18px;box-shadow:none}
+  .play-surface .play-game-content {padding:9px}
+  .play-goal {margin-bottom:4px;font-size:12px}
+  .play-goal>span {display:none}
+  .play-goal strong {font-size:11px;padding:3px 8px}
+  .play-workspace[data-focused=true] .play-goal {display:none}
+  .play-surface [data-testid=interactive-game-board]>* {margin-block:0 8px}
+  .play-surface .game-match-hud {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px;padding:0;border:none}
+  .play-surface .game-match-hud>* {margin:0}
+  .play-surface .game-match-hud>div:first-child>div {gap:6px}
+  .game-match-hud>div:first-child>div>span[aria-hidden=true]:not([class*=animate]) {display:none}
+  .play-surface .play-guide {grid-column:2;grid-row:1}
+  .play-surface .play-guide[open] {grid-column:1/-1;grid-row:2}
+  .play-surface .play-guide summary {min-height:44px;padding:12px 4px;line-height:20px}
+  .play-surface .play-meter {grid-column:1/-1}
+  .play-surface .play-meter>div:first-child {height:5px}
+  .play-surface .game-actions[data-dock=bottom] {
+    order:3;width:100%;margin:0;padding:6px;background:var(--surface-card);border-radius:16px;
+    border:1px solid var(--border-subtle);box-shadow:0 -4px 18px #07383e0d;
+  }
+  .play-surface .game-actions:has(>button:only-of-type) {grid-template-columns:minmax(0,1fr) 44px}
+  .play-surface .game-actions>button {font-size:13px;line-height:1.15;padding:6px;white-space:normal}
+  .game-actions .dock-feedback {font-weight:600;padding:4px 6px;color:var(--text-secondary);font-size:13px}
+  .play-surface .game-extra-actions>summary {border-radius:12px}
+  .play-surface .game-extra-actions[open]>div {right:0;bottom:calc(100% + 4px);border-radius:16px}
+  .play-surface input:not([type=checkbox],[type=radio]),.play-surface select {font-size:16px}
+  .play-surface .activity-pager {gap:6px;padding:0}
+  .play-surface :is(.rosco-workspace,.consultation-workspace,.domino-workspace,.dossier-workspace,.expression-workspace,.secret-code-workspace)>* {margin-block:0 7px}
+  .play-surface [data-testid=kontsulta-card] {padding:4px;border:0}
+  .play-surface [data-testid=kontsulta-card]>* {margin-block:0 7px}
+  .play-surface [data-testid=kontsulta-progress] {font-size:12px}
+  .play-surface .consultation-history summary {min-height:44px;padding-block:10px}
+  .play-surface .korapilo-timer {display:flex;gap:9px;justify-content:end;flex-wrap:wrap}
+  .play-surface .korapilo-header {display:flex;align-items:center;justify-content:space-between}
+  .play-surface .korapilo-header>div:first-child {min-width:0}
+  .play-surface .korapilo-header p {font-size:12px}
+  [data-compact=true]>div:first-child {display:grid;grid-template-columns:auto minmax(0,1fr) 44px;align-items:center;gap:7px;margin-bottom:8px}
+  [data-compact=true]>div:first-child>* {margin:0}
+  [data-compact=true] #image-filters {grid-column:1/-1}
+  .visual-picker {width:100%;min-width:0;text-overflow:ellipsis}
+  .visual-settings {display:flex;align-items:center;gap:2px;padding:6px}
+  [data-compact=true] [data-testid=visual-choice-options] {grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-compact=true] [data-testid=visual-choice-option] {padding:7px;font-size:14px;min-height:48px}
+  [data-compact=true] :is([data-testid=visual-pairs],[data-testid=visual-identify],[data-testid=visual-crossword]>div.no-print) {padding:12px}
+  [data-compact=true] :is([data-testid=visual-pairs],[data-testid=visual-identify],[data-testid=visual-crossword]>div.no-print)>* {margin-block:0 9px}
+  [data-compact=true] [data-testid=visual-identify]>div:has(.w-36) {padding:6px}
+  [data-compact=true] [data-testid=visual-pairs]>div.grid {gap:7px}
+  [data-compact=true] [data-testid=visual-pair-word] {padding:6px;min-height:44px}
+}
+@media (max-width:767px) and (min-height:570px) {
+  .play-surface [data-testid=interactive-game-board]:not([data-mobile-keyboard=true],[data-victory=true]) .game-actions[data-dock=bottom] {
+    position:sticky;bottom:calc(var(--phone-nav-reserve,64px) + 5px);z-index:18;
+  }
+  .play-workspace[data-focused=true] {--phone-nav-reserve:env(safe-area-inset-bottom,0px)}
+  html:has(.play-workspace) {scroll-padding-bottom:calc(var(--phone-nav-reserve,64px) + 116px)}
+}
+@media(max-height:540px) {
+  .play-surface .korapilo-context,.play-surface .crossword-spotlight {position:static}
+}
+@media(max-width:389px) {
+  .play-identity .game-mark {display:none}
+  [data-expanded=false] .catalog-grid [data-game] {grid-template-columns:1fr;gap:5px}
+  [data-expanded=false] .catalog-grid .catalog-copy {width:100%}
+  [data-expanded=false] .catalog-grid .game-mark {width:30px}
+  [data-expanded=false] .catalog-time {position:absolute;top:15px;right:9px}
+  [data-expanded=false] .catalog-grid [data-game] {position:relative}
+}
+
+.home-mark-stage {display:grid;place-items:center;min-height:88px;background:var(--surface-subtle)}
+.home-mark-stage .game-mark {width:54px}
+.play-level {font-size:11px;font-weight:600;color:var(--text-secondary)}
+.play-surface .crossword-clue-deck {border:1px solid var(--border-subtle);border-radius:16px}
+.crossword-clue-deck summary {display:none;color:var(--text-accent-strong);font-size:14px;font-weight:700;cursor:pointer}
+.play-surface .cw-scale [aria-pressed=true] {background:#07383e;color:#ddfb91;border-color:#07383e}
+.play-surface .crossword-spotlight {border:1px solid var(--border-accent);background:var(--surface-accent-soft);border-radius:16px}
+.play-surface .rosco-question,.play-surface .domino-workspace>.grid>button,.play-surface .dossier-workspace>div,.play-surface .expression-targets>div {border-radius:16px}
+.play-surface .solved-bands>div {border-width:1px;box-shadow:none;padding:9px}
+.play-surface .connections-grid button {border-width:1px;box-shadow:none}
+.play-surface .fragment-bank button,.play-surface .korapilo-action {min-height:44px}
+@media (max-width:767px), (max-width:1023px) and (max-height:500px) and (pointer:coarse) {
+  .play-surface .crossword-clue-deck {padding:0 10px}
+  .crossword-clue-deck summary {display:list-item;padding:12px 0;min-height:44px}
+  .crossword-clue-deck:not([open]) summary {margin:0}
+  .play-surface .crossword-workspace {gap:6px}
+  .play-surface .crossword-spotlight>* {margin-block:0 4px}
+  .play-surface .cw-entry-instruction {display:none}
+  .play-surface .cw-scale {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .play-surface .cw-scale button {font-size:12px;padding:4px 5px}
+  .play-surface .rosco-wheel>div {gap:4px}
+  .play-surface .rosco-wheel>div>button {border-width:1px;box-shadow:none}
+  .play-surface .connections-dock {gap:6px}
+  .play-surface .connections-dock>div {justify-content:center;flex-wrap:wrap}
+  .play-surface .connections-dock>button {flex:1}
+  .play-surface .connections-dock button {white-space:normal}
+  .play-surface .connections-workspace>* {margin-block:0 6px}
+  .play-surface .game-match-hud button[aria-pressed] {min-height:44px}
+  .play-surface [data-testid=kontsulta-card] header>div:first-child>p {display:none}
+  .play-surface .domino-workspace details summary {min-height:44px;padding-block:12px}
+  .play-surface .korapilo-actions button {flex:1;padding-inline:5px;line-height:1.15;white-space:normal}
+  .play-surface .game-match-hud .play-guide[open] {grid-row:auto}
+  .play-surface .game-match-hud:has(.play-guide[open])>div:first-child {grid-column:1/-1}
+  .home-mark-stage {min-height:78px;padding-bottom:16px}
+  .home-mark-stage .game-mark {width:46px}
+}
+
+.daily-tools button {min-width:44px;min-height:44px;border-radius:13px;cursor:pointer}
+.daily-tools .play-focus[aria-pressed=true] {background:#07383e;color:#ddfb91}
+#main-content:has([data-focused=true]) {padding-top:max(6px,env(safe-area-inset-top))}
+@media(max-width:767px){
+  [data-testid=egunero-board] .daily-tools {gap:0;flex-wrap:nowrap}
+  [data-testid=egunero-board] .eg-mast {gap:8px;padding:5px 10px}
+  [data-testid=egunero-board] section[data-testid^=egunero-round-] {padding:10px;border-radius:18px}
+  [data-testid=egunero-board] section[data-testid^=egunero-round-]>* {margin-block:0 7px}
+  [data-testid=egunero-board] .game-mark {width:38px}
+  [data-testid=egunero-board] h1 {font-size:18px;line-height:1.15}
+  [data-testid=egunero-board] fieldset label {line-height:1.3;padding:9px}
+  [data-testid=egunero-round-1] form img {height:clamp(54px,9dvh,80px)}
+  [data-testid=egunero-round-3] [data-testid=egunero-pair-image] img {height:clamp(44px,7dvh,62px)}
+}
+@media(max-width:360px) {
+  [data-testid=egunero-board] .eg-mast p:first-child {font-size:13px}
+  [data-testid=egunero-board] .eg-mast .eg-points {font-size:13px}
+  [data-testid=egunero-board] .daily-tools>button {font-size:13px;gap:3px}
+}
+
+.play-context {color:var(--text-secondary);font-size:13px;overflow-wrap:anywhere}
+@media (max-width:767px){
+  .play-context {font-size:11px}
+  .play-surface .game-match-hud:has(.play-guide[open]) .play-guide {grid-row:2}
+  .play-surface .game-match-hud:has(.play-guide[open]) .play-meter {grid-row:3}
+  .play-surface [data-mobile-keyboard=true] .crossword-spotlight {position:static}
+  .play-surface .crossword-spotlight input {scroll-margin-block:110px}
+  .play-surface .korapilo-deck {gap:6px}
+  .play-surface .korapilo-deck-content {max-height:clamp(120px,24dvh,230px)}
+  .play-surface .korapilo-shell summary {min-height:44px;padding-block:12px}
+}

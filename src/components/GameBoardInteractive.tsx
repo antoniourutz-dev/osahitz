@@ -386,6 +386,10 @@ function StandardGameBoard({
 
   // Live stopwatch / blitz countdown timer (pauses cleanly upon 100% victory or out-of-lives)
   const isVictory = grade?.scorePct === 100;
+  const victoryPanel=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(isVictory&&phone)victoryPanel.current?.scrollIntoView?.({block:'start'});
+  },[isVictory,phone,consultationSummary]);
   const isConnGameOver =
     board.kind === 'hitz_multzoak' &&
     connMistakesLeft === 0 &&
@@ -746,8 +750,68 @@ function StandardGameBoard({
     </p>;
   }
 
+  const controls=(
+          <div className="game-actions flex flex-wrap items-center gap-2" data-dock={phone?'bottom':'top'}>
+            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')))) && <button
+              type="button"
+              data-action="check" onClick={handleCheck}
+              className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
+            >
+              <Check className="w-4 h-4" aria-hidden="true" />
+              {t.common.checkAnswers}
+            </button>}
+
+            <button
+              type="button"
+              data-action="hint" onClick={handleHint}
+              className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#FEF3C7] text-[#1B2A32] hover:bg-[#FDE68A] whitespace-nowrap cursor-pointer"
+            >
+              <Lightbulb className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
+              {isNextHintFullReveal
+                ? lang === 'eu'
+                  ? 'Hitza erakutsi'
+                  : 'Revelar palabra'
+                : lang === 'eu'
+                  ? 'Pista bat'
+                  : 'Dame una pista'}
+            </button>
+
+            <details className="game-extra-actions" open={!phone}><summary aria-label={lang==='eu'?'Kontrol gehiago':'Más controles'}>•••</summary><div>
+            <button
+              type="button"
+              onClick={event=>{handleClear();if(phone)event.currentTarget.closest('details')?.removeAttribute('open');}}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              {t.common.clearAnswers}
+            </button>
+
+            {allowRevealSolutions && (
+              <button
+                type="button"
+                onClick={event => {
+                  if(phone)event.currentTarget.closest('details')?.removeAttribute('open');
+                  if (!showSolutions) countHelp('*');
+                  setShowSolutions((v) => !v);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#51646F] hover:text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {showSolutions ? (
+                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                {showSolutions ? t.common.hideSolutions : t.common.showSolutions}
+              </button>
+            )}
+            </div></details>
+            {phone&&grade&&grade.scorePct<100&&!lastFeedback&&<p role="status" className="dock-feedback">{grade.correct}/{grade.total} · {lang==='eu'?'Berrikusi markatutakoak':'Revisa las respuestas marcadas'}</p>}
+            {lastFeedback&&<p role="status" className="dock-feedback text-xs font-semibold">{lastFeedback.text}</p>}
+          </div>
+  );
+
   return (
-    <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board" data-game-kind={board.kind} data-mobile-keyboard={keyboardOpen||undefined}>
+    <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board" data-game-kind={board.kind} data-victory={isVictory||undefined} data-mobile-keyboard={keyboardOpen||undefined}>
       {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
       <div className="game-match-hud space-y-2 border-b border-[#F1E8D8] pb-2">
@@ -774,6 +838,7 @@ function StandardGameBoard({
                 playTapSound(soundEnabled);
                 setBlitzMode((v) => !v);
               }}
+              aria-pressed={blitzMode}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border-2 transition-colors cursor-pointer whitespace-nowrap ${
                 blitzMode
                   ? 'bg-[#E85D4A] text-white border-[#1B2A32]'
@@ -811,68 +876,13 @@ function StandardGameBoard({
             )}
           </div>
 
-          {/* Right: Core Player Controls */}
-          <div className="game-actions flex flex-wrap items-center gap-2">
-            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')))) && <button
-              type="button"
-              onClick={handleCheck}
-              className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
-            >
-              <Check className="w-4 h-4" aria-hidden="true" />
-              {t.common.checkAnswers}
-            </button>}
-
-            <button
-              type="button"
-              onClick={handleHint}
-              className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#FEF3C7] text-[#1B2A32] hover:bg-[#FDE68A] whitespace-nowrap cursor-pointer"
-            >
-              <Lightbulb className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-              {isNextHintFullReveal
-                ? lang === 'eu'
-                  ? 'Hitza erakutsi'
-                  : 'Revelar palabra'
-                : lang === 'eu'
-                  ? 'Pista bat'
-                  : 'Dame una pista'}
-            </button>
-
-            <details className="game-extra-actions" open={!phone}><summary aria-label={lang==='eu'?'Kontrol gehiago':'Más controles'}>•••</summary><div>
-            <button
-              type="button"
-              onClick={handleClear}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              {t.common.clearAnswers}
-            </button>
-
-            {allowRevealSolutions && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!showSolutions) countHelp('*');
-                  setShowSolutions((v) => !v);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#51646F] hover:text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
-              >
-                {showSolutions ? (
-                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                {showSolutions ? t.common.hideSolutions : t.common.showSolutions}
-              </button>
-            )}
-            </div></details>
-            {lastFeedback&&<p role="status" className="dock-feedback text-xs font-semibold">{lastFeedback.text}</p>}
-          </div>
+          {!phone&&controls}
         </div>
 
-        <details className="text-xs text-[#51646F]"><summary className="cursor-pointer">{lang==='eu'?'Nola jokatu':'Cómo jugar'}</summary><p className="pt-2 text-sm">{lang === 'eu' ? game.instructions_eu : game.instructions_es}</p></details>
+        <details className="play-guide text-xs text-[#51646F]"><summary className="cursor-pointer">{lang==='eu'?'Nola jokatu':'Cómo jugar'}</summary><p className="pt-2 text-sm">{phone&&<strong className="block">{lang==='eu'?meta.didacticGoal_eu:meta.didacticGoal_es}</strong>}{lang === 'eu' ? game.instructions_eu : game.instructions_es}</p></details>
 
         {/* Live Momentum Bar */}
-        <div className="flex items-center gap-3">
+        <div className="play-meter flex items-center gap-3">
           <div className="flex-1 h-2.5 bg-[#F1E8D8] rounded-full overflow-hidden border border-[#E2D9C8]">
             <div
               className="h-full rounded-full transition-all duration-200"
@@ -899,7 +909,7 @@ function StandardGameBoard({
       {/* ==================== VICTORY CELEBRATION CARD ==================== */}
       {grade && grade.scorePct === 100 && (board.kind!=='kontsulta'||consultationSummary) && (
         <div
-          role="status"
+          role="status" ref={victoryPanel} data-testid="game-complete"
           className="relative overflow-hidden rounded-2xl border-2 border-[#1B2A32] bg-[#E6F6F0] p-5 sm:p-6 animate-pop-in"
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-20 overflow-hidden" aria-hidden="true">
@@ -1293,7 +1303,7 @@ function StandardGameBoard({
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       {statusText(activeEntry.id)}
-                      <span className="text-xs font-medium text-[#51646F]">
+                      <span className="cw-entry-instruction text-xs font-medium text-[#51646F]">
                         {lang === 'eu'
                           ? 'Hautatu pista eta idatzi hitza'
                           : game.clueLang === 'eu'
@@ -1389,7 +1399,7 @@ function StandardGameBoard({
               )}
 
               {/* Tactile Crossword Grid */}
-              <div className="flex flex-wrap gap-2 text-xs">
+              <div className="cw-scale flex flex-wrap gap-2 text-xs">
                 <button type="button" aria-pressed={fitCrossword} onClick={() => setFitCrossword(true)} className="studio-input touch-target px-3 py-2">{lang === 'eu' ? 'Taula osoa' : 'Tablero completo'}</button>
                 <button type="button" aria-pressed={!fitCrossword} onClick={() => setFitCrossword(false)} className="studio-input touch-target px-3 py-2">{lang === 'eu' ? 'Handitu taula' : 'Ampliar tablero'}</button>
               </div>
@@ -1399,7 +1409,7 @@ function StandardGameBoard({
                   data-testid="crossword-grid" className="grid mx-auto"
                   style={{
                     gridTemplateColumns: fitCrossword ? `repeat(${board.grid_cols}, minmax(0, 1fr))` : `repeat(${board.grid_cols}, 44px)`,
-                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? `max(${board.grid_cols*20}px, min(${board.grid_cols*44}px, calc((100dvh - 350px) * ${board.grid_cols/board.grid_rows})))` : undefined, gap: fitCrossword ? 2 : 4,
+                    width: fitCrossword ? '100%' : 'max-content', maxWidth: fitCrossword ? `max(${board.grid_cols*20}px, min(${board.grid_cols*44}px, calc((100dvh - ${phone?485:350}px) * ${board.grid_cols/board.grid_rows})))` : undefined, gap: fitCrossword ? 2 : 4,
                   }}
                 >
                   {Array.from({ length: board.grid_rows }, (_, r) =>
@@ -1509,7 +1519,8 @@ function StandardGameBoard({
             </div>
 
             {/* Tactile Clue Deck */}
-            <div className="crossword-clue-deck lg:col-span-5 min-w-0 space-y-3 studio-panel p-3">
+            <details open={!phone||showSolutions} className="crossword-clue-deck lg:col-span-5 min-w-0 space-y-3 studio-panel p-3">
+              <summary>{lang==='eu'?'Pista guztiak':'Todas las pistas'} · {board.entries.length}</summary>
               {(['H', 'V'] as const).map((dir) => {
                 const list = board.entries
                   .filter((e) => e.dir === dir)
@@ -1537,7 +1548,10 @@ function StandardGameBoard({
                                 playTapSound(soundEnabled);
                                 setActiveCrosswordId(w.id);
                                 setActiveCrosswordPos(0);
-                                if(window.matchMedia('(pointer: coarse)').matches)crosswordInputRef.current?.focus();
+                                if(phone){
+                                  crosswordInputRef.current?.scrollIntoView?.({block:'center'});
+                                  crosswordInputRef.current?.focus({preventScroll:true});
+                                }else if(window.matchMedia('(pointer: coarse)').matches)crosswordInputRef.current?.focus();
                               }}
                               className={`touch-target w-full text-left px-3 py-2 rounded-xl text-sm transition-all cursor-pointer border-2 ${
                                 isDone
@@ -1569,7 +1583,7 @@ function StandardGameBoard({
                   </div>
                 );
               })}
-            </div>
+            </details>
           </div>
         );
       })()}
@@ -1665,7 +1679,7 @@ function StandardGameBoard({
           <div className="connections-workspace space-y-3">
             {/* Solved Group Banners Snapped to Top */}
             {solvedGroups.length > 0 && (
-              <div className="space-y-2">
+              <div className="solved-bands space-y-2">
                 {solvedGroups.map((g) => {
                   const st = CONNECTION_BUCKET_STYLES[g.patternMark];
                   return (
@@ -3432,6 +3446,7 @@ function StandardGameBoard({
           })}
         </div>
       )}
+      {phone&&controls}
     </div>
   );
 }

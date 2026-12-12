@@ -1,6 +1,7 @@
 import { EguneroHomeCard } from './EguneroHomeCard';
 import { useEguneroHistory } from './useEguneroHistory';
 import { practiceDates } from '../storage/egunero';
+import { GameMark } from './GameMark';
 import { GameMotifIcon } from './GameMotifIcon';
 import { useState } from 'react';
 import {
@@ -361,7 +362,7 @@ export function HomeView({
                 className="osahitz-game-card group rounded-2xl border border-[#D6DDE0] bg-white p-3.5 flex flex-col gap-2.5 text-left hover:border-[#0D7A82] disabled:opacity-60 cursor-pointer"
               >
                 <div data-testid={type==="gurutzegrama" && !isReturningUser ? "home-quick-starter" : undefined} className="relative overflow-hidden rounded-xl border border-[#E5EAEC]">
-                  <div className="h-24 grid place-items-center" style={{backgroundColor:meta.softBgHex,color:meta.accentHex}}><GameMotifIcon type={type} className="w-12 h-12" /></div>
+                  <div className="home-mark-stage"><GameMark type={type}/></div>
                   <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#1B2A32] tabular-nums">
                     ~{meta.estimatedMin} min
                   </span>

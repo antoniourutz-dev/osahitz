@@ -3,7 +3,7 @@ import {Training} from './Training';
 import {LeagueAccess} from './LeagueAccess';
 import {Collection,ResultImage} from './EguneroRewards';
 import {BasqueAudio} from './BasqueAudio';
-import {Volume2,VolumeX} from 'lucide-react';
+import {Volume2,VolumeX,Maximize2,Minimize2} from 'lucide-react';
 import {playEguneroCue} from '../utils/gameFeel';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -33,10 +33,11 @@ const panel = 'rounded-3xl border border-[var(--border-subtle)] bg-[var(--surfac
 const neutralImage = 'block h-20 sm:h-24 w-full object-contain rounded-xl bg-[var(--illustration-stage)] p-2';
 
 
-export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLearn }: {
+export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggleSound,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLearn }: {
   onDictionary?:(code:string)=>void;
   onPractice?:()=>void;
   onProgress?:()=>void;
+  focusMode?:boolean;onToggleFocus?:()=>void;
   soundEnabled?:boolean;onToggleSound?:()=>void;excluded?:string[];
   onLearn?:(evidence:DailyEvidence)=>void;
   lang: UILang; corpus: CorpusSnapshot; loading: boolean; onBack:()=>void;
@@ -185,7 +186,16 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
   };
 
   const back=<button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-11 font-bold text-sm text-[var(--text-accent)]"><ArrowLeft size={18}/>{t('Hasiera','Inicio')}</button>;
-  const title=<header className="flex justify-between items-center gap-2 flex-wrap">{back}{onToggleSound&&<button type="button" className="p-3" aria-label={t('Soinua','Sonido')} aria-pressed={!!soundEnabled} onClick={onToggleSound}>{soundEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}<span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]"><CalendarCheck2 size={16}/>{date}</span></header>;
+  const title=<header data-focused={focusMode} className="daily-tools flex justify-between items-center gap-2 flex-wrap">
+    {back}
+    <div className="flex items-center">
+      {onToggleFocus&&<button type="button" className="p-3 play-focus" aria-label={t('Foku modua','Modo foco')} aria-pressed={focusMode} onClick={onToggleFocus}>
+        {focusMode?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
+      </button>}
+      {onToggleSound&&<button type="button" className="p-3" aria-label={t('Soinua','Sonido')} aria-pressed={!!soundEnabled} onClick={onToggleSound}>{soundEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}
+    </div>
+    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]"><CalendarCheck2 size={16}/>{date}</span>
+  </header>;
   const saveIssue=!saving&&<p role="alert" className="text-sm text-[#B45309]">{t('Ezin izan da partida nabigatzaile honetan gorde.','No se pudo guardar la partida en este navegador.')}</p>;
 
   if(complete&&session){
@@ -277,7 +287,7 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
       <span className={'block mt-1 text-[10px] sm:text-xs '+(i===active?'font-bold text-[var(--text-primary)]':'text-[var(--text-secondary)]')}>{i+1}. {i===0?t('Hitza','Palabra'):i===1?t('Gurutzea','Crucigrama'):i===2?'Kontsulta':t('Bikoteak','Parejas')}</span>
     </li>)}</ol>
     <section key={active} className={panel} data-testid={'egunero-round-'+active}>
-      <header className="flex items-center gap-3"><div className="shrink-0 h-11 w-11 rounded-xl bg-[var(--surface-accent-soft)] text-[var(--text-accent)] flex items-center justify-center"><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/4 · 25 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
+      <header className="flex items-center gap-3"><div className="game-mark" data-skill={['recall','recall','application','recognition'][active]}><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/4 · 25 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
       {active===0&&<>
         <form onSubmit={submitGuess} className="eg-word">
