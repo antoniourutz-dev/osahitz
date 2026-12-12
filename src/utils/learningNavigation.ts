@@ -1,4 +1,4 @@
-import type { GameType, GameInstance } from '../types/osasun';
+import type { GameType, GameInstance, CorpusSnapshot } from '../types/osasun';
 import { gameDraftKey } from '../storage/gameDraftLight';
 import { getGameMeta, isAvailableGame } from '../i18n/translations';
 
@@ -8,10 +8,10 @@ export const LEARNING_GROUPS: readonly {id:string;title_eu:string;title_es:strin
   {id:'work',title_eu:'Euskara lanean',title_es:'Euskera profesional',description_eu:'Landu osasun-arloko komunikazioa.',description_es:'Practica el lenguaje de la atención sanitaria.',games:['kontsulta','osasun_espedientea']},
 ];
 /** Small rounds by default, while the print studio keeps all its existing options. */
-export function quickGameCount(type:GameType):number{
+export function quickGameCount(type:GameType, consultations?:CorpusSnapshot["consultations"]):number{
   if(type==='gurutzegrama')return 8;
   if(type==='hitz_loturak')return 4;
-  if(type==='kontsulta')return getGameMeta(type).defaultCount;
+  if(type==='kontsulta')return consultations?.reduce((n,s)=>n+s.tasks.length,0) || getGameMeta(type).defaultCount;
   if(type==='osasun_espedientea')return 3;
   if(type==='hitzeraikuntza')return 4;
   if(type==='osasun_roskoa')return 8;

@@ -32,6 +32,7 @@ interface Props {
   lang: UILang;
   corpus: CorpusSnapshot;
   progress: PlayerProgress;
+  excludedCodes?: string[];
   discoveredCount: number;
   consolidatedCount?: number;
   dueReviewCount?: number;
@@ -56,6 +57,7 @@ export function HomeView({
   lang,
   corpus,
   progress,
+  excludedCodes = [],
   discoveredCount,
   consolidatedCount = 0,
   dueReviewCount = 0,
@@ -81,7 +83,8 @@ export function HomeView({
   const status = dailyWordleStatus(day);
   const marks = dailyWordleMarks(day);
   const completed = status === 'won' || status === 'lost' || progress.dailyCompletedDate === day;
-  const consultationCount = Math.min(3, corpus.consultations?.reduce((total, scenario) => total + scenario.tasks.length, 0) ?? 0);
+  const consultationCount = corpus.consultations?.reduce((total, scenario) =>
+    scenario.entry_codes.some(code => excludedCodes.includes(code)) ? total : total + scenario.tasks.length, 0) ?? 0;
   const hasConsultation = consultationCount > 0;
   const featured: GameType[] = ['gurutzegrama','hitz_korapiloak','osasun_espedientea'];
   const dailyMeta = getGameMeta('hitz_ezkutua');
