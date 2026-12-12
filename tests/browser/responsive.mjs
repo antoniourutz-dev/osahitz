@@ -109,7 +109,16 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Comprobar',exact:true}).click();
   assert.match(await page.getByTestId('atlas-label-score').textContent(),/1 \/ 8/);
   await checkPage(page,label+' atlas labels');
+  const picker = page.getByTestId('atlas-picker');
+  assert.equal(await picker.inputValue(),'digestive');
+  await page.getByTestId('atlas-next').click();
+  assert.notEqual(await picker.inputValue(),'digestive');
+  await page.getByTestId('atlas-prev').click();
+  assert.equal(await picker.inputValue(),'digestive');
+  await page.getByTestId('atlas-gallery').click();
   await page.getByTestId('atlas-plate-skeleton').click();
+  assert.equal(await picker.inputValue(),'skeleton');
+  assert.equal(await page.getByTestId('atlas-gallery').getAttribute('aria-expanded'),'false');
   await page.getByTestId('atlas-mode-sheet').click();
   await page.getByTestId('atlas-sheet').waitFor();
   await page.getByTestId('atlas-point-skull').waitFor();
