@@ -1,8 +1,8 @@
 import {storageAtlas} from '../data/storageAtlas';
 import {getStoredOposikConfig} from '../data/oposikAdapter';
 import {visualNormalize} from '../data/visualLexicon';
-import {useEffect,useMemo,useState,type CSSProperties,type FormEvent} from 'react';
-import {BookOpen,MapPin,Tags,Printer,RotateCcw,ArrowRight,CheckCircle2,Search,ZoomIn,X} from 'lucide-react';
+import {useRef,useEffect,useMemo,useState,type CSSProperties,type FormEvent} from 'react';
+import {ChevronLeft,ChevronRight,LayoutGrid,BookOpen,MapPin,Tags,Printer,RotateCcw,ArrowRight,CheckCircle2,Search,ZoomIn,X} from 'lucide-react';
 import type {CorpusSnapshot,UILang} from '../types/osasun';
 import {atlasPlates,acceptsAtlasAnswer,atlasLabelScore,ATLAS_CREDIT,type AtlasPlate,type AtlasPoint} from '../data/anatomyAtlas';
 import {shuffleDeterministic,createSeededRng} from '../engines/prng';
@@ -55,7 +55,7 @@ function useStorageAtlas(corpus:CorpusSnapshot){
 function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarged=false}:{plate:AtlasPlate;eu:boolean;active?:string;correct?:string;wrong?:string;onPick?:(p:AtlasPoint)=>void;paper?:boolean;enlarged?:boolean}){
  const [failed,setFailed]=useState(false),[ready,setReady]=useState(false);
  const ratio=plate.width/plate.height;
- const style={width:'min(100%, '+Math.round(ratio*(enlarged?980:720))+'px)', '--atlas-paper-width':Math.min(105,175*ratio).toFixed(2)+'mm'} as CSSProperties;
+ const style={width:'min(100%, '+Math.round(ratio*(enlarged?980:580))+'px)', '--atlas-paper-width':Math.min(105,175*ratio).toFixed(2)+'mm'} as CSSProperties;
  return <div className={'atlas-diagram '+(paper?'atlas-diagram-paper':'')} style={style} data-testid={enlarged?'atlas-diagram-zoomed':'atlas-diagram'}>
   {failed?<p role="alert" className="text-sm">{eu?'Irudia ezin da kargatu.':'No se puede cargar la ilustración.'}</p>:<><img src={plate.src} width={plate.width} height={plate.height} alt={eu?plate.eu:plate.es} onLoad={()=>setReady(true)} onError={()=>setFailed(true)} className="atlas-art" draggable={false}/>{ready&&plate.points.map(p=>{
    const style={left:p.x+'%',top:p.y+'%'},state=p.id===correct?' atlas-correct':p.id===wrong?' atlas-wrong':p.id===active?' atlas-active':'',label=(eu?'Puntua ':'Punto ')+p.number;
@@ -67,6 +67,15 @@ export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapsho
  const storage=useStorageAtlas(corpus);
  const eu=lang==='eu',plates=useMemo(()=>[...atlasPlates(corpus),...storage.extras],[corpus,storage.extras]),[selected,setSelected]=useState('digestive'),[mode,setMode]=useState<Mode>('study'),[seed,setSeed]=useState(newVisualSeed);
  const plate=plates.find(p=>p.id===selected)||plates[0];
+ const [gallery,setGallery]=useState(false);
+ const picker=useRef<HTMLSelectElement>(null);
+ function pick(id:string){
+  setGallery(false);
+  if(id!==plate?.id){setSelected(id);setSeed(newVisualSeed());}
+ }
+ function move(delta:number){
+  if(plate) pick(plates[(plates.indexOf(plate)+delta+plates.length)%plates.length].id);
+ }
  return <section data-testid="anatomy-atlas" className="space-y-3 min-w-0">
  <div className="no-print space-y-2.5">
   <header className="rounded-2xl bg-white border border-[#C7D9DC] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -75,13 +84,21 @@ export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapsho
         <h2 className="text-lg sm:text-xl font-extrabold font-display text-[#1B2A32]">{eu?'Anatomia-atlasa':'Atlas anatómico'}</h2>
         <span className="rounded-full bg-[#E6F5F6] border border-[#BCDDE0] px-2.5 py-0.5 text-[11px] font-bold text-[#095C63] tabular-nums">{plates.length} {eu?'lamina · ':'láminas · '}{plates.reduce((n,p)=>n+p.points.length,0)} {eu?'egitura':'estructuras'}</span>
       </div>
-      <p className="text-xs text-[#51646F] mt-0.5">{eu?'Ikasi egiturak jatorrizko irudi medikoetan · Servier Medical Art (CC BY 4.0).':'Explora y localiza estructuras sobre ilustraciones médicas originales · Servier Medical Art (CC BY 4.0).'}</p>
     </div>
   </header>
   {storage.error&&<button type="button" className={button} onClick={storage.retry}>{eu?'Kargatu berriro laminak':'Reintentar carga de láminas'}</button>}
   {!plate?<p role="status" className="rounded-2xl border p-4 bg-white">{eu?'Ez dago lamina erabilgarririk.':'No hay láminas disponibles.'}</p>:<>
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{plates.map(p=><button type="button" data-testid={'atlas-plate-'+p.id} key={p.id} aria-pressed={p.id===plate.id} onClick={()=>{setSelected(p.id);setSeed(newVisualSeed());}} className={'osahitz-game-card rounded-xl border p-2 min-w-0 text-left flex flex-col gap-1 items-center text-center cursor-pointer '+(p.id===plate.id?'border-[#0D7A82] bg-[#E6F5F6] ring-1 ring-[#0D7A82]':'border-[#D6DDE0] bg-white')}><img src={p.src} alt="" width={120} height={80} className="w-full h-16 sm:h-20 object-contain visual-illustration-stage rounded-lg p-1" loading="eager"/><strong className="text-xs break-words max-w-full">{eu?p.eu:p.es}</strong><span className="text-[11px] text-[#51646F]">{p.points.length} {eu?'egitura':'estructuras'}</span></button>)}</div>
-  <nav className="flex flex-wrap gap-2" aria-label={eu?'Atlasaren jarduerak':'Actividades del atlas'}>{MODES.map(m=><button type="button" key={m.id} data-testid={'atlas-mode-'+m.id} aria-pressed={mode===m.id} onClick={()=>{setMode(m.id);setSeed(newVisualSeed());}} className={mode===m.id?primary:button}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/>{eu?m.eu:m.es}</button>)}</nav></>}
+  <div className="flex items-center gap-1.5 min-w-0">
+   <button type="button" className={button+' shrink-0'} data-testid="atlas-prev" aria-label={eu?'Aurreko lamina':'Lámina anterior'} onClick={()=>move(-1)}><ChevronLeft size={18}/></button>
+   <select ref={picker} aria-label={eu?'Aukeratu lamina':'Elegir lámina'} data-testid="atlas-picker" value={plate.id} onChange={e=>pick(e.target.value)} className="flex-1 w-0 min-w-0 min-h-11 rounded-xl border border-[#93BCC0] bg-white px-2 text-sm sm:text-base font-bold text-[#174F56] cursor-pointer">
+    {plates.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {eu?p.eu:p.es}</option>)}
+   </select>
+   <span className="hidden sm:inline px-2 text-xs font-bold tabular-nums text-[#51646F]">{plates.indexOf(plate)+1} / {plates.length}</span>
+   <button type="button" data-testid="atlas-next" aria-label={eu?'Hurrengo lamina':'Lámina siguiente'} className={button+' shrink-0'} onClick={()=>move(1)}><ChevronRight size={18}/></button>
+   <button type="button" aria-expanded={gallery} data-testid="atlas-gallery" aria-label={eu?'Lamina guztiak':'Todas las láminas'} className={(gallery?primary:button)+' shrink-0'} onClick={()=>setGallery(!gallery)}><LayoutGrid size={18}/><span className="hidden sm:inline">{eu?'Lamina guztiak':'Todas las láminas'}</span></button>
+  </div>
+  {gallery&&(<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 max-h-[42dvh] overflow-y-auto overscroll-contain p-1">{plates.map(p=><button type="button" data-testid={'atlas-plate-'+p.id} key={p.id} aria-pressed={p.id===plate.id} onClick={()=>{pick(p.id);picker.current?.focus({preventScroll:true});}} className={'osahitz-game-card rounded-xl border p-2 min-w-0 text-left flex flex-col gap-1 items-center text-center cursor-pointer '+(p.id===plate.id?'border-[#0D7A82] bg-[#E6F5F6] ring-1 ring-[#0D7A82]':'border-[#D6DDE0] bg-white')}><img src={p.src} alt="" width={120} height={80} className="w-full h-16 sm:h-20 object-contain visual-illustration-stage rounded-lg p-1" loading="lazy"/><strong className="text-xs break-words max-w-full">{eu?p.eu:p.es}</strong><span className="text-[11px] text-[#51646F]">{p.points.length} {eu?'egitura':'estructuras'}</span></button>)}</div>)}
+  <nav className="flex flex-wrap gap-1.5" aria-label={eu?'Atlasaren jarduerak':'Actividades del atlas'}>{MODES.map(m=><button type="button" key={m.id} data-testid={'atlas-mode-'+m.id} aria-pressed={mode===m.id} onClick={()=>{setMode(m.id);setSeed(newVisualSeed());}} className={mode===m.id?primary:button}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/>{eu?m.eu:m.es}</button>)}</nav></>}
  </div>
  {plate&&<AtlasActivity key={plate.id+':'+mode+':'+seed+':'+plate.points.map(p=>p.code).join('|')} plate={plate} eu={eu} mode={mode} seed={seed} restart={()=>setSeed(newVisualSeed())}/>}
  </section>;
