@@ -278,5 +278,1343 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "alternatives": []
       }
     ]
+  },
+  {
+    "id": "lobes",
+    "eu": "Garuneko lobuluak",
+    "es": "Lóbulos cerebrales",
+    "path": "servier/nervous-system/web/nervous-system-s10-id55298.webp",
+    "width": 1216,
+    "height": 909,
+    "bytes": 163246,
+    "sha256": "71fc18ae5513db501313f2415d7bb4113d9cb1e252df767966a147c348f0572a",
+    "points": [
+      {
+        "code": "OS-MAN-F06-014-L002",
+        "eu": "lobulu frontal",
+        "es": "lóbulo frontal",
+        "id": "lobes-1",
+        "number": 1,
+        "x": 24,
+        "y": 32,
+        "forms": [
+          "lobulu frontala"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L004",
+        "eu": "lobulu parietal",
+        "es": "lóbulo parietal",
+        "id": "lobes-2",
+        "number": 2,
+        "x": 61,
+        "y": 19,
+        "forms": [
+          "lobulu parietala"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L005",
+        "eu": "lobulu okzipital",
+        "es": "lóbulo occipital",
+        "id": "lobes-3",
+        "number": 3,
+        "x": 90,
+        "y": 42,
+        "forms": [
+          "lobulu okzipitala"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L003",
+        "eu": "lobulu tenporal",
+        "es": "lóbulo temporal",
+        "id": "lobes-4",
+        "number": 4,
+        "x": 54,
+        "y": 60,
+        "forms": [
+          "lobulu tenporala"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L006",
+        "eu": "zerebelo",
+        "es": "cerebelo",
+        "id": "lobes-5",
+        "number": 5,
+        "x": 84,
+        "y": 76,
+        "forms": [
+          "zerebeloa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L007",
+        "eu": "garun-enbor",
+        "es": "tronco encefálico",
+        "id": "lobes-6",
+        "number": 6,
+        "x": 64,
+        "y": 87,
+        "forms": [
+          "garun-enbora"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "sagittal",
+    "eu": "Entzefaloaren ebaki sagitala",
+    "es": "Corte sagital del encéfalo",
+    "path": "servier/nervous-system/web/nervous-system-s05-id50178.webp",
+    "width": 1214,
+    "height": 1171,
+    "bytes": 217100,
+    "sha256": "b7df916e047895827c4bbeabb7a9d6e561a0e7560e57c99e2e97c7bc947032c2",
+    "points": [
+      {
+        "code": "OS-G14-F6991741FAAC654BC5",
+        "eu": "burmuin",
+        "es": "cerebro",
+        "id": "sagittal-1",
+        "number": 1,
+        "x": 39,
+        "y": 14,
+        "forms": [
+          "burmuina",
+          "garun",
+          "garuna"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L006",
+        "eu": "zerebelo",
+        "es": "cerebelo",
+        "id": "sagittal-2",
+        "number": 2,
+        "x": 77,
+        "y": 74,
+        "forms": [
+          "zerebeloa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F06-014-L007",
+        "eu": "garun-enbor",
+        "es": "tronco encefálico",
+        "id": "sagittal-3",
+        "number": 3,
+        "x": 54,
+        "y": 65,
+        "forms": [
+          "garun-enbora"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "heart",
+    "eu": "Bihotzaren barrualdea",
+    "es": "Interior del corazón",
+    "path": "servier/heart-physiology/web/heart-physiology-s04-id27649.webp",
+    "width": 923,
+    "height": 1213,
+    "bytes": 172636,
+    "sha256": "2b765b980aad234f946459eedae2c6e211853279a4d030841b46a36ddd8ff8be",
+    "points": [
+      {
+        "code": "OS-W5-004-L001",
+        "eu": "aorta",
+        "es": "aorta",
+        "id": "heart-1",
+        "number": 1,
+        "x": 61,
+        "y": 13,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-S26D-0026",
+        "eu": "aurikula",
+        "es": "aurícula cardíaca",
+        "id": "heart-2",
+        "number": 2,
+        "x": 43,
+        "y": 52,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-S26D-0025",
+        "eu": "bentrikulua",
+        "es": "ventrículo cardíaco",
+        "id": "heart-3",
+        "number": 3,
+        "x": 69,
+        "y": 75,
+        "forms": [
+          "bentrikulu"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "coronary",
+    "eu": "Bihotzaren kanpoaldea",
+    "es": "Exterior del corazón",
+    "path": "servier/heart-physiology/web/heart-physiology-s05-id28675.webp",
+    "width": 909,
+    "height": 1211,
+    "bytes": 143140,
+    "sha256": "c76357819a3227a8cac87bafc07ba8c741363bc94523bb079a2a1338f56ace92",
+    "points": [
+      {
+        "code": "OS-W5-004-L001",
+        "eu": "aorta",
+        "es": "aorta",
+        "id": "coronary-1",
+        "number": 1,
+        "x": 44,
+        "y": 13,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C119",
+        "eu": "arteria koronario",
+        "es": "arteria coronaria",
+        "id": "coronary-2",
+        "number": 2,
+        "x": 54,
+        "y": 74,
+        "forms": [
+          "arteria koronarioa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C079",
+        "eu": "bihotz",
+        "es": "corazón",
+        "id": "coronary-3",
+        "number": 3,
+        "x": 68,
+        "y": 85,
+        "forms": [
+          "bihotza"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "ribs",
+    "eu": "Bular-kaxa",
+    "es": "Caja torácica",
+    "path": "servier/bones/web/bones-s06-id35843.webp",
+    "width": 1090,
+    "height": 1086,
+    "bytes": 143838,
+    "sha256": "15f94c107db1817a28776ff57b689b6d84db64abd78a8ef360494fd2cb35eda5",
+    "points": [
+      {
+        "code": "OS-G14-04A4CCB41F1DFDA188",
+        "eu": "lepauztai",
+        "es": "clavícula",
+        "id": "ribs-1",
+        "number": 1,
+        "x": 23,
+        "y": 4,
+        "forms": [
+          "lepauztaia",
+          "klabikula"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-FF91DA65E739647747",
+        "eu": "esternoi",
+        "es": "esternón",
+        "id": "ribs-2",
+        "number": 2,
+        "x": 51,
+        "y": 43,
+        "forms": [
+          "esternoia",
+          "bularrezur",
+          "bularrezurra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-4C043143F95A15516F",
+        "eu": "saihets-hezur",
+        "es": "costilla",
+        "id": "ribs-3",
+        "number": 3,
+        "x": 82,
+        "y": 60,
+        "forms": [
+          "saihets-hezura"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "chest",
+    "eu": "Saihetsak eta birikak",
+    "es": "Costillas y pulmones",
+    "path": "servier/respiratory-system/web/respiratory-system-s13-id37890.webp",
+    "width": 866,
+    "height": 1214,
+    "bytes": 210040,
+    "sha256": "b8e6762b577a915ed43325fd282742e63f417356f9376310bf318a46e8dee4ad",
+    "points": [
+      {
+        "code": "OS-AUTO3K-969BDCA2A360B1AA",
+        "eu": "bularrezur",
+        "es": "esternón",
+        "id": "chest-1",
+        "number": 1,
+        "x": 52,
+        "y": 40,
+        "forms": [
+          "bularrezura",
+          "esternoi",
+          "esternoia"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-4C043143F95A15516F",
+        "eu": "saihets-hezur",
+        "es": "costilla",
+        "id": "chest-2",
+        "number": 2,
+        "x": 23,
+        "y": 49,
+        "forms": [
+          "saihets-hezura"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C080",
+        "eu": "birika",
+        "es": "pulmón",
+        "id": "chest-3",
+        "number": 3,
+        "x": 75,
+        "y": 31,
+        "forms": [],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "pelvic",
+    "eu": "Pelbisa eta aldaka",
+    "es": "Pelvis y cadera",
+    "path": "servier/bone-fractures/web/bone-fractures-s07-id34820.webp",
+    "width": 809,
+    "height": 1039,
+    "bytes": 164932,
+    "sha256": "ba7cbd12e79a11a5042ac3004ecb5c93bc25b60091835f31016056347732181b",
+    "points": [
+      {
+        "code": "OS-EMG26-EE77E42B301B817D",
+        "eu": "bizkarrezur",
+        "es": "columna vertebral",
+        "id": "pelvic-1",
+        "number": 1,
+        "x": 67,
+        "y": 13,
+        "forms": [
+          "bizkarrezura"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-F9C332C556F47007",
+        "eu": "pelbis",
+        "es": "pelvis",
+        "id": "pelvic-2",
+        "number": 2,
+        "x": 39,
+        "y": 34,
+        "forms": [
+          "pelbisa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-14A7AC44085028CC16",
+        "eu": "aldaka",
+        "es": "cadera",
+        "id": "pelvic-3",
+        "number": 3,
+        "x": 37,
+        "y": 59,
+        "forms": [
+          "mokor",
+          "mokorra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-2A52C3BDD812F0A5BD",
+        "eu": "izterrezur",
+        "es": "fémur",
+        "id": "pelvic-4",
+        "number": 4,
+        "x": 31,
+        "y": 85,
+        "forms": [
+          "izterrezura",
+          "femur",
+          "femurra"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "upper",
+    "eu": "Enborraren hezurrak",
+    "es": "Huesos del tronco",
+    "path": "servier/bones/web/bones-s05-id34818.webp",
+    "width": 758,
+    "height": 1159,
+    "bytes": 209642,
+    "sha256": "bb4c8f9573de291e09d6b6d868552f3b06c148ee64995fd82c13343213bd5b85",
+    "points": [
+      {
+        "code": "OS-EMG26-AD5F5B6B0F9CB46C",
+        "eu": "garezur",
+        "es": "cráneo",
+        "id": "upper-1",
+        "number": 1,
+        "x": 59,
+        "y": 9,
+        "forms": [
+          "garezura",
+          "burezur",
+          "burezurra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-04A4CCB41F1DFDA188",
+        "eu": "lepauztai",
+        "es": "clavícula",
+        "id": "upper-2",
+        "number": 2,
+        "x": 44,
+        "y": 30,
+        "forms": [
+          "lepauztaia",
+          "klabikula"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-91AA5D6CE9B37E924F",
+        "eu": "besahezur",
+        "es": "húmero",
+        "id": "upper-3",
+        "number": 3,
+        "x": 32,
+        "y": 49,
+        "forms": [
+          "besahezura",
+          "humero",
+          "humeroa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-4C043143F95A15516F",
+        "eu": "saihets-hezur",
+        "es": "costilla",
+        "id": "upper-4",
+        "number": 4,
+        "x": 70,
+        "y": 44,
+        "forms": [
+          "saihets-hezura"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-EE77E42B301B817D",
+        "eu": "bizkarrezur",
+        "es": "columna vertebral",
+        "id": "upper-5",
+        "number": 5,
+        "x": 58,
+        "y": 57,
+        "forms": [
+          "bizkarrezura"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-F9C332C556F47007",
+        "eu": "pelbis",
+        "es": "pelvis",
+        "id": "upper-6",
+        "number": 6,
+        "x": 46,
+        "y": 71,
+        "forms": [
+          "pelbisa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-D8FF9DD018E3727D",
+        "eu": "esku",
+        "es": "mano",
+        "id": "upper-7",
+        "number": 7,
+        "x": 20,
+        "y": 91,
+        "forms": [
+          "eskua"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "forearm",
+    "eu": "Besaurrea eta eskua",
+    "es": "Antebrazo y mano",
+    "path": "servier/bones/web/bones-s13-id43010.webp",
+    "width": 423,
+    "height": 1158,
+    "bytes": 77142,
+    "sha256": "bbbd17526773b25b5f7c91e67e1dab7c771b4e87445b18c75d220f28e6a7daa2",
+    "points": [
+      {
+        "code": "OS-G14-91AA5D6CE9B37E924F",
+        "eu": "besahezur",
+        "es": "húmero",
+        "id": "forearm-1",
+        "number": 1,
+        "x": 82,
+        "y": 9,
+        "forms": [
+          "besahezura",
+          "humero",
+          "humeroa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-5778CB12CD3943A5D2",
+        "eu": "ukondo",
+        "es": "codo",
+        "id": "forearm-2",
+        "number": 2,
+        "x": 77,
+        "y": 23,
+        "forms": [
+          "ukondoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-83968745854A55C5FF",
+        "eu": "erradio",
+        "es": "radio (hueso)",
+        "id": "forearm-3",
+        "number": 3,
+        "x": 39,
+        "y": 49,
+        "forms": [
+          "erradioa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-A02AF15CC4FC03B492",
+        "eu": "kubitu",
+        "es": "cúbito",
+        "id": "forearm-4",
+        "number": 4,
+        "x": 60,
+        "y": 45,
+        "forms": [
+          "kubitua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-HAR7-L025",
+        "eu": "eskumutur",
+        "es": "muñeca",
+        "id": "forearm-5",
+        "number": 5,
+        "x": 31,
+        "y": 68,
+        "forms": [
+          "eskumutura",
+          "eskutur",
+          "eskuturra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-D8FF9DD018E3727D",
+        "eu": "esku",
+        "es": "mano",
+        "id": "forearm-6",
+        "number": 6,
+        "x": 39,
+        "y": 78,
+        "forms": [
+          "eskua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-CB97B762484EC24D04",
+        "eu": "atzamar",
+        "es": "dedo de la mano",
+        "id": "forearm-7",
+        "number": 7,
+        "x": 46,
+        "y": 93,
+        "forms": [
+          "atzamara",
+          "hatz",
+          "hatza",
+          "eri",
+          "eria"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "kneeinside",
+    "eu": "Belaunaren barrualdea",
+    "es": "Interior de la rodilla",
+    "path": "servier/bones/web/bones-s16-id46082.webp",
+    "width": 542,
+    "height": 1160,
+    "bytes": 255714,
+    "sha256": "e8621749d2c9542bd151e4729b59cfd42a5de9b0e9458a6544c06dd06a03ab19",
+    "points": [
+      {
+        "code": "OS-G14-2A52C3BDD812F0A5BD",
+        "eu": "izterrezur",
+        "es": "fémur",
+        "id": "kneeinside-1",
+        "number": 1,
+        "x": 54,
+        "y": 19,
+        "forms": [
+          "izterrezura",
+          "femur",
+          "femurra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-MAN-F05-021-L003",
+        "eu": "giltzadura-kartilago",
+        "es": "cartílago articular",
+        "id": "kneeinside-2",
+        "number": 2,
+        "x": 68,
+        "y": 52,
+        "forms": [
+          "giltzadura-kartilagoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-1E34C70D7C5E03E96F",
+        "eu": "berna-hezur",
+        "es": "tibia",
+        "id": "kneeinside-3",
+        "number": 3,
+        "x": 57,
+        "y": 79,
+        "forms": [
+          "berna-hezura",
+          "tibia"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C085",
+        "eu": "muskulu",
+        "es": "músculo",
+        "id": "kneeinside-4",
+        "number": 4,
+        "x": 14,
+        "y": 80,
+        "forms": [
+          "muskulua",
+          "gihar",
+          "giharra"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "elbow",
+    "eu": "Ukondoaren ebakidura",
+    "es": "Corte del codo",
+    "path": "servier/bones/web/bones-s17-id47108.webp",
+    "width": 712,
+    "height": 1160,
+    "bytes": 285936,
+    "sha256": "b9d7e1815f8e4eccd0c1c3cad3f4a1c017b3ce23d87bcf4768f838865ca10b0d",
+    "points": [
+      {
+        "code": "OS-G14-91AA5D6CE9B37E924F",
+        "eu": "besahezur",
+        "es": "húmero",
+        "id": "elbow-1",
+        "number": 1,
+        "x": 62,
+        "y": 22,
+        "forms": [
+          "besahezura",
+          "humero",
+          "humeroa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-5778CB12CD3943A5D2",
+        "eu": "ukondo",
+        "es": "codo",
+        "id": "elbow-2",
+        "number": 2,
+        "x": 56,
+        "y": 55,
+        "forms": [
+          "ukondoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C085",
+        "eu": "muskulu",
+        "es": "músculo",
+        "id": "elbow-3",
+        "number": 3,
+        "x": 13,
+        "y": 31,
+        "forms": [
+          "muskulua",
+          "gihar",
+          "giharra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-A02AF15CC4FC03B492",
+        "eu": "kubitu",
+        "es": "cúbito",
+        "id": "elbow-4",
+        "number": 4,
+        "x": 43,
+        "y": 79,
+        "forms": [
+          "kubitua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-83968745854A55C5FF",
+        "eu": "erradio",
+        "es": "radio (hueso)",
+        "id": "elbow-5",
+        "number": 5,
+        "x": 86,
+        "y": 79,
+        "forms": [
+          "erradioa"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "front",
+    "eu": "Gorputza aurretik",
+    "es": "Cuerpo de frente",
+    "path": "servier/muscles/web/muscles-s03-id6147.webp",
+    "width": 473,
+    "height": 1216,
+    "bytes": 327782,
+    "sha256": "95f691ee02e230374535837c27db9ce8554d99656167cb52f42b77fea2a400ee",
+    "points": [
+      {
+        "code": "OS-EMG26-4D8DFC4E10E41FE1",
+        "eu": "buru",
+        "es": "cabeza",
+        "id": "front-1",
+        "number": 1,
+        "x": 55,
+        "y": 7,
+        "forms": [
+          "burua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-HAR7-L030",
+        "eu": "sorbalda",
+        "es": "hombro",
+        "id": "front-2",
+        "number": 2,
+        "x": 31,
+        "y": 21,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-74C2708293164F5C",
+        "eu": "torax",
+        "es": "tórax",
+        "id": "front-3",
+        "number": 3,
+        "x": 55,
+        "y": 27,
+        "forms": [
+          "toraxa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-0F549BB8396B7D9D",
+        "eu": "beso",
+        "es": "brazo",
+        "id": "front-4",
+        "number": 4,
+        "x": 80,
+        "y": 34,
+        "forms": [
+          "besoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-C8FD036C669451D116",
+        "eu": "abdominal",
+        "es": "músculo abdominal",
+        "id": "front-5",
+        "number": 5,
+        "x": 53,
+        "y": 40,
+        "forms": [
+          "abdominala"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-D8FF9DD018E3727D",
+        "eu": "esku",
+        "es": "mano",
+        "id": "front-6",
+        "number": 6,
+        "x": 16,
+        "y": 52,
+        "forms": [
+          "eskua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-EA3FC9DEF1C552EF",
+        "eu": "belaun",
+        "es": "rodilla",
+        "id": "front-7",
+        "number": 7,
+        "x": 45,
+        "y": 73,
+        "forms": [
+          "belauna"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-4F9A55AD1416AD2B",
+        "eu": "oin",
+        "es": "pie",
+        "id": "front-8",
+        "number": 8,
+        "x": 64,
+        "y": 95,
+        "forms": [
+          "oina"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "back",
+    "eu": "Gorputza atzetik",
+    "es": "Cuerpo de espaldas",
+    "path": "servier/muscles/web/muscles-s03-id6148.webp",
+    "width": 483,
+    "height": 1216,
+    "bytes": 289004,
+    "sha256": "9f419d1b1be61072aca162ef23a69d78f41a8a7d237e4a33194727c512542d06",
+    "points": [
+      {
+        "code": "OS-G14-E6668637E53E2C6D33",
+        "eu": "idun",
+        "es": "cuello",
+        "id": "back-1",
+        "number": 1,
+        "x": 65,
+        "y": 14,
+        "forms": [
+          "iduna"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-HAR7-L030",
+        "eu": "sorbalda",
+        "es": "hombro",
+        "id": "back-2",
+        "number": 2,
+        "x": 38,
+        "y": 22,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-5778CB12CD3943A5D2",
+        "eu": "ukondo",
+        "es": "codo",
+        "id": "back-3",
+        "number": 3,
+        "x": 33,
+        "y": 38,
+        "forms": [
+          "ukondoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-453EDB15C6DE766920",
+        "eu": "ipurmasailetako muskulu",
+        "es": "músculo glúteo",
+        "id": "back-4",
+        "number": 4,
+        "x": 52,
+        "y": 51,
+        "forms": [
+          "ipurmasailetako muskulua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-05F372ED4C2E50B087",
+        "eu": "zango",
+        "es": "pierna",
+        "id": "back-5",
+        "number": 5,
+        "x": 49,
+        "y": 82,
+        "forms": [
+          "zangoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-66C578FAE54644ED",
+        "eu": "orkatila",
+        "es": "tobillo",
+        "id": "back-6",
+        "number": 6,
+        "x": 74,
+        "y": 92,
+        "forms": [],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "nerves",
+    "eu": "Nerbio-sistema",
+    "es": "Sistema nervioso",
+    "path": "servier/nervous-system/web/nervous-system-s29-id74754.webp",
+    "width": 478,
+    "height": 1216,
+    "bytes": 128766,
+    "sha256": "3e2d9ca2c91edbceb4f1700610cc6379cfd37b185e66f30c7e8a42c268214808",
+    "points": [
+      {
+        "code": "OS-G14-F6991741FAAC654BC5",
+        "eu": "burmuin",
+        "es": "cerebro",
+        "id": "nerves-1",
+        "number": 1,
+        "x": 54,
+        "y": 5,
+        "forms": [
+          "burmuina",
+          "garun",
+          "garuna"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-B18F916E120CDD64",
+        "eu": "nerbio",
+        "es": "nervio",
+        "id": "nerves-2",
+        "number": 2,
+        "x": 46,
+        "y": 68,
+        "forms": [
+          "nerbioa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-D8FF9DD018E3727D",
+        "eu": "esku",
+        "es": "mano",
+        "id": "nerves-3",
+        "number": 3,
+        "x": 16,
+        "y": 55,
+        "forms": [
+          "eskua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-4F9A55AD1416AD2B",
+        "eu": "oin",
+        "es": "pie",
+        "id": "nerves-4",
+        "number": 4,
+        "x": 66,
+        "y": 96,
+        "forms": [
+          "oina"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "profile",
+    "eu": "Sudurra eta ahoa",
+    "es": "Nariz y boca",
+    "path": "servier/digestive-system/web/digestive-system-s06-id2.webp",
+    "width": 1032,
+    "height": 1211,
+    "bytes": 105004,
+    "sha256": "a05206079ff4b18ac1e106f5001a62752794e205cacc1cccd336270f40be4b47",
+    "points": [
+      {
+        "code": "OS-EMG26-88B5F62F5708B6BB",
+        "eu": "sudur",
+        "es": "nariz",
+        "id": "profile-1",
+        "number": 1,
+        "x": 10,
+        "y": 57,
+        "forms": [
+          "sudura"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-32224D3D9F57001882",
+        "eu": "ahosabai",
+        "es": "paladar",
+        "id": "profile-2",
+        "number": 2,
+        "x": 32,
+        "y": 66,
+        "forms": [
+          "ahosabaia"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-5311C68B67687D28",
+        "eu": "aho",
+        "es": "boca",
+        "id": "profile-3",
+        "number": 3,
+        "x": 23,
+        "y": 73,
+        "forms": [
+          "ahoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-50074BA5C1A2488287",
+        "eu": "esofago",
+        "es": "esófago",
+        "id": "profile-4",
+        "number": 4,
+        "x": 55,
+        "y": 94,
+        "forms": [
+          "esofagoa",
+          "hestegorri",
+          "hestegorria"
+        ],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "airway",
+    "eu": "Arnasbideak",
+    "es": "Vías respiratorias",
+    "path": "servier/respiratory-system/web/respiratory-system-s03-id4.webp",
+    "width": 897,
+    "height": 1141,
+    "bytes": 140726,
+    "sha256": "38f670c7ea08ebc5ade4c3db282acfdff3cd5cdccf87d716186acedb9075e125",
+    "points": [
+      {
+        "code": "OS-EMG26-88B5F62F5708B6BB",
+        "eu": "sudur",
+        "es": "nariz",
+        "id": "airway-1",
+        "number": 1,
+        "x": 39,
+        "y": 21,
+        "forms": [
+          "sudura"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-5311C68B67687D28",
+        "eu": "aho",
+        "es": "boca",
+        "id": "airway-2",
+        "number": 2,
+        "x": 44,
+        "y": 28,
+        "forms": [
+          "ahoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-AUTO3K-3A957D9E0918368A",
+        "eu": "trakea",
+        "es": "tráquea",
+        "id": "airway-3",
+        "number": 3,
+        "x": 58,
+        "y": 47,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C180",
+        "eu": "bronkio",
+        "es": "bronquio",
+        "id": "airway-4",
+        "number": 4,
+        "x": 50,
+        "y": 59,
+        "forms": [
+          "bronkioa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C080",
+        "eu": "birika",
+        "es": "pulmón",
+        "id": "airway-5",
+        "number": 5,
+        "x": 74,
+        "y": 70,
+        "forms": [],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "renal",
+    "eu": "Giltzurrunak eta maskuria",
+    "es": "Riñones y vejiga",
+    "path": "servier/urinary-system/web/urinary-system-s03-id30722.webp",
+    "width": 722,
+    "height": 1216,
+    "bytes": 141738,
+    "sha256": "51a9768336b52dd33f4ba042b38a34de7a07d1e029420adb04e9ca0bf8ab8e22",
+    "points": [
+      {
+        "code": "OS-C086",
+        "eu": "giltzurrun",
+        "es": "riñón",
+        "id": "renal-1",
+        "number": 1,
+        "x": 21,
+        "y": 15,
+        "forms": [
+          "giltzurruna"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-B5C13A390169CAF9",
+        "eu": "maskuri",
+        "es": "vejiga",
+        "id": "renal-2",
+        "number": 2,
+        "x": 54,
+        "y": 79,
+        "forms": [
+          "maskuria",
+          "puxika"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-2F877DACA1793826",
+        "eu": "uretra",
+        "es": "uretra",
+        "id": "renal-3",
+        "number": 3,
+        "x": 55,
+        "y": 93,
+        "forms": [],
+        "alternatives": []
+      }
+    ]
+  },
+  {
+    "id": "gut",
+    "eu": "Digestio-aparatuaren ikuspegi orokorra",
+    "es": "Vista general del aparato digestivo",
+    "path": "servier/digestive-system/web/digestive-system-s03-id12295.webp",
+    "width": 340,
+    "height": 1216,
+    "bytes": 168060,
+    "sha256": "67234b07d73b4dfc99e6037fe357ff52f622ff02fdd5a833d51b81c793937d86",
+    "points": [
+      {
+        "code": "OS-EMG26-5311C68B67687D28",
+        "eu": "aho",
+        "es": "boca",
+        "id": "gut-1",
+        "number": 1,
+        "x": 47,
+        "y": 19,
+        "forms": [
+          "ahoa"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-50074BA5C1A2488287",
+        "eu": "esofago",
+        "es": "esófago",
+        "id": "gut-2",
+        "number": 2,
+        "x": 75,
+        "y": 35,
+        "forms": [
+          "esofagoa",
+          "hestegorri",
+          "hestegorria"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-199913A955B2EC3F",
+        "eu": "gibel",
+        "es": "hígado",
+        "id": "gut-3",
+        "number": 3,
+        "x": 45,
+        "y": 53,
+        "forms": [
+          "gibela"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-S26G-0062",
+        "eu": "urdaila",
+        "es": "estómago",
+        "id": "gut-4",
+        "number": 4,
+        "x": 78,
+        "y": 59,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-S26G-0064",
+        "eu": "heste lodia",
+        "es": "intestino grueso",
+        "id": "gut-5",
+        "number": 5,
+        "x": 31,
+        "y": 76,
+        "forms": [],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-FD8AFCED4465946592",
+        "eu": "heste mehe",
+        "es": "intestino delgado",
+        "id": "gut-6",
+        "number": 6,
+        "x": 65,
+        "y": 80,
+        "forms": [
+          "heste mehea",
+          "heste mehar",
+          "heste meharra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-EMG26-89EE7D909025A797",
+        "eu": "ondeste",
+        "es": "recto",
+        "id": "gut-7",
+        "number": 7,
+        "x": 68,
+        "y": 92,
+        "forms": [
+          "ondestea"
+        ],
+        "alternatives": []
+      }
+    ]
   }
 ];
