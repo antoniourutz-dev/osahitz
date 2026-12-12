@@ -7,10 +7,10 @@ import type {EguneroSession} from '../storage/egunero';
 import {BasqueAudio} from './BasqueAudio';
 
 const none:string[]=[];
-export function Training({lang,corpus,session,excluded=none}:{lang:UILang;corpus:CorpusSnapshot;session:EguneroSession|null;excluded?:string[]}){
+export function Training({lang,corpus,session,excluded=none,selection}:{selection?:OsasunEntry[];lang:UILang;corpus:CorpusSnapshot;session:EguneroSession|null;excluded?:string[]}){
   const t=(eu:string,es:string)=>lang==='eu'?eu:es;
   const [plan,setPlan]=useState(loadTraining);
-  const [queue,setQueue]=useState<OsasunEntry[]>([]);
+  const [queue,setQueue]=useState<OsasunEntry[]>(selection??[]);
   const [input,setInput]=useState('');
   const [outcome,setOutcome]=useState<boolean|null>(null);
   const [unsaved,setUnsaved]=useState(false);
@@ -18,7 +18,7 @@ export function Training({lang,corpus,session,excluded=none}:{lang:UILang;corpus
   const [retry,setRetry]=useState<string[]>([]);
   const today=madridDate();
   const misses=session?.recap?.missed;
-  const practice=useMemo(()=>buildPractice(corpus,plan,today,misses,excluded),[corpus,plan,today,misses,excluded]);
+  const practice=useMemo(()=>selection?{entries:selection,pending:0}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
   const write=(next:Plan)=>{setPlan(next);setUnsaved(!saveTraining(next));};
   const card=queue[0];
   const level=plan.items[card?.code]?.level??0;
@@ -35,8 +35,9 @@ export function Training({lang,corpus,session,excluded=none}:{lang:UILang;corpus
     setQueue(rest);setDone(!rest.length);setInput('');setOutcome(null);
   };
   return <section className="eg-training">
-    <h3>{t('Nire ibilbidea','Mi itinerario')}</h3>
-    {!card?<><label>{t('Lan-eremua','Área de trabajo')}
+    <h3>{selection?t('Hiztegiko praktika','Práctica del diccionario'):t('Nire ibilbidea','Mi itinerario')}</h3>
+    {selection&&done?<p role="status">{t('Saioa amaituta. Errepasoak zure ibilbidean aurkituko dituzu.','Sesión terminada. Los repasos estarán en Mi itinerario.')}</p>:
+    !card?<><label>{t('Lan-eremua','Área de trabajo')}
       <select value={plan.path} onChange={e=>{write({...plan,path:e.target.value});setDone(false);}}>
         {paths.map(p=><option value={p.id} key={p.id}>{lang==='eu'?p.eu:p.es}</option>)}
       </select>

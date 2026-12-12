@@ -14,6 +14,7 @@ import {
   Grid3X3,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ interface Props {
   dailyLoading?: boolean;
   resumableGame?: GameInstance | null;
   onNavigate: (section: AppSection) => void;
+  onSearch?: (query:string)=>void;
   onAtlas?: () => void;
   onOpenVisual?: () => void;
   onStartPlay: (type: GameType) => void;
@@ -64,6 +66,7 @@ export function HomeView({
   dailyLoading = false,
   resumableGame,
   onNavigate,
+  onSearch,
   onAtlas,
   onOpenVisual,
   onStartPlay,
@@ -170,7 +173,25 @@ export function HomeView({
         )}
       </section>
 
+      <div className="home-today">
       <EguneroHomeCard lang={lang} snapshot={daily} onStart={()=>onNavigate('daily')}/>
+        <section className="home-lexicon" aria-labelledby="home-lex-title">
+          <h2 id="home-lex-title" className="font-display"><BookOpen size={22}/>{eu?'Osasun Hiztegia':'Diccionario sanitario'}</h2>
+          <form role="search" onSubmit={event=>{
+            event.preventDefault();
+            const value=String(new window.FormData(event.currentTarget).get('term')||'').trim();
+            if(onSearch)onSearch(value);else onNavigate('dictionary');
+          }}>
+            <input type="search" name="term" autoComplete="off" maxLength={100} spellCheck={false} enterKeyHint="search"
+              placeholder={eu?'Bilatu hitza · EU / ES':'Buscar término · EU / ES'} aria-label={eu?'Bilatu hiztegian':'Buscar en el diccionario'}/>
+            <button type="submit" aria-label={eu?'Bilatu hitza':'Buscar término'}><Search size={20}/></button>
+          </form>
+      <div className="practice-links">
+        {onAtlas && <button type="button" onClick={onAtlas}><img alt="" width="34" height="34" src="/iruditegia/healthicons/outline/body/heart-organ.svg" />{eu?'Anatomia-atlasa':'Atlas anatómico'}<ChevronRight /></button>}
+        {onOpenVisual && <button type="button" data-testid="home-visual" onClick={onOpenVisual}><Grid3X3 />{eu?'Iruditegia':'Diccionario visual'}<ChevronRight /></button>}
+      </div>
+        </section>
+      </div>
       {daily.yesterday?.recap && <details className="eg-recall">
         <summary>{eu?'Gogoratzen duzu atzoko elkarrizketa?':'¿Recuerdas la conversación de ayer?'}</summary>
         <p lang="eu">{daily.yesterday.recap.prompt}</p>
@@ -312,11 +333,6 @@ export function HomeView({
         </div>
       )}
 
-      <div className="practice-links">
-        {onAtlas && <button type="button" onClick={onAtlas}><img alt="" width="34" height="34" src="/iruditegia/healthicons/outline/body/heart-organ.svg" />{eu?'Anatomia-atlasa':'Atlas anatómico'}<ChevronRight /></button>}
-        {onOpenVisual && <button type="button" data-testid="home-visual" onClick={onOpenVisual}><Grid3X3 />{eu?'Iruditegia':'Diccionario visual'}<ChevronRight /></button>}
-        <button type="button" onClick={()=>onNavigate('dictionary')}><BookOpen />{eu?'Bilatu hitza':'Buscar término'}<ChevronRight /></button>
-      </div>
       {/* 5. Recommended Activities with bespoke game miniatures */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

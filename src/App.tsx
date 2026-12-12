@@ -209,6 +209,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
+  const [homeSearch,setHomeSearch]=useState('');
+  const [fromDaily,setFromDaily]=useState(false);
   const [dictionaryFocusCode, setDictionaryFocusCode] = useState<string | undefined>();
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
 
@@ -790,7 +792,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   const navigateSection = (target: AppSection) => {
     if(target!=='play')setDictionaryReturnCode(null);
-    if(target==='dictionary'){setDictionaryFocusCode(undefined);setDictionaryQuery('');}
+    if(target==='dictionary'){setHomeSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);setDictionaryQuery('');}
     if(target!=='visual')setVisualQuery('');
     dailyRequest.current++;
     setDailyLoading(false);
@@ -1075,7 +1077,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       }
       setSection(parsed.section);
       if (parsed.visualMode) setVisualStart(parsed.visualMode);
-      if (parsed.section === 'dictionary') setDictionaryQuery(parsed.query || '');
+      if (parsed.section === 'dictionary') {setDictionaryQuery(parsed.query || '');setHomeSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);}
       if (parsed.section === 'visual') setVisualQuery(parsed.query || '');
     };
     window.addEventListener('popstate', onPopState);
@@ -1343,12 +1345,12 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
-          onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
+          onSearch={query=>{navigateSection('dictionary');setHomeSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
           onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'daily' && <EguneroView soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
           onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
-          onDictionary={code=>{navigateSection('dictionary');setDictionaryFocusCode(code);}}
+          onDictionary={code=>{navigateSection('dictionary');setFromDaily(true);setDictionaryFocusCode(code);}}
           onProgress={()=>navigateSection('progress')}
           onLearn={recordDailyPractice}/>}
         {section === 'catalog' && <GameCatalogView onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
@@ -1446,7 +1448,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onPracticeEntry={code=>startPlayFor('kontsulta',['all'],code)}
             excludedCodes={globalExcludedCodes}
             initialEntryCode={dictionaryFocusCode}
-            initialQuery={dictionaryQuery}
+            initialQuery={dictionaryQuery||homeSearch}
+            onReturnDaily={fromDaily?()=>navigateSection('daily'):undefined}
             onOpenVisual={()=>openVisual('dictionary')}
             onOpenVisualTerm={lemma=>openVisual('dictionary','dictionary',lemma)}
             />

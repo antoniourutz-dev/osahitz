@@ -49,12 +49,14 @@ export function reviewItem(plan:Training,code:string,ok:boolean,today:string):Tr
   const item={level,errors:(prev?.errors??0)+Number(!ok),last:today,due:addDaysIso(today,[1,1,3,7][level])};
   return {...plan,items:{...plan.items,[code]:item}};
 }
+export function practiceEligible(e:OsasunEntry){
+  return !!e.lemma_eu.trim()&&!!e.definition_eu.trim()&&!!e.meaning_es.trim()&&!['blocked','archived','draft','rejected'].includes(e.editorial_state);
+}
 export function buildPractice(corpus:CorpusSnapshot,plan:Training,today:string,misses:string[]=[],exclude:string[]=[]){
   const path=paths.find(p=>p.id===plan.path)??paths[0];
   const options={allowProvisionalSpecialties:false,excludedCodes:exclude};
-  const valid=(e:OsasunEntry)=>!!e.lemma_eu.trim()&&!!e.definition_eu.trim()&&!!e.meaning_es.trim()&&!['blocked','archived','draft','rejected'].includes(e.editorial_state);
-  const all=filterEligibleEntries(corpus,options).entries.filter(valid);
-  const selected=path.groups.length?filterEligibleEntries(corpus,{...options,selectedGroupIds:path.groups}).entries.filter(valid):all;
+  const all=filterEligibleEntries(corpus,options).entries.filter(practiceEligible);
+  const selected=path.groups.length?filterEligibleEntries(corpus,{...options,selectedGroupIds:path.groups}).entries.filter(practiceEligible):all;
   const byCode=new Map(all.map(e=>[e.code,e]));
   const due=Object.entries(plan.items).filter(([,v])=>v.due<=today)
     .sort(([,a],[,b])=>a.due.localeCompare(b.due)||b.errors-a.errors).map(([code])=>code);

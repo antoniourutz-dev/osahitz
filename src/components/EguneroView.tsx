@@ -1,3 +1,4 @@
+import {WordleControls} from './WordleControls';
 import {Training} from './Training';
 import {LeagueAccess} from './LeagueAccess';
 import {Collection,ResultImage} from './EguneroRewards';
@@ -12,7 +13,7 @@ import { madridDate } from '../data/activityRecords';
 import { createEguneroChallenge, dailyEvidence, type DailyEvidence, type EguneroChallenge } from '../data/egunero';
 import { loadDailyWordleWithEntry } from '../data/oposikAdapter';
 import { crosswordCells } from '../data/visualLexicon';
-import { isWordleGuessAllowed, wordleFeedback } from '../engines/newGames';
+import { isWordleGuessAllowed } from '../engines/newGames';
 import {
   EGUNERO_ATTEMPTS, EGUNERO_KEY, EGUNERO_ROUNDS, getEguneroStats, loadEguneroSession,
   newEguneroSession, parseEguneroSession, saveEguneroSession, scoreEguneroPartial, scoreEguneroWordle, totalEguneroScore,
@@ -30,7 +31,7 @@ const primary = button + ' bg-[#0D7A82] text-white hover:bg-[#095C63]';
 const secondary = button + ' border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)]';
 const panel = 'rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 sm:p-6 space-y-3 sm:space-y-4';
 const neutralImage = 'block h-20 sm:h-24 w-full object-contain rounded-xl bg-[var(--illustration-stage)] p-2';
-const marksClass = { exact:'bg-[#15805E] text-white', present:'bg-[#A54C0A] text-white', absent:'bg-[#64748B] text-white' };
+
 
 export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLearn }: {
   onDictionary?:(code:string)=>void;
@@ -51,6 +52,8 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
   const [skipRequested,setSkipRequested]=useState(false);
   const [manualShare,setManualShare]=useState('');
   const [notice,setNotice]=useState('');
+  const inputRef=useRef<HTMLInputElement>(null);
+  const [nativeKeyboard,setNativeKeyboard]=useState(false);
   const [guess,setGuess]=useState('');
   const [selectedImage,setSelectedImage]=useState<string|null>(null);
   const feedback=useRef<HTMLDivElement>(null);
@@ -241,7 +244,7 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
     setSelectedImage(challenge.pairs.images.find(c=>!pairs[c.id])?.id||null);
   };
 
-  return <div data-testid="egunero-board" className="max-w-xl mx-auto space-y-3 pb-8">{title}
+  return <div data-testid="egunero-board" data-step={active} className="max-w-xl mx-auto space-y-3 pb-8">{title}
     <div className="eg-mast"><div><p className="font-display text-xl font-extrabold">Egunero.</p><p className="text-xs text-[var(--text-secondary)]">2–3 min · {t('4 proba','4 pruebas')}</p></div><div className="eg-points">{totalEguneroScore(session)}/100</div></div>
     <ol className="eg-steps grid grid-cols-4 gap-1.5" aria-label={t('Erronkaren aurrerapena','Progreso del reto')}>{rounds.map((round,i)=><li key={round.eu} aria-current={i===active?'step':undefined} className="min-w-0 text-center">
       <span className={'block h-2 rounded-full '+(i<progress?'bg-[#15805E]':i===active?'bg-[#0D7A82]':'bg-[var(--border-subtle)]')}/>
@@ -251,20 +254,25 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
       <header className="flex items-center gap-3"><div className="shrink-0 h-11 w-11 rounded-xl bg-[var(--surface-accent-soft)] text-[var(--text-accent)] flex items-center justify-center"><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/4 · 25 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
       {active===0&&<>
-        <p className="text-sm">{t('Asmatu bost letrako osasun-hitza. Bost saiakera dituzu.','Adivina el término sanitario de cinco letras. Tienes cinco intentos.')}</p>
-        <form onSubmit={submitGuess} className="space-y-2.5 sm:space-y-3">
-          <div aria-label={t('Saiakerak','Intentos')} className="grid grid-cols-5 gap-1.5 max-w-[210px] sm:max-w-[250px] mx-auto">{Array.from({length:EGUNERO_ATTEMPTS},(_,r)=>{
-            const attempt=session.guesses[r], marks=attempt?wordleFeedback(challenge.wordle.word,attempt):null;
-            return Array.from({length:5},(_,c)=>{
-              const letter=attempt?.[c]||(!reviewing&&r===session.guesses.length?guess[c]:'')||'';
-              const mark=marks?.[c];
-              return <span key={r+'-'+c} aria-label={(letter||'—')+(mark?' · '+(mark==='exact'?t('Zuzena','Correcta'):mark==='present'?t('Beste leku batean','Otra posición'):t('Ez dago','No está')):'')} className={'aspect-square flex items-center justify-center rounded-lg border text-lg font-extrabold '+(mark?marksClass[mark]:'bg-[var(--surface-subtle)] border-[var(--border-subtle)]')}>{letter}{mark&&<span aria-hidden="true" className="text-[10px] ml-0.5">{mark==='exact'?'✓':mark==='present'?'↔':'×'}</span>}</span>;
-            });
-          })}</div>
-          {!reviewing&&<><div className="flex gap-2"><label className="sr-only" htmlFor="egunero-word">{t('Idatzi hitza','Escribe la palabra')}</label><input id="egunero-word" data-testid="egunero-word-input" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" value={guess} onChange={e=>{setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5));setNotice('');}} maxLength={5} placeholder={t('5 letra','5 letras')} className="studio-input min-w-0 flex-1 min-h-11 px-3 text-base uppercase font-bold tracking-wider"/><button type="submit" disabled={guess.length!==5} className={primary}>{t('Bidali','Enviar')}</button></div>
-          <p className="text-xs text-[var(--text-secondary)]">✓ {t('Leku zuzena','Posición correcta')} · ↔ {t('Beste leku batean','Otra posición')} · × {t('Ez dago','No está')}</p>
-          {!session.hint&&<button type="button" onClick={()=>commit({...session,hint:true})} className={secondary+' w-full'}>{t('Pista: definizioa (−3 puntu)','Pista: definición (−3 puntos)')}</button>}
-          {session.hint&&<p lang="eu" className="text-sm rounded-xl bg-[var(--surface-accent-soft)] p-3">{challenge.wordle.clue.definition_eu}</p>}</>}
+        <form onSubmit={submitGuess} className="eg-word">
+          <div className="eg-word-tools">
+            <span>{t('5 letra','5 letras')} · {session.guesses.length}/{EGUNERO_ATTEMPTS} {t('saiakera','intentos')}</span>
+            {!reviewing&&!session.hint&&<button type="button" onClick={()=>commit({...session,hint:true})}>
+              {t('Pista (−3 puntu)','Pista (−3 puntos)')}</button>}
+          </div>
+          {session.hint&&!reviewing&&<p lang="eu" className="text-sm rounded-xl bg-[var(--surface-accent-soft)] p-3">{challenge.wordle.clue.definition_eu}</p>}
+          <div className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
+            <WordleControls board={challenge.wordle} eu={eu} attempts={EGUNERO_ATTEMPTS} guesses={session.guesses}
+              playing={!reviewing} soundEnabled={!!soundEnabled} nativeKeyboard={nativeKeyboard} inputRef={inputRef}
+              inputTestId="egunero-word-input" guess={guess} setGuess={setGuess} setNotice={setNotice}/>
+          </div>
+          {notice&&<p role="status" className="eg-word-notice">{notice}</p>}
+          {!reviewing&&<details className="wordle-help text-xs">
+            <summary>{t('Nola jokatu eta teklatua','Cómo jugar y teclado')}</summary>
+            <p>{t('Asmatu bost letrako osasun-hitza bost saiakeratan.','Adivina el término sanitario de cinco letras en cinco intentos.')}</p>
+            <p>✓ {t('Leku zuzena','Posición correcta')} · ↔ {t('Beste leku batean','Otra posición')} · × {t('Ez dago','No está')}</p>
+            <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
+          </details>}
         </form>
         {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p></div>}
       </>}
@@ -340,7 +348,7 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
         <button type="button" className={secondary} onClick={()=>setSkipRequested(false)}>{t('Jokatzen jarraitu','Seguir jugando')}</button>
         <button type="button" className={primary} onClick={()=>finish(0,{skipped:[...(session.skipped||[]),active]})}>{t('Bai, saltatu (0 puntu)','Sí, omitir (0 puntos)')}</button>
       </div>:<button type="button" data-testid="egunero-skip" className="flex items-center justify-center gap-1.5 w-full min-h-11 text-xs font-bold text-[var(--text-secondary)] hover:underline" onClick={()=>setSkipRequested(true)}><X size={14}/>{t('Proba saltatu (0 puntu)','Omitir prueba (0 puntos)')}</button>}
-      {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
+      {active!==0&&notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
     </section>
   </div>;
 }
