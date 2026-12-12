@@ -1,3 +1,6 @@
+import {storageAtlas} from '../data/storageAtlas';
+import {getStoredOposikConfig} from '../data/oposikAdapter';
+import {visualNormalize} from '../data/visualLexicon';
 import {useEffect,useMemo,useState,type CSSProperties,type FormEvent} from 'react';
 import {BookOpen,MapPin,Tags,Printer,RotateCcw,ArrowRight,CheckCircle2,Search,ZoomIn,X} from 'lucide-react';
 import type {CorpusSnapshot,UILang} from '../types/osasun';
@@ -8,6 +11,47 @@ type Mode='study'|'locate'|'identify'|'labels'|'sheet';
 const MODES=[{id:'study',eu:'Ikasi',es:'Explorar',icon:BookOpen},{id:'locate',eu:'Non dago?',es:'Localizar',icon:MapPin},{id:'identify',eu:'Zer da?',es:'Identificar',icon:Search},{id:'labels',eu:'Etiketak',es:'Etiquetas',icon:Tags},{id:'sheet',eu:'Fitxak',es:'Imprimir',icon:Printer}] as const;
 const button='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#C7D9DC] px-3 py-2 text-sm font-bold text-[#174F56] bg-white hover:bg-[#E6F5F6] disabled:opacity-50 cursor-pointer';
 const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0D7A82] px-4 py-2 text-sm font-bold text-white disabled:opacity-50 cursor-pointer';
+function useStorageAtlas(corpus:CorpusSnapshot){
+ const [urls,setUrls]=useState<Record<string,string>>({});
+ const [error,setError]=useState(false),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+  const config=getStoredOposikConfig();
+  if(!config)return;
+  let live=true;
+  async function load(){
+   if(!config)return;
+   const {createClient}=await import('@supabase/supabase-js');
+   const db=createClient(config.url,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   const {data,error}=await db.storage.from('osahitz-iruditegia').createSignedUrls(storageAtlas.map(a=>a.path),7200);
+   if(!live)return;
+   if(error||!data)throw Error();
+   const links:Record<string,string>={};
+   for(const row of data)if(row.path&&row.signedUrl)links[row.path]=row.signedUrl;
+   setUrls(links);setError(Object.keys(links).length!==storageAtlas.length);
+  }
+  const refresh=()=>load().catch(()=>{if(live)setError(true)});
+  refresh();
+  const timer=setInterval(refresh,6000000);
+  return ()=>{live=false;clearInterval(timer)};
+ },[retry,corpus.sourceMode]);
+ const extras=useMemo(()=>{
+  const entries=new Map(corpus.entries.filter(e=>e.status==='published'&&!['blocked','draft','archived'].includes(e.editorial_state)).map(e=>[e.code,e]));
+  const valid=(t:{code:string;eu:string;es:string})=>{
+   const e=entries.get(t.code);
+   return !!e&&visualNormalize(e.lemma_eu)===visualNormalize(t.eu)&&visualNormalize(e.meaning_es)===visualNormalize(t.es);
+  };
+  return storageAtlas.flatMap<AtlasPlate>(a=>{
+   if(!urls[a.path]||!a.points.every(valid))return [];
+   const points=a.points.map(p=>{
+    const alternatives=p.alternatives.filter(valid);
+    return {...p,alternatives,accepted:[...new Set([p.eu,...p.forms,...alternatives.flatMap(t=>[t.eu,...t.forms])])]};
+   });
+   const page='https://smart.servier.com/image-kits-by-category/';
+   return [{...a,points,page,url:page,src:urls[a.path],author:'Servier Medical Art',license:'CC BY 4.0',sha:'',aspect:a.width/a.height}];
+  });
+ },[corpus,urls]);
+ return {extras,error,retry:()=>setRetry(n=>n+1)};
+}
 function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarged=false}:{plate:AtlasPlate;eu:boolean;active?:string;correct?:string;wrong?:string;onPick?:(p:AtlasPoint)=>void;paper?:boolean;enlarged?:boolean}){
  const [failed,setFailed]=useState(false),[ready,setReady]=useState(false);
  const ratio=plate.width/plate.height;
@@ -20,7 +64,8 @@ function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarged=fals
  </div>;
 }
 export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapshot}){
- const eu=lang==='eu',plates=useMemo(()=>atlasPlates(corpus),[corpus]),[selected,setSelected]=useState('digestive'),[mode,setMode]=useState<Mode>('study'),[seed,setSeed]=useState(newVisualSeed);
+ const storage=useStorageAtlas(corpus);
+ const eu=lang==='eu',plates=useMemo(()=>[...atlasPlates(corpus),...storage.extras],[corpus,storage.extras]),[selected,setSelected]=useState('digestive'),[mode,setMode]=useState<Mode>('study'),[seed,setSeed]=useState(newVisualSeed);
  const plate=plates.find(p=>p.id===selected)||plates[0];
  return <section data-testid="anatomy-atlas" className="space-y-3 min-w-0">
  <div className="no-print space-y-2.5">
@@ -33,6 +78,7 @@ export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapsho
       <p className="text-xs text-[#51646F] mt-0.5">{eu?'Ikasi egiturak jatorrizko irudi medikoetan · Servier Medical Art (CC BY 4.0).':'Explora y localiza estructuras sobre ilustraciones médicas originales · Servier Medical Art (CC BY 4.0).'}</p>
     </div>
   </header>
+  {storage.error&&<button type="button" className={button} onClick={storage.retry}>{eu?'Kargatu berriro laminak':'Reintentar carga de láminas'}</button>}
   {!plate?<p role="status" className="rounded-2xl border p-4 bg-white">{eu?'Ez dago lamina erabilgarririk.':'No hay láminas disponibles.'}</p>:<>
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{plates.map(p=><button type="button" data-testid={'atlas-plate-'+p.id} key={p.id} aria-pressed={p.id===plate.id} onClick={()=>{setSelected(p.id);setSeed(newVisualSeed());}} className={'osahitz-game-card rounded-xl border p-2 min-w-0 text-left flex flex-col gap-1 items-center text-center cursor-pointer '+(p.id===plate.id?'border-[#0D7A82] bg-[#E6F5F6] ring-1 ring-[#0D7A82]':'border-[#D6DDE0] bg-white')}><img src={p.src} alt="" width={120} height={80} className="w-full h-16 sm:h-20 object-contain visual-illustration-stage rounded-lg p-1" loading="eager"/><strong className="text-xs break-words max-w-full">{eu?p.eu:p.es}</strong><span className="text-[11px] text-[#51646F]">{p.points.length} {eu?'egitura':'estructuras'}</span></button>)}</div>
   <nav className="flex flex-wrap gap-2" aria-label={eu?'Atlasaren jarduerak':'Actividades del atlas'}>{MODES.map(m=><button type="button" key={m.id} data-testid={'atlas-mode-'+m.id} aria-pressed={mode===m.id} onClick={()=>{setMode(m.id);setSeed(newVisualSeed());}} className={mode===m.id?primary:button}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/>{eu?m.eu:m.es}</button>)}</nav></>}
