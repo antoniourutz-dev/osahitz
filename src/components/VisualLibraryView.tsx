@@ -37,6 +37,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const [seed,setSeed]=useState(newVisualSeed);
  const [galleryPractice,setGalleryPractice]=useState<VisualCard[]>([]);
  const allCards=useMemo(()=>visualCards(corpus,'all'),[corpus]);
+ const [galleryOpen,setGalleryOpen]=useState(false);
  const [galleryCount,setGalleryCount]=useState(0);
  useEffect(()=>{
    if(mode!=='dictionary'||galleryCount)return;
@@ -72,20 +73,20 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
     </nav>
     {mode!=='atlas'&&source==='mixed'&&<p className="text-xs text-[#51646F]">{eu?'Bi bildumetan dauden kontzeptuak behin bakarrik zenbatzen dira.':'Los conceptos presentes en ambas colecciones se cuentan una sola vez.'}</p>}
     {mode!=='atlas'&&<div className="visual-game-filters grid grid-cols-1 sm:grid-cols-2 gap-2">
-     <div className="min-w-0"><label htmlFor="visual-source" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Irudi-bilduma':'Colección de imágenes'}</label><select id="visual-source" value={source} onChange={e=>{setGalleryPractice([]);setSource(e.target.value as VisualSource);setGroup('all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm">{visualSourceOptions(allCards).map(s=><option key={s.id} value={s.id}>{s.id==='servier'&&mode==='dictionary'
+     <div className="min-w-0"><label htmlFor="visual-source" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Irudi-bilduma':'Colección de imágenes'}</label><select id="visual-source" value={source} onChange={e=>{setGalleryPractice([]);setGalleryOpen(e.target.value==='servier');setSource(e.target.value as VisualSource);setGroup('all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm">{visualSourceOptions(allCards).map(s=><option key={s.id} value={s.id}>{s.id==='servier'&&mode==='dictionary'
  ? 'Servier · '+(galleryCount?galleryCount+(eu?' irudi':' ilustraciones'):(eu?'Irudi-galeria':'Galería'))
  : s.id==='servier'&&galleryPractice.length
  ? 'Servier · '+galleryPractice.length+(eu?' hitz':' términos')
  : (eu?s.eu:s.es)+' ('+(mode==='dictionary'?selectVisualSource(allCards,s.id):practiceVisualCards(selectVisualSource(allCards,s.id))).length+')'}</option>)}</select></div>
-     <div className="min-w-0"><label htmlFor="visual-group" className="block text-xs font-bold text-[#51646F] mb-1">{mode==='dictionary'&&source==='servier'?(eu?'Fitxen arloa':'Categoría de las fichas'):(eu?'Arloa':'Categoría')}</label>
-     <select id="visual-group" value={group} onChange={e=>{setGroup(e.target.value as VisualGroup|'all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm"><option value="all">{eu?'Arlo guztiak':'Todas las categorías'} ({mode==='dictionary'?cards.length:practiceVisualCards(cards).length})</option>{VISUAL_GROUPS.filter(g=>cards.some(c=>c.group===g.id&&(mode==='dictionary'||c.practice))||g.id===group).map(g=><option key={g.id} value={g.id}>{eu?g.eu:g.es} ({cards.filter(c=>c.group===g.id&&(mode==='dictionary'||c.practice)).length})</option>)}</select></div>
+     {!(mode==='dictionary'&&galleryOpen)&&<div className="min-w-0"><label htmlFor="visual-group" className="block text-xs font-bold text-[#51646F] mb-1">{mode==='dictionary'&&source==='servier'?(eu?'Fitxen arloa':'Categoría de las fichas'):(eu?'Arloa':'Categoría')}</label>
+     <select id="visual-group" value={group} onChange={e=>{setGroup(e.target.value as VisualGroup|'all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm"><option value="all">{eu?'Arlo guztiak':'Todas las categorías'} ({mode==='dictionary'?cards.length:practiceVisualCards(cards).length})</option>{VISUAL_GROUPS.filter(g=>cards.some(c=>c.group===g.id&&(mode==='dictionary'||c.practice))||g.id===group).map(g=><option key={g.id} value={g.id}>{eu?g.eu:g.es} ({cards.filter(c=>c.group===g.id&&(mode==='dictionary'||c.practice)).length})</option>)}</select></div>}
     </div>}
    </div>
    {galleryPractice.length>0&&<button className={secondary+' no-print'} onClick={()=>{setGalleryPractice([]);reset();}}>{eu?'Bilduma osoa berreskuratu':'Volver a la colección completa'}</button>}
-   {mode==='dictionary'&&source!=='healthicons'&&<ServierGallery key={source} expanded={source==='servier'} onCount={setGalleryCount} eu={eu} cards={allCards} start={(selected,next)=>{setGalleryPractice(selected);setSource('servier');setGroup('all');chooseMode(next);}}/>}
+   {mode==='dictionary'&&source!=='healthicons'&&<ServierGallery key={source} open={galleryOpen} toggle={setGalleryOpen} onCount={setGalleryCount} eu={eu} cards={allCards} start={(selected,next)=>{setGalleryOpen(true);setGalleryPractice(selected);setSource('servier');setGroup('all');chooseMode(next);}}/>}
    {mode==='atlas'&&<AnatomyAtlasView lang={lang} corpus={corpus}/>}
-   {mode==='dictionary'&&source==='servier'&&<h2 className="font-bold">{eu?'Servier · Hiztegiko fitxak':'Servier · Fichas del diccionario'} ({pool.length})</h2>}
-   {mode==='dictionary'&&<Dictionary key={source+':'+group+':'+initialQuery} cards={pool} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
+   {mode==='dictionary'&&!galleryOpen&&source==='servier'&&<h2 className="font-bold">{eu?'Servier · Hiztegiko fitxak':'Servier · Fichas del diccionario'} ({pool.length})</h2>}
+   {mode==='dictionary'&&!galleryOpen&&<Dictionary key={source+':'+group+':'+initialQuery} cards={pool} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
    {mode==='identify'&&<div role="group" aria-label={eu?'Praktika modua':'Modo de práctica'} className="no-print flex flex-wrap gap-2 justify-center">
      {(['write','choose'] as const).map(method=><button type="button" key={method} data-testid={'visual-identify-'+method} aria-pressed={identifyMethod===method} onClick={()=>{if(identifyMethod!==method){setIdentifyMethod(method);setSeed(newVisualSeed());}}} className={identifyMethod===method?primary:secondary}>{method==='write'?(eu?'Hitza idatzi':'Escribir palabra'):(eu?'Hitza hautatu':'Elegir palabra')}</button>)}
    </div>}
@@ -247,8 +248,8 @@ async function galleryClient(){
  const {createClient}=await import('@supabase/supabase-js');
  return createClient(config.url,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 }
-function ServierGallery({eu,cards,start,expanded,onCount}:{expanded:boolean;onCount:(n:number)=>void;eu:boolean;cards:VisualCard[];start:(cards:VisualCard[],mode:'identify'|'pairs'|'sheets')=>void}){
- const [open,toggle]=useState(expanded),[onlyPractice,setOnlyPractice]=useState(false),[rows,setRows]=useState<GalleryRow[]>([]),[query,search]=useState(''),[category,filter]=useState(''),[page,go]=useState(0);
+function ServierGallery({eu,cards,start,open,toggle,onCount}:{open:boolean;toggle:(value:boolean)=>void;onCount:(n:number)=>void;eu:boolean;cards:VisualCard[];start:(cards:VisualCard[],mode:'identify'|'pairs'|'sheets')=>void}){
+ const [onlyPractice,setOnlyPractice]=useState(false),[rows,setRows]=useState<GalleryRow[]>([]),[query,search]=useState(''),[category,filter]=useState(''),[page,go]=useState(0);
  const [failed,fail]=useState(false),[retry,reload]=useState(0),[urls,setUrls]=useState<Record<string,string>>({}),[zoom,show]=useState('');
  useEffect(()=>{
   if(!open)return;
@@ -299,9 +300,9 @@ function ServierGallery({eu,cards,start,expanded,onCount}:{expanded:boolean;onCo
  const pickVariants=()=>playable.map(group=>group[Math.floor(Math.random()*group.length)]);
  const imageCount=playable.reduce((total,group)=>total+group.length,0);
  return <section className={panel+' no-print space-y-3'}>
- <button type="button" className={secondary+' w-full justify-between'} aria-expanded={open} onClick={()=>toggle(!open)}><span>{eu?'Servier irudi-galeria':'Galería de ilustraciones Servier'} {rows.length||''}</span>{open?'−':'+'}</button>
+ <button type="button" className={secondary+' w-full justify-between flex-wrap'} aria-expanded={open} onClick={()=>toggle(!open)}><span>{eu?'Servier irudi-galeria':'Galería de ilustraciones Servier'} {rows.length||''}</span>{open?(eu?'Hiztegiko fitxak →':'Ver fichas del diccionario →'):'+'}</button>
  {open&&<>
- <p className="text-sm">{eu?'Behin-behineko hitzak ez dira jokoetan erabiltzen.':'Los términos provisionales quedan fuera de los juegos.'} Servier Medical Art · CC BY 4.0</p>
+ <p className="text-sm">Servier Medical Art · CC BY 4.0</p>
  {failed?<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>:!rows.length?<p role="status">{eu?'Kargatzen…':'Cargando…'}</p>:<>
  {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Selección general para practicar'} ({playable.length} {eu?'hitz':'términos'} · {imageCount} {eu?'irudi':'imágenes'})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(pickVariants(),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
  <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={onlyPractice} onChange={e=>{setOnlyPractice(e.target.checked);go(0);show('')}}/>{eu?'Praktikatzeko irudiak soilik':'Solo imágenes para practicar'}</label>
@@ -317,7 +318,6 @@ function ServierGallery({eu,cards,start,expanded,onCount}:{expanded:boolean;onCo
     </span>
     <strong lang="eu" className="text-sm leading-snug break-words max-w-full">{r.word}</strong>
     <span lang="es" className="text-xs text-[#51646F] break-words max-w-full">{r.meaning}</span>
-    {!r.verified&&<span className="text-[10px] text-[#51646F] border border-[#D6DDE0] rounded px-1.5">{eu?'Behin-behinekoa':'Provisional'}</span>}
    </button>
   })}
  </div>
