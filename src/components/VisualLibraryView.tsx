@@ -66,7 +66,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
      <div className="min-w-0">
        <div className="flex flex-wrap items-center gap-2">
          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Iruditegia':'Diccionario visual'}</h1>
-         <span className="inline-flex items-center rounded-full bg-white/90 border border-[#BCDDE0] px-2.5 py-0.5 text-[11px] font-bold text-[#095C63] tabular-nums">{cards.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>
+         {mode!=='atlas'&&<span className="inline-flex items-center rounded-full bg-white/90 border border-[#BCDDE0] px-2.5 py-0.5 text-[11px] font-bold text-[#095C63] tabular-nums">{pool.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>}
        </div>
        <p className="text-xs sm:text-sm text-[#31545B] mt-0.5">{eu?'Osasun-hiztegi bisuala eta anatomia-atlasa: ikasi, jolastu eta inprimatu.':'Vocabulario sanitario visual y atlas anatómico: explora, practica e imprime.'}{corpus.sourceMode==='demo'?(eu?' · kopia lokala':' · copia local'):''}</p>
      </div>

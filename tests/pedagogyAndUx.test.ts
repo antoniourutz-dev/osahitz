@@ -86,7 +86,7 @@ test('Leitner spaced-repetition promotes clean solves, flags lapses on hints/dif
   assert.equal(store.W3.nextReviewDate, addDaysIso(day0, 1));
 
   // Promote W4 to mastered (box 4).
-  for (let i = 0; i < 4; i++) {
+  for (const i of [0,1,4,11]) {
     store = recordGameReviewInSrs(store, ['W4'], { hintsUsed: 0, todayStr: addDaysIso(day0, i) });
   }
   assert.equal(store.W4.box, 4);

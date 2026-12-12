@@ -1,3 +1,4 @@
+import { affectedCodes } from '../storage/reviewEvidence';
 import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout, useKeyboardOpen } from '../utils/deviceLayout';
 import { KorapiloBoard } from './KorapiloBoard';
@@ -129,6 +130,7 @@ function ClueText({
 }
 
 export interface SolvedMetrics {
+  assistedCodes?: string[];
   hintsUsed: number;
   elapsedSec: number;
   maxCombo: number;
@@ -285,6 +287,14 @@ function StandardGameBoard({
   const [activeRoscoIdx, setActiveRoscoIdx] = useState<number>(0);
   const [roscoWrongLetters, setRoscoWrongLetters] = useState<Set<string>>(() => new Set());
 
+  const assistance = useRef(new Set<string>());
+  function markAssisted(key: string) {
+    for (const code of affectedCodes(game, key)) assistance.current.add(code);
+  }
+  function countHelp(key: string) {
+    markAssisted(key);
+    setHintsUsed(n => n + 1);
+  }
   const solvedLockRef = useRef(false);
   const draftHydratingRef = useRef(true);
   const draftKey = gameDraftKey(game);
@@ -295,6 +305,8 @@ function StandardGameBoard({
     solvedLockRef.current = false;
     const savedDraft = loadGameDraft(draftKey);
 
+    assistance.current = new Set(Array.isArray(savedDraft?.assistedCodes) ? savedDraft.assistedCodes : []);
+    if (savedDraft?.hintsUsed && !assistance.current.size) markAssisted('*');
     setAnswers(savedDraft?.answers || {});
     setGrade(null);
     setShowSolutions(false);
@@ -389,13 +401,14 @@ function StandardGameBoard({
       mazeTrailOrder: board.kind === 'hitzlabirintoa' ? mazeTrailOrder : undefined,
       elapsedSec,
       hintsUsed,
+      assistedCodes: [...assistance.current],
       updatedAt: Date.now(),
     });
       setStorageError(null);
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.');
     }
-  }, [answers, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
+  }, [answers, grade, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
 
   useEffect(() => {
     if (board.kind === 'hitzeraikuntza') setPhraseBankSelections(previous => restorePhraseSelections(board, answers, previous));
@@ -455,6 +468,9 @@ function StandardGameBoard({
 
   const finalizeCheck = (nextAnswers: Record<string, string>) => {
     const result = gradeGame(game, nextAnswers);
+    for (const [key, status] of Object.entries(result.itemResults)) {
+      if (status === 'wrong') markAssisted(key);
+    }
     setGrade(result);
     if (result.scorePct === 100) {
       clearDraftSafely();
@@ -463,6 +479,7 @@ function StandardGameBoard({
       if (onSolved && !solvedLockRef.current) {
         solvedLockRef.current = true;
         const res = onSolved({
+          assistedCodes: [...assistance.current],
           hintsUsed,
           elapsedSec,
           maxCombo: Math.max(maxCombo, combo),
@@ -544,7 +561,7 @@ function StandardGameBoard({
     if(board.kind==='hitzeraikuntza'&&board.expressions.some(e=>e.id===result.key))setActivePhraseId(result.key);
     playHintSound(soundEnabled);
     // Every help request counts, including the first nudge.
-    setHintsUsed((n) => n + 1);
+    countHelp(result.key);
 
     if (result.level === 'nudge') {
       setNudgedKeys((prev) => new Set(prev).add(result.key));
@@ -795,14 +812,14 @@ function StandardGameBoard({
 
           {/* Right: Core Player Controls */}
           <div className="game-actions flex flex-wrap items-center gap-2">
-            <button
+            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')))) && <button
               type="button"
               onClick={handleCheck}
               className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
             >
               <Check className="w-4 h-4" aria-hidden="true" />
               {t.common.checkAnswers}
-            </button>
+            </button>}
 
             <button
               type="button"
@@ -833,7 +850,7 @@ function StandardGameBoard({
               <button
                 type="button"
                 onClick={() => {
-                  if (!showSolutions) setHintsUsed((n) => n + 1);
+                  if (!showSolutions) countHelp('*');
                   setShowSolutions((v) => !v);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#51646F] hover:text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
@@ -1288,7 +1305,7 @@ function StandardGameBoard({
                     raw={activeEntry.clue}
                     source={activeEntry}
                     clueLang={game.clueLang}
-                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
+                    onHelpViewed={() => countHelp(activeEntry.id)}
                     lang={lang}
                     className="font-display text-base font-bold text-[#1B2A32] leading-snug"
                   />
@@ -1603,6 +1620,7 @@ function StandardGameBoard({
             setCombo(0);
             triggerShake('conn-grid');
             const { nextMistakesLeft, outOfLives } = applyConnectionsMistake(connMistakesLeft);
+            connSelection.forEach(markAssisted);
             setConnMistakesLeft(nextMistakesLeft);
             if (outOfLives) {
               setConnSelection([]);
@@ -1966,7 +1984,7 @@ function StandardGameBoard({
                     raw={activePetal.clue}
                     source={activePetal}
                     clueLang={game.clueLang}
-                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
+                    onHelpViewed={() => countHelp(activePetal.code)}
                     lang={lang}
                     className="font-display text-lg font-bold text-[#1B2A32]"
                   />
@@ -2200,7 +2218,7 @@ function StandardGameBoard({
                     raw={activeStation.clue}
                     source={activeStation}
                     clueLang={game.clueLang}
-                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
+                    onHelpViewed={() => countHelp(activeStation.code)}
                     lang={lang}
                     className="font-display text-base font-bold text-[#1B2A32] leading-snug"
                   />
@@ -2330,7 +2348,7 @@ function StandardGameBoard({
                     raw={row.clue}
                     source={row}
                     clueLang={game.clueLang}
-                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
+                    onHelpViewed={() => countHelp(row.code)}
                     lang={lang}
                     className="text-sm font-semibold text-[#1B2A32]"
                   />
@@ -3065,6 +3083,7 @@ function StandardGameBoard({
           } else {
             playWrongSound(soundEnabled);
             setCombo(0);
+            markAssisted(activeSlot.letter);
             triggerShake('rosco-card');
             setRoscoWrongLetters((prev) => new Set(prev).add(activeSlot.letter));
             setLastFeedback({
@@ -3191,7 +3210,7 @@ function StandardGameBoard({
                   raw={activeSlot.clue}
                     source={activeSlot}
                     clueLang={game.clueLang}
-                    onHelpViewed={() => setHintsUsed((n) => n + 1)}
+                    onHelpViewed={() => countHelp(activeSlot.letter)}
                   lang={lang}
                   className="font-display text-xl font-bold text-[#1B2A32] leading-snug"
                 />
@@ -3267,7 +3286,11 @@ function StandardGameBoard({
         const answeredCount=board.cards.filter(c=>Boolean(answers[c.id])).length;
         const status=(id:string)=>isSingleItemCorrect(game,id,answers[id]||'')?(lang==='eu'?'Zuzena':'Correcta'):answers[id]?(lang==='eu'?'Berrikusteko':'Por revisar'):(lang==='eu'?'Erantzun gabe':'Sin responder');
         const summaryLabel=lang==='eu'?'Laburpena':'Resumen';
-        const navigate=(id:string)=>{setActiveTaskId(id);setLastFeedback(null);};
+        const navigate=(id:string)=>{
+          setActiveTaskId(id);
+          setLastFeedback(null);
+          requestAnimationFrame(()=>document.querySelector<HTMLElement>('.consultation-workspace')?.focus());
+        };
         const navIds=[...taskIds,'__summary__'];
         const renderSpeakerBadge = (role: string) =>
           role === 'professional' ? (
@@ -3275,7 +3298,7 @@ function StandardGameBoard({
           ) : (
             <span aria-hidden="true" className="w-7 h-7 rounded-full bg-[#FEF3C7] border border-[#E5C77B] text-[#92400E] text-xs font-extrabold inline-flex items-center justify-center shrink-0">P</span>
           );
-        return <div className="consultation-workspace space-y-3">
+        return <div tabIndex={-1} className="consultation-workspace space-y-3">
           <nav aria-label={lang==='eu'?'Ariketen nabigazioa':'Navegación de ejercicios'} className="flex items-center gap-2 min-w-0 max-w-full">
             <button type="button" className="shrink-0 rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={index<=0} onClick={()=>navigate(navIds[index-1])} aria-label={lang==='eu'?'Aurreko ariketa':'Ejercicio anterior'}>←</button>
             <div className="flex-1 min-w-0 overflow-hidden"><select aria-label={lang==='eu'?'Ariketa':'Ejercicio'} className="block min-w-0 w-full max-w-full min-h-11 rounded-xl border border-[#BCDDE0] bg-white p-2 text-sm" value={navIds[index]} onChange={e=>navigate(e.target.value)}>
@@ -3304,29 +3327,33 @@ function StandardGameBoard({
               <h3 className="font-display text-lg font-extrabold text-[#1B2A32]">{lang==='eu'?card.title_eu:card.title_es}</h3>
               <p className="text-sm text-[#51646F]">{lang==='eu'?card.context_eu:card.context_es}</p>
             </header>
-            <details className="consultation-history space-y-2" open={!phone}><summary className="text-xs font-semibold cursor-pointer">{lang==='eu'?'Elkarrizketa osoa':'Conversación completa'}</summary><div className="space-y-2 pt-2">{card.turns.slice(0,-1).map(turn=><div key={turn.id} className={'flex items-start gap-2.5 max-w-[95%] '+(turn.role==='professional'?'ml-auto flex-row-reverse':'')}>
+            {card.turns.length>1&&<details className="consultation-history space-y-2" open={!phone}><summary className="text-xs font-semibold cursor-pointer">{lang==='eu'?'Elkarrizketa osoa':'Conversación completa'}</summary><div className="space-y-2 pt-2">{card.turns.slice(0,-1).map(turn=><div key={turn.id} className={'flex items-start gap-2.5 max-w-[95%] '+(turn.role==='professional'?'ml-auto flex-row-reverse':'')}>
               {renderSpeakerBadge(turn.role)}
               <div className={'p-3 rounded-2xl border text-sm '+(turn.role==='professional'?'bg-[#E6F5F6] border-[#BCDDE0]':'bg-[#FBF7F0] border-[#E2D9C8]')}><p className="text-[11px] font-bold text-[#51646F] mb-0.5">{lang==='eu'?turn.speaker_eu:turn.speaker_es}</p><p lang="eu">{turn.text_eu}</p></div>
-            </div>)}</div></details>
+            </div>)}</div></details>}
             {card.turns.slice(-1).map(turn=><div key={turn.id} className={'flex items-start gap-2.5 '+(turn.role==='professional'?'ml-auto max-w-[95%] flex-row-reverse':'max-w-[95%]')}>
               {renderSpeakerBadge(turn.role)}
               <div className={'rounded-2xl border p-3 text-sm '+(turn.role==='professional'?'bg-[#E6F5F6] border-[#BCDDE0]':'bg-[#FBF7F0] border-[#E2D9C8]')}><p className="text-[11px] font-bold text-[#51646F] mb-0.5">{lang==='eu'?turn.speaker_eu:turn.speaker_es}</p><p lang="eu">{turn.text_eu}</p></div>
             </div>)}
-            <div className="ml-auto max-w-[95%] flex items-start gap-2.5 flex-row-reverse">
+            {(correct||showSolutions)&&<div className="ml-auto max-w-[95%] flex items-start gap-2.5 flex-row-reverse">
               {renderSpeakerBadge('professional')}
               <div className="flex-1 rounded-2xl border-2 border-dashed border-[#0D7A82] bg-[#E6F5F6]/40 p-3 text-sm"><p className="text-[11px] font-bold text-[#0D7A82] mb-0.5">{lang==='eu'?card.target_speaker_eu:card.target_speaker_es}</p><p lang="eu" className="font-semibold">{correct||showSolutions?card.answer:'…'}</p></div>
-            </div>
+            </div>}
             <p className="font-bold text-[#1B2A32]">{lang==='eu'?card.prompt_eu:card.prompt_es}</p>
             <div className="space-y-2">{card.options.map((option,i)=>{
               const picked=answers[card.id]===option,ok=option===card.answer;
               return <button key={option} type="button" aria-pressed={picked} disabled={correct||showSolutions} onClick={()=>{
                 const next={...answers,[card.id]:option};setAnswers(next);setGrade(null);
                 if(ok){awardComboHit(card.id);setLastFeedback({tone:'good',text:lang==='eu'?'Erantzun zuzena.':'Respuesta correcta.'});if(gradeGame(game,next).scorePct===100)finalizeCheck(next);}
-                else{setLastFeedback({tone:'warn',text:lang==='eu'?'Berrikusi galderaren helburua eta saiatu beste aukera batekin.':'Revisa el objetivo comunicativo e intenta otra formulación.'});playWrongSound(soundEnabled);}
+                else{markAssisted(card.id);setLastFeedback({tone:'warn',text:lang==='eu'?'Berrikusi galderaren helburua eta saiatu beste aukera batekin.':'Revisa el objetivo comunicativo e intenta otra formulación.'});playWrongSound(soundEnabled);}
               }} className={'w-full text-left rounded-xl border-2 px-4 py-3 flex items-center gap-2.5 cursor-pointer transition-colors '+((correct||showSolutions)&&ok?'border-[#15805E] bg-[#E6F6F0]':picked?'border-[#B45309] bg-[#FEF3C7]':'border-[#DCE2E5] bg-white hover:border-[#0D7A82]')}><strong>{String.fromCharCode(65+i)}.</strong><span className="flex-1" lang="eu">{option}</span>{(correct||showSolutions)&&ok&&<span className="font-extrabold text-[#15805E]" aria-label={lang==='eu'?'Zuzena':'Correcta'}>✓</span>}{picked&&!ok&&<span className="font-extrabold text-[#B45309]" aria-label={lang==='eu'?'Okerra':'Incorrecta'}>×</span>}</button>;
             })}</div>
-            {answers[card.id]&&!correct&&!showSolutions&&<p role="status" className="rounded-xl border border-[#E5C77B] p-3 bg-[#FEF3C7] text-sm font-semibold text-[#78350F]">{lang==='eu'?'Berrikusi galderaren helburua: aukera horrek ez dio erabat erantzuten komunikazio-helburuari.':'Revisa el objetivo comunicativo: esa opción no responde con precisión al turno. Vuelve a intentarlo.'}</p>}
+            {answers[card.id]&&!correct&&!showSolutions&&<p role="status" className="rounded-xl border border-[#E5C77B] p-3 bg-[#FEF3C7] text-sm font-semibold text-[#78350F]">{lang==='eu'?'Saiatu berriro. Kontuan hartu helburua. ':'Inténtalo de nuevo. Ten en cuenta el objetivo. '}{lang==='eu'?card.objective_eu:card.objective_es}</p>}
             {(correct||showSolutions)&&<div role="status" className="rounded-xl border border-[#A7D7C5] p-3.5 bg-[#E6F6F0] text-sm space-y-1"><strong className="text-[#065F46]">{correct?(lang==='eu'?'Erantzun zuzena · Azalpen linguistikoa':'Respuesta correcta · Por qué es adecuada'):(lang==='eu'?'Azalpen linguistikoa':'Explicación lingüística')}</strong><p className="text-[#1B2A32]">{lang==='eu'?card.explanation_eu:card.explanation_es}</p></div>}
+            {correct&&!showSolutions&&<details className="rounded-xl bg-[#E6F5F6] px-4 py-3 text-sm">
+              <summary className="font-bold cursor-pointer">{lang==='eu'?'Orain, zure hitzekin':'Ahora, con tus palabras'}</summary>
+              <p className="mt-2">{lang==='eu'?'Begiratu pantailatik kanpora eta erantzun ozen. Ondoren, alderatu zure erantzuna ereduarekin.':'Aparta la vista y responde en voz alta. Después compara tu respuesta con el modelo.'}</p>
+            </details>}
             <button type="button" onClick={()=>navigate(navIds[index+1])} className="w-full min-h-11 rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] text-[#0D7A82] font-bold p-3 cursor-pointer hover:bg-[#0D7A82] hover:text-white transition-colors">{index===board.cards.length-1?summaryLabel:(lang==='eu'?'Hurrengo ariketa →':'Siguiente ejercicio →')}</button>
             <p className="text-xs text-[#51646F]"><a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{card.source}</a> · {card.origin==='literal'?(lang==='eu'?'Literala':'Literal'):(lang==='eu'?'Egokitua':'Adaptado')}</p>
           </section>;

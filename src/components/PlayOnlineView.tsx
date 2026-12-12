@@ -517,7 +517,7 @@ export function PlayOnlineView({
             <div className="tile-card responsive-board">
               <div className="h-2 w-full" style={{ backgroundColor: activeMeta.accentHex }} />
               <div className="play-game-content p-2 sm:p-3 space-y-3">
-                {!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&<div className="flex flex-wrap items-center justify-between gap-2">
+                {!['hitz_korapiloak','hitz_ezkutua','kontsulta'].includes(activePlayGame.gameType)&&<div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
                     <div
                       className="w-9 h-9 rounded-xl border-2 border-[#1B2A32] flex items-center justify-center shrink-0"

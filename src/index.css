@@ -818,3 +818,71 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
 
 
 
+
+/* Clinical practice surfaces */
+.practice-deck {display:grid;grid-template-columns:1.75fr 1fr;gap:16px}
+.practice-deck>section:only-child {grid-column:1/-1}
+.practice-lead,.practice-word {position:relative;overflow:hidden;border-radius:24px;min-width:0}
+.practice-lead {background:linear-gradient(115deg,#073b42,#086568);color:#fff;isolation:isolate}
+.practice-copy {padding:clamp(22px,3vw,34px);position:relative;width:65%}
+.practice-tag {color:#b4eddf;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.practice-copy h2 {font-size:clamp(32px,3.8vw,48px);font-weight:800;letter-spacing:-.04em;line-height:1.03;margin:16px 0 12px;text-wrap:balance}
+.practice-copy p {font-size:15px;line-height:1.5;color:#daefee;max-width:32ch}
+.practice-copy button {margin-top:22px;border-radius:12px;min-height:46px;display:inline-flex;align-items:center;gap:14px;background:#e1fa98;color:#103e40;padding:10px 18px;font-size:14px;font-weight:800;cursor:pointer}
+.practice-copy button:hover {background:#f3ffcf}
+.practice-copy button:disabled {opacity:.6}
+.conversation-mark {position:absolute;width:44%;bottom:0;right:-1%;z-index:-1}
+.practice-word {display:flex;align-items:center;gap:12px;border:1px solid var(--border-accent);background:var(--surface-card);padding:clamp(16px,2vw,26px)}
+.practice-word h2 {font-size:clamp(22px,2.4vw,32px);line-height:1.1;letter-spacing:-.04em}
+.practice-word [data-testid=daily-wordle-minigrid] {width:clamp(68px,8vw,98px)}
+.practice-links {display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.practice-links button {display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface-card);font-weight:700;font-size:15px;cursor:pointer}
+.practice-links button:hover {border-color:var(--text-accent);background:var(--surface-accent-soft)}
+.practice-links button>:first-child {width:40px;height:40px;flex-shrink:0;padding:7px;border-radius:12px;background:#e5f6ef;color:#00655f}
+.practice-links button:first-child img {background:#ffdfd2}
+.practice-links button:last-child>:first-child {background:#e5ecff;color:#274999}
+.practice-links button svg:last-child {width:18px;margin-left:auto;color:var(--text-secondary)}
+.app-top-header {border-bottom:1px solid var(--border-subtle)}
+.progress-fold {background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:16px}
+.progress-fold>summary {font-weight:700;cursor:pointer;padding:18px}
+.progress-fold[open]>section {box-shadow:none;border:none}
+[data-game-kind=kontsulta] {display:flex;flex-direction:column}
+[data-game-kind=kontsulta] .game-match-hud {order:2;border-top:1px solid var(--border-subtle);border-bottom:0;padding:12px 0;margin:0}
+[data-game-kind=kontsulta] .game-actions {grid-template-columns:1fr 44px;box-shadow:none}
+[data-game-kind=kontsulta] .game-match-hud>div:last-child {display:none}
+.consultation-workspace {max-width:760px;margin-inline:auto;width:100%}
+.consultation-workspace button {cursor:pointer}
+.consultation-workspace button:disabled {cursor:default}
+.consultation-workspace button[aria-pressed=false]:enabled:hover {border-color:var(--text-accent);background:var(--surface-accent-soft)}
+.consultation-workspace button[aria-pressed] {font-size:16px;line-height:1.45}
+.consultation-workspace [lang=eu] {font-size:1rem}
+@media (max-width:920px) {
+  .practice-deck {grid-template-columns:1fr 0.7fr}
+  .practice-copy {width:72%}
+  .conversation-mark {width:39%}
+  .practice-links button {font-size:14px;padding:10px;gap:6px}
+}
+@media (max-width:760px) {
+  .practice-deck {grid-template-columns:1fr;gap:12px}
+  .practice-lead,.practice-word {border-radius:18px}
+  .practice-copy {width:100%;padding:20px}
+  .practice-copy h2 {max-width:12ch;font-size:32px;margin:9px 0}
+  .practice-copy p {width:60%;font-size:13px}
+  .practice-copy button {margin-top:14px;font-size:13px;padding:9px 12px;gap:8px}
+  .conversation-mark {width:43%;max-width:244px;right:-3%}
+  .practice-word {padding:15px 18px}
+  .practice-word>div:first-child {display:grid;grid-template-columns:1fr;gap:5px}
+  .practice-word>div:first-child>* {margin:0}
+  .practice-word h2 {font-size:21px}
+  .practice-word [data-testid=daily-start] {min-height:42px;padding:8px 14px}
+  .practice-links {gap:6px}
+  .practice-links button {flex-direction:column;font-size:12px;line-height:1.3;overflow-wrap:anywhere;padding:10px 4px}
+  .practice-links button svg:last-child {display:none}
+  .visual-game-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .visual-game-filters select {text-overflow:ellipsis}
+  .consultation-workspace [data-testid=kontsulta-card] {padding:6px;border:none}
+}
+@media (max-width:639px) {
+  .practice-options>button,button[data-testid^=catalog-]:has(.relative.overflow-hidden) {display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;padding:11px}
+  .practice-options>button>div:first-child>span {top:auto;bottom:2px;right:2px}
+}

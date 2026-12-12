@@ -565,46 +565,48 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       }
     }
 
-    // Automatically log mastered vocabulary entries into the player's collectible Word Album
-    const today = getTodayIsoDate();
-    const newlyFound = extractDiscoveredWordsFromGame(game, corpus, today);
-    if (newlyFound.length > 0) {
-      const merged = mergeDiscoveredWords(discoveredWords, newlyFound);
-      try {
-        saveDiscoveredWords(merged);
-        setDiscoveredWords(merged);
-      } catch (error) {
-        setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum de palabras.');
+    if (!result.alreadyCounted) {
+      // Automatically log mastered vocabulary entries into the player's collectible Word Album
+      const today = getTodayIsoDate();
+      const newlyFound = extractDiscoveredWordsFromGame(game, corpus, today);
+      if (newlyFound.length > 0) {
+        const merged = mergeDiscoveredWords(discoveredWords, newlyFound);
+        try {
+          saveDiscoveredWords(merged);
+          setDiscoveredWords(merged);
+        } catch (error) {
+          setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum de palabras.');
+        }
       }
-    }
 
-    const reviewedCodes = newlyFound.length > 0
-      ? newlyFound.map((w) => w.code)
-      : game.sourceTerms.map((term) => term.code);
-    if (reviewedCodes.length > 0) {
-      const recalledDelta = metrics.hintsUsed === 0
-        ? reviewedCodes.filter((code) => {
-            const card = srsStore[code];
-            return Boolean(card && card.lastReviewedDate && card.lastReviewedDate < today);
-          }).length
-        : 0;
-      const nextSrs = recordGameReviewInSrs(srsStore, reviewedCodes, {
-        hintsUsed: metrics.hintsUsed,
-        todayStr: today,
-      });
-      saveSrsStore(nextSrs);
-      setSrsStore(nextSrs);
-      setTelemetry((prev) => {
-        const next = recordGameCompletionEvent(prev, game.gameType, { recalledAfterIntervalDelta: recalledDelta });
-        saveLearningTelemetry(next);
-        return next;
-      });
-    } else {
-      setTelemetry((prev) => {
-        const next = recordGameCompletionEvent(prev, game.gameType);
-        saveLearningTelemetry(next);
-        return next;
-      });
+      const reviewedCodes = newlyFound.length > 0
+        ? newlyFound.map((w) => w.code)
+        : game.sourceTerms.map((term) => term.code);
+      if (reviewedCodes.length > 0) {
+        const nextSrs = recordGameReviewInSrs(srsStore, reviewedCodes, {
+          hintsUsed: metrics.hintsUsed,
+          todayStr: today,
+          assistedCodes: metrics.assistedCodes,
+          recognitionOnly: !['gurutzegrama','hitzkodea','osasun_roskoa','osasun_espedientea'].includes(game.gameType),
+        });
+        const recalledDelta = [...new Set(reviewedCodes)].filter(code =>
+          nextSrs[code] !== srsStore[code] && nextSrs[code]?.box > 1
+        ).length;
+        saveSrsStore(nextSrs);
+        setSrsStore(nextSrs);
+        setTelemetry((prev) => {
+          const next = recordGameCompletionEvent(prev, game.gameType, { recalledAfterIntervalDelta: recalledDelta });
+          saveLearningTelemetry(next);
+          return next;
+        });
+      } else {
+        setTelemetry((prev) => {
+          const next = recordGameCompletionEvent(prev, game.gameType);
+          saveLearningTelemetry(next);
+          return next;
+        });
+      }
+
     }
 
     // Track current round result if inside an active Express Marathon
@@ -792,7 +794,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setSection('generator');
   };
 
-  const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string) => {
+  const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string, count?: number) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
     setDailyLoading(false);
@@ -807,7 +809,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         seed: `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
         title: lang === 'eu' ? meta.name_eu : meta.name_es,
         ...resolveStudyScopes(scopes||['all']),
-        wordCount: quickGameCount(type),
+        wordCount: count ?? quickGameCount(type),
         difficulty: 'ertaina',
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
@@ -1099,7 +1101,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     ['catalog', lang === 'eu' ? 'Jokoak' : 'Juegos'],
     ['dictionary', lang === 'eu' ? 'Hiztegia' : 'Diccionario'],
     ['progress', lang === 'eu' ? 'Aurrerapena' : 'Progreso'],
-    ['generator', lang === 'eu' ? 'Inprimatu' : 'Imprimir'],
+    ...(isStudioSection ? [['generator', lang === 'eu' ? 'Tailerra' : 'Taller'] as [AppSection,string]] : []),
   ];
 
   const resumableGame = chooseResumableGame(activePlayGame,storedLastPlayGame,progress.solvedGameIds,id=>Boolean(loadGameDraft(id)));
@@ -1315,7 +1317,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
-          onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
+          onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
+          onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
@@ -1582,15 +1585,15 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             <span className="font-medium flex flex-wrap items-center gap-2">
               <OsahitzLogo compact />
               {lang === 'eu'
-                ? 'Osasun-hiztegiaren hitz-jokoak (Euskara / Gaztelania)'
-                : 'Pasatiempos interactivos e imprimibles (Euskera / Castellano)'}
+                ? 'Osasun-arloko euskara'
+                : 'Euskera para profesionales de la salud'}
             </span>
             <button
               type="button"
-              onClick={() => navigateSection('vocabulary')}
-              className="font-mono hover:text-[#0D7A82] cursor-pointer"
+              onClick={() => navigateSection('generator')}
+              className="inline-flex items-center gap-2 min-h-11 font-bold hover:text-[#0D7A82] cursor-pointer"
             >
-              {corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly}
+              <Printer size={16}/> {lang==='eu'?'Inprimatu eta editatu':'Taller de edición e impresión'}
             </button>
           </div>
         </footer>

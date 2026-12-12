@@ -139,8 +139,8 @@ export function ProgressView({
           </h2>
           <p className="text-xs text-[#51646F]">
             {eu
-              ? 'Hitza ez da ikasitzat jotzen behin ikusteagatik: hainbat tartetan zuzen gogoratzean finkatzen da.'
-              : 'Una palabra no cuenta como consolidada por aparecer una vez: avanza cuando la recuerdas en distintos intervalos.'}
+              ? 'Hitzak finkatzeko, gogoratu laguntzarik gabe, errepasoa dagokienean. Aurreko jarduera gordeta dago.'
+              : 'Para consolidar una palabra, recuérdala sin ayuda cuando toque repasarla. Conservamos la actividad anterior y volvemos a comprobar los intervalos.'}
           </p>
         </div>
         <div className="rounded-2xl bg-[#FBF7F0] border border-[#E2D9C8] px-3.5 py-2.5 text-right shrink-0">
@@ -349,7 +349,9 @@ export function ProgressView({
           : 'Pausar un día no borra tus puntos ni tus palabras consolidadas. Adapta el objetivo a tu ritmo.'}
       </p>
     </section>
-      <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
+      <details className="progress-fold">
+        <summary>{eu?'Egutegia, lorpenak eta hitzak':'Calendario, logros y palabras'}</summary>
+        <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#F1E8D8]">
           <div className="space-y-1">
             <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
@@ -678,9 +680,12 @@ export function ProgressView({
           </div>
         )}
       </section>
+      </details>
 
       {/* Visual Healthcare Specialty Passport */}
-      <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3.5">
+      <details className="progress-fold">
+        <summary>{eu?'Espezialitateak':'Especialidades'}</summary>
+        <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3.5">
         <div className="space-y-0.5">
           <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
             {eu ? 'Osasun-pasaportea · Espezialitateak' : 'Pasaporte sanitario · Especialidades'}
@@ -745,6 +750,7 @@ export function ProgressView({
           })}
         </div>
       </section>
+      </details>
 
       {/* Privacy-Respecting Local Learning Indicators (aggregate counts only, zero PII) */}
       {telemetrySummary && (
@@ -808,6 +814,8 @@ export function ProgressView({
 
       {/* Local Progress Backup & Cross-Device Portability (No Account Required) */}
       {(onExportBackup || onImportBackup) && (
+        <details className="progress-fold">
+        <summary>{eu?'Datuak eta hobespenak':'Datos y preferencias'}</summary>
         <section data-testid="progress-backup-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
           <div className="space-y-0.5">
             <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
@@ -926,6 +934,7 @@ export function ProgressView({
             </p>
           )}
         </section>
+      </details>
       )}
   </div>;
 }
