@@ -67,7 +67,9 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Siguiente',exact:true}).click();
   await page.getByTestId('visual-tab-dictionary').click();
   await page.locator('#visual-search').fill('"bihotz"');
-  assert.equal(await page.getByTestId('visual-card').count(),1);
+  const matches = await page.getByTestId('visual-card').allInnerTexts();
+  assert.ok(matches.length > 0);
+  for (const card of matches) assert.ok(card.split(/\r?\n/).some(line=>line.trim().toLowerCase()==='bihotz'),card);
   await page.getByTestId('visual-card').first().click();
   await page.getByTestId('visual-detail').waitFor();
   await checkPage(page,label+' visual dictionary');
