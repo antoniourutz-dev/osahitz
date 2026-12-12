@@ -54,7 +54,9 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
   const [notice,setNotice]=useState('');
   const inputRef=useRef<HTMLInputElement>(null);
   const [nativeKeyboard,setNativeKeyboard]=useState(false);
-  const [guess,setGuess]=useState('');
+  const guess=session?.draft??'';
+  // Several taps can be queued before React paints. Only chain edits from this render.
+  const typing=useRef<{base:EguneroSession;latest:EguneroSession}|null>(null);
   const [selectedImage,setSelectedImage]=useState<string|null>(null);
   const feedback=useRef<HTMLDivElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
@@ -66,7 +68,7 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[]);
   useEffect(()=>{
-    setManualShare('');setChallenge(null);setSession(loadEguneroSession(date));setFailure(false);setNotice('');setGuess('');setSelectedImage(null);
+    setManualShare('');setChallenge(null);setSession(loadEguneroSession(date));setFailure(false);setNotice('');setSelectedImage(null);
   },[date]);
 
   useEffect(()=>{
@@ -115,20 +117,20 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
       if(event.key!==EGUNERO_KEY+date&&event.key!==null)return;
       const other=loadEguneroSession(date);
       if(other&&(!challenge||other.challengeId===challenge.id||other.scores.length===4)){
-        setSession(other);setGuess('');setSelectedImage(null);
+        setSession(other);setSelectedImage(null);
       }
     };
     window.addEventListener('storage',sync);
     return ()=>window.removeEventListener('storage',sync);
   },[date,challenge]);
 
-  const commit=(next:EguneroSession)=>{
+  const commit=(next:EguneroSession,expected=session)=>{
     if(madridDate()!==next.date){setDate(madridDate());return;}
     // Reconcile with the most recent saved draft before committing a change.
     // A stale tab must not reopen an already graded round or overwrite answers.
     setSkipRequested(false);
     const current=loadEguneroSession(next.date);
-    if(current && (current.challengeId!==next.challengeId || (saving && session && JSON.stringify(current)!==JSON.stringify(parseEguneroSession(session,next.date))))){
+    if(current && (current.challengeId!==next.challengeId || (saving && expected && JSON.stringify(current)!==JSON.stringify(parseEguneroSession(expected,next.date))))){
       if(current.challengeId!==next.challengeId && current.scores.length<4){
         setChallenge(null); setRetry(n=>n+1); return;
       }
@@ -168,8 +170,8 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
   const finish=(score:number,patch:Partial<EguneroSession>={})=>{
     if(!session||session.reviewing||session.scores.length>=EGUNERO_ROUNDS)return;
     playEguneroCue(!!soundEnabled,session.scores.length,score);
-    commit({...session,...patch,scores:[...session.scores,score],reviewing:true});
-    setNotice('');setGuess('');setSelectedImage(null);
+    commit({...session,...patch,draft:undefined,scores:[...session.scores,score],reviewing:true});
+    setNotice('');setSelectedImage(null);
   };
   const submitGuess=(event:FormEvent)=>{
     event.preventDefault();
@@ -179,7 +181,7 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
     const guesses=[...session.guesses,guess];
     if(guess===challenge.wordle.word||guesses.length>=EGUNERO_ATTEMPTS){
       finish(scoreEguneroWordle(guesses,challenge.wordle.word,session.hint),{guesses});
-    }else{commit({...session,guesses});setGuess('');setNotice('');}
+    }else{commit({...session,guesses,draft:undefined});setNotice('');}
   };
 
   const back=<button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-11 font-bold text-sm text-[var(--text-accent)]"><ArrowLeft size={18}/>{t('Hasiera','Inicio')}</button>;
@@ -188,28 +190,51 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
 
   if(complete&&session){
     const score=totalEguneroScore(session),stats=getEguneroStats(date);
+    const names=eu?['Hitza','Gurutzea','Kontsulta','Bikoteak']:['Palabra','Crucigrama','Consulta','Parejas'];
     const share=async()=>{
       const content='OSAHITZ Egunero · '+date+'\n'+score+'/100\n'+session.scores.map(s=>s===25?'🟩':s>0?'🟨':'⬜').join('')+'\n'+location.origin+'/?section=daily';
+      setNotice('');setManualShare('');
+      if(navigator.share){
+        try{await navigator.share({title:'Osahitz · Egunero',text:content});return;}
+        catch(error){if((error as Error)?.name==='AbortError')return;}
+      }
       try{await navigator.clipboard.writeText(content);setNotice(t('Kopiatuta!','¡Resultado copiado!'));}catch{setManualShare(content);setNotice(t('Kopiatu testua eskuz.','Copia el texto manualmente.'));}
     };
     return <div data-testid="egunero-result"  className="max-w-xl mx-auto space-y-4 pb-8">{title}<section className={panel+' text-center'}>
       <div className="eg-score">
         <h1 ref={heading} tabIndex={-1} className="font-display"><Trophy size={21}/>{t('Gaurko erronka amaituta!','¡Reto de hoy completado!')}</h1>
         <p className="font-display"><span data-testid="egunero-total">{score}</span><small> / 100</small></p>
+        <div className="eg-personal">
+          <span><Flame size={16}/>{stats.streak} {t('eguneko bolada',stats.streak===1?'día de racha':'días de racha')}</span>
+          <span><Trophy size={15}/>{t('Marka','Récord')} · {Math.max(score,stats.best)}</span>
+        </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{rounds.map((round,i)=><div key={round.eu} className="rounded-xl bg-[var(--surface-subtle)] p-2.5 space-y-1"><p className="text-xs font-semibold">{eu?round.eu:round.es}</p><p className="font-bold tabular-nums text-lg">{session.scores[i]}/25</p></div>)}</div>
-      <div className="grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl border border-[var(--border-subtle)] p-3"><Flame className="mx-auto text-[#B45309]" size={22}/><strong className="block text-xl">{stats.streak}</strong>{t('eguneko bolada',stats.streak===1?'día de racha':'días de racha')}</div><div className="rounded-xl border border-[var(--border-subtle)] p-3"><Trophy className="mx-auto text-[var(--text-accent)]" size={22}/><strong className="block text-xl">{Math.max(score,stats.best)}</strong>{t('Zure marka','Tu récord')}</div></div>
-      <button type="button" onClick={share} className={primary+' w-full inline-flex items-center justify-center gap-2'}><Share2 size={18}/>{t('Emaitza partekatu','Compartir resultado')}</button>
-      <ResultImage session={session} streak={stats.streak} lang={lang}/>
-      <Collection lang={lang} stats={stats} compact/>
-      <LeagueAccess lang={lang} result={session}/>
+      <ol className="eg-breakdown" aria-label={t('Probetako puntuak','Puntos por prueba')}>
+        {rounds.map((round,i)=><li key={round.eu}>
+          <span>{names[i]}</span>
+          <strong>{session.scores[i]}<small>/25</small></strong>
+          <div aria-hidden="true"><div style={{width:session.scores[i]*4+'%'}}/></div>
+          {session.skipped?.includes(i)&&<small>{t('Saltatuta','Omitida')}</small>}
+        </li>)}
+      </ol>
+      <div className="eg-share-row">
+        <button type="button" onClick={share}><Share2 size={17}/>{t('Partekatu','Compartir')}</button>
+        <ResultImage session={session} streak={stats.streak} lang={lang}/>
+      </div>
       {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
       {manualShare&&<textarea readOnly aria-label={t('Emaitza','Resultado')} className="w-full text-sm p-2" rows={4} value={manualShare} onFocus={e=>e.target.select()}/>}
+      <Training key={date} daily lang={lang} corpus={corpus} session={session} excluded={excluded}/>
       {session.recap&&<section className="eg-takeaway">
-        <h2>{t('Gaurko esaldia','La frase de hoy')}</h2>
+        <h2>{session.scores[2]===0?t('Saiatu berriro · Kontsulta','Inténtalo de nuevo · Kontsulta'):t('Gaurko esaldia','La frase de hoy')}</h2>
         <p lang="eu">{session.recap.prompt}</p>
-        <blockquote lang="eu">{session.recap.answer}</blockquote>
-        <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
+        {session.scores[2]===0?<details>
+          <summary>{t('Nola erantzungo zenuke? Ikusi eredua','¿Cómo responderías? Ver respuesta modelo')}</summary>
+          <blockquote lang="eu">{session.recap.answer}</blockquote>
+          <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
+        </details>:<>
+          <blockquote lang="eu">{session.recap.answer}</blockquote>
+          <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
+        </>}
         {onPractice&&corpus.consultations?.length ? <button className="font-bold min-h-11" type="button" onClick={onPractice}>{t('Jarraitu Kontsultan','Practicar en Kontsulta')} →</button>:null}
         {onDictionary&&<details><summary>{t('Gaurko hiztegia','Vocabulario de hoy')}</summary>
           <div className="flex flex-wrap gap-2">{session.recap.terms.map(({code,eu:term})=>
@@ -217,7 +242,8 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
         </details>}
       </section>}
       <p className="text-sm text-[var(--text-secondary)]">{t('Bihar, beste lau proba.','Mañana, cuatro pruebas nuevas.')}</p>
-      <Training lang={lang} corpus={corpus} session={session} excluded={excluded}/>
+      <Collection lang={lang} stats={stats} compact/>
+      <LeagueAccess lang={lang} result={session}/>
       {onProgress&&<button type="button" className="font-bold min-h-11" onClick={onProgress}>{t('Nire astea ikusi','Ver mi semana')} →</button>}
       <button type="button" onClick={onBack} className={secondary+' w-full'}>{t('Hasierara itzuli','Volver al inicio')}</button>
     </section></div>;
@@ -264,7 +290,14 @@ export function EguneroView({ soundEnabled,onToggleSound,excluded,lang, corpus, 
           <div className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
             <WordleControls board={challenge.wordle} eu={eu} attempts={EGUNERO_ATTEMPTS} guesses={session.guesses}
               playing={!reviewing} soundEnabled={!!soundEnabled} nativeKeyboard={nativeKeyboard} inputRef={inputRef}
-              inputTestId="egunero-word-input" guess={guess} setGuess={setGuess} setNotice={setNotice}/>
+              inputTestId="egunero-word-input" guess={guess} setGuess={value=>{
+                const prev=typing.current?.base===session?typing.current.latest:session;
+                const draft=typeof value==='function'?value(prev.draft??''):value;
+                if(draft===(prev.draft??''))return;
+                const latest={...prev,draft:draft||undefined};
+                typing.current={base:session,latest};
+                commit(latest,prev);
+              }} setNotice={setNotice}/>
           </div>
           {notice&&<p role="status" className="eg-word-notice">{notice}</p>}
           {!reviewing&&<details className="wordle-help text-xs">

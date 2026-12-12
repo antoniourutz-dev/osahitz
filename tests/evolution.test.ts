@@ -56,3 +56,31 @@ test('Audio never substitutes a Spanish voice and prefers a local Basque voice',
   assert.equal(basqueVoice([voice('es-ES',true)]),undefined);
   assert.equal(basqueVoice([voice('eu',false),voice('eu-ES',true)]).lang,'eu-ES');
 });
+
+test('Egunero restores only valid drafts in the open word round without consuming an attempt',()=>{
+  const date='2026-12-12';
+  const base=newEguneroSession(date,'edition');
+  for(const draft of ['A','ABER','ABERE']){
+    const result=parseEguneroSession({...base,draft},date)!;
+    assert.equal(result.draft,draft);
+    assert.deepEqual(result.guesses,[]);
+    assert.deepEqual(result.scores,[]);
+    assert.equal(parseEguneroSession({...result,scores:[0]},date)?.draft,undefined);
+  }
+  for(const draft of ['ab','123','AA AA','AAAAAA',null,{}]){
+    assert.equal(parseEguneroSession({...base,draft},date)?.draft,undefined);
+  }
+});
+
+test('Daily review isolates all six eligible misses and drops reviewed or excluded terms',()=>{
+  const corpus=activityFixture(),date='2026-12-12';
+  const plan={items:{},path:'general'};
+  const codes=buildPractice(corpus,plan,date).entries.map(e=>e.code);
+  const extra=buildPractice(corpus,plan,date,[],codes).entries[0].code;
+  const misses=[...codes,extra,extra,'missing'];
+  const focus=buildPractice(corpus,plan,date,misses);
+  assert.deepEqual(focus.todayErrors.map(e=>e.code),[...codes,extra]);
+  assert.equal(focus.entries.length,5);
+  const updated=reviewItem(plan,extra,true,date);
+  assert.deepEqual(buildPractice(corpus,updated,date,misses,[codes[0]]).todayErrors.map(e=>e.code),codes.slice(1));
+});

@@ -7,18 +7,19 @@ import type {EguneroSession} from '../storage/egunero';
 import {BasqueAudio} from './BasqueAudio';
 
 const none:string[]=[];
-export function Training({lang,corpus,session,excluded=none,selection}:{selection?:OsasunEntry[];lang:UILang;corpus:CorpusSnapshot;session:EguneroSession|null;excluded?:string[]}){
+export function Training({lang,corpus,session,excluded=none,selection,daily=false}:{daily?:boolean;selection?:OsasunEntry[];lang:UILang;corpus:CorpusSnapshot;session:EguneroSession|null;excluded?:string[]}){
   const t=(eu:string,es:string)=>lang==='eu'?eu:es;
   const [plan,setPlan]=useState(loadTraining);
   const [queue,setQueue]=useState<OsasunEntry[]>(selection??[]);
   const [input,setInput]=useState('');
   const [outcome,setOutcome]=useState<boolean|null>(null);
   const [unsaved,setUnsaved]=useState(false);
+  const [corrected,setCorrected]=useState(false);
   const [done,setDone]=useState(false);
   const [retry,setRetry]=useState<string[]>([]);
   const today=madridDate();
   const misses=session?.recap?.missed;
-  const practice=useMemo(()=>selection?{entries:selection,pending:0}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
+  const practice=useMemo(()=>selection?{entries:selection,pending:0,todayErrors:[]}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
   const write=(next:Plan)=>{setPlan(next);setUnsaved(!saveTraining(next));};
   const card=queue[0];
   const level=plan.items[card?.code]?.level??0;
@@ -27,13 +28,30 @@ export function Training({lang,corpus,session,excluded=none,selection}:{selectio
     write(reviewItem(plan,card.code,ok,today));
     setOutcome(ok);
   };
+  const start=(entries:OsasunEntry[])=>{
+    setQueue(entries);setRetry([]);setDone(false);setCorrected(false);
+  };
   const next=()=>{
     const rest=queue.slice(1);
     if(outcome===false&&!retry.includes(card.code)){
-      rest.push(card);setRetry([...retry,card.code]);
+      setCorrected(true);rest.push(card);setRetry([...retry,card.code]);
     }
     setQueue(rest);setDone(!rest.length);setInput('');setOutcome(null);
   };
+  if(daily&&!card){
+    const focus=practice.todayErrors.length>0;
+    const entries=focus?practice.todayErrors:practice.entries;
+    if(!entries.length&&!done)return null;
+    return <section className="eg-followup">
+      {done?<p role="status">{corrected?t('Bihar berrikusiko dituzu zalantzak.','Mañana volverán los términos que te costaron.'):t('Praktika amaituta.','Práctica completada.')}</p>:<>
+        <button type="button" className="eg-main" onClick={()=>start(entries)}>
+          {focus?t('Berrikusi zalantzak','Repasar dudas de hoy'):t('Praktikatu','Practicar')} · {entries.length} <ArrowRight size={17}/>
+        </button>
+        <p>{focus?t('Akatsak, pistak eta saltatutako hitzak.','Errores, palabras con pista y omisiones.'):t('Zure ibilbideko hitzak.','Términos de tu itinerario.')} {t('Puntuazioa ez da aldatuko.','Tu puntuación se mantiene.')}</p>
+      </>}
+      {unsaved&&<p role="alert">{t('Ezin izan da gorde.','No se pudo guardar en este dispositivo.')}</p>}
+    </section>;
+  }
   return <section className="eg-training">
     <h3>{selection?t('Hiztegiko praktika','Práctica del diccionario'):t('Nire ibilbidea','Mi itinerario')}</h3>
     {selection&&done?<p role="status">{t('Saioa amaituta. Errepasoak zure ibilbidean aurkituko dituzu.','Sesión terminada. Los repasos estarán en Mi itinerario.')}</p>:
@@ -48,7 +66,7 @@ export function Training({lang,corpus,session,excluded=none,selection}:{selectio
       <p lang="eu">{session.recap.prompt}</p>
       <details><summary>{t('Nola erantzungo zenuke?','¿Cómo responderías?')}</summary><p lang="eu">{session.recap.answer}</p>
         <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/></details></details>}
-    {practice.entries.length?<button className="eg-main" type="button" onClick={()=>{setQueue(practice.entries);setRetry([]);setDone(false);}}>
+    {practice.entries.length?<button className="eg-main" type="button" onClick={()=>start(practice.entries)}>
       {t('Praktikatu','Practicar')} · {practice.entries.length} <ArrowRight size={16}/></button>:<p>{t('Ez dago hitz gehiagorik. Aukeratu beste arlo bat.','No quedan términos disponibles. Prueba otra área.')}</p>}</>:<>
     <div className="eg-label">{t('Falta diren hitzak','Términos pendientes')} · {queue.length}</div>
     <p lang="eu">{card.definition_eu}</p>

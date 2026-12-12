@@ -1122,3 +1122,34 @@ html:has(.lex-practice[open]) {overflow:hidden}
   [data-testid=home-returning-ribbon] {padding:6px 10px;min-height:44px;gap:6px}
   [data-testid=home-returning-ribbon]>span:nth-child(2) {display:none}
 }
+
+/* Egunero · one scorecard with a direct route back to learning */
+.eg-personal,.eg-personal span,.eg-share-row>button,.eg-followup button {display:flex;align-items:center;justify-content:center;gap:6px}
+.eg-personal {gap:8px 18px;font-size:13px;font-weight:650;flex-wrap:wrap;margin-top:8px;color:#c5f3e7}
+.eg-personal svg {color:#ddfb91}
+.eg-breakdown {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;list-style:none;padding:0}
+.eg-breakdown li {min-width:0;display:grid;grid-template-rows:1fr auto auto;gap:3px;align-items:end;--round-color:#0d8078}
+.eg-breakdown li:nth-child(2) {--round-color:#cc6344}
+.eg-breakdown li:nth-child(3) {--round-color:#8467c4}
+.eg-breakdown li:nth-child(4) {--round-color:#2885ac}
+.eg-breakdown span,.eg-breakdown small {font-size:12px;line-height:1.2;color:var(--text-secondary);font-weight:600;overflow-wrap:anywhere}
+.eg-breakdown strong {font-variant-numeric:tabular-nums;font-size:20px;line-height:1.4}
+.eg-breakdown li>div {height:5px;border-radius:6px;overflow:hidden;background:var(--border-subtle)}
+.eg-breakdown li>div>div {height:100%;border-radius:6px;background:var(--round-color)}
+.eg-share-row {display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.eg-share-row button {width:100%;min-height:44px;background:var(--surface-card);color:var(--text-accent-strong);font-size:14px;cursor:pointer;border:1px solid var(--border-subtle);border-radius:13px;font-weight:700;padding:6px}
+.eg-followup button {width:100%;min-height:50px;padding:10px;font-weight:750;border-radius:14px;background:#075b60;color:white;cursor:pointer}
+.eg-followup p {font-size:13px;line-height:1.45;margin-top:8px;color:var(--text-secondary);text-wrap:balance}
+.eg-followup p[role=status] {background:var(--surface-accent-soft);color:var(--text-accent-strong);padding:12px;border-radius:12px;font-size:15px}
+.eg-takeaway .eu-audio {margin-top:6px}
+.eg-takeaway .eu-audio button {background:var(--surface-card)}
+.eg-takeaway .eu-audio [aria-pressed=true] {background:#07383e}
+@media (max-width:480px) {
+  [data-testid=egunero-result] .eg-score {padding:14px 6px}
+  [data-testid=egunero-result] .eg-score p {font-size:58px}
+  [data-testid=egunero-result] .eg-score h1 {font-size:16px}
+  .eg-share-row button {font-size:12px}
+  .eg-breakdown {gap:6px}
+  .eg-breakdown span,.eg-breakdown small {font-size:clamp(10px,2.95vw,12px)}
+  .eg-personal {gap:6px 12px;font-size:12px}
+}

@@ -9,7 +9,7 @@ export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=
   const score=current ? totalEguneroScore(current) : 0;
   const count=current?.scores.length ?? 0;
   const done=count===4 && !current?.reviewing;
-  const started=Boolean(count || current?.hint || current?.guesses.length);
+  const started=Boolean(count || current?.draft || current?.hint || current?.guesses.length);
   const rounds=eu?['Hitza','Gurutzea','Kontsulta','Bikoteak']:['Palabra','Crucigrama','Consulta','Parejas'];
   const dateLabel=new Intl.DateTimeFormat(eu?'eu-ES':'es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'}).format(new Date(date+'T12:00:00Z'));
   return <section className="eg-cover" data-testid="egunero-home" aria-labelledby="eg-name">

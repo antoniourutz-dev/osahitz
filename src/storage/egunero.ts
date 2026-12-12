@@ -10,6 +10,7 @@ export interface EguneroSession {
   skipped?:number[];
   reviewing: boolean;
   recap?: {missed?:string[]; prompt:string; answer:string; terms:{code:string; eu:string}[]};
+  draft?:string;
   guesses: string[];
   hint: boolean;
   crossword: Record<string,string>;
@@ -33,6 +34,7 @@ export function parseEguneroSession(raw: unknown, date: string): EguneroSession 
        terms:r.recap.terms.filter(t=>typeof t?.code==='string'&&typeof t.eu==='string').slice(0,6)}
     : undefined;
   return {
+    ...(!r.scores.length&&typeof r.draft==='string'&&/^[A-Z]{1,5}$/.test(r.draft)?{draft:r.draft}:{}),
     ...(Array.isArray(r.skipped)?{skipped:r.skipped.filter(n=>Number.isInteger(n)&&n>=0&&n<4)}:{}),
     ...(recap?{recap}:{}),
     date,challengeId:r.challengeId,scores:r.scores,reviewing:r.reviewing===true&&r.scores.length>0,

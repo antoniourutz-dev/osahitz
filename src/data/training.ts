@@ -60,11 +60,12 @@ export function buildPractice(corpus:CorpusSnapshot,plan:Training,today:string,m
   const byCode=new Map(all.map(e=>[e.code,e]));
   const due=Object.entries(plan.items).filter(([,v])=>v.due<=today)
     .sort(([,a],[,b])=>a.due.localeCompare(b.due)||b.errors-a.errors).map(([code])=>code);
-  const pending=[...new Set([...misses.filter(k=>plan.items[k]?.last!==today),...due])].filter(code=>byCode.has(code));
+  const todayErrors=[...new Set(misses)].filter(k=>plan.items[k]?.last!==today&&byCode.has(k));
+  const pending=[...new Set([...todayErrors,...due])].filter(code=>byCode.has(code));
   const fresh=selected.filter(e=>!plan.items[e.code]&&!pending.includes(e.code));
   const start=fresh.length?Math.floor(Date.parse(today+'T12:00:00Z')/86400000)%fresh.length:0;
   const codes=[...pending,...fresh.slice(start).map(e=>e.code),...fresh.slice(0,start).map(e=>e.code)].slice(0,5);
-  return {pending:pending.length,entries:codes.map(code=>byCode.get(code)!),path};
+  return {todayErrors:todayErrors.map(k=>byCode.get(k)!),pending:pending.length,entries:codes.map(code=>byCode.get(code)!),path};
 }
 export function sameTerm(input:string,lemma:string){
   const clean=(s:string)=>s.normalize('NFC').trim().toLocaleLowerCase('eu').replace(/[‐‑–]/g,'-').replace(/\s+/g,' ');
