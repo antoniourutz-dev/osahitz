@@ -1,3 +1,4 @@
+import {areas, topics, topicOf, initialFilters, matchingCards, type Filters} from '../data/kontsultaFilters';
 import {BasqueAudio} from './BasqueAudio';
 import { affectedCodes } from '../storage/reviewEvidence';
 import { ActivityPager } from './ActivityPager';
@@ -229,6 +230,9 @@ function StandardGameBoard({
   const phone=usePhoneLayout();
   const keyboardOpen=useKeyboardOpen(phone);
   const [activeTaskId,setActiveTaskId]=useState('');
+  const [filters,setFilters]=useState(initialFilters);
+  // Keep the exercise being corrected visible until the learner moves on.
+  const [filterAnswers,setFilterAnswers]=useState<Record<string,string>>({});
   const taskIds=board.kind==='hitzkodea'?[...board.rows.map(r=>r.code),'TARGET']:board.kind==='kontsulta'?board.cards.map(c=>c.id):board.kind==='osasun_espedientea'?board.tasks.map(t=>t.id):[];
   const consultationSummary=board.kind==='kontsulta'&&activeTaskId==='__summary__';
   const activeTask=taskIds.includes(activeTaskId)?activeTaskId:taskIds[0];
@@ -3296,9 +3300,33 @@ function StandardGameBoard({
       })()}
       {/* Kontsulta: editorially selected turns and distractors, never clinical decisions. */}
       {board.kind === 'kontsulta' && (() => {
-        const index=consultationSummary?board.cards.length:board.cards.findIndex(c=>c.id===activeTask);
-        const correctCount=board.cards.filter(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')).length;
-        const answeredCount=board.cards.filter(c=>Boolean(answers[c.id])).length;
+        const eu=lang==='eu';
+        const cards=matchingCards(board.cards,filters,filterAnswers);
+        const visibleId=cards.some(c=>c.id===activeTask)?activeTask:cards[0]?.id;
+        const change=(next:Filters)=>{
+          const list=matchingCards(board.cards,next,answers);
+          setFilters(next);
+          setFilterAnswers({...answers});
+          setActiveTaskId(list.some(c=>c.id===visibleId)?visibleId:list[0]?.id||'');
+          setLastFeedback(null);
+        };
+        const areaCodes=[...new Set(board.cards.map(c=>c.sourceCode))];
+        const topicCodes=[...new Set(board.cards.map(c=>topicOf(c.scenarioCode)))];
+        const stateLabels:Record<string,string[]>={pending:['Erantzun gabe','Sin responder'],review:['Berrikusteko','Por revisar'],correct:['Zuzenak','Correctas']};
+        const field=(key:keyof Filters,label:string,values:string[],labels:Record<string,string[]>)=>{
+          const name=(v:string)=>labels[v]?.[eu?0:1]||v;
+          const count=(v:string)=>matchingCards(board.cards,{...filters,[key]:v},answers).length;
+          return <label className="block min-w-0 text-xs font-semibold text-[#51646F]">{label}
+            <select data-testid={'kontsulta-'+key} value={filters[key]} onChange={e=>change({...filters,[key]:e.target.value})}
+              className="block mt-1 rounded-xl w-full min-w-0 min-h-11 border border-[#BCDDE0] bg-white px-2 text-sm text-[#1B2A32]">
+              <option value="">{eu?'Guztiak':'Todos'} ({count('')})</option>
+              {values.sort((a,b)=>name(a).localeCompare(name(b),lang)).map(v=><option key={v} value={v} disabled={!count(v)}>{name(v)} ({count(v)})</option>)}
+            </select></label>;
+        };
+        const selected=Boolean(filters.area||filters.topic||filters.state);
+        const index=consultationSummary?cards.length:cards.findIndex(c=>c.id===visibleId);
+        const correctCount=cards.filter(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')).length;
+        const answeredCount=cards.filter(c=>Boolean(answers[c.id])).length;
         const status=(id:string)=>isSingleItemCorrect(game,id,answers[id]||'')?(lang==='eu'?'Zuzena':'Correcta'):answers[id]?(lang==='eu'?'Berrikusteko':'Por revisar'):(lang==='eu'?'Erantzun gabe':'Sin responder');
         const summaryLabel=lang==='eu'?'Laburpena':'Resumen';
         const navigate=(id:string)=>{
@@ -3306,7 +3334,7 @@ function StandardGameBoard({
           setLastFeedback(null);
           requestAnimationFrame(()=>document.querySelector<HTMLElement>('.consultation-workspace')?.focus());
         };
-        const navIds=[...taskIds,'__summary__'];
+        const navIds=[...cards.map(c=>c.id),'__summary__'];
         const renderSpeakerBadge = (role: string) =>
           role === 'professional' ? (
             <span aria-hidden="true" className="w-7 h-7 rounded-full bg-[#0D7A82] text-white text-xs font-extrabold inline-flex items-center justify-center shrink-0">+</span>
@@ -3314,29 +3342,47 @@ function StandardGameBoard({
             <span aria-hidden="true" className="w-7 h-7 rounded-full bg-[#FEF3C7] border border-[#E5C77B] text-[#92400E] text-xs font-extrabold inline-flex items-center justify-center shrink-0">P</span>
           );
         return <div tabIndex={-1} className="consultation-workspace space-y-3">
+          <details className="rounded-xl border border-[#BCDDE0] bg-[#F4FAFA] px-3" data-testid="kontsulta-filters">
+            <summary className="min-h-11 py-3 cursor-pointer text-sm font-bold text-[#095C63]">
+              {eu?'Iragazkiak':'Filtros'} · {cards.length}/{board.cards.length}
+              {filters.area&&' · '+(areas[filters.area]?.[eu?0:1]||filters.area)}
+              {filters.topic&&' · '+topics[filters.topic][eu?0:1]}
+              {filters.state&&' · '+stateLabels[filters.state][eu?0:1]}
+            </summary>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {field('area',eu?'Arloa':'Ámbito',areaCodes,areas)}
+              {field('topic',eu?'Egoera mota':'Tipo de situación',topicCodes,topics)}
+              {field('state',eu?'Egoera':'Estado',Object.keys(stateLabels),stateLabels)}
+            </div>
+            <div className="flex flex-wrap justify-between gap-2 text-sm font-bold text-[#095C63]">
+              <button type="button" className="min-h-11" disabled={!selected} onClick={()=>change(initialFilters)}>{eu?'Garbitu iragazkiak':'Limpiar filtros'}</button>
+              {filters.state&&<button type="button" className="min-h-11" onClick={()=>change(filters)}>{eu?'Eguneratu zerrenda':'Actualizar lista'}</button>}
+            </div>
+          </details>
+          {!cards.length?<button className="min-h-11 text-sm font-bold" type="button" onClick={()=>change(initialFilters)}>{eu?'Ez dago ariketarik. Ikusi guztiak':'Sin ejercicios. Ver todos'}</button>:<>
           <nav aria-label={lang==='eu'?'Ariketen nabigazioa':'Navegación de ejercicios'} className="flex items-center gap-2 min-w-0 max-w-full">
             <button type="button" className="shrink-0 rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={index<=0} onClick={()=>navigate(navIds[index-1])} aria-label={lang==='eu'?'Aurreko ariketa':'Ejercicio anterior'}>←</button>
             <div className="flex-1 min-w-0 overflow-hidden"><select aria-label={lang==='eu'?'Ariketa':'Ejercicio'} className="block min-w-0 w-full max-w-full min-h-11 rounded-xl border border-[#BCDDE0] bg-white p-2 text-sm" value={navIds[index]} onChange={e=>navigate(e.target.value)}>
-              {board.cards.map((c,i)=><option key={c.id} value={c.id}>{i+1}/{board.cards.length} · {lang==='eu'?c.title_eu:c.title_es} · {status(c.id)}</option>)}
+              {cards.map((c,i)=><option key={c.id} value={c.id}>{i+1}/{cards.length} · {lang==='eu'?c.title_eu:c.title_es} · {status(c.id)}</option>)}
               <option value="__summary__">{summaryLabel}</option>
             </select></div>
             <button type="button" className="shrink-0 rounded-xl border border-[#BCDDE0] bg-white min-h-11 min-w-11 disabled:opacity-40" disabled={consultationSummary} onClick={()=>navigate(navIds[index+1])} aria-label={lang==='eu'?'Hurrengo ariketa':'Ejercicio siguiente'}>→</button>
           </nav>
           <div data-testid="kontsulta-progress" className="flex flex-wrap justify-between items-center gap-2 text-sm font-semibold text-[#51646F]">
-            <span>{lang==='eu'?'Erantzunda':'Respondidas'}: {answeredCount}/{board.cards.length} · {lang==='eu'?'Zuzenak':'Correctas'}: {correctCount}/{board.cards.length}</span>
+            <span>{lang==='eu'?'Erantzunda':'Respondidas'}: {answeredCount}/{cards.length} · {lang==='eu'?'Zuzenak':'Correctas'}: {correctCount}/{cards.length}</span>
             {!consultationSummary&&<button type="button" onClick={()=>navigate('__summary__')} className="underline text-[#0D7A82]">{summaryLabel}</button>}
           </div>
           {consultationSummary?<section data-testid="kontsulta-summary" className="rounded-2xl border-2 border-[#DCE2E5] p-4 space-y-3">
             <h3 className="text-lg font-bold">{lang==='eu'?'Saioaren laburpena':'Resumen de la partida'}</h3>
-            <p>{correctCount}/{board.cards.length} {lang==='eu'?'zuzenak':'correctas'} · {answeredCount-correctCount} {lang==='eu'?'berrikusteko':'por revisar'} · {board.cards.length-answeredCount} {lang==='eu'?'erantzun gabe':'sin responder'}</p>
-            <div className="grid gap-2 sm:grid-cols-2">{board.cards.map((c,i)=><button type="button" key={c.id} onClick={()=>navigate(c.id)} className="text-left rounded-lg border border-[#DCE2E5] p-2 min-h-11 hover:border-[#0D7A82]"><strong>{i+1}. {lang==='eu'?c.title_eu:c.title_es}</strong><span className="block text-xs text-[#51646F]">{status(c.id)}</span></button>)}</div>
-          </section>:board.cards.filter(c=>c.id===activeTask).map(card=>{
+            <p>{correctCount}/{cards.length} {lang==='eu'?'zuzenak':'correctas'} · {answeredCount-correctCount} {lang==='eu'?'berrikusteko':'por revisar'} · {cards.length-answeredCount} {lang==='eu'?'erantzun gabe':'sin responder'}</p>
+            <div className="grid gap-2 sm:grid-cols-2">{cards.map((c,i)=><button type="button" key={c.id} onClick={()=>navigate(c.id)} className="text-left rounded-lg border border-[#DCE2E5] p-2 min-h-11 hover:border-[#0D7A82]"><strong>{i+1}. {lang==='eu'?c.title_eu:c.title_es}</strong><span className="block text-xs text-[#51646F]">{status(c.id)}</span></button>)}</div>
+          </section>:cards.filter(c=>c.id===visibleId).map(card=>{
           const idx=index;
           const correct=isSingleItemCorrect(game,card.id,answers[card.id]||'');
           return <section key={card.id} data-testid="kontsulta-card" className={'rounded-2xl border-2 bg-white p-4 sm:p-5 space-y-3 '+(correct?'border-[#15805E]':'border-[#DCE2E5]')}>
             <header className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#0D7A82]">{idx+1}/{board.cards.length} · {lang==='eu'?'Komunikazio-egoera':'Situación comunicativa'}</p>
+                <p className="text-xs font-bold text-[#0D7A82]">{idx+1}/{cards.length} · {lang==='eu'?'Komunikazio-egoera':'Situación comunicativa'}</p>
                 <span className="rounded-full bg-[#FBF7F0] border border-[#E2D9C8] px-2.5 py-0.5 text-[10px] font-semibold text-[#51646F]">{lang==='eu'?'Hizkuntza-ariketa (ez diagnostikoa)':'Práctica lingüística (no diagnóstico)'}</span>
               </div>
               <h3 className="font-display text-lg font-extrabold text-[#1B2A32]">{lang==='eu'?card.title_eu:card.title_es}</h3>
@@ -3370,10 +3416,11 @@ function StandardGameBoard({
               <summary className="font-bold cursor-pointer">{lang==='eu'?'Orain, zure hitzekin':'Ahora, con tus palabras'}</summary>
               <p className="mt-2">{lang==='eu'?'Begiratu pantailatik kanpora eta erantzun ozen. Ondoren, alderatu zure erantzuna ereduarekin.':'Aparta la vista y responde en voz alta. Después compara tu respuesta con el modelo.'}</p>
             </details>}
-            <button type="button" onClick={()=>navigate(navIds[index+1])} className="w-full min-h-11 rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] text-[#0D7A82] font-bold p-3 cursor-pointer hover:bg-[#0D7A82] hover:text-white transition-colors">{index===board.cards.length-1?summaryLabel:(lang==='eu'?'Hurrengo ariketa →':'Siguiente ejercicio →')}</button>
+            <button type="button" onClick={()=>navigate(navIds[index+1])} className="w-full min-h-11 rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] text-[#0D7A82] font-bold p-3 cursor-pointer hover:bg-[#0D7A82] hover:text-white transition-colors">{index===cards.length-1?summaryLabel:(lang==='eu'?'Hurrengo ariketa →':'Siguiente ejercicio →')}</button>
             <p className="text-xs text-[#51646F]"><a href={card.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{card.source}</a> · {card.origin==='literal'?(lang==='eu'?'Literala':'Literal'):(lang==='eu'?'Egokitua':'Adaptado')}</p>
           </section>;
         })}
+          </>}
       </div>;
       })()}
 
