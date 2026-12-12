@@ -188,7 +188,42 @@ const practicePaths:Record<string,string>={
   "servier/respiratory-system/web/lungs.webp": "servier:lungs",
   "servier/urinary-system/web/bladder.webp": "servier:bladder",
   "servier/urinary-system/web/kidney.webp": "servier:kidney",
-  "servier/medical-equipment/web/medical-equipment-s13-id28675.webp": "servier:drive-glucometer"
+  "servier/medical-equipment/web/medical-equipment-s13-id28675.webp": "servier:drive-glucometer",
+  "servier/medical-equipment/web/medical-equipment-s04-id19459.webp": "servier:syringe",
+  "servier/medical-equipment/web/medical-equipment-s04-id19461.webp": "servier:syringe",
+  "servier/medical-equipment/web/medical-equipment-s04-id19463.webp": "servier:syringe",
+  "servier/medical-equipment/web/medical-equipment-s04-id19464.webp": "servier:syringe",
+  "servier/medical-equipment/web/medical-equipment-s04-id19465.webp": "servier:syringe",
+  "servier/medical-equipment/web/medical-equipment-s10-id25603.webp": "servier:drive-tensiometer",
+  "servier/medical-equipment/web/medical-equipment-s10-id25605.webp": "servier:drive-tensiometer",
+  "servier/paraclinical-exams/web/paraclinical-exams-s14-id25603.webp": "healthicons:devices/ultrasound-scanner",
+  "servier/lab-apparatus/web/lab-apparatus-s03-id12290.webp": "healthicons:devices/microscope",
+  "servier/drugs/web/drugs-s14-id22531.webp": "servier:syringe",
+  "servier/drugs/web/drugs-s15-id23555.webp": "servier:syringe",
+  "servier/bones/web/bones-s07-id36866.webp": "servier:drive-skull",
+  "servier/bones/web/bones-s07-id36868.webp": "servier:drive-skull",
+  "servier/bones/web/bones-s08-id37890.webp": "servier:drive-spine",
+  "servier/bones/web/bones-s08-id37891.webp": "servier:drive-spine",
+  "servier/bones/web/bones-s10-id39938.webp": "servier:drive-vertebra",
+  "servier/bones/web/bones-s10-id39939.webp": "servier:drive-vertebra",
+  "servier/bones/web/bones-s10-id39940.webp": "servier:drive-vertebra",
+  "servier/bones/web/bones-s10-id39942.webp": "servier:drive-vertebra",
+  "servier/bones/web/bones-s10-id39943.webp": "servier:drive-vertebra",
+  "servier/bones/web/bones-s11-id40962.webp": "servier:drive-pelvis",
+  "servier/bones/web/bones-s14-id44034.webp": "servier:drive-femur",
+  "servier/digestive-system/web/digestive-system-s05-id14351.webp": "servier:stomach",
+  "servier/digestive-system/web/digestive-system-s13-id22531.webp": "servier:stomach",
+  "servier/digestive-system/web/digestive-system-s13-id22546.webp": "servier:stomach",
+  "servier/digestive-system/web/digestive-system-s17-id26626.webp": "servier:liver",
+  "servier/digestive-system/web/digestive-system-s17-id26627.webp": "servier:liver",
+  "servier/digestive-system/web/digestive-system-s20-id3.webp": "servier:pancreas",
+  "servier/digestive-system/web/digestive-system-s20-id30722.webp": "servier:pancreas",
+  "servier/digestive-system/web/digestive-system-s20-id30725.webp": "servier:pancreas",
+  "servier/digestive-system/web/digestive-system-s22-id17.webp": "servier:pancreas",
+  "servier/urinary-system/web/urinary-system-s05-id32770.webp": "servier:kidney",
+  "servier/urinary-system/web/urinary-system-s05-id32771.webp": "servier:kidney",
+  "servier/heart-physiology/web/heart-physiology-s05-id28675.webp": "servier:heart",
+  "servier/heart-physiology/web/heart-physiology-s08-id31748.webp": "servier:heart"
 };
 async function galleryClient(){
  const config=getStoredOposikConfig();
@@ -224,7 +259,19 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
   }).catch(()=>{if(live)fail(true);});
   return ()=>{live=false};
  },[open,rows,batch,retry]);
- const playable=rows.flatMap(r=>{const c=cards.find(x=>x.id===practicePaths[r.web_path]&&x.practice);return c&&urls[r.web_path]?[{...c,src:urls[r.web_path]}]:[];});
+ const variants=new Map<string,VisualCard[]>();
+ for(const r of rows){
+   const id=practicePaths[r.web_path];
+   if(!id||!urls[r.web_path])continue;
+   const c=cards.find(x=>x.id===id&&x.practice);
+   if(!c)continue;
+   const group=variants.get(c.code)??[];
+   group.push({...c,id:'servier:drive-gallery-'+c.code,src:urls[r.web_path],sourceTitle:r.title_es,sourcePage:'https://smart.servier.com/image-kits-by-category/'});
+   variants.set(c.code,group);
+ }
+ const playable=Array.from(variants.values());
+ const pickVariants=()=>playable.map(group=>group[Math.floor(Math.random()*group.length)]);
+ const imageCount=playable.reduce((total,group)=>total+group.length,0);
  return <section className={panel+' no-print space-y-3'}>
  <button type="button" className={secondary+' w-full justify-between'} aria-expanded={open} onClick={()=>toggle(!open)}><span>{eu?'Servier irudi-galeria':'Galería de ilustraciones Servier'} {rows.length||''}</span>{open?'−':'+'}</button>
  {open&&<>
@@ -234,7 +281,7 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
  <select className="studio-input min-w-0" aria-label={eu?'Bildumako arloa':'Categoría de galería'} value={category} onChange={e=>{filter(e.target.value);go(0)}}><option value="">{eu?'Arlo guztiak':'Todas las categorías'}</option>{Object.entries(galleryNames).map(([k,v])=><option key={k} value={k}>{v[eu?0:1]}</option>)}</select></div>
  <div className="flex flex-wrap gap-2 items-center"><button className={secondary} disabled={!page} onClick={()=>go(page-1)}>← {eu?'Aurrekoa':'Anterior'}</button><span>{visible.length? page+1:0} / {Math.ceil(visible.length/12)} · {visible.length}</span><button className={secondary} disabled={(page+1)*12>=visible.length} onClick={()=>go(page+1)}>{eu?'Hurrengoa':'Siguiente'} →</button></div>
  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{batch.map(r=><button key={r.web_path} className={'rounded-xl border p-2 text-sm '+(zoom===r.web_path?'col-span-full':'')} aria-pressed={zoom===r.web_path} onClick={()=>show(zoom===r.web_path?'':r.web_path)}>{urls[r.web_path]&&<img className={'bg-white object-contain w-full '+(zoom===r.web_path?'h-96':'h-36')} src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}<span lang="es">{r.title_es}</span><strong className="block" lang="eu">{cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu}</strong></button>)}</div>
- {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Selección general para practicar'} ({playable.length})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(playable,m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
+ {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Selección general para practicar'} ({playable.length} {eu?'hitz':'términos'} · {imageCount} {eu?'irudi':'imágenes'})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(pickVariants(),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
  </>}
  </>}</section>
 }
