@@ -210,7 +210,7 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
   return ()=>{live=false};
  },[open,retry]);
  const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const visible=useMemo(()=>rows.filter(r=>(!category||category===r.category)&&normalize(r.title_es+' '+(galleryNames[r.category]||[]).join(' ')+' '+(cards.find(c=>c.id===practicePaths[r.web_path])?.eu||'')).includes(normalize(query.trim()))),[rows,category,query,cards]);
+ const visible=useMemo(()=>rows.filter(r=>(!category||category===r.category)&&normalize(r.title_es+' '+(galleryNames[r.category]||[]).join(' ')+' '+(cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu||'')).includes(normalize(query.trim()))),[rows,category,query,cards]);
  const batch=useMemo(()=>visible.slice(page*12,page*12+12),[visible,page]);
  useEffect(()=>{
   if(!open||!rows.length)return;
@@ -233,8 +233,8 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
  <div className="grid gap-2 sm:grid-cols-2"><input className="studio-input min-w-0" type="search" aria-label={eu?'Bilatu irudiak':'Buscar ilustraciones'} placeholder={eu?'Bilatu irudiak':'Buscar ilustraciones'} value={query} onChange={e=>{search(e.target.value);go(0)}}/>
  <select className="studio-input min-w-0" aria-label={eu?'Bildumako arloa':'Categoría de galería'} value={category} onChange={e=>{filter(e.target.value);go(0)}}><option value="">{eu?'Arlo guztiak':'Todas las categorías'}</option>{Object.entries(galleryNames).map(([k,v])=><option key={k} value={k}>{v[eu?0:1]}</option>)}</select></div>
  <div className="flex flex-wrap gap-2 items-center"><button className={secondary} disabled={!page} onClick={()=>go(page-1)}>← {eu?'Aurrekoa':'Anterior'}</button><span>{visible.length? page+1:0} / {Math.ceil(visible.length/12)} · {visible.length}</span><button className={secondary} disabled={(page+1)*12>=visible.length} onClick={()=>go(page+1)}>{eu?'Hurrengoa':'Siguiente'} →</button></div>
- <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{batch.map(r=><button key={r.web_path} className={'rounded-xl border p-2 text-sm '+(zoom===r.web_path?'col-span-full':'')} aria-pressed={zoom===r.web_path} onClick={()=>show(zoom===r.web_path?'':r.web_path)}>{urls[r.web_path]&&<img className={'bg-white object-contain w-full '+(zoom===r.web_path?'h-96':'h-36')} src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}<span lang="es">{r.title_es}</span><strong className="block" lang="eu">{cards.find(c=>c.id===practicePaths[r.web_path])?.eu}</strong></button>)}</div>
- {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Práctica de toda la galería'} ({playable.length})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(playable,m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
+ <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{batch.map(r=><button key={r.web_path} className={'rounded-xl border p-2 text-sm '+(zoom===r.web_path?'col-span-full':'')} aria-pressed={zoom===r.web_path} onClick={()=>show(zoom===r.web_path?'':r.web_path)}>{urls[r.web_path]&&<img className={'bg-white object-contain w-full '+(zoom===r.web_path?'h-96':'h-36')} src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}<span lang="es">{r.title_es}</span><strong className="block" lang="eu">{cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu}</strong></button>)}</div>
+ {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Selección general para practicar'} ({playable.length})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(playable,m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
  </>}
  </>}</section>
 }
