@@ -210,7 +210,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "colon",
         "id": "bowel-1",
         "number": 1,
-        "x": 29,
+        "x": 11,
         "y": 41,
         "forms": [
           "kolona"
@@ -247,7 +247,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
       {
         "id": "lungs-1",
         "number": 1,
-        "x": 65,
+        "x": 50,
         "y": 21,
         "code": "OS-AUTO3K-3A957D9E0918368A",
         "eu": "trakea",
