@@ -103,6 +103,7 @@ import type { SolvedMetrics } from './components/GameBoardInteractive';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
 
+const EguneroView = lazy(() => import('./components/EguneroView').then((m) => ({ default: m.EguneroView })));
 const GameCatalogView = lazy(() => import('./components/GameCatalogView').then((m) => ({ default: m.GameCatalogView })));
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const GameGeneratorView = lazy(() => import('./components/GameGeneratorView').then((m) => ({ default: m.GameGeneratorView })));
@@ -1141,7 +1142,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 return (
                   <button
                     key={id}
@@ -1200,7 +1201,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
@@ -1316,6 +1317,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
+        {section === 'daily' && <EguneroView lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing} onBack={()=>navigateSection('home')}/>}
         {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
@@ -1598,7 +1600,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
+          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>

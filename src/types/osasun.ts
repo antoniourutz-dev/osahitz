@@ -615,6 +615,7 @@ export interface OposikConnectionConfig {
 
 export type AppSection =
   | 'home'
+  | 'daily'
   | 'catalog'
   | 'progress'
   | 'generator'

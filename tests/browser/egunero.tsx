@@ -1,0 +1,14 @@
+import {createRoot} from 'react-dom/client';
+import App from '../../src/App';
+import {activityFixture} from '../activityFixture';
+import {createEguneroChallenge} from '../../src/data/egunero';
+import '../../src/index.css';
+const corpus=activityFixture();
+const challenge=createEguneroChallenge(corpus);
+// Test-only expected answers. This HTML/TSX is never included in the production build.
+document.body.dataset.eguneroFixture=JSON.stringify({
+  crossword:challenge.crossword.entries.map(e=>e.word),
+  pairs:challenge.pairs.images.map(c=>challenge.pairs.words.findIndex(w=>w.id===c.id)),
+  word:challenge.wordle.word, question:challenge.question.answer
+});
+createRoot(document.getElementById('root')!).render(<App corpusLoader={async()=>({corpus})}/>);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -21,6 +21,8 @@ import { GameMotifIcon } from './GameMotifIcon';
 import { GameThumbnail } from './GameThumbnail';
 import { ProgressBar, SkillBadge } from './ui/OsahitzUI';
 import { dailyWordleMarks, dailyWordleStatus, quickGameCount } from '../utils/learningNavigation';
+
+const EguneroHomeCard = lazy(() => import('./EguneroHomeCard').then(m=>({default:m.EguneroHomeCard})));
 
 const ONBOARDING_KEY = 'osahitz_onboarding_dismissed_v1';
 
@@ -117,6 +119,11 @@ export function HomeView({
       data-user-segment={isReturningUser ? 'returning' : 'new'}
       className="max-w-5xl mx-auto space-y-5 sm:space-y-7 pb-10"
     >
+      {/* Primary challenge: real CTA on first paint while its details load separately. */}
+      <Suspense fallback={<button type="button" onClick={()=>onNavigate('daily')} className="osahitz-hero-daily w-full min-h-48 rounded-3xl font-display text-2xl font-extrabold">Osahitz Egunero · 2–3 min</button>}>
+        <EguneroHomeCard lang={lang} onStart={()=>onNavigate('daily')}/>
+      </Suspense>
+
       {/* Top Learning Header */}
       <section className="space-y-2 pt-1">
         <div className="flex flex-wrap items-center justify-between gap-2 min-h-6">
@@ -150,11 +157,11 @@ export function HomeView({
           )}
         </div>
 
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1B2A32]">
+        <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1B2A32]">
           {isReturningUser
             ? eu ? 'Jarrai dezagun gaurko pausoarekin' : 'Seguimos con tu pausa de hoy'
             : eu ? 'Zer landuko dugu gaur?' : '¿Qué practicamos hoy?'}
-        </h1>
+        </h2>
         <p className="max-w-2xl text-sm sm:text-base text-[#51646F]">
           {isReturningUser
             ? eu
@@ -194,10 +201,10 @@ export function HomeView({
         )}
       </section>
 
-      {/* 1. Primary Daily Recommended Activity — immediately above the fold on mobile & desktop */}
+      {/* Standalone daily word remains playable independently. */}
       <section
         data-testid="daily-feature"
-        className="osahitz-hero-daily rounded-3xl px-4 py-4 sm:px-7 sm:py-6 flex items-center justify-between gap-3 sm:gap-8"
+        className="rounded-2xl border border-[#BCDDE0] bg-white px-4 py-4 sm:px-5 sm:py-4 flex items-center justify-between gap-3 sm:gap-8"
       >
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">

@@ -10,7 +10,7 @@ export interface ParsedAppRoute {
   query?: string;
 }
 
-const PUBLIC_URL_SECTIONS: readonly AppSection[] = ['home', 'catalog', 'dictionary', 'visual', 'progress', 'play'];
+const PUBLIC_URL_SECTIONS: readonly AppSection[] = ['home', 'daily', 'catalog', 'dictionary', 'visual', 'progress', 'play'];
 const VALID_VISUAL_MODES: readonly VisualTabMode[] = ['dictionary', 'identify', 'pairs', 'crossword', 'sheets', 'atlas'];
 
 export function parseAppRouteFromSearch(search: string): ParsedAppRoute | null {
