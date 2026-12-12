@@ -102,7 +102,7 @@ function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTer
  const [query,setQuery]=useState(initialQuery),[page,setPage]=useState(0),[detail,setDetail]=useState<string|null|false>(null);
  const [only,setOnly]=useState(false);
  const filtered=useMemo(()=>searchVisualCards(only?practiceVisualCards(cards):cards,query,'all').sort((a,b)=>a.eu.localeCompare(b.eu,'eu')),[cards,query,only]);
- const pages=Math.max(1,Math.ceil(filtered.length/18)),current=Math.min(page,pages-1),active=detail===false?undefined:(filtered.find(c=>c.id===detail)||(initialQuery&&filtered.length===1?filtered[0]:undefined));
+ const pages=Math.max(1,Math.ceil(filtered.length/18)),current=Math.min(page,pages-1),active=detail===false?undefined:(filtered.find(c=>c.id===detail)||(initialQuery&&query===initialQuery&&(filtered.length===1||initialQuery.startsWith('"'))?(filtered.find(c=>c.code)||filtered[0]):undefined));
  const batch=filtered.slice(current*18,current*18+18);
  const playable=filtered.filter(c=>c.practice&&c.id.startsWith(remotePrefix));
  const paths=[...new Set([...batch,...playable,...(active?[active]:[])].filter(c=>c.id.startsWith(remotePrefix)).map(c=>c.id.slice(remotePrefix.length)))];
