@@ -165,7 +165,31 @@ function Sheets({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boole
 import { getStoredOposikConfig } from '../data/oposikAdapter';
 type GalleryRow={web_path:string;title_es:string;category:string};
 const galleryNames:Record<string,string[]> = {"bone-fractures":["Hausturak","Fracturas"],"bone-structure":["Hezur-egitura","Estructura ósea"],"bones":["Hezurrak","Huesos"],"digestive-system":["Digestio-aparatua","Aparato digestivo"],"drugs":["Sendagaiak","Medicamentos"],"emergency-equipment":["Larrialdiak","Emergencias"],"heart-pathophysiology":["Bihotzeko gaixotasunak","Patología cardíaca"],"heart-physiology":["Bihotza","Fisiología cardíaca"],"lab-apparatus":["Laborategia","Laboratorio"],"medical-acts":["Prozedurak","Procedimientos"],"medical-equipment":["Tresneria","Instrumental"],"muscles":["Muskuluak","Músculos"],"nervous-system":["Nerbio-sistema","Sistema nervioso"],"neural-cells":["Nerbio-zelulak","Células nerviosas"],"paraclinical-exams":["Probak","Pruebas diagnósticas"],"respiratory-system":["Arnas aparatua","Aparato respiratorio"],"urinary-system":["Gernu-aparatua","Aparato urinario"]};
-const practicePaths:Record<string,string>={"servier/medical-equipment/web/medical-equipment-s09-id24581.webp":"servier:drive-perfusion","servier/medical-equipment/web/medical-equipment-s22-id37891.webp":"servier:drive-crutch","servier/medical-equipment/web/medical-equipment-s23-id38916.webp":"servier:drive-wheelchair","servier/bones/web/bones-s07-id36867.webp":"servier:drive-skull","servier/bones/web/bones-s08-id37892.webp":"servier:drive-spine","servier/medical-equipment/web/medical-equipment-s21-id36867.webp":"servier:drive-compression-stocking","servier/medical-equipment/web/medical-equipment-s23-id38915.webp":"servier:drive-walker","servier/bones/web/bones-s10-id39941.webp":"servier:drive-vertebra","servier/bones/web/bones-s11-id40963.webp":"servier:drive-pelvis","servier/bones/web/bones-s14-id44035.webp":"servier:drive-femur","servier/bones/web/bones-s15-id45058.webp":"servier:drive-knee","servier/bones/web/bones-s17-id47106.webp":"servier:drive-elbow","servier/muscles/web/muscles-s04-id10243.webp":"servier:drive-muscle","servier/muscles/web/muscles-s08-id17411.webp":"servier:drive-smooth-muscle","servier/bone-structure/web/bone-structure-s12-id43010.webp":"servier:drive-trabecular-bone"};
+const practicePaths:Record<string,string>={
+  "servier/medical-equipment/web/medical-equipment-s09-id24581.webp": "servier:drive-perfusion",
+  "servier/medical-equipment/web/medical-equipment-s22-id37891.webp": "servier:drive-crutch",
+  "servier/medical-equipment/web/medical-equipment-s23-id38916.webp": "servier:drive-wheelchair",
+  "servier/bones/web/bones-s07-id36867.webp": "servier:drive-skull",
+  "servier/bones/web/bones-s08-id37892.webp": "servier:drive-spine",
+  "servier/medical-equipment/web/medical-equipment-s21-id36867.webp": "servier:drive-compression-stocking",
+  "servier/medical-equipment/web/medical-equipment-s23-id38915.webp": "servier:drive-walker",
+  "servier/bones/web/bones-s10-id39941.webp": "servier:drive-vertebra",
+  "servier/bones/web/bones-s11-id40963.webp": "servier:drive-pelvis",
+  "servier/bones/web/bones-s14-id44035.webp": "servier:drive-femur",
+  "servier/bones/web/bones-s15-id45058.webp": "servier:drive-knee",
+  "servier/bones/web/bones-s17-id47106.webp": "servier:drive-elbow",
+  "servier/muscles/web/muscles-s04-id10243.webp": "servier:drive-muscle",
+  "servier/muscles/web/muscles-s08-id17411.webp": "servier:drive-smooth-muscle",
+  "servier/bone-structure/web/bone-structure-s12-id43010.webp": "servier:drive-trabecular-bone",
+  "servier/heart-physiology/web/heart.webp": "servier:heart",
+  "servier/medical-equipment/web/syringe.webp": "servier:syringe",
+  "servier/medical-equipment/web/tensiometer.webp": "servier:drive-tensiometer",
+  "servier/medical-equipment/web/thermometer.webp": "servier:drive-thermometer",
+  "servier/respiratory-system/web/lungs.webp": "servier:lungs",
+  "servier/urinary-system/web/bladder.webp": "servier:bladder",
+  "servier/urinary-system/web/kidney.webp": "servier:kidney",
+  "servier/medical-equipment/web/medical-equipment-s13-id28675.webp": "servier:drive-glucometer"
+};
 async function galleryClient(){
  const config=getStoredOposikConfig();
  if(!config)throw Error('offline');
@@ -186,7 +210,7 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
   return ()=>{live=false};
  },[open,retry]);
  const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const visible=useMemo(()=>rows.filter(r=>(!category||category===r.category)&&normalize(r.title_es+' '+(galleryNames[r.category]||[]).join(' ')+' '+(cards.find(c=>c.id===practicePaths[r.web_path])?.eu||'')).includes(normalize(query.trim()))),[rows,category,query,cards]);
+ const visible=useMemo(()=>rows.filter(r=>(!category||category===r.category)&&normalize(r.title_es+' '+(galleryNames[r.category]||[]).join(' ')+' '+(cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu||'')).includes(normalize(query.trim()))),[rows,category,query,cards]);
  const batch=useMemo(()=>visible.slice(page*12,page*12+12),[visible,page]);
  useEffect(()=>{
   if(!open||!rows.length)return;
@@ -209,8 +233,8 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
  <div className="grid gap-2 sm:grid-cols-2"><input className="studio-input min-w-0" type="search" aria-label={eu?'Bilatu irudiak':'Buscar ilustraciones'} placeholder={eu?'Bilatu irudiak':'Buscar ilustraciones'} value={query} onChange={e=>{search(e.target.value);go(0)}}/>
  <select className="studio-input min-w-0" aria-label={eu?'Bildumako arloa':'Categoría de galería'} value={category} onChange={e=>{filter(e.target.value);go(0)}}><option value="">{eu?'Arlo guztiak':'Todas las categorías'}</option>{Object.entries(galleryNames).map(([k,v])=><option key={k} value={k}>{v[eu?0:1]}</option>)}</select></div>
  <div className="flex flex-wrap gap-2 items-center"><button className={secondary} disabled={!page} onClick={()=>go(page-1)}>← {eu?'Aurrekoa':'Anterior'}</button><span>{visible.length? page+1:0} / {Math.ceil(visible.length/12)} · {visible.length}</span><button className={secondary} disabled={(page+1)*12>=visible.length} onClick={()=>go(page+1)}>{eu?'Hurrengoa':'Siguiente'} →</button></div>
- <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{batch.map(r=><button key={r.web_path} className={'rounded-xl border p-2 text-sm '+(zoom===r.web_path?'col-span-full':'')} aria-pressed={zoom===r.web_path} onClick={()=>show(zoom===r.web_path?'':r.web_path)}>{urls[r.web_path]&&<img className={'bg-white object-contain w-full '+(zoom===r.web_path?'h-96':'h-36')} src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}<span lang="es">{r.title_es}</span></button>)}</div>
- {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Praktikatzeko bilduma':'Selección para practicar'} ({playable.length})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(playable,m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
+ <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{batch.map(r=><button key={r.web_path} className={'rounded-xl border p-2 text-sm '+(zoom===r.web_path?'col-span-full':'')} aria-pressed={zoom===r.web_path} onClick={()=>show(zoom===r.web_path?'':r.web_path)}>{urls[r.web_path]&&<img className={'bg-white object-contain w-full '+(zoom===r.web_path?'h-96':'h-36')} src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}<span lang="es">{r.title_es}</span><strong className="block" lang="eu">{cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu}</strong></button>)}</div>
+ {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Selección general para practicar'} ({playable.length})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(playable,m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
  </>}
  </>}</section>
 }
