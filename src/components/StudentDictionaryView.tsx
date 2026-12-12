@@ -1,3 +1,5 @@
+import {Training} from './Training';
+import {practiceEligible} from '../data/training';
 import { publicSourceText } from '../utils/publicText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Image, Search, SlidersHorizontal, X } from 'lucide-react';
@@ -21,6 +23,7 @@ interface Props {
   excludedCodes?: string[];
   initialEntryCode?: string;
   initialQuery?: string;
+  onReturnDaily?:()=>void;
 }
 
 function ResourceGroup({ items, eu, kind }: { items: DictionaryResource[]; eu: boolean; kind: 'examples' | 'collocations' }) {
@@ -39,7 +42,7 @@ function ResourceGroup({ items, eu, kind }: { items: DictionaryResource[]; eu: b
   </details>;
 }
 
-export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual, onOpenVisualTerm, onPracticeEntry, excludedCodes = [], initialEntryCode, initialQuery }: Props) {
+export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual, onOpenVisualTerm, onPracticeEntry, excludedCodes = [], initialEntryCode, initialQuery, onReturnDaily }: Props) {
   const eu = lang === 'eu';
   const [focusedEntryCode, setFocusedEntryCode] = useState(initialEntryCode);
   const [query, setQuery] = useState(() => corpus.entries.find(e => e.code === initialEntryCode)?.lemma_eu || initialQuery || '');
@@ -92,6 +95,12 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   }), [corpus, query, specialty, searchLanguage, page, onlySaved, savedCodes, focusedEntryCode, restrictCodes, sortOrder]);
   const savedSet = useMemo(() => new Set(savedCodes), [savedCodes]);
   const shown = result.items;
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [practicing,setPracticing]=useState(false);
+  const eligibleCodes=useMemo(()=>new Set(filterEligibleEntries(corpus,{excludedCodes,allowProvisionalSpecialties:false}).entries.map(e=>e.code)),[corpus,excludedCodes]);
+  const selection=useMemo(()=>{
+    return shown.map(item=>item.entry).filter(e=>eligibleCodes.has(e.code)&&practiceEligible(e)).slice(0,5);
+  },[eligibleCodes,shown]);
   const pages = result.totalPages;
   const currentPage = result.page;
   const total = result.total;
@@ -116,6 +125,8 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
 
   return (
     <div data-testid="student-dictionary" className="space-y-3 sm:space-y-4 pb-12">
+      {onReturnDaily&&<button className="lex-back" type="button" onClick={onReturnDaily}><ChevronLeft size={17}/>{eu?'Itzuli Egunerora':'Volver a Egunero'}</button>}
+      <div className="lex-head">
       <header className="flex flex-wrap items-center gap-2 min-w-0">
         <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-[#0D7A82]" aria-hidden="true"/>
         <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Osasun Hiztegia':'Diccionario sanitario'}</h1>
@@ -141,6 +152,11 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
         </div>
         <p id="lexiko-search-help" className="sr-only">{eu?'Bilatu euskaraz eta gaztelaniaz. Erabili iragazkiak hizkuntza edo arloa hautatzeko; * eta ? komodinak onartzen dira.':'Busca en euskera y castellano. Usa filtros para elegir idioma o especialidad; se admiten los comodines * y ?.'}</p>
 
+        <div className="lex-shortcuts">
+          <button type="button" aria-pressed={onlySaved} onClick={()=>setOnlySaved(v=>!v)}><Bookmark size={15}/>{eu?'Gordetakoak':'Guardadas'}</button>
+          <button type="button" aria-pressed={onlyVisual} onClick={()=>setOnlyVisual(v=>!v)}><Image size={15}/>{eu?'Irudidunak':'Con imagen'}</button>
+          <button type="button" aria-pressed={onlyEnriched} onClick={()=>setOnlyEnriched(v=>!v)}>{eu?'Erabilera':'En contexto'}</button>
+        </div>
         <div id="dictionary-filters" data-testid="dictionary-filters" hidden={!filtersOpen} className="rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold">{eu?'Bilaketa zehaztu':'Afinar búsqueda'}</h2>
@@ -195,17 +211,22 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
           </div>
           <button type="button" onClick={()=>onPracticeSpecialty([specialty])} className="text-xs text-[#0D7A82] font-semibold min-h-11 hover:underline cursor-pointer">{eu?'Arlo honekin gurutzegrama sortu':'Crear crucigrama de este ámbito'} →</button>
         </div>
-        {filterCount>0&&<div data-testid="dictionary-active-filters" className="flex flex-wrap gap-1.5 text-xs">
+        {(specialty!=='all'||searchLanguage!=='both'||sortOrder!=='relevance')&&<div data-testid="dictionary-active-filters" className="flex flex-wrap gap-1.5 text-xs">
           {specialty!=='all'&&<button type="button" onClick={()=>setSpecialty('all')} className="max-w-full min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 py-1 flex gap-1 items-center text-left" aria-label={(eu?'Arloa kendu: ':'Quitar ámbito: ')+scopeLabel(specialty,corpus,lang)}><span className="min-w-0 break-words">{scopeLabel(specialty,corpus,lang)}</span><X className="w-3.5 h-3.5 shrink-0" aria-hidden="true"/></button>}
           {searchLanguage!=='both'&&<button type="button" onClick={()=>setSearchLanguage('both')} aria-label={eu?'Hizkuntza-iragazkia kendu':'Quitar filtro de idioma'} className="min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 flex gap-1 items-center">{searchLanguage.toUpperCase()}<X className="w-3.5 h-3.5" aria-hidden="true"/></button>}
           {sortOrder!=='relevance'&&<button type="button" onClick={()=>setSortOrder('relevance')} aria-label={eu?'Ordena berrezarri':'Restablecer orden'} className="min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 flex gap-1 items-center">{sortOrder==='az'?'A→Z':'Z→A'}<X className="w-3.5 h-3.5" aria-hidden="true"/></button>}
-          {onlySaved&&<button type="button" onClick={()=>setOnlySaved(false)} aria-label={eu?'Gordetakoen iragazkia kendu':'Quitar filtro de guardadas'} className="min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 flex gap-1 items-center">{eu?'Gordetakoak':'Guardadas'}<X className="w-3.5 h-3.5" aria-hidden="true"/></button>}
-          {onlyVisual&&<button type="button" onClick={()=>setOnlyVisual(false)} aria-label={eu?'Irudien iragazkia kendu':'Quitar filtro de ilustración'} className="min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 flex gap-1 items-center">{eu?'Irudidunak':'Con ilustración'}<X className="w-3.5 h-3.5" aria-hidden="true"/></button>}
-          {onlyEnriched&&<button type="button" onClick={()=>setOnlyEnriched(false)} aria-label={eu?'Adibideen iragazkia kendu':'Quitar filtro de ejemplos'} className="min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 flex gap-1 items-center">{eu?'Adibidedunak':'Con ejemplos'}<X className="w-3.5 h-3.5" aria-hidden="true"/></button>}
         </div>}
       </section>
+      </div>
+      <dialog ref={dialog} className="lex-practice" aria-label={eu?'Hiztegiko praktika':'Práctica del diccionario'} onClose={()=>setPracticing(false)}>
+        <button type="button" className="lex-back" onClick={()=>dialog.current?.close()}><ChevronLeft size={17}/>{eu?'Itzuli emaitzetara':'Volver a los resultados'}</button>
+        {practicing&&<Training lang={lang} corpus={corpus} session={null} selection={selection}/>}
+      </dialog>
       <div ref={resultsRef} data-testid="dictionary-results-count" className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#51646F]">
         <p role="status" aria-live="polite" className="font-semibold tabular-nums">{total.toLocaleString(lang==='eu'?'eu-ES':'es-ES')} {eu?'emaitza':'resultados'} {corpus.sourceMode==='demo'?'· DEMO':''}</p>
+        {!!selection.length&&<button type="button" className="lex-start" data-testid="practice-results" onClick={()=>{setPracticing(true);dialog.current?.showModal();}}>
+          {eu?'Praktikatu':'Practicar'} · {selection.length} <ChevronRight size={16}/>
+        </button>}
         {query&&filterCount>0&&<button type="button" onClick={resetFilters} className="text-xs font-bold text-[#0D7A82] min-h-8 cursor-pointer">{eu?'Garbitu dena':'Limpiar todo'}</button>}
       </div>
       {corpus.sourceMode==='demo'&&<p role="status" className="text-xs text-[#92400E]">{eu?'Erakustaldi-datuak':'Datos de demostración'} · {eu?'Konektatu hiztegi osoa ikusteko.':'Conecta para ver el diccionario completo.'}</p>}

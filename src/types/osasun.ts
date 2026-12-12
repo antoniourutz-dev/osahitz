@@ -497,7 +497,7 @@ export interface HitzLoturakBoard {
 }
 export interface KontsultaBoard {
   kind: 'kontsulta';
-  cards: { id:string; scenarioCode:string; specialtyCode:string; title_eu:string; title_es:string; context_eu:string; context_es:string; level:string; objective_eu:string; objective_es:string; turns:KontsultaTurn[]; target_speaker_eu:string; target_speaker_es:string; prompt_eu:string; prompt_es:string; message_es:string; answer:string; options:string[]; explanation_eu:string; explanation_es:string; sourceCode:string; sourceUrl:string; source:string; origin:KontsultaScenario['origin'] }[];
+  cards: { id:string; scenarioCode:string; entryCodes?:string[]; specialtyCode:string; title_eu:string; title_es:string; context_eu:string; context_es:string; level:string; objective_eu:string; objective_es:string; turns:KontsultaTurn[]; target_speaker_eu:string; target_speaker_es:string; prompt_eu:string; prompt_es:string; message_es:string; answer:string; options:string[]; explanation_eu:string; explanation_es:string; sourceCode:string; sourceUrl:string; source:string; origin:KontsultaScenario['origin'] }[];
 }
 
 export interface KorapiloBoard {
@@ -615,6 +615,7 @@ export interface OposikConnectionConfig {
 
 export type AppSection =
   | 'home'
+  | 'daily'
   | 'catalog'
   | 'progress'
   | 'generator'

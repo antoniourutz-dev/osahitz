@@ -1,3 +1,9 @@
+import {Training} from './Training';
+import {LeagueAccess} from './LeagueAccess';
+import {Collection} from './EguneroRewards';
+import { EguneroHistory } from './EguneroHomeCard';
+import { useEguneroHistory } from './useEguneroHistory';
+import { practiceDates } from '../storage/egunero';
 import { useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -45,6 +51,7 @@ const SPECIALTY_EMBLEM: Record<string, { icon: typeof HeartPulse; accent: string
 };
 
 interface Props {
+  practiceCorpus?:import("../types/osasun").CorpusSnapshot; excluded?:string[];
   lang: UILang;
   progress: PlayerProgress;
   discoveredWords: DiscoveredWordRecord[];
@@ -60,12 +67,13 @@ interface Props {
   onChangeWeeklyGoal?: (next: WeeklyGoalConfig) => void;
   onExportBackup?: () => void | Promise<void>;
   onImportBackup?: (rawJson: string) => { ok: boolean; message: string } | Promise<{ ok: boolean; message: string }>;
+  onEgunero?: () => void;
   onStartDailyChallenge: () => void;
   onPracticeDiscoveredWords: (onlyDifficult?: boolean) => void;
   onStartSpacedReview?: () => void;
   onToggleWordDifficult: (code: string) => void;
 }
-export function ProgressView({
+export function ProgressView({practiceCorpus,excluded,
   lang,
   progress,
   discoveredWords,
@@ -81,6 +89,7 @@ export function ProgressView({
   onChangeWeeklyGoal,
   onExportBackup,
   onImportBackup,
+  onEgunero,
   onStartDailyChallenge,
   onPracticeDiscoveredWords,
   onStartSpacedReview,
@@ -94,12 +103,14 @@ export function ProgressView({
   const [backupNotice,setBackupNotice]=useState<{ok:boolean;text:string}|null>(null);
   const fileInputRef=useRef<HTMLInputElement>(null);
   const difficultCount=discoveredWords.filter(w=>w.difficult).length;
-  const activityDays=buildLast30DaysActivity(progress.playedDates||[]);
+  const daily=useEguneroHistory();
+  const dates=useMemo(()=>practiceDates(progress.playedDates||[],daily.dates),[progress.playedDates,daily.dates]);
+  const activityDays=buildLast30DaysActivity(dates);
   const achievements=evaluatePlayerAchievements(progress);
   const unlockedAchievements=achievements.filter(a=>a.unlocked).length;
   const rank=getPlayerRank(progress.totalPoints);
   const reviewSummary=useMemo(()=>evaluateSpacedReview(srsStore,discoveredWords),[srsStore,discoveredWords]);
-  const weeklySummary=useMemo(()=>evaluateWeeklyGoal(progress.playedDates||[],weeklyGoal.targetDays),[progress.playedDates,weeklyGoal.targetDays]);
+  const weeklySummary=useMemo(()=>evaluateWeeklyGoal(dates,weeklyGoal.targetDays,daily.date),[dates,weeklyGoal.targetDays,daily.date]);
   const specialtyCollections=useMemo(()=>evaluateSpecialtyCollections(discoveredWords),[discoveredWords]);
   const missions=useMemo(()=>evaluateLearningMissions({progress,discoveredWords,reviewSummary,hasConsultations}),[progress,discoveredWords,reviewSummary,hasConsultations]);
   const telemetrySummary=useMemo(()=>telemetry?summarizeLearningTelemetry(telemetry):null,[telemetry]);
@@ -126,6 +137,10 @@ export function ProgressView({
       <p className="text-sm text-[#51646F]">{eu?'Finkatutako hiztegia, errepasoak, misioak eta osasun-pasaportea.':'Tu vocabulario consolidado, repasos pendientes, misiones opcionales y pasaporte sanitario.'}</p>
     </header>
 
+    {onEgunero&&<EguneroHistory snapshot={daily} lang={lang} onStart={onEgunero}/>}
+    <LeagueAccess lang={lang} result={daily.current}/>
+    {practiceCorpus&&<Training lang={lang} corpus={practiceCorpus} session={daily.current} excluded={excluded}/>}
+    <Collection lang={lang} stats={daily}/>
     {/* 1. Primary Visual Mastery Overview: Consolidated Vocabulary & 4-stage evidence */}
     <section data-testid="vocabulary-mastery-visual" className="rounded-3xl border-2 border-[#BCDDE0] bg-white p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -139,8 +154,8 @@ export function ProgressView({
           </h2>
           <p className="text-xs text-[#51646F]">
             {eu
-              ? 'Hitza ez da ikasitzat jotzen behin ikusteagatik: hainbat tartetan zuzen gogoratzean finkatzen da.'
-              : 'Una palabra no cuenta como consolidada por aparecer una vez: avanza cuando la recuerdas en distintos intervalos.'}
+              ? 'Hitzak finkatzeko, gogoratu laguntzarik gabe, errepasoa dagokienean. Aurreko jarduera gordeta dago.'
+              : 'Para consolidar una palabra, recuérdala sin ayuda cuando toque repasarla. Conservamos la actividad anterior y volvemos a comprobar los intervalos.'}
           </p>
         </div>
         <div className="rounded-2xl bg-[#FBF7F0] border border-[#E2D9C8] px-3.5 py-2.5 text-right shrink-0">
@@ -349,7 +364,9 @@ export function ProgressView({
           : 'Pausar un día no borra tus puntos ni tus palabras consolidadas. Adapta el objetivo a tu ritmo.'}
       </p>
     </section>
-      <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
+      <details className="progress-fold">
+        <summary>{eu?'Egutegia, lorpenak eta hitzak':'Calendario, logros y palabras'}</summary>
+        <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#F1E8D8]">
           <div className="space-y-1">
             <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
@@ -678,9 +695,12 @@ export function ProgressView({
           </div>
         )}
       </section>
+      </details>
 
       {/* Visual Healthcare Specialty Passport */}
-      <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3.5">
+      <details className="progress-fold">
+        <summary>{eu?'Espezialitateak':'Especialidades'}</summary>
+        <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3.5">
         <div className="space-y-0.5">
           <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
             {eu ? 'Osasun-pasaportea · Espezialitateak' : 'Pasaporte sanitario · Especialidades'}
@@ -745,6 +765,7 @@ export function ProgressView({
           })}
         </div>
       </section>
+      </details>
 
       {/* Privacy-Respecting Local Learning Indicators (aggregate counts only, zero PII) */}
       {telemetrySummary && (
@@ -808,6 +829,8 @@ export function ProgressView({
 
       {/* Local Progress Backup & Cross-Device Portability (No Account Required) */}
       {(onExportBackup || onImportBackup) && (
+        <details className="progress-fold">
+        <summary>{eu?'Datuak eta hobespenak':'Datos y preferencias'}</summary>
         <section data-testid="progress-backup-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
           <div className="space-y-0.5">
             <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
@@ -926,6 +949,7 @@ export function ProgressView({
             </p>
           )}
         </section>
+      </details>
       )}
   </div>;
 }

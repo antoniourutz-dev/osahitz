@@ -61,8 +61,8 @@ test('SRS classifies 4 mastery stages cleanly and ICS reminder generates valid R
     {
       A: { code: 'A', box: 0, successCount: 0, lapseCount: 1, lastReviewedDate: '2026-12-09', nextReviewDate: '2026-12-09' },
       B: { code: 'B', box: 1, successCount: 1, lapseCount: 0, lastReviewedDate: '2026-12-09', nextReviewDate: '2026-12-10' },
-      C: { code: 'C', box: 2, successCount: 2, lapseCount: 0, lastReviewedDate: '2026-12-09', nextReviewDate: '2026-12-12' },
-      D: { code: 'D', box: 4, successCount: 4, lapseCount: 0, lastReviewedDate: '2026-12-09', nextReviewDate: '2026-12-23' },
+      C: { code: 'C', verifiedSpacing: true, box: 2, successCount: 2, lapseCount: 0, lastReviewedDate: '2026-12-09', nextReviewDate: '2026-12-12' },
+      D: { code: 'D', verifiedSpacing: true, box: 4, successCount: 4, lapseCount: 0, lastReviewedDate: '2026-12-09', nextReviewDate: '2026-12-23' },
     },
     [
       { code: 'A', lemma_eu: 'a', meaning_es: 'a', definition_eu: 'a', specialty: 'cardiologia', lastSeenDate: '2026-12-09', timesSolved: 1, difficult: true },

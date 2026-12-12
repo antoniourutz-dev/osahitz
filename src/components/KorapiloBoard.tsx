@@ -59,7 +59,13 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
     if(!solved||reported.current)return;reported.current=true;
     playVictoryFanfare(soundEnabled);
     try{setRecords(recordKorapilo(game.id,elapsedSec,hintsUsed));}catch{setStorageError(t('Ezin izan da marka gorde nabigatzaile honetan.','No se ha podido guardar la marca en este navegador.'));}
-    onSolved?.({elapsedSec,hintsUsed,maxCombo:0,blitzMode:false});
+    const assistedCodes=board.slots.flatMap(slot=>{
+      if(!slot.sourceCode) return [];
+      const hintId=game.clues.find(c=>c.sourceCode===slot.sourceCode)?.id;
+      const helped=answers['hint:image:'+hintId] || slot.cells.some(id=>answers['hint:letter:'+id]);
+      return helped?[slot.sourceCode]:[];
+    });
+    onSolved?.({elapsedSec,hintsUsed,assistedCodes,maxCombo:0,blitzMode:false});
   },[solved,elapsedSec,hintsUsed,onSolved,soundEnabled]);
   function focus(id:string){setSelected(id);refs.current.get(id)?.focus({preventScroll:true});}
   function resolveActiveSlotForCell(id:string){

@@ -6,6 +6,7 @@ export interface GameDraft {
   phraseBankSelections?: Record<string, string[]>;
   mazeTrailOrder?: string[];
   elapsedSec: number;
+  assistedCodes?: string[];
   hintsUsed: number;
   updatedAt: number;
 }

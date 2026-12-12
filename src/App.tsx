@@ -1,3 +1,4 @@
+import type { DailyEvidence } from './data/egunero';
 import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -103,6 +104,7 @@ import type { SolvedMetrics } from './components/GameBoardInteractive';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
 
+const EguneroView = lazy(() => import('./components/EguneroView').then((m) => ({ default: m.EguneroView })));
 const GameCatalogView = lazy(() => import('./components/GameCatalogView').then((m) => ({ default: m.GameCatalogView })));
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const GameGeneratorView = lazy(() => import('./components/GameGeneratorView').then((m) => ({ default: m.GameGeneratorView })));
@@ -207,6 +209,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
+  const [homeSearch,setHomeSearch]=useState('');
+  const [fromDaily,setFromDaily]=useState(false);
   const [dictionaryFocusCode, setDictionaryFocusCode] = useState<string | undefined>();
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
 
@@ -565,46 +569,48 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       }
     }
 
-    // Automatically log mastered vocabulary entries into the player's collectible Word Album
-    const today = getTodayIsoDate();
-    const newlyFound = extractDiscoveredWordsFromGame(game, corpus, today);
-    if (newlyFound.length > 0) {
-      const merged = mergeDiscoveredWords(discoveredWords, newlyFound);
-      try {
-        saveDiscoveredWords(merged);
-        setDiscoveredWords(merged);
-      } catch (error) {
-        setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum de palabras.');
+    if (!result.alreadyCounted) {
+      // Automatically log mastered vocabulary entries into the player's collectible Word Album
+      const today = getTodayIsoDate();
+      const newlyFound = extractDiscoveredWordsFromGame(game, corpus, today);
+      if (newlyFound.length > 0) {
+        const merged = mergeDiscoveredWords(discoveredWords, newlyFound);
+        try {
+          saveDiscoveredWords(merged);
+          setDiscoveredWords(merged);
+        } catch (error) {
+          setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar el álbum de palabras.');
+        }
       }
-    }
 
-    const reviewedCodes = newlyFound.length > 0
-      ? newlyFound.map((w) => w.code)
-      : game.sourceTerms.map((term) => term.code);
-    if (reviewedCodes.length > 0) {
-      const recalledDelta = metrics.hintsUsed === 0
-        ? reviewedCodes.filter((code) => {
-            const card = srsStore[code];
-            return Boolean(card && card.lastReviewedDate && card.lastReviewedDate < today);
-          }).length
-        : 0;
-      const nextSrs = recordGameReviewInSrs(srsStore, reviewedCodes, {
-        hintsUsed: metrics.hintsUsed,
-        todayStr: today,
-      });
-      saveSrsStore(nextSrs);
-      setSrsStore(nextSrs);
-      setTelemetry((prev) => {
-        const next = recordGameCompletionEvent(prev, game.gameType, { recalledAfterIntervalDelta: recalledDelta });
-        saveLearningTelemetry(next);
-        return next;
-      });
-    } else {
-      setTelemetry((prev) => {
-        const next = recordGameCompletionEvent(prev, game.gameType);
-        saveLearningTelemetry(next);
-        return next;
-      });
+      const reviewedCodes = newlyFound.length > 0
+        ? newlyFound.map((w) => w.code)
+        : game.sourceTerms.map((term) => term.code);
+      if (reviewedCodes.length > 0) {
+        const nextSrs = recordGameReviewInSrs(srsStore, reviewedCodes, {
+          hintsUsed: metrics.hintsUsed,
+          todayStr: today,
+          assistedCodes: metrics.assistedCodes,
+          recognitionOnly: !['gurutzegrama','hitzkodea','osasun_roskoa','osasun_espedientea'].includes(game.gameType),
+        });
+        const recalledDelta = [...new Set(reviewedCodes)].filter(code =>
+          nextSrs[code] !== srsStore[code] && nextSrs[code]?.box > 1
+        ).length;
+        saveSrsStore(nextSrs);
+        setSrsStore(nextSrs);
+        setTelemetry((prev) => {
+          const next = recordGameCompletionEvent(prev, game.gameType, { recalledAfterIntervalDelta: recalledDelta });
+          saveLearningTelemetry(next);
+          return next;
+        });
+      } else {
+        setTelemetry((prev) => {
+          const next = recordGameCompletionEvent(prev, game.gameType);
+          saveLearningTelemetry(next);
+          return next;
+        });
+      }
+
     }
 
     // Track current round result if inside an active Express Marathon
@@ -760,9 +766,33 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setSection('generator');
   };
 
+  // Egunero has its own score. Only actual answers feed the vocabulary review.
+  const recordDailyPractice = (evidence: DailyEvidence) => {
+    const words = extractDiscoveredWordsFromGame({
+      sourceTerms: [...evidence.recall,...evidence.recognition].map(code=>({code})),
+    }, corpus, evidence.date);
+    if (!words.length) return;
+    const valid = new Set(words.map(w=>w.code));
+    const reviewed = recordGameReviewInSrs(srsStore,evidence.recall.filter(c=>valid.has(c)),{
+      todayStr:evidence.date,hintsUsed:0,assistedCodes:evidence.assisted,
+    });
+    const updated = recordGameReviewInSrs(reviewed,evidence.recognition.filter(c=>valid.has(c)),{
+      todayStr:evidence.date,hintsUsed:0,recognitionOnly:true,assistedCodes:evidence.assisted,
+    });
+    const album=mergeDiscoveredWords(discoveredWords,words);
+    try {
+      saveDiscoveredWords(album);
+      setDiscoveredWords(album);
+      saveSrsStore(updated);
+      setSrsStore(updated);
+    } catch {
+      setApplicationError(lang==='eu'?'Ezin izan da hiztegia gorde.':'No se pudo guardar el vocabulario de la práctica.');
+    }
+  };
+
   const navigateSection = (target: AppSection) => {
     if(target!=='play')setDictionaryReturnCode(null);
-    if(target==='dictionary'){setDictionaryFocusCode(undefined);setDictionaryQuery('');}
+    if(target==='dictionary'){setHomeSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);setDictionaryQuery('');}
     if(target!=='visual')setVisualQuery('');
     dailyRequest.current++;
     setDailyLoading(false);
@@ -792,7 +822,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setSection('generator');
   };
 
-  const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string) => {
+  const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string, count?: number) => {
     if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
     dailyRequest.current++;
     setDailyLoading(false);
@@ -807,7 +837,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         seed: `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
         title: lang === 'eu' ? meta.name_eu : meta.name_es,
         ...resolveStudyScopes(scopes||['all']),
-        wordCount: quickGameCount(type),
+        wordCount: count ?? quickGameCount(type),
         difficulty: 'ertaina',
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
@@ -1047,7 +1077,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       }
       setSection(parsed.section);
       if (parsed.visualMode) setVisualStart(parsed.visualMode);
-      if (parsed.section === 'dictionary') setDictionaryQuery(parsed.query || '');
+      if (parsed.section === 'dictionary') {setDictionaryQuery(parsed.query || '');setHomeSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);}
       if (parsed.section === 'visual') setVisualQuery(parsed.query || '');
     };
     window.addEventListener('popstate', onPopState);
@@ -1099,7 +1129,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     ['catalog', lang === 'eu' ? 'Jokoak' : 'Juegos'],
     ['dictionary', lang === 'eu' ? 'Hiztegia' : 'Diccionario'],
     ['progress', lang === 'eu' ? 'Aurrerapena' : 'Progreso'],
-    ['generator', lang === 'eu' ? 'Inprimatu' : 'Imprimir'],
+    ...(isStudioSection ? [['generator', lang === 'eu' ? 'Tailerra' : 'Taller'] as [AppSection,string]] : []),
   ];
 
   const resumableGame = chooseResumableGame(activePlayGame,storedLastPlayGame,progress.solvedGameIds,id=>Boolean(loadGameDraft(id)));
@@ -1112,7 +1142,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     navigateSection('play');
   };
   const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer} as const;
-  const isFocusActive = focusMode && section === 'play';
+  const isFocusActive = focusMode && (section === 'play'||section === 'daily');
   const phoneNavVisible=phoneLayout&&!isFocusActive&&!keyboardOpen;
   useEffect(()=>{if(phoneLayout)window.scrollTo({top:0,behavior:'instant'});},[section,phoneLayout]);
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
@@ -1141,7 +1171,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 return (
                   <button
                     key={id}
@@ -1200,7 +1230,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
@@ -1315,11 +1345,19 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           >
         {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
-          onNavigate={navigateSection} onOpenVisual={()=>openVisual('home')} onStartPlay={startPlayFor} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
-        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
+          onSearch={query=>{navigateSection('dictionary');setHomeSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
+          onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
+        {section === 'daily' && <EguneroView focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
+          onBack={()=>navigateSection('home')}
+          onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
+          onDictionary={code=>{navigateSection('dictionary');setFromDaily(true);setDictionaryFocusCode(code);}}
+          onProgress={()=>navigateSection('progress')}
+          onLearn={recordDailyPractice}/>}
+        {section === 'catalog' && <GameCatalogView onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
-          <ProgressView
+          <ProgressView practiceCorpus={corpus} excluded={globalExcludedCodes}
+            onEgunero={()=>navigateSection('daily')}
             lang={lang}
             progress={progress}
             discoveredWords={discoveredWords}
@@ -1410,7 +1448,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onPracticeEntry={code=>startPlayFor('kontsulta',['all'],code)}
             excludedCodes={globalExcludedCodes}
             initialEntryCode={dictionaryFocusCode}
-            initialQuery={dictionaryQuery}
+            initialQuery={dictionaryQuery||homeSearch}
+            onReturnDaily={fromDaily?()=>navigateSection('daily'):undefined}
             onOpenVisual={()=>openVisual('dictionary')}
             onOpenVisualTerm={lemma=>openVisual('dictionary','dictionary',lemma)}
             />
@@ -1582,15 +1621,15 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             <span className="font-medium flex flex-wrap items-center gap-2">
               <OsahitzLogo compact />
               {lang === 'eu'
-                ? 'Osasun-hiztegiaren hitz-jokoak (Euskara / Gaztelania)'
-                : 'Pasatiempos interactivos e imprimibles (Euskera / Castellano)'}
+                ? 'Osasun-arloko euskara'
+                : 'Euskera para profesionales de la salud'}
             </span>
             <button
               type="button"
-              onClick={() => navigateSection('vocabulary')}
-              className="font-mono hover:text-[#0D7A82] cursor-pointer"
+              onClick={() => navigateSection('generator')}
+              className="inline-flex items-center gap-2 min-h-11 font-bold hover:text-[#0D7A82] cursor-pointer"
             >
-              {corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly}
+              <Printer size={16}/> {lang==='eu'?'Inprimatu eta editatu':'Taller de edición e impresión'}
             </button>
           </div>
         </footer>
@@ -1598,7 +1637,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
+          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>

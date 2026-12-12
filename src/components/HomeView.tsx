@@ -1,3 +1,8 @@
+import { EguneroHomeCard } from './EguneroHomeCard';
+import { useEguneroHistory } from './useEguneroHistory';
+import { practiceDates } from '../storage/egunero';
+import { GameMark } from './GameMark';
+import { GameMotifIcon } from './GameMotifIcon';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -7,18 +12,17 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock3,
-  Flame,
   Grid3X3,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   X,
 } from 'lucide-react';
 import type { AppSection, CorpusSnapshot, GameInstance, GameType, UILang } from '../types/osasun';
-import { getPlayerRank, getTodayIsoDate, type PlayerProgress } from '../storage/playerProgress';
+import { getPlayerRank, type PlayerProgress } from '../storage/playerProgress';
 import { getGameMeta } from '../i18n/translations';
-import { GameMotifIcon } from './GameMotifIcon';
-import { GameThumbnail } from './GameThumbnail';
+import { ConversationMark } from './ConversationMark';
 import { ProgressBar, SkillBadge } from './ui/OsahitzUI';
 import { dailyWordleMarks, dailyWordleStatus, quickGameCount } from '../utils/learningNavigation';
 
@@ -39,6 +43,8 @@ interface Props {
   dailyLoading?: boolean;
   resumableGame?: GameInstance | null;
   onNavigate: (section: AppSection) => void;
+  onSearch?: (query:string)=>void;
+  onAtlas?: () => void;
   onOpenVisual?: () => void;
   onStartPlay: (type: GameType) => void;
   onStartDailyChallenge: () => void;
@@ -61,6 +67,8 @@ export function HomeView({
   dailyLoading = false,
   resumableGame,
   onNavigate,
+  onSearch,
+  onAtlas,
   onOpenVisual,
   onStartPlay,
   onStartDailyChallenge,
@@ -68,17 +76,17 @@ export function HomeView({
   onStartSpacedReview,
 }: Props) {
   const eu = lang === 'eu';
-  const day = getTodayIsoDate();
+  const daily = useEguneroHistory();
+  const day = daily.date;
   const status = dailyWordleStatus(day);
   const marks = dailyWordleMarks(day);
   const completed = status === 'won' || status === 'lost' || progress.dailyCompletedDate === day;
-  const hasConsultation = Boolean(corpus.consultations?.length);
-  const featured: GameType[] = hasConsultation
-    ? ['gurutzegrama', 'kontsulta', 'hitz_korapiloak']
-    : ['gurutzegrama', 'hitz_korapiloak'];
+  const consultationCount = Math.min(3, corpus.consultations?.reduce((total, scenario) => total + scenario.tasks.length, 0) ?? 0);
+  const hasConsultation = consultationCount > 0;
+  const featured: GameType[] = ['gurutzegrama','hitz_korapiloak','osasun_espedientea'];
   const dailyMeta = getGameMeta('hitz_ezkutua');
   const rank = getPlayerRank(progress.totalPoints);
-  const isReturningUser = progress.totalSolved > 0;
+  const isReturningUser = progress.totalSolved > 0 || daily.completed > 0;
 
   const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() => {
     try {
@@ -105,7 +113,7 @@ export function HomeView({
     const d = new Date(todayMs);
     const weekday = (d.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
     const weekStartIso = new Date(todayMs - weekday * 86400000).toISOString().slice(0, 10);
-    return (progress.playedDates || []).filter((iso) => iso >= weekStartIso && iso <= day).length;
+    return practiceDates(progress.playedDates || [], daily.dates).filter((iso) => iso >= weekStartIso && iso <= day).length;
   })();
 
   const showOnboarding = !isReturningUser && !onboardingDismissed && !completed;
@@ -115,23 +123,12 @@ export function HomeView({
     <div
       data-testid="learning-home"
       data-user-segment={isReturningUser ? 'returning' : 'new'}
-      className="max-w-5xl mx-auto space-y-5 sm:space-y-7 pb-10"
+      className="max-w-5xl mx-auto space-y-4 sm:space-y-5 pb-8"
     >
-      {/* Top Learning Header */}
-      <section className="space-y-2 pt-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 min-h-6">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0D7A82]">
-              <Clock3 className="w-4 h-4" aria-hidden="true" />
-              {eu ? 'Zure 5–10 minutuko tartea' : 'Tu pausa de 5–10 minutos'}
-            </p>
-            {progress.streakDays > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#E5C77B] px-2.5 py-0.5 text-xs font-bold text-[#92400E] tabular-nums">
-                <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                {progress.streakDays} {eu ? 'eguneko bolada' : 'días de racha'}
-              </span>
-            )}
-          </div>
+      <section className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display font-extrabold tracking-tight text-2xl sm:text-3xl">
+          {eu ? 'Osasun-arloko euskara' : 'Euskera sanitario'}
+        </h1>
           {syncing && (
             <span
               role="status"
@@ -148,23 +145,6 @@ export function HomeView({
                 : eu ? 'Eguneratzen…' : 'Actualizando…'}
             </span>
           )}
-        </div>
-
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1B2A32]">
-          {isReturningUser
-            ? eu ? 'Jarrai dezagun gaurko pausoarekin' : 'Seguimos con tu pausa de hoy'
-            : eu ? 'Zer landuko dugu gaur?' : '¿Qué practicamos hoy?'}
-        </h1>
-        <p className="max-w-2xl text-sm sm:text-base text-[#51646F]">
-          {isReturningUser
-            ? eu
-              ? 'Zure erronka, errepasoak eta aurrerapena prest dituzu.'
-              : 'Tu reto diario, tus repasos y tu progreso te esperan listos para continuar.'
-            : eu
-              ? 'Landu osasun-arloko euskara joko laburren, irudien eta kontsulta-egoeren bidez. Erregistrorik gabe.'
-              : 'Practica euskera sanitario con juegos breves, diccionario visual y situaciones de consulta. Sin registro.'}
-        </p>
-
         {/* Returning-user compact personal mastery ribbon */}
         {isReturningUser && (
           <button
@@ -194,17 +174,53 @@ export function HomeView({
         )}
       </section>
 
-      {/* 1. Primary Daily Recommended Activity — immediately above the fold on mobile & desktop */}
+      <div className="home-today">
+      <EguneroHomeCard lang={lang} snapshot={daily} onStart={()=>onNavigate('daily')}/>
+        <section className="home-lexicon" aria-labelledby="home-lex-title">
+          <h2 id="home-lex-title" className="font-display"><BookOpen size={22}/>{eu?'Osasun Hiztegia':'Diccionario sanitario'}</h2>
+          <form role="search" onSubmit={event=>{
+            event.preventDefault();
+            const value=String(new window.FormData(event.currentTarget).get('term')||'').trim();
+            if(onSearch)onSearch(value);else onNavigate('dictionary');
+          }}>
+            <input type="search" name="term" autoComplete="off" maxLength={100} spellCheck={false} enterKeyHint="search"
+              placeholder={eu?'Bilatu hitza · EU / ES':'Buscar término · EU / ES'} aria-label={eu?'Bilatu hiztegian':'Buscar en el diccionario'}/>
+            <button type="submit" aria-label={eu?'Bilatu hitza':'Buscar término'}><Search size={20}/></button>
+          </form>
+      <div className="practice-links">
+        {onAtlas && <button type="button" onClick={onAtlas}><img alt="" width="34" height="34" src="/iruditegia/healthicons/outline/body/heart-organ.svg" />{eu?'Anatomia-atlasa':'Atlas anatómico'}<ChevronRight /></button>}
+        {onOpenVisual && <button type="button" data-testid="home-visual" onClick={onOpenVisual}><Grid3X3 />{eu?'Iruditegia':'Diccionario visual'}<ChevronRight /></button>}
+      </div>
+        </section>
+      </div>
+      {daily.yesterday?.recap && <details className="eg-recall">
+        <summary>{eu?'Gogoratzen duzu atzoko elkarrizketa?':'¿Recuerdas la conversación de ayer?'}</summary>
+        <p lang="eu">{daily.yesterday.recap.prompt}</p>
+        <details><summary>{eu?'Ikusi erantzuna':'Ver respuesta'}</summary><p lang="eu">{daily.yesterday.recap.answer}</p></details>
+      </details>}
+      <h2 className="font-display font-bold text-xl">{eu?'Zure erritmoan':'A tu ritmo'}</h2>
+      <div className="practice-deck">
+        {(hasConsultation || loading) && <section className="practice-lead">
+          <ConversationMark />
+          <div className="practice-copy">
+            <span className="practice-tag">Kontsulta {hasConsultation && <>· {consultationCount} {eu ? 'egoera' : consultationCount === 1 ? 'situación' : 'situaciones'}</>}</span>
+            <h2 className="font-display">{eu ? 'Zer esango zenioke?' : '¿Qué le dirías?'}</h2>
+            <p>{eu ? 'Aukeratu erantzunik egokiena.' : 'Practica cómo responder a un paciente.'}</p>
+            <button type="button" disabled={loading} data-testid="featured-kontsulta" onClick={()=>onStartPlay('kontsulta')}>
+              {eu ? 'Hasi elkarrizketa' : 'Iniciar conversación'} <ArrowRight size={18} />
+            </button>
+          </div>
+        </section>}
       <section
         data-testid="daily-feature"
-        className="osahitz-hero-daily rounded-3xl px-4 py-4 sm:px-7 sm:py-6 flex items-center justify-between gap-3 sm:gap-8"
+        className="practice-word"
       >
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#0D7A82] px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase text-white">
-              {eu ? 'Gaurko hitza' : 'Palabra del día'}
+              {eu ? 'Hitza bakarrik' : 'Solo la palabra'}
             </span>
-            <SkillBadge skill={dailyMeta.skill} lang={lang} />
+
             <span className="inline-flex items-center gap-1 text-xs font-bold text-[#31545B] tabular-nums">
               <Clock3 className="w-3.5 h-3.5 text-[#0D7A82]" aria-hidden="true" />
               ~{dailyMeta.estimatedMin} min
@@ -219,11 +235,6 @@ export function HomeView({
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1B2A32]">
             {eu ? dailyMeta.name_eu : dailyMeta.name_es}
           </h2>
-          <p className="text-sm text-[#31545B]">
-            {eu
-              ? 'Eguneko osasun-hitz bat. Sei saiakera. Zure memoria aktiboa entrenatzeko.'
-              : 'Una palabra sanitaria al día en seis intentos para activar tu vocabulario clínico.'}
-          </p>
           <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
             <button
               type="button"
@@ -241,18 +252,6 @@ export function HomeView({
                     ? eu ? 'Jarraitu' : 'Continuar'
                     : eu ? 'Jokatu orain' : 'Jugar ahora'}
             </button>
-            {!isReturningUser && (
-              <button
-                type="button"
-                data-testid="home-quick-starter"
-                disabled={loading}
-                onClick={() => onStartPlay('gurutzegrama')}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#9FCFD3] bg-white px-3.5 py-2 text-[#095C63] font-bold text-xs sm:text-sm whitespace-nowrap hover:border-[#0D7A82] disabled:opacity-60 cursor-pointer"
-              >
-                {eu ? 'Gurutzegrama' : 'Crucigrama'}
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-              </button>
-            )}
           </div>
         </div>
 
@@ -261,7 +260,7 @@ export function HomeView({
           data-testid="daily-wordle-minigrid"
           data-has-real-marks={marks.length > 0 ? 'true' : 'false'}
           aria-hidden="true"
-          className="shrink-0 w-[76px] min-[375px]:w-[96px] sm:w-[148px] grid grid-cols-5 gap-1.5"
+          className="shrink-0 w-[74px] grid grid-cols-5 gap-1"
         >
           {Array.from({ length: 30 }, (_, i) => {
             const rowIdx = Math.floor(i / 5);
@@ -282,40 +281,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Brief, optional, non-repetitive first-visit guide (placed below Hero so CTA stays above the fold on mobile) */}
-      {showOnboarding && (
-        <aside
-          data-testid="home-onboarding"
-          aria-label={eu ? 'Hasteko gida laburra' : 'Guía breve de inicio'}
-          className="rounded-2xl border border-[#BCDDE0] bg-white p-4 flex items-start justify-between gap-3"
-        >
-          <div className="flex items-start gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#E6F5F6] text-[#0D7A82] flex items-center justify-center shrink-0 mt-0.5">
-              <Sparkles className="w-5 h-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 space-y-1">
-              <p className="text-sm font-bold text-[#1B2A32]">
-                {eu ? 'Hasi 3 minututan' : 'Empieza en 3 minutos'}
-              </p>
-              <p className="text-xs sm:text-sm text-[#51646F] leading-relaxed">
-                {eu
-                  ? '1) Probatu gaurko hitza · 2) Ebatzi gurutzegrama labur bat edo bisitatu Iruditegia · 3) Berrikusi ikasitako hitzak errepaso espaziatuarekin.'
-                  : '1) Prueba la Palabra del día · 2) Resuelve un crucigrama breve o explora el Diccionario visual · 3) Refuerza lo aprendido con el repaso espaciado.'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            data-testid="dismiss-onboarding"
-            onClick={dismissOnboarding}
-            aria-label={eu ? 'Gida ezkutatu' : 'Ocultar guía de inicio'}
-            className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[#51646F] hover:text-[#1B2A32] cursor-pointer"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </aside>
-      )}
-
+      </div>
       {/* 2. Continue Active Game & 3. Pending Spaced Reviews */}
       {(resumableGame || showReviewCard) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -368,6 +334,66 @@ export function HomeView({
         </div>
       )}
 
+      {/* 5. Recommended Activities with bespoke game miniatures */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1B2A32]">
+            {eu ? 'Gomendatutako jarduerak' : 'Actividades recomendadas'}
+          </h2>
+          <button
+            type="button"
+            data-testid="open-catalog" onClick={() => onNavigate('catalog')}
+            className="text-xs font-bold text-[#0D7A82] hover:underline inline-flex items-center gap-1 cursor-pointer"
+          >
+            {eu ? 'Joko-zentro osoa' : 'Ver centro de juegos'}
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="practice-options grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {featured.map((type) => {
+            const meta = getGameMeta(type);
+            return (
+              <button
+                key={type}
+                type="button"
+                data-testid={'featured-' + type}
+                onClick={() => onStartPlay(type)}
+                disabled={loading}
+                className="osahitz-game-card group rounded-2xl border border-[#D6DDE0] bg-white p-3.5 flex flex-col gap-2.5 text-left hover:border-[#0D7A82] disabled:opacity-60 cursor-pointer"
+              >
+                <div data-testid={type==="gurutzegrama" && !isReturningUser ? "home-quick-starter" : undefined} className="relative overflow-hidden rounded-xl border border-[#E5EAEC]">
+                  <div className="home-mark-stage"><GameMark type={type}/></div>
+                  <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#1B2A32] tabular-nums">
+                    ~{meta.estimatedMin} min
+                  </span>
+                </div>
+                <div className="flex-1 space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <strong className="font-display text-base font-extrabold text-[#1B2A32] group-hover:text-[#0D7A82]">
+                      {eu ? meta.name_eu : meta.name_es}
+                    </strong>
+                    <SkillBadge skill={meta.skill} lang={lang} />
+                  </div>
+                  <p className="text-xs text-[#51646F] leading-relaxed">
+                    {type === 'gurutzegrama'
+                      ? eu
+                        ? `${quickGameCount(type)} hitzeko gurutzegrama laburra`
+                        : `Crucigrama breve de ${quickGameCount(type)} palabras`
+                      : type === 'kontsulta'
+                        ? eu
+                          ? 'Landu benetako egoera komunikatiboak.'
+                          : 'Practica situaciones de comunicación profesional.'
+                        : eu
+                          ? meta.didacticGoal_eu
+                          : meta.didacticGoal_es}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+      </section>
       {/* 4. Weekly Learning Habit Progress */}
       <button
         type="button"
@@ -405,139 +431,40 @@ export function HomeView({
         </p>
       </button>
 
-      {/* 5. Recommended Activities with bespoke game miniatures */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1B2A32]">
-            {eu ? 'Gomendatutako jarduerak' : 'Actividades recomendadas'}
-          </h2>
+      {/* Brief, optional, non-repetitive first-visit guide (placed below Hero so CTA stays above the fold on mobile) */}
+      {showOnboarding && (
+        <aside
+          data-testid="home-onboarding"
+          aria-label={eu ? 'Hasteko gida laburra' : 'Guía breve de inicio'}
+          className="rounded-2xl border border-[#BCDDE0] bg-white p-4 flex items-start justify-between gap-3"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[#E6F5F6] text-[#0D7A82] flex items-center justify-center shrink-0 mt-0.5">
+              <Sparkles className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="text-sm font-bold text-[#1B2A32]">
+                {eu ? 'Ikasteko aholkuak' : 'Cómo aprovechar tu práctica'}
+              </p>
+              <p className="text-xs sm:text-sm text-[#51646F] leading-relaxed">
+                {eu
+                  ? 'Hasi Egunerorekin. Ondoren, praktikatu elkarrizketa bat edo bilatu hitz bat hiztegian.'
+                  : 'Empieza por Egunero. Después practica una conversación o consulta un término en el diccionario.'}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
-            onClick={() => onNavigate('catalog')}
-            className="text-xs font-bold text-[#0D7A82] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            data-testid="dismiss-onboarding"
+            onClick={dismissOnboarding}
+            aria-label={eu ? 'Gida ezkutatu' : 'Ocultar guía de inicio'}
+            className="min-h-11 min-w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[#51646F] hover:text-[#1B2A32] cursor-pointer"
           >
-            {eu ? 'Joko-zentro osoa' : 'Ver centro de juegos'}
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {featured.map((type) => {
-            const meta = getGameMeta(type);
-            return (
-              <button
-                key={type}
-                type="button"
-                data-testid={'featured-' + type}
-                onClick={() => onStartPlay(type)}
-                disabled={loading}
-                className="osahitz-game-card group rounded-2xl border border-[#D6DDE0] bg-white p-3.5 flex flex-col gap-2.5 text-left hover:border-[#0D7A82] disabled:opacity-60 cursor-pointer"
-              >
-                <div className="relative overflow-hidden rounded-xl border border-[#E5EAEC]">
-                  <GameThumbnail kind={type} className="w-full h-24 block" />
-                  <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#1B2A32] tabular-nums">
-                    ~{meta.estimatedMin} min
-                  </span>
-                </div>
-                <div className="flex-1 space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <strong className="font-display text-base font-extrabold text-[#1B2A32] group-hover:text-[#0D7A82]">
-                      {eu ? meta.name_eu : meta.name_es}
-                    </strong>
-                    <SkillBadge skill={meta.skill} lang={lang} />
-                  </div>
-                  <p className="text-xs text-[#51646F] leading-relaxed">
-                    {type === 'gurutzegrama'
-                      ? eu
-                        ? `${quickGameCount(type)} hitzeko gurutzegrama laburra`
-                        : `Crucigrama breve de ${quickGameCount(type)} palabras`
-                      : type === 'kontsulta'
-                        ? eu
-                          ? 'Landu benetako egoera komunikatiboak.'
-                          : 'Practica situaciones de comunicación profesional.'
-                        : eu
-                          ? meta.didacticGoal_eu
-                          : meta.didacticGoal_es}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        </aside>
+      )}
 
-        {/* 6. Visual Dictionary & All Games */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-          {onOpenVisual && (
-            <button
-              type="button"
-              data-testid="home-visual"
-              onClick={onOpenVisual}
-              className="osahitz-game-card w-full rounded-2xl border border-[#BCDDE0] bg-[#E6F5F6]/60 p-3.5 flex items-center gap-3.5 text-left hover:border-[#0D7A82] cursor-pointer"
-            >
-              <div className="w-24 h-16 rounded-xl overflow-hidden border border-[#BCDDE0] shrink-0">
-                <GameThumbnail kind="visual" className="w-full h-full block" />
-              </div>
-              <span className="min-w-0 flex-1">
-                <strong className="block font-display text-sm sm:text-base font-extrabold text-[#1B2A32]">
-                  {eu ? 'Iruditegia eta atlasa' : 'Diccionario visual y atlas'}
-                </strong>
-                <span className="text-xs text-[#31545B]">
-                  {eu
-                    ? 'Osasun-hitzak irudien eta anatomia-laminen bidez'
-                    : 'Vocabulario sanitario con imágenes y atlas anatómico'}
-                </span>
-              </span>
-              <ChevronRight className="w-5 h-5 text-[#0D7A82] shrink-0" aria-hidden="true" />
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="open-catalog"
-            onClick={() => onNavigate('catalog')}
-            className="osahitz-game-card w-full rounded-2xl border border-[#D6DDE0] bg-white p-3.5 flex items-center gap-3.5 text-left hover:border-[#0D7A82] cursor-pointer"
-          >
-            <span className="w-16 h-16 rounded-xl bg-[#F3EBDD] flex items-center justify-center shrink-0">
-              <Grid3X3 className="w-7 h-7 text-[#0D7A82]" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <strong className="block font-display text-sm sm:text-base font-extrabold text-[#1B2A32]">
-                {eu ? 'Joko guztiak' : 'Todos los juegos'}
-              </strong>
-              <span className="text-xs text-[#51646F]">
-                {eu ? 'Hitzak, loturak, maratoia eta euskara lanean' : 'Vocabulario, asociaciones, maratón y euskera profesional'}
-              </span>
-            </span>
-            <ArrowRight className="w-5 h-5 text-[#0D7A82] shrink-0" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-
-      <section
-        aria-label={eu ? 'Kontsulta eta aurrerapena' : 'Consulta y progreso'}
-        className="border-t border-[#D6DDE0] pt-4 flex flex-wrap items-center justify-between gap-3"
-      >
-        <button
-          type="button"
-          onClick={() => onNavigate('dictionary')}
-          className="inline-flex items-center gap-2 min-h-11 text-sm font-bold text-[#0D7A82] hover:underline cursor-pointer"
-        >
-          <BookOpen className="w-4 h-4" aria-hidden="true" />
-          {eu ? 'Osasun hiztegia' : 'Diccionario sanitario'}
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('progress')}
-          className="inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-[#51646F] hover:text-[#1B2A32] cursor-pointer"
-        >
-          {progress.totalSolved > 0
-            ? eu
-              ? `${discoveredCount} hitz · ${progress.totalSolved} partida`
-              : `${discoveredCount} palabras · ${progress.totalSolved} partidas`
-            : eu
-              ? 'Nire aurrerapena'
-              : 'Mi progreso'}
-          <ChevronRight className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </section>
     </div>
   );
 }

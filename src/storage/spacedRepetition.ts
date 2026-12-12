@@ -5,6 +5,7 @@ export interface SrsWordState {
   code: string;
   /** Leitner mastery box 0..5 -> intervals [0, 1, 3, 7, 14, 30] days */
   box: number;
+  verifiedSpacing?: boolean;
   successCount: number;
   lapseCount: number;
   lastReviewedDate: string;
@@ -37,6 +38,7 @@ export function loadSrsStore(): SrsStore {
       out[code] = {
         code,
         box: Math.max(0, Math.min(5, Math.floor(Number(item.box) || 0))),
+        verifiedSpacing: item.verifiedSpacing === true,
         successCount: Math.max(0, Math.floor(Number(item.successCount) || 0)),
         lapseCount: Math.max(0, Math.floor(Number(item.lapseCount) || 0)),
         lastReviewedDate: typeof item.lastReviewedDate === 'string' ? item.lastReviewedDate : item.nextReviewDate,
@@ -66,22 +68,27 @@ export function saveSrsStore(store: SrsStore): void {
 export function recordGameReviewInSrs(
   store: SrsStore,
   codes: readonly string[],
-  options: { hintsUsed: number; todayStr?: string }
+  options: { hintsUsed: number; todayStr?: string; assistedCodes?: readonly string[]; recognitionOnly?: boolean }
 ): SrsStore {
   const today = options.todayStr || getTodayIsoDate();
-  const clean = options.hintsUsed === 0;
+  const assisted = new Set(options.assistedCodes);
   const next: SrsStore = { ...store };
 
   for (const code of new Set(codes.filter(Boolean))) {
     const prev = next[code];
-    const currentBox = prev ? prev.box : 0;
-    const nextBox = clean ? Math.min(5, currentBox + 1) : Math.max(1, currentBox);
+    if (prev && (today <= prev.lastReviewedDate || today < prev.nextReviewDate)) continue;
+    const clean = !assisted.has(code) && (assisted.size > 0 || !options.hintsUsed);
+    // Historical records include same-day repetitions. Keep totals but re-establish spacing.
+    const currentBox = prev?.verifiedSpacing ? prev.box : Math.min(1, prev?.box ?? 0);
+    if (options.recognitionOnly && currentBox >= 1) continue;
+    const nextBox = clean ? Math.min(5, currentBox + 1) : 1;
     const interval = BOX_INTERVAL_DAYS[nextBox];
     next[code] = {
       code,
+      verifiedSpacing: true,
       box: nextBox,
-      successCount: (prev?.successCount || 0) + 1,
-      lapseCount: (prev?.lapseCount || 0) + (clean ? 0 : 1),
+      successCount: (prev?.successCount || 0) + Number(clean),
+      lapseCount: (prev?.lapseCount || 0) + Number(!clean),
       lastReviewedDate: today,
       nextReviewDate: addDaysIso(today, interval),
     };
@@ -156,8 +163,9 @@ export function evaluateSpacedReview(
 
   for (const word of discoveredWords) {
     const state = store[word.code];
-    const box = state?.box ?? (word.difficult ? 0 : Math.min(3, Math.max(1, word.timesSolved)));
-    const nextDate = state?.nextReviewDate ?? (word.difficult ? todayStr : addDaysIso(word.lastSeenDate, BOX_INTERVAL_DAYS[box]));
+    const box = state?.verifiedSpacing ? state.box : Math.min(1, state?.box ?? (word.difficult ? 0 : 1));
+    const nextDate = state?.verifiedSpacing ? state.nextReviewDate
+      : addDaysIso(state?.lastReviewedDate || word.lastSeenDate, BOX_INTERVAL_DAYS[box]);
     const lapses = (state?.lapseCount || 0) + (word.difficult ? 1 : 0);
 
     const stage = classifySrsStage(box, Boolean(word.difficult));
