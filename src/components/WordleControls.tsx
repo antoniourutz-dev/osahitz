@@ -21,8 +21,7 @@ interface Props {
 
 // Both modes use the same keyboard and feedback. The parent owns scoring and persistence.
 export function WordleControls({board,eu,attempts,guesses,playing,soundEnabled,nativeKeyboard,inputRef,inputTestId,guess,setGuess,setNotice,children}:Props){
-  const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};
-  const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
+  const {statusLabel,statusStyle}=keyStyles(eu);
   const keyboardFeedback=wordleKeyboardFeedback(board.word,guesses);
   const typeLetter=(letter:string)=>{playTapSound(soundEnabled);setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
   return <>
@@ -44,14 +43,31 @@ export function WordleControls({board,eu,attempts,guesses,playing,soundEnabled,n
     <div className="wordle-entry-area">
     {playing?<>
       {nativeKeyboard&&<button type="submit" disabled={guess.length!==board.length} className="tile-btn min-h-11 px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>}
-      {!nativeKeyboard&&<div data-testid="wordle-keyboard" role="group" aria-label={eu?'Hitzaren teklatua':'Teclado de Palabra oculta'} className="space-y-1.5 select-none">
-        {['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,r)=><div key={row} className="flex justify-center gap-1">
-          {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} data-mark={mark} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[48px] min-h-11 rounded-md border font-bold text-xs sm:text-sm transition-colors '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32] hover:border-[#0D7A82]')}>{letter}</button>;})}
-          {r===2&&<button type="submit" disabled={guess.length!==board.length} className="wordle-key-submit min-h-11 rounded-md border font-bold text-xs bg-[#0D7A82] text-white px-2 hover:bg-[#095C63]">{eu?'Bidali':'Enviar'}</button>}
-          {r===2&&<button type="button" data-testid="wordle-key-delete" aria-label={eu?'Azken letra ezabatu':'Borrar última letra'} onClick={()=>{playTapSound(soundEnabled);setGuess(old=>old.slice(0,-1));setNotice('');}} className="min-h-11 px-2 rounded-md border border-[#D6DDE0] bg-white font-bold text-sm">⌫</button>}
-        </div>)}
-      </div>}
+      {!nativeKeyboard&&<LetterKeyboard eu={eu} label={eu?'Hitzaren teklatua':'Teclado de Palabra oculta'}
+        keyboardFeedback={keyboardFeedback} typeLetter={typeLetter} disabled={guess.length!==board.length}
+        submitLabel={eu?'Bidali':'Enviar'} onDelete={()=>{playTapSound(soundEnabled);setGuess(old=>old.slice(0,-1));setNotice('');}}/>}
     </>:children}
     </div>
   </>;
+}
+
+
+function keyStyles(eu:boolean){
+  const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};
+  const statusStyle={exact:'bg-[#15805E] text-white border-[#065F46]',present:'bg-[#B45309] text-white border-[#92400E]',absent:'bg-[#64748B] text-white border-[#475569]'};
+  return {statusLabel,statusStyle};
+}
+
+export function LetterKeyboard({eu,label,keyboardFeedback={},typeLetter,onDelete,disabled,submitLabel,extra=''}:{
+  eu:boolean; label:string; keyboardFeedback?:ReturnType<typeof wordleKeyboardFeedback>;
+  typeLetter:(letter:string)=>void; onDelete:()=>void; disabled:boolean; submitLabel:string; extra?:string;
+}){
+  const {statusLabel,statusStyle}=keyStyles(eu);
+  return <div data-testid="wordle-keyboard" role="group" aria-label={label} className="space-y-1.5 select-none">
+        {['QWERTYUIOP','ASDFGHJKL'+extra,'ZXCVBNM'].map((row,r)=><div key={row} className="flex justify-center gap-1">
+          {[...row].map(letter=>{const mark=keyboardFeedback[letter];return <button key={letter} type="button" data-testid={'wordle-key-'+letter} data-mark={mark} aria-label={letter+(mark?' · '+statusLabel[mark]:'')} onClick={()=>typeLetter(letter)} className={'min-w-0 flex-1 max-w-[48px] min-h-11 rounded-md border font-bold text-xs sm:text-sm transition-colors '+(mark?statusStyle[mark]:'bg-white border-[#D6DDE0] text-[#1B2A32] hover:border-[#0D7A82]')}>{letter}</button>;})}
+          {r===2&&<button type="submit" disabled={disabled} className="wordle-key-submit min-h-11 rounded-md border font-bold text-xs bg-[#0D7A82] text-white px-2 hover:bg-[#095C63]">{submitLabel}</button>}
+          {r===2&&<button type="button" data-testid="wordle-key-delete" aria-label={eu?'Azken letra ezabatu':'Borrar última letra'} onClick={onDelete} className="min-h-11 px-2 rounded-md border border-[#D6DDE0] bg-white font-bold text-sm">⌫</button>}
+        </div>)}
+      </div>;
 }

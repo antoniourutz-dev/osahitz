@@ -6,7 +6,7 @@ export function OsahitzLogo({ compact = false }: { compact?: boolean }) {
         className={compact ? 'h-7 w-7 object-contain' : 'h-7 w-7 sm:h-10 sm:w-10 object-contain'} />
       <span className={compact
         ? 'font-sans text-lg font-extrabold tracking-tight text-[#06434A]'
-        : 'font-sans text-xl sm:text-3xl font-extrabold tracking-tight text-[#06434A]'}>osahitz</span>
+        : 'font-sans text-[22px] min-[375px]:text-2xl sm:text-4xl font-extrabold tracking-tight text-[#06434A]'}>osahitz</span>
     </span>
   );
 }

@@ -39,11 +39,11 @@ export function ResultImage({session,lang,streak}:{session:EguneroSession;lang:U
         ctx.fillStyle=color;ctx.font='bold '+size+'px sans-serif';ctx.fillText(text,x,y);
       };
       ctx.fillStyle=ink;ctx.fillRect(0,0,1080,1080);
-      label('OSAHITZ',72,107,39,lime);label(session.date,762,107,36);
+      label('OSAHITZ',72,107,60,lime);label(session.date,762,107,36);
       ctx.strokeStyle='#4aa398';ctx.lineWidth=7;ctx.lineJoin='round';
       ctx.beginPath();ctx.moveTo(0,195);ctx.lineTo(710,195);ctx.lineTo(753,140);
       ctx.lineTo(804,282);ctx.lineTo(854,165);ctx.lineTo(890,195);ctx.lineTo(1080,195);ctx.stroke();
-      label('Egunero',68,350,104);
+      label(eu?'Eguneko erronka · Egunero':'Reto diario · Egunero',72,344,52);
       label(String(totalEguneroScore(session)),56,611,258,lime);label('/ 100',565,608,74);
       session.scores.forEach((v,i)=>{
         const x=72+i*238;

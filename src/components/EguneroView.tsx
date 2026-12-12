@@ -1,10 +1,11 @@
-import {WordleControls} from './WordleControls';
+import {DailySoup} from './DailySoup';
+import {LetterKeyboard,WordleControls} from './WordleControls';
 import {Training} from './Training';
 import {LeagueAccess} from './LeagueAccess';
 import {Collection,ResultImage} from './EguneroRewards';
 import {BasqueAudio} from './BasqueAudio';
 import {Volume2,VolumeX,Maximize2,Minimize2} from 'lucide-react';
-import {playEguneroCue} from '../utils/gameFeel';
+import {playTapSound,playEguneroCue} from '../utils/gameFeel';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, CalendarCheck2, Check, CircleHelp, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
@@ -54,6 +55,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
   const [manualShare,setManualShare]=useState('');
   const [notice,setNotice]=useState('');
   const inputRef=useRef<HTMLInputElement>(null);
+  const [clueId,setClueId]=useState<string>();
   const [nativeKeyboard,setNativeKeyboard]=useState(false);
   const guess=session?.draft??'';
   // Several taps can be queued before React paints. Only chain edits from this render.
@@ -69,7 +71,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[]);
   useEffect(()=>{
-    setManualShare('');setChallenge(null);setSession(loadEguneroSession(date));setFailure(false);setNotice('');setSelectedImage(null);
+    setManualShare('');setChallenge(null);setSession(loadEguneroSession(date));setFailure(false);setNotice('');setSelectedImage(null);setClueId(undefined);
   },[date]);
 
   useEffect(()=>{
@@ -172,7 +174,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
     if(!session||session.reviewing||session.scores.length>=EGUNERO_ROUNDS)return;
     playEguneroCue(!!soundEnabled,session.scores.length,score);
     commit({...session,...patch,draft:undefined,scores:[...session.scores,score],reviewing:true});
-    setNotice('');setSelectedImage(null);
+    setNotice('');setSelectedImage(null);setClueId(undefined);
   };
   const submitGuess=(event:FormEvent)=>{
     event.preventDefault();
@@ -233,6 +235,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
       </div>
       {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
       {manualShare&&<textarea readOnly aria-label={t('Emaitza','Resultado')} className="w-full text-sm p-2" rows={4} value={manualShare} onFocus={e=>e.target.select()}/>}
+      {session.recap&&<DailySoup key={session.challengeId} day={date} recap={session.recap} eu={eu}/>}
       <Training key={date} daily lang={lang} corpus={corpus} session={session} excluded={excluded}/>
       {session.recap&&<section className="eg-takeaway">
         <h2>{session.scores[2]===0?t('Saiatu berriro · Kontsulta','Inténtalo de nuevo · Kontsulta'):t('Gaurko esaldia','La frase de hoy')}</h2>
@@ -267,6 +270,19 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
 
   const Icon=rounds[active].icon;
   const cross=challenge.crossword;
+  const incomplete=cross.entries.find(e=>session.crossword[e.card.id]?.length!==e.word.length);
+  const clue=cross.entries.find(e=>e.card.id===clueId)??incomplete??cross.entries[0];
+  const editClue=(id:string,update:(value:string)=>string)=>{
+    const prev=typing.current?.base===session?typing.current.latest:session;
+    const latest={...prev,crossword:{...prev.crossword,[id]:update(prev.crossword[id]??'')}};
+    typing.current={base:session,latest};
+    setClueId(id);
+    commit(latest,prev);
+  };
+  const keyPress=(letter:string)=>{
+    playTapSound(!!soundEnabled);
+    editClue(clue.card.id,old=>letter?(old+letter).slice(0,clue.word.length):old.slice(0,-1));
+  };
   const cells=crosswordCells(cross,session.crossword,reviewing&&active===1);
   const correctPairs=challenge.pairs.images.filter(c=>session.pairs[c.id]===c.id).length;
   const pairCount=challenge.pairs.images.filter(c=>challenge.pairs.words.some(w=>w.id===session.pairs[c.id])).length;
@@ -281,7 +297,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
   };
 
   return <div data-testid="egunero-board" data-step={active} className="max-w-xl mx-auto space-y-3 pb-8">{title}
-    <div className="eg-mast"><div><p className="font-display text-xl font-extrabold">Egunero.</p><p className="text-xs text-[var(--text-secondary)]">2–3 min · {t('4 proba','4 pruebas')}</p></div><div className="eg-points">{totalEguneroScore(session)}/100</div></div>
+    <div className="eg-mast"><div><p className="font-display text-xl font-extrabold">{focusMode?'Osahitz':t('Eguneko erronka','Reto diario')}<span className="hidden sm:inline"> · Egunero</span></p><p className="text-xs text-[var(--text-secondary)]">2–3 min · {t('4 proba','4 pruebas')}</p></div><div className="eg-points">{totalEguneroScore(session)}/100</div></div>
     <ol className="eg-steps grid grid-cols-4 gap-1.5" aria-label={t('Erronkaren aurrerapena','Progreso del reto')}>{rounds.map((round,i)=><li key={round.eu} aria-current={i===active?'step':undefined} className="min-w-0 text-center">
       <span className={'block h-2 rounded-full '+(i<progress?'bg-[#15805E]':i===active?'bg-[#0D7A82]':'bg-[var(--border-subtle)]')}/>
       <span className={'block mt-1 text-[10px] sm:text-xs '+(i===active?'font-bold text-[var(--text-primary)]':'text-[var(--text-secondary)]')}>{i+1}. {i===0?t('Hitza','Palabra'):i===1?t('Gurutzea','Crucigrama'):i===2?'Kontsulta':t('Bikoteak','Parejas')}</span>
@@ -321,20 +337,36 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
       </>}
 
       {active===1&&<>
-        <p className="text-sm">{t('Idatzi irudietako bi hitzak, hiztegiko forman.','Escribe las dos palabras de las imágenes, tal como aparecen en el diccionario.')}</p>
-        <div className="grid justify-center mx-auto gap-0.5" style={{gridTemplateColumns:'repeat('+cross.cols+', minmax(0,28px))'}} aria-label={t('Gurutzegrama','Crucigrama')}>
+        <p className="text-sm">{t('Idatzi irudietako hitzak hiztegiko forman.','Escribe las palabras como aparecen en el diccionario.')}</p>
+        <div className="grid justify-center mx-auto gap-0.5" style={{gridTemplateColumns:'repeat('+cross.cols+', minmax(0,clamp(20px,3dvh,28px)))'}} aria-label={t('Gurutzegrama','Crucigrama')}>
           {Array.from({length:cross.rows*cross.cols},(_,i)=>{
             const c=cells.get(Math.floor(i/cross.cols)+','+i%cross.cols);
             return <span key={i} className={'aspect-square relative flex items-center justify-center rounded-sm text-xs font-bold '+(c?'border border-[var(--border-subtle)] bg-[var(--surface-subtle)]':'invisible')}>{c?.number!==undefined&&<span className="absolute top-0 left-0.5 text-[8px] text-[var(--text-secondary)]">{c.number}</span>}{c?.conflict?'!':c?.letter}</span>;
           })}
         </div>
-        <form className="space-y-3" onSubmit={e=>{e.preventDefault();finish(scoreEguneroPartial(crossCount,cross.entries.length));}}>
-          <div className="grid grid-cols-2 gap-3">{cross.entries.map(e=><div key={e.card.id} className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-2 space-y-2">
-            <img src={e.card.src} alt={e.card.es} lang="es" className={neutralImage} width={96} height={96}/>
-            <label className="block text-xs font-semibold" htmlFor={'cross-'+e.number+'-'+e.dir}>{e.number} · {e.dir==='H'?t('Horizontala','Horizontal'):t('Bertikala','Vertical')} · {e.word.length} {t('letra','letras')}</label>
-            {reviewing?<p className="break-words text-sm font-bold" lang="eu">{e.card.eu} <span className="block font-normal" lang="es">{e.card.es}</span><span className="block text-xs">{session.crossword[e.card.id]?.toLocaleUpperCase('eu')===e.word?'✓ '+t('Zuzena','Correcta'):t('Zure erantzuna: ','Tu respuesta: ')+(session.crossword[e.card.id]||'—')}</span></p>:<input data-testid="egunero-cross-answer" id={'cross-'+e.number+'-'+e.dir} value={session.crossword[e.card.id]||''} onChange={ev=>commit({...session,crossword:{...session.crossword,[e.card.id]:ev.target.value.toLocaleUpperCase('eu').replace(/[^\p{L}]/gu,'').slice(0,e.word.length)}})} maxLength={e.word.length} autoComplete="off" spellCheck={false} className="studio-input w-full min-h-11 px-2 text-base uppercase font-bold"/>}
+        <form className="eg-cross space-y-2" onSubmit={ev=>{
+          ev.preventDefault();
+          if(reviewing)return;
+          if(incomplete){
+            setClueId(incomplete.card.id);
+            document.getElementById('cross-'+incomplete.number+'-'+incomplete.dir)?.focus({preventScroll:true});
+          }else finish(scoreEguneroPartial(crossCount,cross.entries.length));
+        }}>
+          <div className="grid grid-cols-2 gap-3">{cross.entries.map(e=><div key={e.card.id} data-selected={!reviewing&&e===clue||undefined} className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-1 space-y-1">
+            <label className="block text-xs font-semibold text-center" htmlFor={reviewing?undefined:'cross-'+e.number+'-'+e.dir}>
+              <img src={e.card.src} alt={e.card.es} lang="es" className={neutralImage} width={96} height={96}/>{e.number} · {e.dir==='H'?t('Horizontala','Horizontal'):t('Bertikala','Vertical')} · {e.word.length} {t('letra','letras')}</label>
+            {reviewing?<p className="break-words text-sm font-bold" lang="eu">{e.card.eu} <span className="block font-normal" lang="es">{e.card.es}</span><span className="block text-xs">{session.crossword[e.card.id]?.toLocaleUpperCase('eu')===e.word?'✓ '+t('Zuzena','Correcta'):t('Zure erantzuna: ','Tu respuesta: ')+(session.crossword[e.card.id]||'—')}</span></p>:<input data-testid="egunero-cross-answer" id={'cross-'+e.number+'-'+e.dir} value={session.crossword[e.card.id]||''} inputMode={nativeKeyboard?'text':'none'} onFocus={()=>setClueId(e.card.id)} onClick={()=>setClueId(e.card.id)}
+              onChange={ev=>editClue(e.card.id,()=>ev.target.value.normalize('NFC').toLocaleUpperCase('eu').replace(/[^\p{L}]/gu,'').slice(0,e.word.length))} maxLength={e.word.length} autoComplete="off" spellCheck={false} className="studio-input w-full min-h-11 px-2 text-base uppercase font-bold"/>}
           </div>)}</div>
-          {!reviewing&&<button type="submit" disabled={!cross.entries.every(e=>session.crossword[e.card.id]?.length===e.word.length)} className={primary+' w-full'}>{t('Egiaztatu','Comprobar')}</button>}
+          {!reviewing&&<>
+            {nativeKeyboard?<button type="submit" disabled={!!incomplete} className={primary+' w-full'}>{t('Egiaztatu','Comprobar')}</button>:
+              <LetterKeyboard eu={eu} label={t('Gurutzegrama','Crucigrama')+' · '+clue.number}
+                extra={'Ñ'+[...new Set(cross.entries.map(e=>e.word).join('').replace(/[A-ZÑ]/g,''))].join('')}
+                typeLetter={keyPress} onDelete={()=>keyPress('')}
+                disabled={incomplete===clue}
+                submitLabel={incomplete?t('Hurrengoa','Siguiente'):t('Egiaztatu','Comprobar')}/>}
+            <label className="flex items-center gap-2 min-h-11 text-xs"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
+          </>}
         </form>
         <p className="text-[10px] text-[var(--text-secondary)]">Health Icons · CC0 1.0</p>
       </>}
