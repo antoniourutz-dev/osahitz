@@ -15,9 +15,10 @@ export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=
   return <section className="eg-cover" data-testid="egunero-home" aria-labelledby="eg-name">
     <div className="eg-copy">
       <time dateTime={date}>{dateLabel}</time>
-      <h2 id="eg-name" className="font-display">Egunero<span>.</span></h2>
+      <h2 id="eg-name" className="font-display">{eu?'Eguneko erronka':'Reto diario'} <span>Egunero</span></h2>
       <p>{done
-        ? (eu?'Gaurko erronka osatu duzu. Bihar, beste lau proba.':'Has completado el reto. Mañana te esperan cuatro pruebas nuevas.')
+        ? current?.recap ? (eu?'Erronka osatu duzu. Probatu gaurko letra-zopa!':'Reto completado. Prueba la sopa de letras de hoy.')
+          : (eu?'Gaurko erronka osatu duzu. Bihar, beste lau proba.':'Has completado el reto. Mañana te esperan cuatro pruebas nuevas.')
         : (eu?'Lau joko labur, euskaraz artatzeko.':'Cuatro juegos breves para atender en euskera.')}</p>
       <div className="eg-cta">
         <button data-testid="egunero-start" onClick={onStart} type="button">

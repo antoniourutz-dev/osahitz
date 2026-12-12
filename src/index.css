@@ -898,8 +898,8 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
 }
 .eg-copy {padding:32px 0 32px 42px;z-index:1}
 .eg-copy time {font-weight:700;font-size:13px;color:#a6e3d6;text-transform:capitalize}
-.eg-copy h2 {font-size:clamp(72px,8.5vw,99px);line-height:1;letter-spacing:-.065em;font-weight:800;margin:6px 0 12px}
-.eg-copy h2 span {color:#dcfc8b}
+.eg-copy h2 {font-size:clamp(25px,3vw,32px);line-height:1.15;letter-spacing:-.035em;font-weight:800;margin:6px 0 12px}
+.eg-copy h2 span {display:inline-block;vertical-align:middle;color:#dcfc8b;font-size:14px;letter-spacing:0;border:1px solid #dcfc8b80;border-radius:20px;padding:4px 9px;margin:2px 0}
 .eg-copy p {font-size:17px;line-height:1.5;color:#e3f5f3;text-wrap:pretty}
 .eg-cta {display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px}
 .eg-cta button,.eg-cta>span,.eg-road li,.eg-road li span,.eg-score h1 {display:flex;align-items:center;justify-content:center;gap:8px}
@@ -961,7 +961,7 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
 .practice-lead .conversation-mark {width:34%;max-width:221px}
 @media (max-width:760px) {
   .eg-copy {padding:22px 0 22px 20px}
-  .eg-copy h2 {font-size:clamp(40px,11.8vw,72px);margin:8px 0}
+  .eg-copy h2 {font-size:clamp(20px,5.6vw,24px);margin:8px 0}
   .eg-copy p {font-size:14px}
   .eg-copy time {font-size:11px}
   .eg-cover {grid-template-columns:1.65fr 1fr;border-radius:20px;position:relative}
@@ -1083,7 +1083,7 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
 @media(min-width:960px){
   .home-today {grid-template-columns:minmax(0,1.95fr) minmax(315px,1fr)}
   .home-today .eg-copy {padding:27px 0 27px 28px}
-  .home-today .eg-copy h2 {font-size:clamp(64px,6.5vw,76px)}
+  .home-today .eg-copy h2 {font-size:clamp(27px,2.7vw,32px)}
   .home-today .eg-tiles {width:75%}
   .home-today .eg-tiles b {font-size:58px}
   .home-today .eg-road li {font-size:12px;gap:5px;flex-wrap:wrap}
@@ -1153,3 +1153,18 @@ html:has(.lex-practice[open]) {overflow:hidden}
   .eg-breakdown span,.eg-breakdown small {font-size:clamp(10px,2.95vw,12px)}
   .eg-personal {gap:6px 12px;font-size:12px}
 }
+
+.eg-cross [data-selected] {border-color:var(--text-accent);box-shadow:0 0 0 1px var(--text-accent);background:var(--surface-accent-soft)}
+.eg-cross label[for] {cursor:pointer}
+.eg-cross img {height:clamp(56px,8dvh,88px);padding:3px}
+.eg-cross input[type=text],.eg-cross input:not([type]) {text-align:center;letter-spacing:.08em}
+@media (max-width:767px) {
+  [data-testid=egunero-round-1] {padding:8px;border-radius:18px}
+  [data-testid=egunero-round-1] > :not(:last-child) {margin-bottom:5px}
+  [data-testid=egunero-round-1] > p:first-of-type {font-size:12px;line-height:1.25}
+  .eg-cross .wordle-key-submit {font-size:12px;padding-inline:5px}
+  [data-testid=egunero-board] .eg-mast p:first-child {font-size:12px}
+}
+.daily-soup button {background:var(--surface-subtle);color:var(--text-primary);touch-action:manipulation}
+.daily-soup button[data-found] {background:#dcfc8b;color:#06434a}
+.daily-soup button[aria-pressed=true] {background:#06666a;color:white;box-shadow:0 0 0 2px var(--text-accent)}
