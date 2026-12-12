@@ -837,7 +837,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         seed: `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
         title: lang === 'eu' ? meta.name_eu : meta.name_es,
         ...resolveStudyScopes(scopes||['all']),
-        wordCount: count ?? quickGameCount(type),
+        wordCount: count ?? quickGameCount(type, corpus.consultations),
         difficulty: 'ertaina',
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
@@ -1343,10 +1343,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               />
             }
           >
-        {section === 'home' && <HomeView lang={lang} corpus={corpus} progress={progress}
+        {section === 'home' && <HomeView excludedCodes={globalExcludedCodes} lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onSearch={query=>{navigateSection('dictionary');setHomeSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
-          onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
+          onStartPlay={type=>startPlayFor(type)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'daily' && <EguneroView focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
           onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}

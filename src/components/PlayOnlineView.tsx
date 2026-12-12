@@ -165,7 +165,7 @@ export function PlayOnlineView({
         seed: dailyKorapilo ? 'KOR-DAILY-'+madridDate() : seed,
         title: (lang === 'eu' ? meta.name_eu : meta.name_es) + groupTitle,
         ...resolveStudyScopes([themeId]),
-        wordCount: type==='hitz_korapiloak'?(dailyKorapilo?4:wordCountOverride??4):type==='gurutzegrama'?(wordCountOverride??crosswordCount):quickGameCount(type),
+        wordCount: type==='hitz_korapiloak'?(dailyKorapilo?4:wordCountOverride??4):type==='gurutzegrama'?(wordCountOverride??crosswordCount):quickGameCount(type, corpus.consultations),
         difficulty: dailyKorapilo ? 'ertaina' : diff,
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',

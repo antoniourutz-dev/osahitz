@@ -67,3 +67,21 @@ test('Kontsulta quick rounds include all 12 approved cases without duplicates an
   const short=generateGame(c,{...config(),wordCount:3});
   assert.equal(short.board.kind==='kontsulta'&&short.board.cards.length,3);
 });
+
+import { quickGameCount } from '../src/utils/learningNavigation';
+
+test('Kontsulta free practice exposes the full bank while short rounds and dictionary restrictions still apply',()=>{
+  const c=harreraFixture();
+  const base=c.consultations!.filter(parseKontsultaScenario);
+  c.consultations=Array.from({length:49},(_,i)=>({...base[i%base.length],code:'case-'+i}));
+  const wordCount=quickGameCount('kontsulta',c.consultations);
+  assert.equal(wordCount,49);
+  const game=generateGame(c,{...config(),wordCount});
+  if(game.board.kind!=='kontsulta')throw Error('wrong board');
+  assert.equal(new Set(game.board.cards.map(x=>x.scenarioCode)).size,49);
+  assert.equal(validateGame(game).valid,true);
+  const scoped=generateGame(c,{...config('all',['TEST-HARRERA-01']),wordCount});
+  assert.equal(scoped.board.kind==='kontsulta'&&scoped.board.cards.length,5);
+  const short=generateGame(c,{...config(),wordCount:3});
+  assert.equal(short.board.kind==='kontsulta'&&short.board.cards.length,3);
+});

@@ -172,7 +172,7 @@ export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameIns
   if(config.gameType!=='kontsulta')throw new Error('Unknown game');
   const pool=shuffleDeterministic(scenarios(corpus,config).flatMap(s=>s.tasks.map(task=>({s,task}))),rng);
   if(!pool.length)throw new Error('Ez dago argitaratutako egoerarik / No hay situaciones comunicativas publicadas para este ámbito.');
-  const selected=pool.slice(0,Math.max(1,Math.min(12,Math.floor(config.wordCount||12))));
+  const selected=pool.slice(0,Math.max(1,Math.floor(config.wordCount||12)));
   const cards=selected.map(({s,task})=>{
     const idx=s.turns.findIndex(t=>t.id===task.target_turn_id),target=s.turns[idx];
     const answer=target.text_eu;
