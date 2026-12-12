@@ -1,0 +1,62 @@
+import { ArrowRight, Check, Clock3, MessagesSquare, Play, RotateCcw } from 'lucide-react';
+import type { UILang } from '../types/osasun';
+import { totalEguneroScore } from '../storage/egunero';
+import type { useEguneroHistory } from './useEguneroHistory';
+
+export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=>void;snapshot:ReturnType<typeof useEguneroHistory>}) {
+  const eu=lang==='eu';
+  const {date,current,streak}=snapshot;
+  const score=current ? totalEguneroScore(current) : 0;
+  const count=current?.scores.length ?? 0;
+  const done=count===4 && !current?.reviewing;
+  const started=Boolean(count || current?.hint || current?.guesses.length);
+  const rounds=eu?['Hitza','Gurutzea','Kontsulta','Bikoteak']:['Palabra','Crucigrama','Consulta','Parejas'];
+  const dateLabel=new Intl.DateTimeFormat(eu?'eu-ES':'es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Madrid'}).format(new Date(date+'T12:00:00Z'));
+  return <section className="eg-cover" data-testid="egunero-home" aria-labelledby="eg-name">
+    <div className="eg-copy">
+      <time dateTime={date}>{dateLabel}</time>
+      <h2 id="eg-name" className="font-display">Egunero<span>.</span></h2>
+      <p>{done
+        ? (eu?'Gaurko erronka osatu duzu. Bihar, beste lau proba.':'Has completado el reto. Mañana te esperan cuatro pruebas nuevas.')
+        : (eu?'Lau joko labur, euskaraz artatzeko.':'Cuatro juegos breves para atender en euskera.')}</p>
+      <div className="eg-cta">
+        <button data-testid="egunero-start" onClick={onStart} type="button">
+          {done?<Check size={18}/>:started?<RotateCcw size={17}/>:<Play fill="currentColor" size={16}/>}
+          {done?(eu?'Emaitza ikusi':'Ver resultado'):started?(eu?'Jarraitu':'Continuar'):(eu?'Hasi erronka':'Jugar el reto')}
+        </button>
+        <span>{started?<strong>{score}/100</strong>:<><Clock3 size={15}/> 2–3 min</>}
+          {streak>0 && <> · {streak} {eu?'egun':streak===1?'día':'días'}</>}
+        </span>
+      </div>
+    </div>
+    <div className="eg-art" aria-hidden="true">
+      <div className="eg-tiles">
+        <b className="font-display">A</b>
+        <b><svg viewBox="0 0 64 64" fill="currentColor">{[0,1,2,3,4,7,10,11,12,13,14,17,22].map(i=><rect key={i} x={2+(i%5)*12} y={2+Math.floor(i/5)*12} width="10" height="10" rx="2"/>)}</svg></b>
+        <b><MessagesSquare strokeWidth={1.8}/></b>
+        <b><img src="/iruditegia/healthicons/outline/body/heart-organ.svg" width="72" height="72" alt="" /></b>
+      </div>
+    </div>
+    <ol className="eg-road" aria-label={eu?'Gaurko probak':'Pruebas de hoy'}>
+      {rounds.map((name,i)=><li key={name} data-finished={i<count}>
+        <span>{i<count?<Check size={14} aria-label={eu?'Eginda':'Hecha'}/>:i+1}</span>{name}
+        {i<count && <small>{current?.scores[i]}/25</small>}
+      </li>)}
+    </ol>
+  </section>;
+}
+
+export function EguneroHistory({lang,onStart,snapshot}:{lang:UILang;onStart:()=>void;snapshot:ReturnType<typeof useEguneroHistory>}) {
+  const eu=lang==='eu';
+  const {current,history,streak,best}=snapshot;
+  return <section className="eg-history">
+    <button className="flex items-center justify-between w-full font-bold min-h-11" type="button" onClick={onStart}>
+      Egunero <span className="inline-flex items-center gap-2 text-sm">{current?.scores.length===4?(eu?'Emaitza ikusi':'Ver resultado'):(eu?'Jokatu':'Jugar')} <ArrowRight size={17}/></span>
+    </button>
+    <p>{eu?'Azken zazpi egunak':'Últimos siete días'} · {eu?'Bolada':'Racha'} {streak} · {eu?'Marka':'Récord'} {best}/100</p>
+    <ol className="eg-week">{history.map(({day,score})=><li key={day} data-complete={score!==null}>
+      <time dateTime={day}>{day.slice(8)}/{day.slice(5,7)}</time><strong>{score??'–'}</strong>
+    </li>)}</ol>
+    <p>{eu?'Nabigatzaile honetan gordeta. Egun bakoitza behin bakarrik zenbatzen da asteko helburuan.':'Guardado en este navegador. Cada día de práctica cuenta una sola vez para la meta semanal.'}</p>
+  </section>;
+}

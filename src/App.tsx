@@ -1,3 +1,4 @@
+import type { DailyEvidence } from './data/egunero';
 import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -103,6 +104,7 @@ import type { SolvedMetrics } from './components/GameBoardInteractive';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
 
+const EguneroView = lazy(() => import('./components/EguneroView').then((m) => ({ default: m.EguneroView })));
 const GameCatalogView = lazy(() => import('./components/GameCatalogView').then((m) => ({ default: m.GameCatalogView })));
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
 const GameGeneratorView = lazy(() => import('./components/GameGeneratorView').then((m) => ({ default: m.GameGeneratorView })));
@@ -762,6 +764,30 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setSection('generator');
   };
 
+  // Egunero has its own score. Only actual answers feed the vocabulary review.
+  const recordDailyPractice = (evidence: DailyEvidence) => {
+    const words = extractDiscoveredWordsFromGame({
+      sourceTerms: [...evidence.recall,...evidence.recognition].map(code=>({code})),
+    }, corpus, evidence.date);
+    if (!words.length) return;
+    const valid = new Set(words.map(w=>w.code));
+    const reviewed = recordGameReviewInSrs(srsStore,evidence.recall.filter(c=>valid.has(c)),{
+      todayStr:evidence.date,hintsUsed:0,assistedCodes:evidence.assisted,
+    });
+    const updated = recordGameReviewInSrs(reviewed,evidence.recognition.filter(c=>valid.has(c)),{
+      todayStr:evidence.date,hintsUsed:0,recognitionOnly:true,assistedCodes:evidence.assisted,
+    });
+    const album=mergeDiscoveredWords(discoveredWords,words);
+    try {
+      saveDiscoveredWords(album);
+      setDiscoveredWords(album);
+      saveSrsStore(updated);
+      setSrsStore(updated);
+    } catch {
+      setApplicationError(lang==='eu'?'Ezin izan da hiztegia gorde.':'No se pudo guardar el vocabulario de la práctica.');
+    }
+  };
+
   const navigateSection = (target: AppSection) => {
     if(target!=='play')setDictionaryReturnCode(null);
     if(target==='dictionary'){setDictionaryFocusCode(undefined);setDictionaryQuery('');}
@@ -1143,7 +1169,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 return (
                   <button
                     key={id}
@@ -1202,7 +1228,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
@@ -1319,10 +1345,17 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
           onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
           onStartPlay={type=>startPlayFor(type, undefined, undefined, type==='kontsulta'?3:undefined)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
-        {section === 'catalog' && <GameCatalogView lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
+        {section === 'daily' && <EguneroView lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
+          onBack={()=>navigateSection('home')}
+          onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
+          onDictionary={code=>{navigateSection('dictionary');setDictionaryFocusCode(code);}}
+          onProgress={()=>navigateSection('progress')}
+          onLearn={recordDailyPractice}/>}
+        {section === 'catalog' && <GameCatalogView onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
           <ProgressView
+            onEgunero={()=>navigateSection('daily')}
             lang={lang}
             progress={progress}
             discoveredWords={discoveredWords}
@@ -1601,7 +1634,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
+          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>

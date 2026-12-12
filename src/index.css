@@ -886,3 +886,107 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
   .practice-options>button,button[data-testid^=catalog-]:has(.relative.overflow-hidden) {display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;padding:11px}
   .practice-options>button>div:first-child>span {top:auto;bottom:2px;right:2px}
 }
+
+/* Egunero. The four shapes on the cover correspond to the four rounds. */
+.eg-cover,.eg-mast,.eg-score {
+  color:#fff;background:radial-gradient(ellipse at 87% 35%,#105960 0%,transparent 55%),#07383e;
+  border-radius:26px;
+}
+.eg-cover {
+  display:grid;grid-template-columns:1.55fr 1fr;isolation:isolate;overflow:hidden;
+  box-shadow:0 12px 30px -20px #00323799;
+}
+.eg-copy {padding:32px 0 32px 42px;z-index:1}
+.eg-copy time {font-weight:700;font-size:13px;color:#a6e3d6;text-transform:capitalize}
+.eg-copy h2 {font-size:clamp(72px,8.5vw,99px);line-height:1;letter-spacing:-.065em;font-weight:800;margin:6px 0 12px}
+.eg-copy h2 span {color:#dcfc8b}
+.eg-copy p {font-size:17px;line-height:1.5;color:#e3f5f3;text-wrap:pretty}
+.eg-cta {display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px}
+.eg-cta button,.eg-cta>span,.eg-road li,.eg-road li span,.eg-score h1 {display:flex;align-items:center;justify-content:center;gap:8px}
+.eg-cta button {background:#ddfb91;color:#12383a;border-radius:14px;min-height:52px;padding:12px 24px;font-weight:800;cursor:pointer}
+.eg-cta button:hover {background:#efffc6}
+.eg-cta button:focus-visible {outline:3px solid white;outline-offset:4px}
+.eg-cta>span {font-size:14px;font-weight:600;gap:6px}
+.eg-art {display:grid;place-items:center;position:relative;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 38px,#82e3cf20 39px 40px,transparent 41px 52px)}
+.eg-tiles {display:grid;grid-template-columns:1fr 1fr;gap:6%;width:61%;max-width:236px;aspect-ratio:1;transform:rotate(9deg)}
+.eg-tiles b {display:grid;place-items:center;background:#ff997d;border-radius:25%;color:#0a3b3e;font-weight:800;font-size:clamp(52px,7vw,80px);line-height:1;min-width:0;min-height:0}
+.eg-tiles b:nth-child(1){border-radius:50% 50% 6% 50%;background:#dbfa8e}
+.eg-tiles b:nth-child(2){transform:translate(6%,-5%) rotate(9deg);background:#f9edda}
+.eg-tiles b:nth-child(3){border-radius:50%;background:#77d6c6;transform:translate(-5%,0) rotate(-17deg)}
+.eg-tiles b:nth-child(4){border-radius:6% 50% 50% 50%}
+.eg-tiles svg,.eg-tiles img {width:62%;height:auto}
+.eg-tiles img {width:80%;mix-blend-mode:multiply}
+.eg-road {display:grid;grid-column:1/-1;grid-template-columns:repeat(4,1fr);background:#052b31;border-top:1px solid #ffffff25;padding:17px 0}
+.eg-road li {font-size:14px;font-weight:600;line-height:1.3}
+.eg-road li+li {border-left:1px solid #ffffff25}
+.eg-road li span {background:#155358;border-radius:50%;width:26px;height:26px;font-size:12px;color:#cbf5ef}
+.eg-road li[data-finished=true] span {color:#04353b;background:#dcfc8b}
+.eg-road small {font-variant-numeric:tabular-nums;color:#c0e8e4}
+.eg-history,.eg-recall {padding:12px 20px 16px;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:20px}
+.eg-history p,.eg-week time {font-size:12px;color:var(--text-secondary)}
+.eg-history button,.eg-takeaway button,.eg-recall summary,.eg-takeaway summary {cursor:pointer;color:var(--text-accent-strong)}
+.eg-recall summary,.eg-takeaway summary {padding-block:10px;font-weight:bold}
+.eg-recall p {margin-block:6px}
+.eg-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-block:14px}
+.eg-week li {display:grid;gap:6px;justify-items:center;padding:10px 0;border-radius:10px;background:var(--surface-subtle);font-variant-numeric:tabular-nums}
+.eg-week [data-complete=true] {background:var(--surface-accent-soft);color:var(--text-accent-strong)}
+.eg-mast {display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-radius:18px}
+.eg-mast p:last-child {color:#bce6e1}
+.eg-points {font-weight:800;font-size:18px;color:#ddfb91;font-variant-numeric:tabular-nums}
+.eg-steps li:nth-child(2) {--step:#bc552c}
+.eg-steps li:nth-child(3) {--step:#5856a4}
+.eg-steps li:nth-child(4) {--step:#146271}
+.eg-steps [aria-current] span:first-child {background:var(--step,#0d7a82)}
+.eg-steps li span:last-child {font-size:clamp(10px,2.7vw,12px);overflow-wrap:anywhere}
+.eg-score {padding:20px;border-radius:18px}
+.eg-score h1 {font-size:18px;font-weight:700}
+.eg-score p {font-size:72px;font-weight:800;line-height:1.1;letter-spacing:-.05em;color:#ddfb91}
+.eg-score small {font:600 19px var(--font-sans);letter-spacing:0;color:white}
+.eg-takeaway {text-align:left;background:var(--surface-accent-soft);padding:16px;border-radius:18px}
+.eg-takeaway h2 {font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-accent-strong);font-weight:800}
+.eg-takeaway p {font-size:14px;margin:12px 0}
+.eg-takeaway blockquote {background:var(--surface-card);font-weight:700;padding:12px;border-radius:14px 14px 2px 14px}
+.eg-feedback {scroll-margin-bottom:100px}
+[data-testid=egunero-board] label:has(input[type=radio]) {cursor:pointer;font-size:16px;line-height:1.4}
+[data-testid=egunero-board] label:focus-within {outline:2px solid var(--text-accent)}
+[data-testid=egunero-board] button:not(:disabled):hover {filter:brightness(.94)}
+[data-testid=egunero-board] button {touch-action:manipulation}
+[data-testid=egunero-board] input {scroll-margin-block:110px}
+[data-testid=learning-home] .practice-lead {background:var(--surface-accent-soft);color:var(--text-primary);border:1px solid var(--border-accent)}
+.practice-lead .practice-copy {padding:22px}
+.practice-lead .practice-copy h2 {font-size:clamp(22px,2.7vw,30px);margin:7px 0;max-width:none}
+.practice-lead .practice-copy p {color:var(--text-secondary);font-size:14px}
+.practice-lead .practice-tag {color:var(--text-accent-strong);letter-spacing:.05em}
+.practice-lead .practice-copy button {background:#0d7076;color:white;margin-top:14px}
+.practice-lead .conversation-mark {width:34%;max-width:221px}
+@media (max-width:760px) {
+  .eg-copy {padding:22px 0 22px 20px}
+  .eg-copy h2 {font-size:clamp(40px,11.8vw,72px);margin:8px 0}
+  .eg-copy p {font-size:14px}
+  .eg-copy time {font-size:11px}
+  .eg-cover {grid-template-columns:1.65fr 1fr;border-radius:20px;position:relative}
+  .eg-art {background:none;align-items:start;padding-top:38px}
+  .eg-tiles {width:76%;gap:5%}
+  .eg-tiles b {font-size:clamp(28px,8vw,52px)}
+  .eg-cta {gap:10px;margin-top:20px;width:153%;flex-wrap:wrap}
+  .eg-cta button {padding:10px 15px;min-height:46px;font-size:14px}
+  .eg-cta>span {font-size:12px}
+  .eg-road {padding:12px 0}
+  .eg-road li {font-size:11px;gap:5px;flex-direction:column}
+  .eg-road li span {width:21px;height:21px;font-size:10px}
+  .eg-road small {font-size:10px}
+  .eg-history {padding-inline:10px}
+  .eg-week {gap:3px}
+  .eg-week time {font-size:10px}
+  .eg-mast {padding:9px 14px}
+  .eg-score {padding:16px 8px}
+  .practice-lead .practice-copy {padding:16px}
+  .practice-lead .practice-copy h2 {max-width:70%}
+  .practice-lead .practice-copy p {font-size:13px}
+  .practice-lead .practice-copy button {padding:9px 11px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .eg-cta button,.eg-tiles {transition:transform 220ms ease}
+  .eg-cta button:hover {transform:translateY(-2px)}
+  html:not([data-reduce-motion=true]) .eg-cover:has(button:hover) .eg-tiles {transform:rotate(5deg) scale(1.035)}
+}

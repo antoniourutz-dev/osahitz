@@ -1,3 +1,6 @@
+import { EguneroHistory } from './EguneroHomeCard';
+import { useEguneroHistory } from './useEguneroHistory';
+import { practiceDates } from '../storage/egunero';
 import { useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -60,6 +63,7 @@ interface Props {
   onChangeWeeklyGoal?: (next: WeeklyGoalConfig) => void;
   onExportBackup?: () => void | Promise<void>;
   onImportBackup?: (rawJson: string) => { ok: boolean; message: string } | Promise<{ ok: boolean; message: string }>;
+  onEgunero?: () => void;
   onStartDailyChallenge: () => void;
   onPracticeDiscoveredWords: (onlyDifficult?: boolean) => void;
   onStartSpacedReview?: () => void;
@@ -81,6 +85,7 @@ export function ProgressView({
   onChangeWeeklyGoal,
   onExportBackup,
   onImportBackup,
+  onEgunero,
   onStartDailyChallenge,
   onPracticeDiscoveredWords,
   onStartSpacedReview,
@@ -94,12 +99,14 @@ export function ProgressView({
   const [backupNotice,setBackupNotice]=useState<{ok:boolean;text:string}|null>(null);
   const fileInputRef=useRef<HTMLInputElement>(null);
   const difficultCount=discoveredWords.filter(w=>w.difficult).length;
-  const activityDays=buildLast30DaysActivity(progress.playedDates||[]);
+  const daily=useEguneroHistory();
+  const dates=useMemo(()=>practiceDates(progress.playedDates||[],daily.dates),[progress.playedDates,daily.dates]);
+  const activityDays=buildLast30DaysActivity(dates);
   const achievements=evaluatePlayerAchievements(progress);
   const unlockedAchievements=achievements.filter(a=>a.unlocked).length;
   const rank=getPlayerRank(progress.totalPoints);
   const reviewSummary=useMemo(()=>evaluateSpacedReview(srsStore,discoveredWords),[srsStore,discoveredWords]);
-  const weeklySummary=useMemo(()=>evaluateWeeklyGoal(progress.playedDates||[],weeklyGoal.targetDays),[progress.playedDates,weeklyGoal.targetDays]);
+  const weeklySummary=useMemo(()=>evaluateWeeklyGoal(dates,weeklyGoal.targetDays,daily.date),[dates,weeklyGoal.targetDays,daily.date]);
   const specialtyCollections=useMemo(()=>evaluateSpecialtyCollections(discoveredWords),[discoveredWords]);
   const missions=useMemo(()=>evaluateLearningMissions({progress,discoveredWords,reviewSummary,hasConsultations}),[progress,discoveredWords,reviewSummary,hasConsultations]);
   const telemetrySummary=useMemo(()=>telemetry?summarizeLearningTelemetry(telemetry):null,[telemetry]);
@@ -126,6 +133,7 @@ export function ProgressView({
       <p className="text-sm text-[#51646F]">{eu?'Finkatutako hiztegia, errepasoak, misioak eta osasun-pasaportea.':'Tu vocabulario consolidado, repasos pendientes, misiones opcionales y pasaporte sanitario.'}</p>
     </header>
 
+    {onEgunero&&<EguneroHistory snapshot={daily} lang={lang} onStart={onEgunero}/>}
     {/* 1. Primary Visual Mastery Overview: Consolidated Vocabulary & 4-stage evidence */}
     <section data-testid="vocabulary-mastery-visual" className="rounded-3xl border-2 border-[#BCDDE0] bg-white p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">

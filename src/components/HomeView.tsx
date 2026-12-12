@@ -1,3 +1,6 @@
+import { EguneroHomeCard } from './EguneroHomeCard';
+import { useEguneroHistory } from './useEguneroHistory';
+import { practiceDates } from '../storage/egunero';
 import { GameMotifIcon } from './GameMotifIcon';
 import { useState } from 'react';
 import {
@@ -15,10 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import type { AppSection, CorpusSnapshot, GameInstance, GameType, UILang } from '../types/osasun';
-import { getPlayerRank, getTodayIsoDate, type PlayerProgress } from '../storage/playerProgress';
+import { getPlayerRank, type PlayerProgress } from '../storage/playerProgress';
 import { getGameMeta } from '../i18n/translations';
 import { ConversationMark } from './ConversationMark';
-import { GameThumbnail } from './GameThumbnail';
 import { ProgressBar, SkillBadge } from './ui/OsahitzUI';
 import { dailyWordleMarks, dailyWordleStatus, quickGameCount } from '../utils/learningNavigation';
 
@@ -70,7 +72,8 @@ export function HomeView({
   onStartSpacedReview,
 }: Props) {
   const eu = lang === 'eu';
-  const day = getTodayIsoDate();
+  const daily = useEguneroHistory();
+  const day = daily.date;
   const status = dailyWordleStatus(day);
   const marks = dailyWordleMarks(day);
   const completed = status === 'won' || status === 'lost' || progress.dailyCompletedDate === day;
@@ -79,7 +82,7 @@ export function HomeView({
   const featured: GameType[] = ['gurutzegrama','hitz_korapiloak','osasun_espedientea'];
   const dailyMeta = getGameMeta('hitz_ezkutua');
   const rank = getPlayerRank(progress.totalPoints);
-  const isReturningUser = progress.totalSolved > 0;
+  const isReturningUser = progress.totalSolved > 0 || daily.completed > 0;
 
   const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() => {
     try {
@@ -106,7 +109,7 @@ export function HomeView({
     const d = new Date(todayMs);
     const weekday = (d.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
     const weekStartIso = new Date(todayMs - weekday * 86400000).toISOString().slice(0, 10);
-    return (progress.playedDates || []).filter((iso) => iso >= weekStartIso && iso <= day).length;
+    return practiceDates(progress.playedDates || [], daily.dates).filter((iso) => iso >= weekStartIso && iso <= day).length;
   })();
 
   const showOnboarding = !isReturningUser && !onboardingDismissed && !completed;
@@ -167,13 +170,20 @@ export function HomeView({
         )}
       </section>
 
+      <EguneroHomeCard lang={lang} snapshot={daily} onStart={()=>onNavigate('daily')}/>
+      {daily.yesterday?.recap && <details className="eg-recall">
+        <summary>{eu?'Gogoratzen duzu atzoko elkarrizketa?':'¿Recuerdas la conversación de ayer?'}</summary>
+        <p lang="eu">{daily.yesterday.recap.prompt}</p>
+        <details><summary>{eu?'Ikusi erantzuna':'Ver respuesta'}</summary><p lang="eu">{daily.yesterday.recap.answer}</p></details>
+      </details>}
+      <h2 className="font-display font-bold text-xl">{eu?'Zure erritmoan':'A tu ritmo'}</h2>
       <div className="practice-deck">
         {(hasConsultation || loading) && <section className="practice-lead">
           <ConversationMark />
           <div className="practice-copy">
             <span className="practice-tag">Kontsulta {hasConsultation && <>· {consultationCount} {eu ? 'egoera' : consultationCount === 1 ? 'situación' : 'situaciones'}</>}</span>
             <h2 className="font-display">{eu ? 'Zer esango zenioke?' : '¿Qué le dirías?'}</h2>
-            <p>{eu ? 'Irakurri pazientearen mezua eta aukeratu nola erantzun euskaraz.' : 'Lee el mensaje del paciente y elige cómo responder en euskera.'}</p>
+            <p>{eu ? 'Aukeratu erantzunik egokiena.' : 'Practica cómo responder a un paciente.'}</p>
             <button type="button" disabled={loading} data-testid="featured-kontsulta" onClick={()=>onStartPlay('kontsulta')}>
               {eu ? 'Hasi elkarrizketa' : 'Iniciar conversación'} <ArrowRight size={18} />
             </button>
@@ -186,7 +196,7 @@ export function HomeView({
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#0D7A82] px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase text-white">
-              {eu ? 'Gaurko hitza' : 'Palabra del día'}
+              {eu ? 'Hitza bakarrik' : 'Solo la palabra'}
             </span>
 
             <span className="inline-flex items-center gap-1 text-xs font-bold text-[#31545B] tabular-nums">
@@ -335,7 +345,7 @@ export function HomeView({
                 className="osahitz-game-card group rounded-2xl border border-[#D6DDE0] bg-white p-3.5 flex flex-col gap-2.5 text-left hover:border-[#0D7A82] disabled:opacity-60 cursor-pointer"
               >
                 <div data-testid={type==="gurutzegrama" && !isReturningUser ? "home-quick-starter" : undefined} className="relative overflow-hidden rounded-xl border border-[#E5EAEC]">
-                  <GameThumbnail kind={type} className="w-full h-24 block" />
+                  <div className="h-24 grid place-items-center" style={{backgroundColor:meta.softBgHex,color:meta.accentHex}}><GameMotifIcon type={type} className="w-12 h-12" /></div>
                   <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#1B2A32] tabular-nums">
                     ~{meta.estimatedMin} min
                   </span>
@@ -421,8 +431,8 @@ export function HomeView({
               </p>
               <p className="text-xs sm:text-sm text-[#51646F] leading-relaxed">
                 {eu
-                  ? '1) Probatu gaurko hitza · 2) Ebatzi gurutzegrama labur bat edo bisitatu Iruditegia · 3) Berrikusi ikasitako hitzak errepaso espaziatuarekin.'
-                  : '1) Prueba la Palabra del día · 2) Resuelve un crucigrama breve o explora el Diccionario visual · 3) Refuerza lo aprendido con el repaso espaciado.'}
+                  ? 'Hasi Egunerorekin. Ondoren, praktikatu elkarrizketa bat edo bilatu hitz bat hiztegian.'
+                  : 'Empieza por Egunero. Después practica una conversación o consulta un término en el diccionario.'}
               </p>
             </div>
           </div>

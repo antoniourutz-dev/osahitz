@@ -16,6 +16,7 @@ interface Props {
   onStartPlay: (type: GameType) => void;
   onSurprise: () => void;
   onMarathon: () => void;
+  onDaily?: () => void;
   onOpenVisual?: () => void;
 }
 
@@ -30,6 +31,7 @@ export function GameCatalogView({
   onStartPlay,
   onSurprise,
   onMarathon,
+  onDaily,
   onOpenVisual,
 }: Props) {
   const eu = lang === 'eu';
@@ -144,7 +146,7 @@ export function GameCatalogView({
         <button
           type="button"
           data-testid="catalog-quick-daily"
-          onClick={() => onStartPlay('hitz_ezkutua')}
+          onClick={onDaily ?? (() => onStartPlay('hitz_ezkutua'))}
           className="osahitz-game-card osahitz-hero-daily rounded-2xl p-3.5 text-left flex items-center gap-3 cursor-pointer"
         >
           <span className="w-11 h-11 rounded-xl bg-[#0D7A82] text-white flex items-center justify-center shrink-0">
@@ -152,10 +154,10 @@ export function GameCatalogView({
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block text-sm font-extrabold text-[#1B2A32]">
-              {eu ? 'Gaurko erronka' : 'Reto diario'}
+              {onDaily?'Egunero':eu ? 'Gaurko erronka' : 'Reto diario'}
             </strong>
             <span className="block text-xs text-[#31545B]">
-              {eu ? 'Hitz Ezkutua · ~3 min' : 'Palabra oculta · ~3 min'}
+              {onDaily?(eu?'4 proba · 2–3 min':'4 pruebas · 2–3 min'):eu ? 'Hitz Ezkutua · ~3 min' : 'Palabra oculta · ~3 min'}
             </span>
           </span>
         </button>

@@ -1,4 +1,4 @@
-import type { CorpusSnapshot, GameInstance } from '../types/osasun';
+import type { CorpusSnapshot } from '../types/osasun';
 
 export interface DiscoveredWordRecord {
   code: string;
@@ -18,7 +18,7 @@ const DISCOVERED_WORDS_KEY = 'osasun_jokoak_discovered_words_v1';
  * Preserves original entry code and provenance — never invents definitions.
  */
 export function extractDiscoveredWordsFromGame(
-  game: GameInstance,
+  game: {sourceTerms: readonly {code:string}[]},
   corpus: CorpusSnapshot,
   dateStr: string
 ): DiscoveredWordRecord[] {

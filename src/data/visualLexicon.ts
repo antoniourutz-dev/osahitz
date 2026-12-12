@@ -181,7 +181,7 @@ function construct(cards:VisualCard[],seed:string,target:number):Place[]{
 export function buildVisualCrossword(cards:readonly VisualCard[],seed:string,target=5):VisualCrossword|null{
   let best:Place[]=[];
   for(let n=0;n<16;n++){const result=construct([...cards],seed+':'+n,target);if(result.length>best.length)best=result;if(best.length>=target)break;}
-  if(best.length<4)return null;
+  if(best.length<Math.min(4,Math.max(2,target)))return null;
   const minR=Math.min(...best.map(p=>p.row)),minC=Math.min(...best.map(p=>p.col));
   const entries=best.map(p=>({...p,row:p.row-minR,col:p.col-minC,number:0})).sort((a,b)=>a.row-b.row||a.col-b.col);
   let num=0,last='';for(const e of entries){const k=key(e.row,e.col);if(k!==last){num++;last=k;}e.number=num;}
