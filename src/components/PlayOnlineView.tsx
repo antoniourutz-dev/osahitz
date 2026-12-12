@@ -291,7 +291,12 @@ export function PlayOnlineView({
         </div>
       </header>
       {mobileControlsOpen&&!focusMode&&!isDaily&&<section id="play-options" data-testid="play-options-panel" className="no-print max-w-5xl mx-auto rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-4">
-        {activePlayGame&&!isMarathonActive&&<>
+        {activePlayGame?.gameType==='kontsulta'&&<button type="button" className="min-h-11 font-bold text-[#095C63]" onClick={()=>{
+          setMobileControlsOpen(false);
+          const filters=document.querySelector<HTMLDetailsElement>('[data-testid="kontsulta-filters"]');
+          if(filters){filters.open=true;requestAnimationFrame(()=>filters.scrollIntoView({block:'center'}));}
+        }}>{lang==='eu'?'Arloa, egoera mota eta erantzunak':'Filtrar por ámbito, situación y respuestas'}</button>}
+        {activePlayGame&&activePlayGame.gameType!=='kontsulta'&&!isMarathonActive&&<>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <StudyScopeSelect lang={lang} corpus={corpus} value={draftScope} onChange={setDraftScope}/>
             <div><label htmlFor="play-difficulty" className="block text-xs font-semibold mb-1 text-[#51646F]">{lang==='eu'?'Zailtasuna':'Dificultad'}</label><select id="play-difficulty" value={quickDifficulty} onChange={e=>setQuickDifficulty(e.target.value as DifficultyLevel)} className="studio-input w-full px-3 py-2 text-sm">
