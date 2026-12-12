@@ -347,8 +347,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cerebelo",
         "id": "lobes-5",
         "number": 5,
-        "x": 84,
-        "y": 76,
+        "x": 76,
+        "y": 77,
         "forms": [
           "zerebeloa"
         ],
@@ -360,10 +360,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "tronco encefálico",
         "id": "lobes-6",
         "number": 6,
-        "x": 64,
-        "y": 87,
+        "x": 59,
+        "y": 90,
         "forms": [
-          "garun-enbora"
+          "garun-enborra"
         ],
         "alternatives": []
       }
@@ -416,7 +416,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "x": 54,
         "y": 65,
         "forms": [
-          "garun-enbora"
+          "garun-enborra"
         ],
         "alternatives": []
       }
@@ -449,7 +449,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "aurícula cardíaca",
         "id": "heart-2",
         "number": 2,
-        "x": 43,
+        "x": 25,
         "y": 52,
         "forms": [],
         "alternatives": []
@@ -460,11 +460,22 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "ventrículo cardíaco",
         "id": "heart-3",
         "number": 3,
-        "x": 69,
-        "y": 75,
+        "x": 74,
+        "y": 62,
         "forms": [
           "bentrikulu"
         ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-C197",
+        "eu": "bihotzeko balbula",
+        "es": "válvula cardíaca",
+        "id": "heart-4",
+        "number": 4,
+        "x": 37,
+        "y": 62,
+        "forms": [],
         "alternatives": []
       }
     ]
@@ -496,8 +507,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "arteria coronaria",
         "id": "coronary-2",
         "number": 2,
-        "x": 54,
-        "y": 74,
+        "x": 78,
+        "y": 70,
         "forms": [
           "arteria koronarioa"
         ],
@@ -509,8 +520,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "corazón",
         "id": "coronary-3",
         "number": 3,
-        "x": 68,
-        "y": 85,
+        "x": 51,
+        "y": 72,
         "forms": [
           "bihotza"
         ],
@@ -548,7 +559,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "esternón",
         "id": "ribs-2",
         "number": 2,
-        "x": 51,
+        "x": 50,
         "y": 43,
         "forms": [
           "esternoia",
@@ -563,10 +574,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "costilla",
         "id": "ribs-3",
         "number": 3,
-        "x": 82,
-        "y": 60,
+        "x": 80,
+        "y": 61,
         "forms": [
-          "saihets-hezura"
+          "saihets-hezurra"
         ],
         "alternatives": []
       }
@@ -588,10 +599,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "esternón",
         "id": "chest-1",
         "number": 1,
-        "x": 52,
+        "x": 50,
         "y": 40,
         "forms": [
-          "bularrezura",
+          "bularrezurra",
           "esternoi",
           "esternoia"
         ],
@@ -603,10 +614,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "costilla",
         "id": "chest-2",
         "number": 2,
-        "x": 23,
-        "y": 49,
+        "x": 31,
+        "y": 51,
         "forms": [
-          "saihets-hezura"
+          "saihets-hezurra"
         ],
         "alternatives": []
       },
@@ -616,8 +627,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pulmón",
         "id": "chest-3",
         "number": 3,
-        "x": 75,
-        "y": 31,
+        "x": 66,
+        "y": 40,
         "forms": [],
         "alternatives": []
       }
@@ -639,10 +650,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "columna vertebral",
         "id": "pelvic-1",
         "number": 1,
-        "x": 67,
-        "y": 13,
+        "x": 50,
+        "y": 16,
         "forms": [
-          "bizkarrezura"
+          "bizkarrezurra"
         ],
         "alternatives": []
       },
@@ -652,8 +663,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pelvis",
         "id": "pelvic-2",
         "number": 2,
-        "x": 39,
-        "y": 34,
+        "x": 24,
+        "y": 40,
         "forms": [
           "pelbisa"
         ],
@@ -665,7 +676,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cadera",
         "id": "pelvic-3",
         "number": 3,
-        "x": 37,
+        "x": 21,
         "y": 59,
         "forms": [
           "mokor",
@@ -679,10 +690,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "fémur",
         "id": "pelvic-4",
         "number": 4,
-        "x": 31,
+        "x": 16,
         "y": 85,
         "forms": [
-          "izterrezura",
+          "izterrezurra",
           "femur",
           "femurra"
         ],
@@ -706,10 +717,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cráneo",
         "id": "upper-1",
         "number": 1,
-        "x": 59,
-        "y": 9,
+        "x": 51,
+        "y": 7,
         "forms": [
-          "garezura",
+          "garezurra",
           "burezur",
           "burezurra"
         ],
@@ -721,8 +732,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "clavícula",
         "id": "upper-2",
         "number": 2,
-        "x": 44,
-        "y": 30,
+        "x": 37,
+        "y": 29,
         "forms": [
           "lepauztaia",
           "klabikula"
@@ -735,10 +746,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "húmero",
         "id": "upper-3",
         "number": 3,
-        "x": 32,
-        "y": 49,
+        "x": 23,
+        "y": 45,
         "forms": [
-          "besahezura",
+          "besahezurra",
           "humero",
           "humeroa"
         ],
@@ -750,10 +761,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "costilla",
         "id": "upper-4",
         "number": 4,
-        "x": 70,
-        "y": 44,
+        "x": 66,
+        "y": 46,
         "forms": [
-          "saihets-hezura"
+          "saihets-hezurra"
         ],
         "alternatives": []
       },
@@ -763,10 +774,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "columna vertebral",
         "id": "upper-5",
         "number": 5,
-        "x": 58,
+        "x": 51,
         "y": 57,
         "forms": [
-          "bizkarrezura"
+          "bizkarrezurra"
         ],
         "alternatives": []
       },
@@ -776,7 +787,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pelvis",
         "id": "upper-6",
         "number": 6,
-        "x": 46,
+        "x": 39,
         "y": 71,
         "forms": [
           "pelbisa"
@@ -789,10 +800,38 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "mano",
         "id": "upper-7",
         "number": 7,
-        "x": 20,
-        "y": 91,
+        "x": 12,
+        "y": 87,
         "forms": [
           "eskua"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-FF91DA65E739647747",
+        "eu": "esternoi",
+        "es": "esternón",
+        "id": "upper-8",
+        "number": 8,
+        "x": 51,
+        "y": 38,
+        "forms": [
+          "esternoia",
+          "bularrezur",
+          "bularrezurra"
+        ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-G14-5778CB12CD3943A5D2",
+        "eu": "ukondo",
+        "es": "codo",
+        "id": "upper-9",
+        "number": 9,
+        "x": 80,
+        "y": 61,
+        "forms": [
+          "ukondoa"
         ],
         "alternatives": []
       }
@@ -814,10 +853,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "húmero",
         "id": "forearm-1",
         "number": 1,
-        "x": 82,
+        "x": 78,
         "y": 9,
         "forms": [
-          "besahezura",
+          "besahezurra",
           "humero",
           "humeroa"
         ],
@@ -829,8 +868,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "codo",
         "id": "forearm-2",
         "number": 2,
-        "x": 77,
-        "y": 23,
+        "x": 75,
+        "y": 18,
         "forms": [
           "ukondoa"
         ],
@@ -842,7 +881,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "radio (hueso)",
         "id": "forearm-3",
         "number": 3,
-        "x": 39,
+        "x": 49,
         "y": 49,
         "forms": [
           "erradioa"
@@ -855,7 +894,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cúbito",
         "id": "forearm-4",
         "number": 4,
-        "x": 60,
+        "x": 68,
         "y": 45,
         "forms": [
           "kubitua"
@@ -868,10 +907,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "muñeca",
         "id": "forearm-5",
         "number": 5,
-        "x": 31,
-        "y": 68,
+        "x": 46,
+        "y": 67,
         "forms": [
-          "eskumutura",
+          "eskumuturra",
           "eskutur",
           "eskuturra"
         ],
@@ -883,8 +922,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "mano",
         "id": "forearm-6",
         "number": 6,
-        "x": 39,
-        "y": 78,
+        "x": 43,
+        "y": 76,
         "forms": [
           "eskua"
         ],
@@ -896,10 +935,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "dedo de la mano",
         "id": "forearm-7",
         "number": 7,
-        "x": 46,
+        "x": 48,
         "y": 93,
         "forms": [
-          "atzamara",
+          "atzamarra",
           "hatz",
           "hatza",
           "eri",
@@ -928,7 +967,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "x": 54,
         "y": 19,
         "forms": [
-          "izterrezura",
+          "izterrezurra",
           "femur",
           "femurra"
         ],
@@ -940,8 +979,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cartílago articular",
         "id": "kneeinside-2",
         "number": 2,
-        "x": 68,
-        "y": 52,
+        "x": 74,
+        "y": 54,
         "forms": [
           "giltzadura-kartilagoa"
         ],
@@ -956,7 +995,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "x": 57,
         "y": 79,
         "forms": [
-          "berna-hezura",
+          "berna-hezurra",
           "tibia"
         ],
         "alternatives": []
@@ -967,13 +1006,24 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "músculo",
         "id": "kneeinside-4",
         "number": 4,
-        "x": 14,
-        "y": 80,
+        "x": 25,
+        "y": 82,
         "forms": [
           "muskulua",
           "gihar",
           "giharra"
         ],
+        "alternatives": []
+      },
+      {
+        "code": "OS-S26C-0049",
+        "eu": "lotailua",
+        "es": "ligamento",
+        "id": "kneeinside-5",
+        "number": 5,
+        "x": 54,
+        "y": 51,
+        "forms": [],
         "alternatives": []
       }
     ]
@@ -994,10 +1044,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "húmero",
         "id": "elbow-1",
         "number": 1,
-        "x": 62,
-        "y": 22,
+        "x": 58,
+        "y": 28,
         "forms": [
-          "besahezura",
+          "besahezurra",
           "humero",
           "humeroa"
         ],
@@ -1010,7 +1060,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "id": "elbow-2",
         "number": 2,
         "x": 56,
-        "y": 55,
+        "y": 59,
         "forms": [
           "ukondoa"
         ],
@@ -1037,7 +1087,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cúbito",
         "id": "elbow-4",
         "number": 4,
-        "x": 43,
+        "x": 66,
         "y": 79,
         "forms": [
           "kubitua"
@@ -1050,7 +1100,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "radio (hueso)",
         "id": "elbow-5",
         "number": 5,
-        "x": 86,
+        "x": 40,
         "y": 79,
         "forms": [
           "erradioa"
@@ -1075,7 +1125,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cabeza",
         "id": "front-1",
         "number": 1,
-        "x": 55,
+        "x": 50,
         "y": 7,
         "forms": [
           "burua"
@@ -1088,8 +1138,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "hombro",
         "id": "front-2",
         "number": 2,
-        "x": 31,
-        "y": 21,
+        "x": 24,
+        "y": 22,
         "forms": [],
         "alternatives": []
       },
@@ -1125,7 +1175,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "músculo abdominal",
         "id": "front-5",
         "number": 5,
-        "x": 53,
+        "x": 34,
         "y": 40,
         "forms": [
           "abdominala"
@@ -1138,8 +1188,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "mano",
         "id": "front-6",
         "number": 6,
-        "x": 16,
-        "y": 52,
+        "x": 14,
+        "y": 54,
         "forms": [
           "eskua"
         ],
@@ -1151,7 +1201,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "rodilla",
         "id": "front-7",
         "number": 7,
-        "x": 45,
+        "x": 40,
         "y": 73,
         "forms": [
           "belauna"
@@ -1164,8 +1214,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pie",
         "id": "front-8",
         "number": 8,
-        "x": 64,
-        "y": 95,
+        "x": 59,
+        "y": 97,
         "forms": [
           "oina"
         ],
@@ -1189,7 +1239,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "cuello",
         "id": "back-1",
         "number": 1,
-        "x": 65,
+        "x": 50,
         "y": 14,
         "forms": [
           "iduna"
@@ -1202,8 +1252,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "hombro",
         "id": "back-2",
         "number": 2,
-        "x": 38,
-        "y": 22,
+        "x": 25,
+        "y": 23,
         "forms": [],
         "alternatives": []
       },
@@ -1213,8 +1263,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "codo",
         "id": "back-3",
         "number": 3,
-        "x": 33,
-        "y": 38,
+        "x": 20,
+        "y": 39,
         "forms": [
           "ukondoa"
         ],
@@ -1226,8 +1276,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "músculo glúteo",
         "id": "back-4",
         "number": 4,
-        "x": 52,
-        "y": 51,
+        "x": 62,
+        "y": 55,
         "forms": [
           "ipurmasailetako muskulua"
         ],
@@ -1239,7 +1289,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pierna",
         "id": "back-5",
         "number": 5,
-        "x": 49,
+        "x": 39,
         "y": 82,
         "forms": [
           "zangoa"
@@ -1252,8 +1302,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "tobillo",
         "id": "back-6",
         "number": 6,
-        "x": 74,
-        "y": 92,
+        "x": 59,
+        "y": 93,
         "forms": [],
         "alternatives": []
       }
@@ -1290,8 +1340,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "nervio",
         "id": "nerves-2",
         "number": 2,
-        "x": 46,
-        "y": 68,
+        "x": 37,
+        "y": 51,
         "forms": [
           "nerbioa"
         ],
@@ -1303,7 +1353,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "mano",
         "id": "nerves-3",
         "number": 3,
-        "x": 16,
+        "x": 14,
         "y": 55,
         "forms": [
           "eskua"
@@ -1316,7 +1366,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pie",
         "id": "nerves-4",
         "number": 4,
-        "x": 66,
+        "x": 60,
         "y": 96,
         "forms": [
           "oina"
@@ -1341,10 +1391,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "nariz",
         "id": "profile-1",
         "number": 1,
-        "x": 10,
-        "y": 57,
+        "x": 8,
+        "y": 61,
         "forms": [
-          "sudura"
+          "sudurra"
         ],
         "alternatives": []
       },
@@ -1354,38 +1404,36 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "paladar",
         "id": "profile-2",
         "number": 2,
-        "x": 32,
-        "y": 66,
+        "x": 27,
+        "y": 67,
         "forms": [
           "ahosabaia"
         ],
         "alternatives": []
       },
       {
-        "code": "OS-EMG26-5311C68B67687D28",
-        "eu": "aho",
-        "es": "boca",
+        "code": "OS-G14-FE96A6AE91AED511E5",
+        "eu": "mingain",
+        "es": "lengua",
         "id": "profile-3",
         "number": 3,
-        "x": 23,
-        "y": 73,
+        "x": 32,
+        "y": 79,
         "forms": [
-          "ahoa"
+          "mingaina"
         ],
         "alternatives": []
       },
       {
-        "code": "OS-G14-50074BA5C1A2488287",
-        "eu": "esofago",
-        "es": "esófago",
+        "code": "OS-EMG26-633A99E4F4B8C201",
+        "eu": "hortz",
+        "es": "diente",
         "id": "profile-4",
         "number": 4,
-        "x": 55,
-        "y": 94,
+        "x": 11,
+        "y": 75,
         "forms": [
-          "esofagoa",
-          "hestegorri",
-          "hestegorria"
+          "hortza"
         ],
         "alternatives": []
       }
@@ -1407,10 +1455,10 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "nariz",
         "id": "airway-1",
         "number": 1,
-        "x": 39,
-        "y": 21,
+        "x": 30,
+        "y": 19,
         "forms": [
-          "sudura"
+          "sudurra"
         ],
         "alternatives": []
       },
@@ -1420,8 +1468,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "boca",
         "id": "airway-2",
         "number": 2,
-        "x": 44,
-        "y": 28,
+        "x": 36,
+        "y": 25,
         "forms": [
           "ahoa"
         ],
@@ -1433,7 +1481,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "tráquea",
         "id": "airway-3",
         "number": 3,
-        "x": 58,
+        "x": 50,
         "y": 47,
         "forms": [],
         "alternatives": []
@@ -1444,8 +1492,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "bronquio",
         "id": "airway-4",
         "number": 4,
-        "x": 50,
-        "y": 59,
+        "x": 55,
+        "y": 62,
         "forms": [
           "bronkioa"
         ],
@@ -1457,8 +1505,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "pulmón",
         "id": "airway-5",
         "number": 5,
-        "x": 74,
-        "y": 70,
+        "x": 66,
+        "y": 72,
         "forms": [],
         "alternatives": []
       }
@@ -1480,7 +1528,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "riñón",
         "id": "renal-1",
         "number": 1,
-        "x": 21,
+        "x": 16,
         "y": 15,
         "forms": [
           "giltzurruna"
@@ -1493,7 +1541,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "vejiga",
         "id": "renal-2",
         "number": 2,
-        "x": 54,
+        "x": 50,
         "y": 79,
         "forms": [
           "maskuria",
@@ -1507,8 +1555,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "uretra",
         "id": "renal-3",
         "number": 3,
-        "x": 55,
-        "y": 93,
+        "x": 50,
+        "y": 94,
         "forms": [],
         "alternatives": []
       }
@@ -1530,8 +1578,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "boca",
         "id": "gut-1",
         "number": 1,
-        "x": 47,
-        "y": 19,
+        "x": 31,
+        "y": 21,
         "forms": [
           "ahoa"
         ],
@@ -1543,7 +1591,7 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "esófago",
         "id": "gut-2",
         "number": 2,
-        "x": 75,
+        "x": 55,
         "y": 35,
         "forms": [
           "esofagoa",
@@ -1558,8 +1606,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "hígado",
         "id": "gut-3",
         "number": 3,
-        "x": 45,
-        "y": 53,
+        "x": 22,
+        "y": 52,
         "forms": [
           "gibela"
         ],
@@ -1571,8 +1619,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "estómago",
         "id": "gut-4",
         "number": 4,
-        "x": 78,
-        "y": 59,
+        "x": 67,
+        "y": 63,
         "forms": [],
         "alternatives": []
       },
@@ -1582,23 +1630,21 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "intestino grueso",
         "id": "gut-5",
         "number": 5,
-        "x": 31,
+        "x": 16,
         "y": 76,
         "forms": [],
         "alternatives": []
       },
       {
-        "code": "OS-G14-FD8AFCED4465946592",
-        "eu": "heste mehe",
-        "es": "intestino delgado",
+        "code": "OS-EMG26-87D2781A86E0D88B",
+        "eu": "behazun-xixku",
+        "es": "vesícula biliar",
         "id": "gut-6",
         "number": 6,
-        "x": 65,
-        "y": 80,
+        "x": 25,
+        "y": 57,
         "forms": [
-          "heste mehea",
-          "heste mehar",
-          "heste meharra"
+          "behazun-xixkua"
         ],
         "alternatives": []
       },
@@ -1608,8 +1654,8 @@ export const storageAtlas: {id:string;eu:string;es:string;path:string;width:numb
         "es": "recto",
         "id": "gut-7",
         "number": 7,
-        "x": 68,
-        "y": 92,
+        "x": 54,
+        "y": 95,
         "forms": [
           "ondestea"
         ],
