@@ -196,7 +196,7 @@ function ServierGallery({eu,cards,start}:{eu:boolean;cards:VisualCard[];start:(c
   void galleryClient().then(async db=>{
    const {data,error}=await db.storage.from('osahitz-iruditegia').createSignedUrls(paths,7200);
    if(error||!data?.some(x=>x.signedUrl))throw Error();
-   if(live)setUrls(Object.fromEntries(data.filter(x=>x.path&&x.signedUrl).map(x=>[x.path!,x.signedUrl])));
+   if(live)setUrls(Object.fromEntries(data.filter(x=>x.path&&x.signedUrl).map(x=>[x.path!,x.signedUrl!])));
   }).catch(()=>{if(live)fail(true);});
   return ()=>{live=false};
  },[open,rows,batch,retry]);
