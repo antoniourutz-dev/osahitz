@@ -1,3 +1,4 @@
+import { galleryTopics } from '../data/galleryTopics';
 import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout } from '../utils/deviceLayout';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -260,7 +261,17 @@ function ServierGallery({eu,cards,start,expanded,onCount}:{expanded:boolean;onCo
   return ()=>{live=false};
  },[open,retry,onCount]);
  const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const visible=useMemo(()=>rows.filter(r=>(!onlyPractice||cards.some(c=>c.practice&&c.id===practicePaths[r.web_path]))&&(!category||category===r.category)&&normalize(r.title_es+' '+(galleryNames[r.category]||[]).join(' ')+' '+(cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu||'')).includes(normalize(query.trim()))),[rows,category,query,cards,onlyPractice]);
+ const terms=useMemo(()=>{
+   const byId=new Map(cards.map(c=>[c.id,c]));
+   return rows.flatMap(r=>{
+     const card=byId.get(practicePaths[r.web_path]);
+     const pair=galleryTopics[r.title_es];
+     const verified=card?.practice?card:undefined;
+     if(!verified&&!pair)return [];
+     return [{...r,word:verified?.eu??pair[0],meaning:verified?.es??pair[1],verified:Boolean(verified)}];
+   }).sort((a,b)=>Number(b.verified)-Number(a.verified)||a.word.localeCompare(b.word,'eu'));
+ },[rows,cards]);
+ const visible=useMemo(()=>terms.filter(r=>(!onlyPractice||r.verified)&&(!category||category===r.category)&&normalize([r.word,r.meaning,r.title_es,...(galleryNames[r.category]||[])].join(' ')).includes(normalize(query.trim()))),[terms,category,query,onlyPractice]);
  const batch=useMemo(()=>visible.slice(page*12,page*12+12),[visible,page]);
  useEffect(()=>{
   if(!open||!rows.length)return;
@@ -290,14 +301,26 @@ function ServierGallery({eu,cards,start,expanded,onCount}:{expanded:boolean;onCo
  return <section className={panel+' no-print space-y-3'}>
  <button type="button" className={secondary+' w-full justify-between'} aria-expanded={open} onClick={()=>toggle(!open)}><span>{eu?'Servier irudi-galeria':'Galería de ilustraciones Servier'} {rows.length||''}</span>{open?'−':'+'}</button>
  {open&&<>
- <p className="text-sm">{eu?'Gaztelaniazko behin-behineko izenburuak. Hiztegia lantzeko soilik.':'Títulos provisionales en castellano. Solo para aprendizaje de vocabulario.'} Servier Medical Art · CC BY 4.0</p>
+ <p className="text-sm">{eu?'Behin-behineko hitzak ez dira jokoetan erabiltzen.':'Los términos provisionales quedan fuera de los juegos.'} Servier Medical Art · CC BY 4.0</p>
  {failed?<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>:!rows.length?<p role="status">{eu?'Kargatzen…':'Cargando…'}</p>:<>
  {playable.length>=2&&<div className="flex gap-2 flex-wrap items-center"><strong>{eu?'Galeria osoko praktika':'Selección general para practicar'} ({playable.length} {eu?'hitz':'términos'} · {imageCount} {eu?'irudi':'imágenes'})</strong>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(pickVariants(),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</div>}
  <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={onlyPractice} onChange={e=>{setOnlyPractice(e.target.checked);go(0);show('')}}/>{eu?'Praktikatzeko irudiak soilik':'Solo imágenes para practicar'}</label>
  <div className="grid gap-2 sm:grid-cols-2"><input className="studio-input min-w-0" type="search" aria-label={eu?'Bilatu irudiak':'Buscar ilustraciones'} placeholder={eu?'Bilatu irudiak':'Buscar ilustraciones'} value={query} onChange={e=>{search(e.target.value);go(0)}}/>
  <select className="studio-input min-w-0" aria-label={eu?'Bildumako arloa':'Categoría de galería'} value={category} onChange={e=>{filter(e.target.value);go(0)}}><option value="">{eu?'Arlo guztiak':'Todas las categorías'}</option>{Object.entries(galleryNames).map(([k,v])=><option key={k} value={k}>{v[eu?0:1]}</option>)}</select></div>
  <div className="flex flex-wrap gap-2 items-center"><button className={secondary} disabled={!page} onClick={()=>go(page-1)}>← {eu?'Aurrekoa':'Anterior'}</button><span>{visible.length? page+1:0} / {Math.ceil(visible.length/12)} · {visible.length}</span><button className={secondary} disabled={(page+1)*12>=visible.length} onClick={()=>go(page+1)}>{eu?'Hurrengoa':'Siguiente'} →</button></div>
- <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{batch.map(r=><button key={r.web_path} className={'rounded-xl border p-2 text-sm '+(zoom===r.web_path?'col-span-full':'')} aria-pressed={zoom===r.web_path} onClick={()=>show(zoom===r.web_path?'':r.web_path)}>{urls[r.web_path]&&<img className={'bg-white object-contain w-full '+(zoom===r.web_path?'h-96':'h-36')} src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}<span lang="es">{r.title_es}</span><strong className="block" lang="eu">{cards.find(c=>c.practice&&c.id===practicePaths[r.web_path])?.eu}</strong></button>)}</div>
+ <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+  {batch.map(r=>{
+   const large=zoom===r.web_path;
+   return <button type="button" key={r.web_path} className={'osahitz-game-card min-w-0 rounded-2xl border bg-white p-3 text-center flex flex-col items-center gap-1 cursor-pointer hover:border-[#0D7A82] '+(large?'col-span-full border-[#0D7A82] ring-1 ring-[#0D7A82]':'border-[#D6DDE0]')} aria-pressed={large} onClick={()=>show(large?'':r.web_path)}>
+    <span className={'flex items-center justify-center bg-[#F4F7F8] rounded-xl '+(large?'w-full h-96':'w-16 h-16 sm:w-24 sm:h-24')}>
+     {urls[r.web_path]&&<img className="object-contain w-full h-full" src={urls[r.web_path]} alt="" loading="lazy" onError={()=>fail(true)}/>}
+    </span>
+    <strong lang="eu" className="text-sm leading-snug break-words max-w-full">{r.word}</strong>
+    <span lang="es" className="text-xs text-[#51646F] break-words max-w-full">{r.meaning}</span>
+    {!r.verified&&<span className="text-[10px] text-[#51646F] border border-[#D6DDE0] rounded px-1.5">{eu?'Behin-behinekoa':'Provisional'}</span>}
+   </button>
+  })}
+ </div>
 
  </>}
  </>}</section>
