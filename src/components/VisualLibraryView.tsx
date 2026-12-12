@@ -291,7 +291,7 @@ function useSignedImages(paths:string[]){
      const {data,error}=await db.storage.from('osahitz-iruditegia').createSignedUrls(names,7200);
      if(error||!data)throw Error();
      if(!live)return;
-     const valid=data.filter(x=>x.path&&x.signedUrl);
+     const valid=data.flatMap(x=>x.path&&x.signedUrl?[{path:x.path,signedUrl:x.signedUrl}]:[]);
      setUrls(Object.fromEntries(valid.map(x=>[remotePrefix+x.path,x.signedUrl])));
      setError(valid.length!==names.length);
    }).catch(()=>{if(live)setError(true)});
