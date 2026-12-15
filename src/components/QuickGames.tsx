@@ -1,3 +1,4 @@
+import {PuzzlePicture} from './PuzzlePicture';
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {ArrowRight,Check,Lightbulb,RotateCcw} from 'lucide-react';
 import {SectionHeading} from './ui/SectionHeading';
@@ -43,22 +44,48 @@ function Soup({eu,next,onPractice,onWord,terms,previous,remember}:Round & {terms
     return miniSoup(seed(),(fresh.length>=3?fresh:terms).map(t=>({eu:t.lemma_eu,code:t.code})));
   });
   const [roundTerms]=useState(terms);
+  const [hits,save]=useState<Record<string,string>>({});
+  const [hint,setHint]=useState(false);
+  useEffect(()=>{if(board)remember(board.words);},[board,remember]);
+  if(!board)return <p role="status">Ez dago hitz labur nahikorik.</p>;
+  const {words}=board;
+  const count=Object.keys(hits).length,done=count===words.length;
+  const entry=(word:string)=>roundTerms.find(t=>upper(t.lemma_eu)===word)!;
+  return <section className="q-panel soup-panel">
+    <div className="soup-side">
+      <div className="q-kicker">{eu?'AURKITUTAKO HITZAK':'PALABRAS ENCONTRADAS'} <b>{count} / {words.length}</b></div>
+      <h2>{done?(eu?'Primeran!':'¡Las tienes todas!'):(eu?'Bilatu hitzak':'Busca las palabras')}</h2>
+      <p>{done?(eu?'Sakatu hitz bat hiztegian ikusteko.':'Toca una palabra para verla en el diccionario.'):(eu?'Arrastatu edo ukitu lehen eta azken letrak. → ↓':'Arrastra o toca la primera y la última letra. → ↓')}</p>
+      <div className="soup-tokens">{words.map(w=><button type="button" key={w} disabled={!hits[w]} data-hit={!!hits[w]} onClick={()=>onWord(entry(w).code)}>
+        <b>{hits[w]&&<Check size={15}/>}{w}</b><span lang="es">{entry(w).meaning_es}</span>
+      </button>)}</div>
+      {done?<Again eu={eu} next={next}/>:<button className="q-link" onClick={()=>{setHint(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu pista':'Ocultar pista'):('Pista')}</button>}
+    </div>
+    <SoupBoard board={board} hits={hits} hint={hint} eu={eu} onHit={(word,path)=>{
+      save({...hits,[word]:path});
+      onPractice(entry(word).code,true,true);
+      setHint(false);
+    }}/>
+  </section>;
+}
+export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
+  board:NonNullable<ReturnType<typeof miniSoup>>;hits:Record<string,string>;
+  onHit:(word:string,path:string)=>void;hint?:boolean;eu?:boolean;locked?:boolean;
+}){
   const [start,pick]=useState<number|null>(null);
   const [hover,over]=useState<number|null>(null);
   const drag=useRef<number|null>(null);
-  const [hits,save]=useState<Record<string,number[]>>({});
   const [miss,setMiss]=useState(false);
-  const [hint,setHint]=useState(false);
-  useEffect(()=>{if(board)remember(board.words);},[board,remember]);
-  if(!board)return <p role="status">{eu?'Ez dago hitz labur nahikorik.':'No hay suficientes palabras breves en la selección.'}</p>;
   const {size,letters,words}=board;
-  const count=Object.keys(hits).length,done=count===words.length;
+  const done=locked||words.every(word=>hits[word]);
   const origin=drag.current??start;
   const trail=origin!==null&&hover!==null?line(size,origin,hover):[];
-  const cells=new Set(Object.values(hits).flat());
+  const cells=new Set(Object.values(hits).flatMap(value=>{
+    const [a,b]=value.split('-').map(Number);
+    return line(size,a,b);
+  }));
   const pending=words.find(w=>!hits[w]);
   const first=hint&&pending?letters.findIndex((_,i)=>[1,size].some(step=>matchSoup(board,i,i+step*(pending.length-1))?.word===pending)):-1;
-  const entry=(word:string)=>roundTerms.find(t=>upper(t.lemma_eu)===word)!;
   function choose(i:number,from=start){
     if(done||!board)return;
     setMiss(false);over(null);
@@ -68,25 +95,14 @@ function Soup({eu,next,onPractice,onWord,terms,previous,remember}:Round & {terms
     const match=matchSoup(board,from,i);
     if(!match){setMiss(true);return;}
     if(hits[match.word])return;
-    save({...hits,[match.word]:match.path});
-    onPractice(entry(match.word).code,true,true);
-    if(match.word===pending)setHint(false);
+    onHit(match.word,match.path[0]+'-'+match.path.at(-1));
   }
   function indexAt(x:number,y:number){
     const value=document.elementFromPoint(x,y)?.closest('[data-cell]')?.getAttribute('data-cell');
     return value==null?null:Number(value);
   }
-  return <section className="q-panel soup-panel">
-    <div className="soup-side">
-      <div className="q-kicker">{eu?'AURKITUTAKO HITZAK':'PALABRAS ENCONTRADAS'} <b>{count} / {words.length}</b></div>
-      <h2>{done?(eu?'Primeran!':'¡Las tienes todas!'):(eu?'Bilatu hitzak':'Busca las palabras')}</h2>
-      <p>{done?(eu?'Sakatu hitz bat hiztegian ikusteko.':'Toca una palabra para verla en el diccionario.'):(eu?'Arrastatu edo ukitu lehen eta azken letrak. → ↓':'Arrastra o toca la primera y la última letra. → ↓')}</p>
-      <div className="soup-tokens">{words.map(w=><button type="button" key={w} disabled={!hits[w]} data-hit={!!hits[w]} onClick={()=>onWord(entry(w).code)}>
-        <b>{hits[w]&&<Check size={15}/>}{w}</b><span lang="es">{entry(w).meaning_es}</span>
-      </button>)}</div>
+  return <div className="soup-play">
       <div role="status" className="q-notice">{miss?(eu?'Saiatu eskuinera edo behera.':'Prueba hacia la derecha o hacia abajo.'):start!==null?(eu?'Aukeratu azken letra.':'Ahora elige la última letra.'):hint&&pending?pending+' · '+(eu?'Lehen letra nabarmenduta':'Inicial marcada'):null}</div>
-      {done?<Again eu={eu} next={next}/>:<button className="q-link" onClick={()=>{setMiss(false);pick(null);setHint(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu pista':'Ocultar pista'):('Pista')}</button>}
-    </div>
     <div className="soup-grid" style={{gridTemplateColumns:'repeat('+size+',1fr)'}}
       onPointerMove={e=>{if(drag.current!==null)over(indexAt(e.clientX,e.clientY));}}
       onPointerCancel={()=>{drag.current=null;over(null);pick(null);}}
@@ -99,7 +115,7 @@ function Soup({eu,next,onPractice,onWord,terms,previous,remember}:Round & {terms
         onPointerDown={e=>{if(e.button!==0||!e.isPrimary)return;drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);}}
         onClick={e=>{if(e.detail===0)choose(i);}}>{l}</button>)}
     </div>
-  </section>;
+  </div>;
 }
 function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}){
   const [cards,setCards]=useState<Riddle[]|null>(null);
@@ -120,7 +136,7 @@ function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}
 function Rebus({card,terms,count,index,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEntry[];count:number;index:number}){
   const [answer,set]=useState(''),[hint,help]=useState(false),[wrong,miss]=useState(false),[seen,attempt]=useState(false);
   const [outcome,finish]=useState<'correct'|'show'|null>(null);
-  const [broken,setBroken]=useState(false);
+
   const [usedHint,markHint]=useState(false);
   const check=(show=false)=>{
     if(outcome)return;
@@ -131,8 +147,7 @@ function Rebus({card,terms,count,index,eu,next,onPractice}:Round&{card:Riddle;te
     if(term)onPractice(term.code,ok,usedHint||seen);
   };
   return <section className="q-panel riddle-panel">
-    <div className="riddle-image">{broken?<p role="alert">{eu?'Irudia ez dago erabilgarri.':'Imagen no disponible.'} {eu?card.alt_eu:card.alt_es}</p>:
-      <img src={card.image} onError={()=>setBroken(true)} alt={eu?card.alt_eu:card.alt_es}/>}</div>
+    <PuzzlePicture src={card.image} alt={eu?card.alt_eu:card.alt_es}/>
     <div className="riddle-copy">
       <div className="q-kicker">{eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL'} <b>{index+1} / {count}</b></div>
       {!outcome?<form onSubmit={e=>{e.preventDefault();check();}}>

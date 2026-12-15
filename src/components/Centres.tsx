@@ -162,7 +162,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
   </div>;
 }
 
-export function PlayerBadge({eu,go}:{eu:boolean;go:()=>void}){
+export function PlayerBadge({go}:{eu:boolean;go:()=>void}){
   const [player,set]=useState<Member|null>();
   const [offline,fail]=useState(false);
   useEffect(()=>{
@@ -174,14 +174,19 @@ export function PlayerBadge({eu,go}:{eu:boolean;go:()=>void}){
     window.addEventListener('focus',sync);window.addEventListener('online',sync);
     return ()=>{live=false;window.removeEventListener('osahitz-profile',update);window.removeEventListener('focus',sync);window.removeEventListener('online',sync);};
   },[]);
-  if(!player&&!offline)return null;
-  return <div className="profile-bar">
-    <button type="button" onClick={go} data-away={offline} aria-label={offline?(eu?'Konexiorik gabe':'Sin conexión'):undefined}>
-      <i aria-hidden="true"/><strong>{player?.alias}</strong>
-      <span>{offline?(eu?'Konexiorik gabe':'Sin conexión'):player?.centre}</span>
-      <small>{offline?(eu?'Berriz saiatu':'Reintentar'):(eu?'Konektatuta':'Conectado')}</small>
-    </button>
-  </div>;
+  if(player===undefined&&!offline)return <span className="profile-space"/>;
+  const status=offline?'Konexiorik gabe':player?'Konektatuta':'Sartu';
+  const label=player?[player.alias,player.centre,status,'Liga'].join(' · '):status;
+  return <button type="button" className="profile-link" data-away={offline} onClick={go} aria-label={label} title={label}>
+    <span className="profile-avatar" aria-hidden="true">
+      {player?player.alias.slice(0,1).toUpperCase():<Users size={18}/>}
+      {(player||offline)&&<i/>}
+    </span>
+    <span className="profile-id">
+      <strong>{player?.alias||status}</strong>
+      {player&&<small>{offline?status:player.centre}</small>}
+    </span>
+  </button>;
 }
 const cheers=[
   ['Aupa, taldea!','¡Vamos, equipo!'],['Eutsi goiari!','¡Seguid así!'],['Bikain ari zarete!','¡Lo estáis haciendo genial!'],

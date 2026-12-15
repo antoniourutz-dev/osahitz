@@ -153,7 +153,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const pendingRouteGameRef = useRef<GameType | null>(
     initialRoute?.section === 'play' && initialRoute.gameType ? initialRoute.gameType : null
   );
-  const [lang, setLang] = useState<UILang>(()=>{try{return localStorage.getItem('osahitz_ui_lang')==='es'?'es':'eu';}catch{return 'eu';}});
+  const lang:UILang='eu';
   const [section, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
   const [visualStart, setVisualStart] = useState<VisualTabMode>(() => initialRoute?.visualMode || 'dictionary');
   const [visualReturn, setVisualReturn] = useState<AppSection>('dictionary');
@@ -429,9 +429,13 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = lang === 'eu' ? 'Osahitz — Osasun euskara ikasteko' : 'Osahitz — Aprende euskera sanitario';
-    try{localStorage.setItem('osahitz_ui_lang',lang);}catch{/* preference is optional */}
-  }, [lang]);
+    const titles:Partial<Record<AppSection,string>>={
+      daily:'Eguneko erronka',catalog:'Jokoak',dictionary:'Hiztegia',visual:'Iruditegia',
+      progress:'Aurrerapena',league:'Zentroen liga',soup:'Letra-zopa',rebus:'Hieroglifoak',
+      word:'Hitz ezkutua',play:'Jolastu',generator:'Tailerra',
+    };
+    document.title=titles[section]?titles[section]+' · Osahitz':'Osahitz · Osasun arloko euskara jolasen bidez';
+  }, [lang,section]);
 
   useEffect(() => {
     saveThemePreference(themePref);
@@ -860,8 +864,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     if(type==='kontsulta'&&!corpus.consultations?.length){setApplicationError(lang==='eu'?'Ez dago argitaratutako egoerarik.':'No hay situaciones comunicativas publicadas.');return;}
     const meta = getGameMeta(type);
     try {
-      const { generateGame } = await loadEnginesRegistry();
-      const fresh = generateGame(corpus, {
+      const { generatePracticeGame } = await loadEnginesRegistry();
+      const fresh = generatePracticeGame(corpus, {
         gameType: type,
         seed: `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
         title: lang === 'eu' ? meta.name_eu : meta.name_es,
@@ -1137,38 +1141,11 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               })}
             </nav>
 
-            {/* Zone 3: Theme selector (Light/Dark/Auto) + Compact EU|ES toggle */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="header-account">
               <ThemeToggle preference={themePref} lang={lang} onChange={setThemePref} />
-              <div
-                className="flex items-center gap-0.5 bg-[#EFE6D6] p-0.5 rounded-lg"
-                role="group"
-                aria-label={lang === 'eu' ? 'Interfazearen hizkuntza' : 'Idioma de la interfaz'}
-              >
-                <button
-                  type="button"
-                  onClick={() => setLang('eu')}
-                  aria-pressed={lang === 'eu'}
-                  aria-label="Euskara / Euskera"
-                  className={`min-h-11 min-w-11 rounded-md text-xs font-mono font-bold cursor-pointer ${
-                    lang === 'eu' ? 'bg-white text-[#0D7A82] shadow-xs' : 'text-[#51646F]'
-                  }`}
-                >
-                  EU
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLang('es')}
-                  aria-pressed={lang === 'es'}
-                  aria-label="Gaztelania / Castellano"
-                  className={`min-h-11 min-w-11 rounded-md text-xs font-mono font-bold cursor-pointer ${
-                    lang === 'es' ? 'bg-white text-[#0D7A82] shadow-xs' : 'text-[#51646F]'
-                  }`}
-                >
-                  ES
-                </button>
-              </div>
-
+              {!isStudioSection&&<Suspense fallback={<span className="profile-space"/>}>
+                <PlayerBadge eu go={()=>navigateSection('league')}/>
+              </Suspense>}
             </div>
           </div>
 
@@ -1182,7 +1159,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               </button>;
             })}
           </nav>
-          {!isStudioSection&&<Suspense fallback={null}><PlayerBadge eu={lang==='eu'} go={()=>navigateSection('league')}/></Suspense>}
         </header>
       )}
 

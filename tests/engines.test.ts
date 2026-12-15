@@ -15,7 +15,7 @@ import {
 } from '../src/engines/crosswordEngine';
 import { countSudoku4x4Solutions } from '../src/engines/phase3Engines';
 import { normalizeAnswer } from '../src/engines/prng';
-import { generateGame, gradeGame, validateGame } from '../src/engines/registry';
+import { generatePracticeGame, generateGame, gradeGame, validateGame } from '../src/engines/registry';
 import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import type { GameConfig, GameType } from '../src/types/osasun';
 
@@ -187,5 +187,22 @@ test('Public and legacy game engines generate reproducibly, pass validation, and
       const grade = gradeGame(gameA, gameA.solutions);
       assert.equal(grade.scorePct, 100, `Grading true solutions did not score 100% for ${meta.id}`);
     }
+  }
+});
+
+test('Two free crosswords avoid recent answers even if a seed repeats, without altering a shared edition',()=>{
+  const storage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  const db=new Map();
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(k:string)=>db.get(k),setItem:(k:string,v:string)=>db.set(k,v)}});
+  try{
+    const cfg=baseConfig('gurutzegrama','duplicate-seed',6);
+    const first=generatePracticeGame(corpus,cfg).board;
+    const second=generatePracticeGame(corpus,cfg).board;
+    assert.ok(first.kind==='gurutzegrama'&&second.kind==='gurutzegrama');
+    assert.ok(first.entries.every(e=>!second.entries.some(n=>n.word===e.word)));
+    assert.deepEqual(generateGame(corpus,cfg).board,first);
+  }finally{
+    if(storage)Object.defineProperty(globalThis,'localStorage',storage);
+    else Reflect.deleteProperty(globalThis,'localStorage');
   }
 });

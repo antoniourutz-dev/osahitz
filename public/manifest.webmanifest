@@ -1,7 +1,7 @@
 {
-  "name": "Osahitz — Euskera sanitario",
+  "name": "Osahitz · Osasun arloko euskara",
   "short_name": "Osahitz",
-  "description": "Plataforma de aprendizaje de euskera sanitario con juegos lingüísticos, diccionario bilingüe, diccionario visual y atlas anatómico.",
+  "description": "Landu osasun arloko euskara jokoen, irudien eta hiztegiaren bidez.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -20,6 +20,20 @@
       "sizes": "64x64",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Eguneko erronka",
+      "url": "/?section=daily"
+    },
+    {
+      "name": "Jokoak",
+      "url": "/?section=catalog"
+    },
+    {
+      "name": "Hiztegia",
+      "url": "/?section=dictionary"
     }
   ]
 }

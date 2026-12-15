@@ -31,7 +31,7 @@ import type { PlayerProgress } from '../storage/playerProgress';
 import { formatElapsedTime } from '../storage/playerProgress';
 import { resolveStudyScopes } from '../data/oposikAdapter';
 import { StudyScopeSelect, scopeLabel } from './StudyScopeSelect';
-import { generateGame } from '../engines/registry';
+import { generatePracticeGame } from '../engines/registry';
 import { GAME_CATALOG, getGameMeta, isAvailableGame, UI_COPY } from '../i18n/translations';
 import {
   buildChallengeInviteText,
@@ -154,7 +154,7 @@ export function PlayOnlineView({
     const seed = `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`;
     const groupTitle = themeId === 'all' ? '' : ' · ' + scopeLabel(themeId, corpus, lang);
     try {
-      const game = generateGame(corpus, {
+      const game = generatePracticeGame(corpus, {
         gameType: type,
         seed,
         title: (lang === 'eu' ? meta.name_eu : meta.name_es) + groupTitle,

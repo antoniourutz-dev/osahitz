@@ -39,7 +39,7 @@ export type ImageObject={name:string;version:number};
 export function imageRiddles(objects:ImageObject[],root:string):Riddle[]{
   const cards=new Map<string,Riddle>();
   for(const {name,version} of objects){
-    const match=/^juegos\/([0-9]{3,5})__([a-z0-9]+(?:-[a-z0-9]+)*)(?:__([a-z0-9]+(?:-[a-z0-9]+)*))?\.(webp|png|jpe?g)$/.exec(name);
+    const match=/^juegos\/([0-9]{3,5})__([a-z0-9]+(?:-[a-z0-9]+)*)(?:__([a-z0-9]+(?:-[a-z0-9]+)*))?_?\.(webp|png|jpe?g)$/.exec(name);
     if(!match||match[2].length>80)continue;
     const id=match[1],answer=match[2].replaceAll('-',' '),meaning_es=match[3]?.replaceAll('-',' ')||'';
     const letters=answer.replaceAll(' ','').length,first=answer[0].toUpperCase();
@@ -63,6 +63,10 @@ export async function fetchRiddles(signal:AbortSignal){
     club<ImageObject[]>('riddles',{},signal).then(files=>imageRiddles(files,root)).catch(()=>[]),
     local().catch(()=>[])
   ]);
+  return mergeRiddles(images,examples);
+}
+
+export function mergeRiddles(images:Riddle[],examples:Riddle[]){
   if(!images.length)return examples;
   const ids=new Set(images.map(x=>x.id));
   const merged=images.map(card=>{

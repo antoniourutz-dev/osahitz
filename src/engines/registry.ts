@@ -265,3 +265,32 @@ export function getGameAvailability(corpus: CorpusSnapshot, config: GameConfig):
     reason_es: 'No hay suficientes términos aptos con estos filtros. Los juegos de definiciones necesitan una pista completa en euskera.',
   };
 }
+
+/** Apply only to new, unranked play. The chosen exclusion list is part of
+ * the resulting config so saved/shared games do not depend on device history. */
+export function generatePracticeGame(corpus:CorpusSnapshot,config:GameConfig):GameInstance {
+  if(config.gameType!=='gurutzegrama'||config.restrictToIncludedCodes)return generateGame(corpus,config);
+  const key='osahitz_crossword_words_v1';
+  let recent:string[]=[];
+  try{
+    const raw=JSON.parse(localStorage.getItem(key)||'[]');
+    if(Array.isArray(raw))recent=raw.filter(w=>typeof w==='string'&&w.length<=30).slice(0,48);
+  }catch{/* Device history is optional. */}
+  let game:GameInstance|undefined;
+  const counts=new Set([recent.length,Math.min(config.wordCount,recent.length)]);
+  for(const n of counts){
+    if(!n)continue;
+    const avoid=new Set(recent.slice(0,n));
+    const excluded=corpus.entries.filter(e=>avoid.has(normalizeAnswer(e.lemma_eu))).map(e=>e.code);
+    try{
+      game=generateGame(corpus,{...config,excludedCodes:[...new Set([...config.excludedCodes,...excluded])]});
+      break;
+    }catch{/* Small specialty pools may require older vocabulary. */}
+  }
+  game??=generateGame(corpus,config);
+  if(game.board.kind==='gurutzegrama'){
+    const words=game.board.entries.map(e=>e.word);
+    try{localStorage.setItem(key,JSON.stringify([...new Set([...words,...recent])].slice(0,48)));}catch{/* optional */}
+  }
+  return game;
+}

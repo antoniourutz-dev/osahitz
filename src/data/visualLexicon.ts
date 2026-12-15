@@ -201,3 +201,20 @@ export function crosswordCells(board:VisualCrossword,answers:Record<string,strin
   return cells;
 }
 export const newVisualSeed=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+
+/** Recent words are ordered newest first. Relax the oldest exclusions only if
+ * a small category cannot give us enough intersecting words. */
+export function freshCrossword(cards:readonly VisualCard[],seed:string,recent:string[],target=5){
+  const words=[...new Set(recent)];
+  const eligible=cards.filter(c=>{const n=visualGridWord(c.eu).length;return n>=4&&n<=12;});
+  let best:VisualCrossword|null=null;
+  for(let n=Math.min(words.length,eligible.length);n>=0;n--){
+    const avoid=new Set(words.slice(0,n));
+    const pool=eligible.filter(c=>!c.accepted.some(a=>avoid.has(visualGridWord(a))));
+    if(pool.length<target&&n)continue;
+    const board=buildVisualCrossword(pool,seed,target);
+    if(board&&(!best||board.entries.length>best.entries.length))best=board;
+    if(best?.entries.length===target)break;
+  }
+  return best;
+}

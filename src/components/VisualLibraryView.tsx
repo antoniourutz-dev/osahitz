@@ -1,3 +1,4 @@
+import {PuzzlePicture} from './PuzzlePicture';
 import {SectionHeading} from './ui/SectionHeading';
 import { galleryTopics } from '../data/galleryTopics';
 import { ActivityPager } from './ActivityPager';
@@ -5,7 +6,7 @@ import { usePhoneLayout } from '../utils/deviceLayout';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { SlidersHorizontal, ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Grid3X3, Image, Layers, Printer, RefreshCw, Search, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
-import { VISUAL_GROUPS, acceptsVisualAnswer, buildVisualCrossword, crosswordCells, newVisualSeed, practiceVisualCards, sampleVisual, searchVisualCards, visualCards, visualPairs, visualChoices, selectVisualSource, selectVisualPracticeSource, visualSourceOptions, visualCredits, isServier, isServierDrive, isAnnotatedVisual, type VisualSource, type VisualCard, type VisualCrossword } from '../data/visualLexicon';
+import { VISUAL_GROUPS, acceptsVisualAnswer, freshCrossword, crosswordCells, newVisualSeed, practiceVisualCards, sampleVisual, searchVisualCards, visualCards, visualPairs, visualChoices, selectVisualSource, selectVisualPracticeSource, visualSourceOptions, visualCredits, isServier, isServierDrive, isAnnotatedVisual, type VisualSource, type VisualCard, type VisualCrossword } from '../data/visualLexicon';
 import type { VisualGroup } from '../data/visualPilot';
 import { AnatomyAtlasView } from './AnatomyAtlasView';
 
@@ -38,7 +39,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const playing=['identify','pairs','crossword'].includes(mode);
  const compact=phoneLayout&&playing;
  const [expandedFilters,setExpandedFilters]=useState(false);
- const [source,setSource]=useState<VisualSource>('mixed');
+ const [source,setSource]=useState<VisualSource>(initialMode==='crossword'?'servier':'mixed');
  const [identifyMethod,setIdentifyMethod]=useState<IdentifyMethod>('write');
  const [seed,setSeed]=useState(newVisualSeed);
  const [galleryPractice,setGalleryPractice]=useState<VisualCard[]>([]);
@@ -75,7 +76,10 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const allPool=useMemo(()=>searchVisualCards(cards,'',group),[cards,group]);
  const pool=useMemo(()=>mode==='dictionary'?allPool:practiceVisualCards(allPool),[mode,allPool]);
  const reset=()=>{setGroup('all');setSeed(newVisualSeed());};
- const chooseMode=(value:Mode)=>{if(value===mode)return;setExpandedFilters(false);if(value==='dictionary')setGalleryPractice([]);setMode(value);setSeed(newVisualSeed());onModeChange?.(value);};
+ const chooseMode=(value:Mode)=>{if(value===mode)return;setExpandedFilters(false);
+   if(value==='crossword'){setSource('servier');setGroup('all');}
+   else if(mode==='crossword'&&!galleryPractice.length){setSource('mixed');setGroup('all');}
+   if(value==='dictionary')setGalleryPractice([]);setMode(value);setSeed(newVisualSeed());onModeChange?.(value);};
  const gameKey=mode+':'+source+':'+group+':'+seed+':'+pool.map(c=>c.id).join('|');
  return <div data-testid="visual-library" data-visual-mode={mode} data-practice={playing} data-compact={compact} className="max-w-5xl mx-auto space-y-4 sm:space-y-5 pb-12 min-w-0">
    <div className="no-print space-y-3">
@@ -198,13 +202,23 @@ function CrosswordGrid({board,answers={},solution=false,print=false}:{board:Visu
 function Crossword({cards,seed,eu,restart,reset}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;reset:()=>void}){
  const phone=usePhoneLayout();
  const [activeClue,setActiveClue]=useState('');
- const board=useMemo(()=>buildVisualCrossword(cards,seed),[cards,seed]),[answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);
+ const key='osahitz_crossword_recent_v1';
+ const [recent]=useState<string[]>(()=>{
+   try{const data=JSON.parse(localStorage.getItem(key)||'[]');
+     return Array.isArray(data)?data.filter(w=>typeof w==='string').slice(0,20):[];}catch{return [];}
+ });
+ const board=useMemo(()=>freshCrossword(cards,seed,recent),[cards,seed,recent]);
+ useEffect(()=>{
+   if(!board)return;
+   try{localStorage.setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}
+ },[board,recent]);
+ const [answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);
  if(!board)return <Empty eu={eu} onReset={reset}/>;
  const score=board.entries.filter(e=>answers[e.card.id]?.toLocaleUpperCase('eu')===e.word).length;
  const check=()=>{setAnswers(old=>Object.fromEntries(board.entries.map(e=>[e.card.id,acceptsVisualAnswer(e.card,old[e.card.id]||'')?e.word:old[e.card.id]||''])));setChecked(true);};
  return <section className="space-y-3" data-testid="visual-crossword"><div className={panel+' no-print space-y-4'}><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudi-gurutzegrama':'Crucigrama visual'}</h2><button className={secondary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Berria':'Nuevo'}</button></div>
  <p className="text-sm text-[#51646F]">{eu?'Idatzi hitzak irudien ondoan. Taula automatikoki beteko da. Erabili hiztegiko forma laburra. Gezirik badago, adierazitako egitura identifikatu.':'Escribe las palabras junto a las imágenes. El tablero se completa automáticamente. Usa la forma del diccionario indicada por la longitud. Las variantes válidas se adaptan al comprobar. Si hay una flecha, identifica la estructura señalada.'}</p><CrosswordGrid board={board} answers={answers}/>
- <ActivityPager ids={board.entries.map(e=>e.card.id)} active={activeClue||board.entries[0].card.id} onChange={setActiveClue} lang={eu?'eu':'es'}/><div className="visual-crossword-clues grid grid-cols-1 sm:grid-cols-2 gap-2">{board.entries.map(e=><label key={e.card.id} hidden={phone&&e.card.id!==(activeClue||board.entries[0].card.id)} className={'rounded-xl border p-2 flex gap-2 items-center min-w-0 '+(checked?(answers[e.card.id]?.toLocaleUpperCase('eu')===e.word?'border-[#15805E] bg-[#E7F5EB]':'border-[#E0AA45] bg-[#FFF6E7]'):'border-[#D6DDE0]')}><Picture card={e.card} eu={eu} eager className={isAnnotatedVisual(e.card)?"w-14 h-24 shrink-0":"w-12 h-12 shrink-0"}/><span className="min-w-0 flex-1 space-y-1"><span className="block text-xs font-semibold text-[#51646F]">{e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {eu?'letra':'letras'}</span><input data-testid="visual-crossword-answer" aria-label={(eu?'Pista ':'Pista ')+e.number+(e.dir==='H'?(eu?' horizontala':' horizontal'):(eu?' bertikala':' vertical'))} value={answers[e.card.id]||''} maxLength={Math.max(e.word.length,...e.card.accepted.map(a=>a.length))} spellCheck={false} autoComplete="off" onChange={v=>{setAnswers(old=>({...old,[e.card.id]:v.target.value}));setChecked(false);}} className="studio-input w-full min-w-0 min-h-11 px-2" /></span></label>)}</div>
+ <ActivityPager ids={board.entries.map(e=>e.card.id)} active={activeClue||board.entries[0].card.id} onChange={setActiveClue} lang={eu?'eu':'es'}/><div className="visual-crossword-clues grid grid-cols-1 sm:grid-cols-2 gap-2">{board.entries.map(e=><div key={e.card.id} hidden={phone&&e.card.id!==(activeClue||board.entries[0].card.id)} className={'rounded-xl border p-2 flex gap-2 items-center min-w-0 '+(checked?(answers[e.card.id]?.toLocaleUpperCase('eu')===e.word?'border-[#15805E] bg-[#E7F5EB]':'border-[#E0AA45] bg-[#FFF6E7]'):'border-[#D6DDE0]')}><PuzzlePicture compact src={e.card.src} alt={e.card.es}/><span className="min-w-0 flex-1 space-y-1"><span className="block text-xs font-semibold text-[#51646F]">{e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {eu?'letra':'letras'}</span><input data-testid="visual-crossword-answer" aria-label={(eu?'Pista ':'Pista ')+e.number+(e.dir==='H'?(eu?' horizontala':' horizontal'):(eu?' bertikala':' vertical'))} value={answers[e.card.id]||''} maxLength={Math.max(e.word.length,...e.card.accepted.map(a=>a.length))} spellCheck={false} autoComplete="off" onChange={v=>{setAnswers(old=>({...old,[e.card.id]:v.target.value}));setChecked(false);}} className="studio-input w-full min-w-0 min-h-11 px-2" /></span></div>)}</div>
  <div className="visual-crossword-controls flex flex-wrap items-center gap-2"><button className={primary} onClick={check}>{eu?'Egiaztatu':'Comprobar'}</button><button className={secondary} onClick={()=>{setAnswers({});setChecked(false);}}>{eu?'Garbitu':'Borrar'}</button><button className={secondary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu gurutzegrama':'Imprimir crucigrama'}</button></div>
  {checked&&<div role="status" data-testid="visual-crossword-feedback" className="text-sm font-bold text-[#31545B]">{score}/{board.entries.length} {eu?'zuzen':'correctas'}</div>}
  <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={printSolution} onChange={e=>setPrintSolution(e.target.checked)}/>{eu?'Inprimatu erantzunekin':'Imprimir con soluciones'}</label>

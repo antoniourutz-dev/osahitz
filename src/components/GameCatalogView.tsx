@@ -245,7 +245,7 @@ export function GameCatalogView({
       <label className="catalog-search">
         <Search size={19}/>
         <input type="search" value={query} onChange={e=>setQuery(e.target.value)}
-          aria-label={eu?'Bilatu jokoa':'Buscar juego'} placeholder={eu?'Jokoa edo helburua · EU / ES':'Busca juego u objetivo · EU / ES'}/>
+          aria-label={eu?'Bilatu jokoa':'Buscar juego'} placeholder={eu?'Bilatu jokoa edo helburua':'Busca juego u objetivo · EU / ES'}/>
       </label>
       {/* Pedagogical skill filters — wrapped cleanly inside 320px+ viewports */}
       <div
