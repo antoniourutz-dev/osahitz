@@ -306,8 +306,8 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   },
   {
     id: 'hitz_ezkutua', number: '13', name_eu: 'Hitz Ezkutua', name_es: 'Palabra oculta',
-    tagline_eu: 'Eguneko osasun-hitz bakarra, sei saiakeratan.', tagline_es: 'Una palabra sanitaria al día, seis intentos.',
-    skill: 'recall', didacticGoal_eu: 'Landu eguneroko oroimen lexikoa eta hitzen egitura ortografikoa.', didacticGoal_es: 'Entrena la recuperación léxica diaria y la estructura ortográfica en euskera.', estimatedMin: 3,
+    tagline_eu: 'Asmatu bost letrako hitz bat sei saiakeratan.', tagline_es: 'Adivina una palabra de cinco letras en seis intentos.',
+    skill: 'recall', didacticGoal_eu: 'Asmatu osasun-hitza sei saiakeratan. Jokatu berriro beste hitz batekin.', didacticGoal_es: 'Adivina una palabra sanitaria en seis intentos. Juega otra vez con una palabra diferente.', estimatedMin: 3,
     phase: 3, mood: 'letters', defaultCount: 5, countOptions: [5,6,7,8], supportsPhrases: false,
     accentHex: '#15805E', softBgHex: '#E6F6F0', motif: 'wordle',
   },
@@ -549,7 +549,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
 
 /** Temporarily withdrawn games remain readable in legacy files, but are never offered. */
 export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_CATALOG
-  .filter(game => !['aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
+  .filter(game => !['hitz_multzoak','osasun_espedientea','aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
   .sort((a,b)=>a.id==='hitz_korapiloak'?1:b.id==='hitz_korapiloak'?-1:0)
   .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
 /** Extra layouts remain available for the print studio, not the online carousel. */

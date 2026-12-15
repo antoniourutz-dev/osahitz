@@ -30,7 +30,7 @@ export interface ExpressMagazineResult {
 
 const EXPRESS_LINEUP: readonly GameType[] = [
   'gurutzegrama',
-  'hitz_multzoak',
+  'hitzkodea',
   'hexahitz',
   'osasun_roskoa',
 ];

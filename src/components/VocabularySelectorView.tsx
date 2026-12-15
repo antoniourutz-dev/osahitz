@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { useMemo, useState } from 'react';
 import { Database, RefreshCw } from 'lucide-react';
 import type {
@@ -102,22 +103,15 @@ export function VocabularySelectorView({
 
   return (
     <div className="space-y-8 pb-16">
-      <header className="border-b-2 border-[#E2D9C8] pb-5">
-        <p className="text-xs font-bold text-[#7C3AED]">
-          {corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly} ·{' '}
+      <SectionHeading section="studio" title={t.sections.vocabulary} description={<> {corpus.sourceMode === 'demo' ? t.common.demoWarning : t.common.oposikReadonly} ·{' '}
           {corpus.entries.length} {lang === 'eu' ? 'sarrera' : 'entradas'} ·{' '}
           {corpus.items.length} {lang === 'eu' ? 'adibide eta kolokazio' : 'ejemplos y colocaciones'} · {corpus.specialties.length}{' '}
-          {lang === 'eu' ? 'espezialitate' : 'especialidades'}
-        </p>
-        <h1 className="font-display text-3xl font-extrabold text-[#1B2A32] mt-1">
-          {t.sections.vocabulary}
-        </h1>
-        <p className="mt-3 text-sm text-[#51646F]">
+          {lang === 'eu' ? 'espezialitate' : 'especialidades'}</>}/>
+      <p className="mt-3 text-sm text-[#51646F]">
           {lang === 'eu'
             ? `${definitionCount} sarrerak euskarazko azalpena dute; ${corpus.entries.length - definitionCount} sarrerak azalpena falta dute. Gaztelaniazko itzulpena beste eremu batean dago. Azalpenik gabeko sarrerak ez dira definizio-pistak dituzten jokoetan erabiliko.`
             : `${definitionCount} entradas tienen explicación en euskera; ${corpus.entries.length - definitionCount} están pendientes. La traducción al castellano se conserva en un campo separado. Las entradas sin explicación no se usan en juegos con pistas de definición.`}
         </p>
-      </header>
 
       {/* Osahitz Read-Only Connection Panel */}
       <section className="tile-card p-6 space-y-4">

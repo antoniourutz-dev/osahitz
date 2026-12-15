@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { useState } from 'react';
 import type { ColorMode, PageFormat, PrintSettings, UILang } from '../types/osasun';
 import { UI_COPY } from '../i18n/translations';
@@ -20,17 +21,10 @@ export function PrintSettingsView({ lang, settings, onChange }: Props) {
 
   return (
     <div className="space-y-8 pb-16 max-w-3xl">
-      <header className="border-b-2 border-[#E2D9C8] pb-5 space-y-1">
-        <p className="text-xs font-bold text-[#0D7A82]">
-          {lang === 'eu'
+      <SectionHeading section="studio" title={t.sections.print} description={<> {lang === 'eu'
             ? 'PDF bektoriala · Word editagarria · Zuri-beltzean garbia'
-            : 'PDF vectorial · Word editable · Optimizado para blanco y negro'}
-        </p>
-        <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">
-          {t.sections.print}
-        </h1>
-        <p className="text-sm text-[#52626D]">{lang === 'eu' ? 'Aldaketak automatikoki gordetzen dira. Deskargatu PDF edo Word fitxategia tailerretik edo aldizkaritik; bereizi ikaslearen fitxa eta erantzunak.' : 'Los cambios se guardan automáticamente. Descarga el PDF o Word desde el taller o la revista y elige ficha del alumno o solucionario.'}</p>
-      </header>
+            : 'PDF vectorial · Word editable · Optimizado para blanco y negro'}</>}/>
+      <p className="text-sm text-[#52626D]">{lang === 'eu' ? 'Aldaketak automatikoki gordetzen dira. Deskargatu PDF edo Word fitxategia tailerretik edo aldizkaritik; bereizi ikaslearen fitxa eta erantzunak.' : 'Los cambios se guardan automáticamente. Descarga el PDF o Word desde el taller o la revista y elige ficha del alumno o solucionario.'}</p>
 
       {errorMsg && <p role="alert" className="text-sm text-[#B42318]">{errorMsg}</p>}
       <div className="tile-card p-6 space-y-6">

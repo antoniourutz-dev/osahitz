@@ -5,7 +5,6 @@ import { formatElapsedTime } from '../storage/playerProgress';
 const VALID_GAME_TYPES: ReadonlySet<string> = new Set<GameType>([
   'hitz_korapiloak',
   'gurutzegrama',
-  'hitz_multzoak',
   'hexahitz',
   'osasunmetro',
   'hitzkodea',
@@ -15,7 +14,6 @@ const VALID_GAME_TYPES: ReadonlySet<string> = new Set<GameType>([
   'hitzizarrak',
   'hitzlabirintoa',
   'osasun_roskoa',
-  'osasun_espedientea',
   'hitz_loturak',
   'kontsulta',
 ]);

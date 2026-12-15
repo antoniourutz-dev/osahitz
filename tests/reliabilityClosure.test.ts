@@ -133,7 +133,6 @@ test('ES interface localizes Hitz Korapiloak drawer, Dictionary visual CTA, Pala
       onToggleFocusMode() {},
       onSelectPlayGame() {},
       onGameSolved: () => ({ pointsAwarded: 0, isNewBestTime: false }),
-      onToggleSound() {},
       onToggleWordDifficult() {},
     })
   );

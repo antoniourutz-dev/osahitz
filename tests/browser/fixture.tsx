@@ -21,5 +21,5 @@ const config:GameConfig={gameType:type,seed:'RESPONSIVE-FIXTURE',title:'Responsi
 const game=generateGame(type==='kontsulta'?harreraFixture():activityFixture(),config);
 const root=createRoot(document.getElementById('root')!);
 root.render(<main className="responsive-shell w-full max-w-5xl mx-auto py-3"><div className="tile-card responsive-board p-3 sm:p-5 lg:p-7">
-  {query.get('print')==='1'?<PrintSheetPreview game={game} settings={DEFAULT_PRINT_SETTINGS} teacher={false} lang={lang}/>:<GameBoardInteractive game={game} lang={lang} soundEnabled={false}/>}
+  {query.get('print')==='1'?<PrintSheetPreview game={game} settings={DEFAULT_PRINT_SETTINGS} teacher={false} lang={lang}/>:<GameBoardInteractive game={game} lang={lang}/>}
 </div></main>);

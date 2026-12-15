@@ -1,14 +1,16 @@
-import {DailySoup} from './DailySoup';
+import {club,demo} from '../data/clubApi';
+import {VocabularyReview} from './VocabularyReview';
+import {ConversationPractice,TurnTranslation} from './ConversationPractice';
 import {LetterKeyboard,WordleControls} from './WordleControls';
-import {Training} from './Training';
-import {LeagueAccess} from './LeagueAccess';
+import {submitResult} from '../data/centres';
+import {SubmitDaily} from './Centres';
+import {Training,type PracticeResult} from './Training';
 import {Collection,ResultImage} from './EguneroRewards';
 import {BasqueAudio} from './BasqueAudio';
-import {Volume2,VolumeX,Maximize2,Minimize2} from 'lucide-react';
-import {playTapSound,playEguneroCue} from '../utils/gameFeel';
+import {Maximize2,Minimize2} from 'lucide-react';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, CalendarCheck2, Check, CircleHelp, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarCheck2, Check, MessagesSquare, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
 import { createEguneroChallenge, dailyEvidence, type DailyEvidence, type EguneroChallenge } from '../data/egunero';
@@ -22,9 +24,9 @@ import {
 } from '../storage/egunero';
 
 const rounds = [
-  { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: Grid3X3 },
+  { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: SpellCheck },
   { eu: 'Irudi-gurutzegrama', es: 'Crucigrama visual', icon: Grid3X3 },
-  { eu: 'Kontsulta', es: 'Pregunta de Kontsulta', icon: CircleHelp },
+  { eu: 'Kontsulta', es: '¿Qué le dirías?', icon: MessagesSquare },
   { eu: 'Lotu bikoteak', es: 'Empareja imágenes', icon: Images },
 ];
 const button = 'min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
@@ -33,13 +35,13 @@ const secondary = button + ' border border-[var(--border-subtle)] bg-[var(--surf
 const panel = 'rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 sm:p-6 space-y-3 sm:space-y-4';
 const neutralImage = 'block h-20 sm:h-24 w-full object-contain rounded-xl bg-[var(--illustration-stage)] p-2';
 
-
-export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggleSound,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLearn }: {
+export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLeague, onSoup, onLearn, onPracticeResult }: {
+  onPracticeResult?: PracticeResult;
   onDictionary?:(code:string)=>void;
   onPractice?:()=>void;
-  onProgress?:()=>void;
+  onProgress?:()=>void;onLeague?:()=>void;onSoup?:()=>void;
   focusMode?:boolean;onToggleFocus?:()=>void;
-  soundEnabled?:boolean;onToggleSound?:()=>void;excluded?:string[];
+  excluded?:string[];
   onLearn?:(evidence:DailyEvidence)=>void;
   lang: UILang; corpus: CorpusSnapshot; loading: boolean; onBack:()=>void;
 }) {
@@ -86,13 +88,15 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
     const prepare=async()=>{
       try{
         let snapshot=corpus;
-        if(corpus.dailyWordle?.play_date!==date){
+        const online=!demo&&Boolean(import.meta.env?.VITE_OPOSIK_SUPABASE_URL);
+        if(!online&&corpus.dailyWordle?.play_date!==date){
           const payload=await loadDailyWordleWithEntry();
           if(!payload)throw new Error('Daily word unavailable');
           const entries=payload.entry&&!corpus.entries.some(e=>e.code===payload.entry?.code)?[...corpus.entries,payload.entry]:corpus.entries;
           snapshot={...corpus,entries,dailyWordle:payload.daily};
         }
-        const next=createEguneroChallenge(snapshot);
+        const next=online?await club<EguneroChallenge>('daily'):createEguneroChallenge(snapshot);
+        if(!next||next.date!==date)throw Error('edition');
         if(cancelled||next.date!==date)return;
         const previous=loadEguneroSession(date);
         if(previous?.scores.length===EGUNERO_ROUNDS&&!previous.reviewing){setSession(previous);return;}
@@ -144,13 +148,15 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
       const {question,wordle,crossword,pairs}=challenge;
       next={...next,recap:{missed:missedTerms(challenge,next),
         prompt:question.turns.at(-1)?.text_eu || question.prompt_eu, answer:question.answer,
-        terms:[{code:wordle.clue.sourceCode,eu:wordle.clue.original},
-          ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu})=>({code,eu}))],
+        terms:[{code:wordle.clue.sourceCode,eu:wordle.clue.original,es:wordle.clue.translation_es},
+          ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es}))],
       }};
     }
     setSession(next);
     const saved=saveEguneroSession(next);
     setSaving(saved);
+    // Submit before the last explanation is dismissed. Summary and league retry on failure.
+    if(finishing&&onLeague)void submitResult(next).catch(()=>{});
     if(saved && finishing && challenge){
       queueMissed(next.recap?.missed??[],next.date);
       onLearn?.(dailyEvidence(challenge,next));
@@ -169,10 +175,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
     if(reviewing)feedback.current?.scrollIntoView({block:'nearest'});
   },[reviewing,active]);
   const ready=Boolean(challenge&&session&&challenge.id===session.challengeId&&session.date===date);
-  const progress=session?.scores.length||0;
   const finish=(score:number,patch:Partial<EguneroSession>={})=>{
     if(!session||session.reviewing||session.scores.length>=EGUNERO_ROUNDS)return;
-    playEguneroCue(!!soundEnabled,session.scores.length,score);
+
     commit({...session,...patch,draft:undefined,scores:[...session.scores,score],reviewing:true});
     setNotice('');setSelectedImage(null);setClueId(undefined);
   };
@@ -194,7 +199,6 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
       {onToggleFocus&&<button type="button" className="p-3 play-focus" aria-label={t('Foku modua','Modo foco')} aria-pressed={focusMode} onClick={onToggleFocus}>
         {focusMode?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
       </button>}
-      {onToggleSound&&<button type="button" className="p-3" aria-label={t('Soinua','Sonido')} aria-pressed={!!soundEnabled} onClick={onToggleSound}>{soundEnabled?<Volume2 size={19}/>:<VolumeX size={19}/>}</button>}
     </div>
     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]"><CalendarCheck2 size={16}/>{date}</span>
   </header>;
@@ -235,35 +239,34 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
       </div>
       {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
       {manualShare&&<textarea readOnly aria-label={t('Emaitza','Resultado')} className="w-full text-sm p-2" rows={4} value={manualShare} onFocus={e=>e.target.select()}/>}
-      {session.recap&&<DailySoup key={session.challengeId} day={date} recap={session.recap} eu={eu}/>}
-      <Training key={date} daily lang={lang} corpus={corpus} session={session} excluded={excluded}/>
+      <Training onPracticeResult={onPracticeResult} key={date} daily lang={lang} corpus={corpus} session={session} excluded={excluded}/>
       {session.recap&&<section className="eg-takeaway">
         <h2>{session.scores[2]===0?t('Saiatu berriro · Kontsulta','Inténtalo de nuevo · Kontsulta'):t('Gaurko esaldia','La frase de hoy')}</h2>
         <p lang="eu">{session.recap.prompt}</p>
-        {session.scores[2]===0?<details>
-          <summary>{t('Nola erantzungo zenuke? Ikusi eredua','¿Cómo responderías? Ver respuesta modelo')}</summary>
+        <ConversationPractice lang={lang} prompt={session.recap.prompt} answer={session.recap.answer}/>
+        <details><summary>{t('Ikusi eredua','Ver respuesta modelo')}</summary>
           <blockquote lang="eu">{session.recap.answer}</blockquote>
           <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
-        </details>:<>
-          <blockquote lang="eu">{session.recap.answer}</blockquote>
-          <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
-        </>}
+        </details>
         {onPractice&&corpus.consultations?.length ? <button className="font-bold min-h-11" type="button" onClick={onPractice}>{t('Jarraitu Kontsultan','Practicar en Kontsulta')} →</button>:null}
-        {onDictionary&&<details><summary>{t('Gaurko hiztegia','Vocabulario de hoy')}</summary>
-          <div className="flex flex-wrap gap-2">{session.recap.terms.map(({code,eu:term})=>
-            <button type="button" key={code} lang="eu" className={secondary} onClick={()=>onDictionary(code)}>{term} ↗</button>)}</div>
-        </details>}
       </section>}
+      {session.recap&&<VocabularyReview daily lang={lang} onDictionary={onDictionary}
+        terms={session.recap.terms.map(({code,eu:term,es})=>{
+          const entry=corpus.entries.find(e=>e.code===code&&e.lemma_eu===term&&e.status==='published'&&!['blocked','draft','archived'].includes(e.editorial_state));
+          return {code,eu:term,es:entry?.meaning_es||es,definition:entry?.definition_eu,
+            inDictionary:!!entry,priority:session.recap?.missed?.includes(code)};
+        })}/>}
+      {onSoup&&<button type="button" className={secondary} onClick={onSoup}>{t('Letra-zopa','Sopa de letras')} →</button>}
       <p className="text-sm text-[var(--text-secondary)]">{t('Bihar, beste lau proba.','Mañana, cuatro pruebas nuevas.')}</p>
       <Collection lang={lang} stats={stats} compact/>
-      <LeagueAccess lang={lang} result={session}/>
+      {onLeague&&<SubmitDaily session={session} eu={eu} open={onLeague}/>}
       {onProgress&&<button type="button" className="font-bold min-h-11" onClick={onProgress}>{t('Nire astea ikusi','Ver mi semana')} →</button>}
       <button type="button" onClick={onBack} className={secondary+' w-full'}>{t('Hasierara itzuli','Volver al inicio')}</button>
     </section></div>;
   }
   if(!ready||!challenge||!session){
     return <div className="max-w-xl mx-auto space-y-4 pb-8">{title}<section className={panel}>
-      <h1 className="font-display text-3xl font-extrabold">Osahitz Egunero</h1>
+      <h1 className="font-display text-3xl font-extrabold">{t('Eguneko erronka','Reto diario')}</h1>
       {failure?<><p role="alert">{t('Gaurko erronka prestatzeko argitaratutako edukia falta da edo ezin izan da kargatu.','Falta contenido publicado para el reto de hoy o no se ha podido cargar.')}</p><button type="button" onClick={()=>setRetry(n=>n+1)} className={primary+' flex items-center gap-2'}><RotateCw size={18}/>{t('Saiatu berriro','Reintentar')}</button></>:<p role="status" className="flex items-center gap-2 text-sm text-[var(--text-secondary)]"><Clock3 size={18}/>{t('Gaurko erronka prestatzen…','Preparando el reto de hoy…')}</p>}
     </section></div>;
   }
@@ -280,10 +283,14 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
     commit(latest,prev);
   };
   const keyPress=(letter:string)=>{
-    playTapSound(!!soundEnabled);
-    editClue(clue.card.id,old=>letter?(old+letter).slice(0,clue.word.length):old.slice(0,-1));
+
+    const field=document.getElementById('cross-'+clue.number+'-'+clue.dir) as HTMLInputElement|null;
+    const start=field?.selectionStart??0,end=field?.selectionEnd??0;
+    editClue(clue.card.id,old=>end>start?old.slice(0,start)+letter+old.slice(end)
+      :letter?(old+letter).slice(0,clue.word.length):old.slice(0,-1));
   };
   const cells=crosswordCells(cross,session.crossword,reviewing&&active===1);
+  const conflict=[...cells.values()].some(cell=>cell.conflict);
   const correctPairs=challenge.pairs.images.filter(c=>session.pairs[c.id]===c.id).length;
   const pairCount=challenge.pairs.images.filter(c=>challenge.pairs.words.some(w=>w.id===session.pairs[c.id])).length;
   const crossCount=cross.entries.filter(e=>session.crossword[e.card.id]?.normalize('NFC').toLocaleUpperCase('eu')===e.word).length;
@@ -297,11 +304,18 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
   };
 
   return <div data-testid="egunero-board" data-step={active} className="max-w-xl mx-auto space-y-3 pb-8">{title}
-    <div className="eg-mast"><div><p className="font-display text-xl font-extrabold">{focusMode?'Osahitz':t('Eguneko erronka','Reto diario')}<span className="hidden sm:inline"> · Egunero</span></p><p className="text-xs text-[var(--text-secondary)]">2–3 min · {t('4 proba','4 pruebas')}</p></div><div className="eg-points">{totalEguneroScore(session)}/100</div></div>
-    <ol className="eg-steps grid grid-cols-4 gap-1.5" aria-label={t('Erronkaren aurrerapena','Progreso del reto')}>{rounds.map((round,i)=><li key={round.eu} aria-current={i===active?'step':undefined} className="min-w-0 text-center">
-      <span className={'block h-2 rounded-full '+(i<progress?'bg-[#15805E]':i===active?'bg-[#0D7A82]':'bg-[var(--border-subtle)]')}/>
-      <span className={'block mt-1 text-[10px] sm:text-xs '+(i===active?'font-bold text-[var(--text-primary)]':'text-[var(--text-secondary)]')}>{i+1}. {i===0?t('Hitza','Palabra'):i===1?t('Gurutzea','Crucigrama'):i===2?'Kontsulta':t('Bikoteak','Parejas')}</span>
-    </li>)}</ol>
+    <div className="eg-mast"><p className="font-display font-extrabold">{t('Eguneko erronka','Reto diario')}</p>
+      <div className="eg-points">{totalEguneroScore(session)}/100</div>
+    </div>
+    <ol className="round-path" aria-label={t('Erronkaren aurrerapena','Progreso del reto')}>
+      {rounds.map((round,i)=>{
+        const Step=i<active?Check:round.icon;
+        return <li key={round.eu} aria-current={i===active?'step':undefined} data-done={i<active}>
+          <Step size={18}/><span>{[t('Hitza','Palabra'),t('Gurutzea','Crucigrama'),'Kontsulta',t('Bikoteak','Parejas')][i]}</span>
+          {i<active&&<small>{session.scores[i]}/25</small>}
+        </li>;
+      })}
+    </ol>
     <section key={active} className={panel} data-testid={'egunero-round-'+active}>
       <header className="flex items-center gap-3"><div className="game-mark" data-skill={['recall','recall','application','recognition'][active]}><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/4 · 25 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
@@ -315,7 +329,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
           {session.hint&&!reviewing&&<p lang="eu" className="text-sm rounded-xl bg-[var(--surface-accent-soft)] p-3">{challenge.wordle.clue.definition_eu}</p>}
           <div className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
             <WordleControls board={challenge.wordle} eu={eu} attempts={EGUNERO_ATTEMPTS} guesses={session.guesses}
-              playing={!reviewing} soundEnabled={!!soundEnabled} nativeKeyboard={nativeKeyboard} inputRef={inputRef}
+              playing={!reviewing} nativeKeyboard={nativeKeyboard} inputRef={inputRef}
               inputTestId="egunero-word-input" guess={guess} setGuess={value=>{
                 const prev=typing.current?.base===session?typing.current.latest:session;
                 const draft=typeof value==='function'?value(prev.draft??''):value;
@@ -333,17 +347,35 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
             <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
           </details>}
         </form>
-        {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p></div>}
+        {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p><BasqueAudio lang={lang} lines={[challenge.wordle.clue.original]}/></div>}
       </>}
 
       {active===1&&<>
         <p className="text-sm">{t('Idatzi irudietako hitzak hiztegiko forman.','Escribe las palabras como aparecen en el diccionario.')}</p>
         <div className="grid justify-center mx-auto gap-0.5" style={{gridTemplateColumns:'repeat('+cross.cols+', minmax(0,clamp(20px,3dvh,28px)))'}} aria-label={t('Gurutzegrama','Crucigrama')}>
           {Array.from({length:cross.rows*cross.cols},(_,i)=>{
-            const c=cells.get(Math.floor(i/cross.cols)+','+i%cross.cols);
-            return <span key={i} className={'aspect-square relative flex items-center justify-center rounded-sm text-xs font-bold '+(c?'border border-[var(--border-subtle)] bg-[var(--surface-subtle)]':'invisible')}>{c?.number!==undefined&&<span className="absolute top-0 left-0.5 text-[8px] text-[var(--text-secondary)]">{c.number}</span>}{c?.conflict?'!':c?.letter}</span>;
+            const row=Math.floor(i/cross.cols),col=i%cross.cols;
+            const c=cells.get(row+','+col);
+            if(!c)return <span key={i}/>;
+            const entries=cross.entries.filter(e=>e.dir==='H'
+              ?e.row===row&&e.col<=col&&col<e.col+e.word.length
+              :e.col===col&&e.row<=row&&row<e.row+e.word.length);
+            const next=entries.find(e=>e!==clue)??clue;
+            return <button type="button" key={i} className="cross-cell" data-selected={!reviewing&&entries.includes(clue)}
+              data-conflict={c.conflict} disabled={reviewing}
+              aria-label={(c.conflict?t('Letra desberdinak','Letras distintas')+' · ':'')+next.number+' · '+(next.dir==='H'?t('Horizontala','Horizontal'):t('Bertikala','Vertical'))+' · '+(c.letter||'—')}
+              onClick={()=>{
+                setClueId(next.card.id);
+                const field=document.getElementById('cross-'+next.number+'-'+next.dir) as HTMLInputElement|null;
+                field?.focus({preventScroll:true});
+                const k=next.dir==='H'?col-next.col:row-next.row;
+                field?.setSelectionRange(k,k+1);
+              }}>
+              {c.number!==undefined&&<small>{c.number}</small>}{c.conflict?'!':c.letter}
+            </button>;
           })}
         </div>
+        {conflict&&<p className="cross-conflict" role="status">{t('Bi letrak ez datoz bat. Sakatu ! gurutzatzen diren hitzak txandaka hautatzeko.','Las letras del cruce no coinciden. Pulsa ! para alternar entre las dos palabras.')}</p>}
         <form className="eg-cross space-y-2" onSubmit={ev=>{
           ev.preventDefault();
           if(reviewing)return;
@@ -379,6 +411,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
           <BasqueAudio lang={lang} lines={challenge.question.turns.map(t=>t.text_eu)}/>
           {challenge.question.turns.map(turn=><div key={turn.id} className="rounded-lg bg-[var(--surface-card)] p-2 text-sm"><p className="text-xs font-bold text-[var(--text-accent)]">{eu?turn.speaker_eu:turn.speaker_es}</p><p lang="eu">{turn.text_eu}</p></div>)}
         </div>
+        <TurnTranslation lang={lang} turns={challenge.question.turns}/>
         <p className="font-bold text-sm">{eu?challenge.question.prompt_eu:challenge.question.prompt_es}</p>
         <fieldset className="space-y-2"><legend className="sr-only">{t('Aukeratu erantzuna','Selecciona una respuesta')}</legend>
           {challenge.question.options.map(option=>{
@@ -391,26 +424,33 @@ export function EguneroView({ focusMode=false,onToggleFocus,soundEnabled,onToggl
         </fieldset>
         {!reviewing&&<button type="button" className={primary+' w-full'} disabled={!challenge.question.options.includes(session.question||'')} onClick={()=>finish(session.question===challenge.question.answer?25:0)}>{t('Egiaztatu','Comprobar')}</button>}
         {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3 space-y-2 text-sm"><p>{eu?challenge.question.explanation_eu:challenge.question.explanation_es}</p><a className="block underline text-xs break-words" href={challenge.question.sourceUrl} target="_blank" rel="noreferrer">{challenge.question.source}</a></div>}
+        {reviewing&&<ConversationPractice lang={lang} prompt={challenge.question.turns.at(-1)?.text_eu||challenge.question.prompt_eu}
+          answer={challenge.question.answer} translation={challenge.question.answer_es}/>}
         <p className="text-xs text-[var(--text-secondary)]">{t('Hizkuntza-praktika da, ez erabaki klinikoen ebaluazioa.','Es práctica lingüística, no una evaluación de decisiones clínicas.')}</p>
       </>}
 
       {active===3&&<>
-        <p className="text-sm">{t('Aukeratu irudi bat eta dagokion hitza.','Selecciona una imagen y su palabra correspondiente.')}</p>
+        <p className="text-sm">{reviewing?t('Berrikusi hitzak eta haien esanahia.','Comprueba cada palabra y su significado.'):t('Aukeratu irudi bat eta dagokion hitza.','Selecciona una imagen y su palabra correspondiente.')}</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">{challenge.pairs.images.map((c,i)=>{
             const assigned=challenge.pairs.words.find(w=>w.id===session.pairs[c.id]);
             return <button type="button" key={c.id} data-testid="egunero-pair-image" aria-pressed={activeImage===c.id} disabled={reviewing} onClick={()=>setSelectedImage(c.id)} className={'w-full rounded-xl border-2 p-2 text-center space-y-1 '+(activeImage===c.id?'border-[#0D7A82] bg-[var(--surface-accent-soft)]':'border-[var(--border-subtle)]')}>
               <img src={c.src} alt={c.es} lang="es" className="block w-full h-14 sm:h-16 object-contain rounded-lg bg-[var(--illustration-stage)]" width={80} height={80}/>
               <span className="block text-xs font-bold">{i+1}. {reviewing?c.eu:assigned?.eu||t('Aukeratu','Seleccionar')}</span>
+              {reviewing&&<span lang="es" className="block text-sm">{c.es}</span>}
               {reviewing&&<span className="block text-xs text-[var(--text-secondary)]">{assigned?.id===c.id?'✓':('× '+t('Zurea: ','Tu respuesta: ')+(assigned?.eu||'—'))}</span>}
             </button>;
           })}</div>
-          <div className="space-y-2 flex flex-col justify-center">{challenge.pairs.words.map(w=>{
+          {reviewing?<div className="space-y-3 self-center">
+            <strong>{correctPairs}/3 {t('zuzen','correctas')}</strong>
+            <BasqueAudio lang={lang} lines={challenge.pairs.images.map(c=>c.eu)}/>
+            <p className="text-sm">{t('Entzun hitzak irudien ordenan eta errepikatu ozen.','Escucha las palabras en el orden de las imágenes y repítelas en voz alta.')}</p>
+          </div>:<div className="space-y-2 flex flex-col justify-center">{challenge.pairs.words.map(w=>{
             const assignedIndex=challenge.pairs.images.findIndex(c=>session.pairs[c.id]===w.id);
             return <button type="button" key={w.id} data-testid="egunero-pair-word" disabled={reviewing||!activeImage} onClick={()=>choosePair(w.id)} className={secondary+' w-full break-words text-left '+(assignedIndex>=0?'!border-[#0D7A82]':'')}>
               <span lang="eu">{w.eu}</span>{assignedIndex>=0&&<span className="ml-1 text-xs text-[var(--text-accent)]">· {assignedIndex+1}</span>}
             </button>;
-          })}</div>
+          })}</div>}
         </div>
         {!reviewing&&<button type="button" className={primary+' w-full'} disabled={pairCount!==3} onClick={()=>finish(scoreEguneroPartial(correctPairs,3))}>{t('Egiaztatu','Comprobar')} · {pairCount}/3</button>}
         <p className="text-[10px] text-[var(--text-secondary)]">Health Icons · CC0 1.0</p>

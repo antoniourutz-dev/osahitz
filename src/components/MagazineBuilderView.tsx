@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -284,15 +285,7 @@ export function MagazineBuilderView({
 
   return (
     <div className="space-y-8 pb-16">
-      <header className="border-b-2 border-[#E2D9C8] pb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-bold text-[#E85D4A]">
-            {lang === 'eu' ? 'Aldizkari eta kuaderno inprimagarriak · A4 / A5' : 'Cuadernos y revistas imprimibles · A4 / A5'}
-          </p>
-          <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">
-            {t.sections.magazine}
-          </h1>
-        </div>
+      <SectionHeading section="studio" title={t.sections.magazine} description={<> {lang === 'eu' ? 'Aldizkari eta kuaderno inprimagarriak · A4 / A5' : 'Cuadernos y revistas imprimibles · A4 / A5'}</>}>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -321,7 +314,7 @@ export function MagazineBuilderView({
             {lang === 'eu' ? 'Aldizkaria Word' : 'Descargar Word'}
           </button>
         </div>
-      </header>
+      </SectionHeading>
 
       {errorMsg && (
         <div role="alert" className="p-4 bg-white border border-[#B42318] text-sm text-[#B42318] flex flex-wrap items-center justify-between gap-3">

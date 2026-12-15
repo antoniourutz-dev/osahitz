@@ -17,11 +17,11 @@ export function matchSoup(board:Soup,a:number,b:number){
   return board.words.includes(word)?{word,path}:null;
 }
 
-export function dailySoup(day:string,{terms,missed=[]}:SoupSource):Soup|null{
+export function dailySoup(day:string,{terms,missed=[]}:SoupSource,count?:number):Soup|null{
   const rng=createSeededRng('letra-zopa-v1-'+day);
   const ranked=shuffleDeterministic(terms,rng).sort((a,b)=>Number(missed.includes(b.code))-Number(missed.includes(a.code)));
   const unique=new Set(ranked.map(t=>t.eu.trim().normalize('NFC').toLocaleUpperCase('eu')).filter(w=>/^\p{L}{3,7}$/u.test(w)));
-  const words=[...unique].slice(0,2+Math.floor(rng()*3));
+  const words=[...unique].slice(0,count??(2+Math.floor(rng()*3)));
   if(words.length<2)return null;
   const size=Math.max(6,...words.map(w=>w.length));
   const letters=Array<string>(size*size).fill('');
@@ -31,7 +31,14 @@ export function dailySoup(day:string,{terms,missed=[]}:SoupSource):Soup|null{
     if(!paths.length){
       // A dense combination of long words can rule out every crossing.
       letters.fill('');
-      words.forEach((w,row)=>[...w].forEach((ch,col)=>letters[row*size+col]=ch));
+      const slots=shuffleDeterministic(Array.from({length:size},(_,i)=>i),rng);
+      const vertical=rng()<0.5;
+      words.forEach((w,row)=>{
+        const offset=Math.floor(rng()*(size-w.length+1));
+        [...w].forEach((ch,col)=>{
+          letters[vertical?(col+offset)*size+slots[row]:slots[row]*size+col+offset]=ch;
+        });
+      });
       break;
     }
     const path=paths[Math.floor(rng()*paths.length)];

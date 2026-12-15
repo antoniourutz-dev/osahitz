@@ -49,10 +49,10 @@ export function evaluateLearningMissions(input: {
   const missions: LearningMission[] = [
     {
       id: 'daily_word',
-      title_eu: 'Gaurko osasun-hitza',
+      title_eu: 'Eguneko erronka',
       title_es: 'Reto sanitario de hoy',
-      desc_eu: 'Osatu eguneko Hitz Ezkutua oroimen aktiboa lantzeko.',
-      desc_es: 'Completa la Palabra oculta de hoy para activar tu recuperación léxica.',
+      desc_eu: 'Osatu gaurko lau probak.',
+      desc_es: 'Completa las cuatro pruebas del reto de hoy.',
       current: dailyDone ? 1 : 0,
       target: 1,
       completed: dailyDone,

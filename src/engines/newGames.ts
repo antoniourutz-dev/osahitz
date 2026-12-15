@@ -179,7 +179,7 @@ export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameIns
     return {id:s.code+'::'+task.id,scenarioCode:s.code,entryCodes:s.entry_codes,specialtyCode:s.specialty_code,title_eu:s.title_eu,title_es:s.title_es,
       context_eu:s.context_eu,context_es:s.context_es,level:s.level,objective_eu:s.objective_eu,objective_es:s.objective_es,
       turns:s.turns.slice(0,idx),target_speaker_eu:target.speaker_eu,target_speaker_es:target.speaker_es,
-      prompt_eu:task.prompt_eu,prompt_es:task.prompt_es,answer,options:shuffleDeterministic(task.options.map(o=>o.text_eu),rng),
+      prompt_eu:task.prompt_eu,prompt_es:task.prompt_es,answer,answer_es:target.text_es,options:shuffleDeterministic(task.options.map(o=>o.text_eu),rng),
       explanation_eu:task.explanation_eu,explanation_es:task.explanation_es,sourceCode:s.source_code,sourceUrl:s.source_url,
       source:s.source_title+' · '+s.source_locus,origin:s.origin,message_es:task.prompt_es};
   });

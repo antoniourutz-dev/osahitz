@@ -1,3 +1,4 @@
+import {VocabularyReview} from './VocabularyReview';
 import { readKorapiloRecords, recordKorapilo } from '../storage/korapiloRecords';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { GameInstance, UILang, KorapiloBoard as Board } from '../types/osasun';
@@ -7,14 +8,13 @@ import { gameDraftKey, loadGameDraft, saveGameDraft } from '../storage/gameDraft
 import { formatElapsedTime } from '../storage/playerProgress';
 import { WORDLE_GENERAL_SOURCE } from '../data/wordleGeneral';
 import { VISUAL_PILOT } from '../data/visualPilot';
-import { playHintSound, playTapSound, playVictoryFanfare, playWrongSound } from '../utils/gameFeel';
 
 const colors=['#EDE9FE','#D1FAE5','#FEF3C7','#DBEAFE','#FCE7F3','#CFFAFE'];
-export function KorapiloBoard({game,lang='eu',soundEnabled=true,onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;soundEnabled?:boolean;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
+export function KorapiloBoard({game,lang='eu',onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
   if(game.board.kind!=='hitz_korapiloak')return null;
-  return <KorapiloSession key={game.id} game={game} lang={lang} soundEnabled={soundEnabled} onSolved={onSolved} onShare={onShare} copied={copied}/>;
+  return <KorapiloSession key={game.id} game={game} lang={lang} onSolved={onSolved} onShare={onShare} copied={copied}/>;
 }
-function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;soundEnabled?:boolean;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
+function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:GameInstance;lang?:UILang;copied?:boolean;onSolved?:(m:SolvedMetrics)=>unknown;onShare?:(m:{elapsedSec:number;hintsUsed:number})=>void}) {
   const t=(eu:string,es:string)=>lang==='eu'?eu:es;
   const board=game.board as Board;
   const draftKey=gameDraftKey(game);
@@ -57,7 +57,7 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
   },[draftKey,answers,elapsedSec,hintsUsed]);
   useEffect(()=>{
     if(!solved||reported.current)return;reported.current=true;
-    playVictoryFanfare(soundEnabled);
+
     try{setRecords(recordKorapilo(game.id,elapsedSec,hintsUsed));}catch{setStorageError(t('Ezin izan da marka gorde nabigatzaile honetan.','No se ha podido guardar la marca en este navegador.'));}
     const assistedCodes=board.slots.flatMap(slot=>{
       if(!slot.sourceCode) return [];
@@ -66,7 +66,7 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
       return helped?[slot.sourceCode]:[];
     });
     onSolved?.({elapsedSec,hintsUsed,assistedCodes,maxCombo:0,blitzMode:false});
-  },[solved,elapsedSec,hintsUsed,onSolved,soundEnabled]);
+  },[solved,elapsedSec,hintsUsed,onSolved]);
   function focus(id:string){setSelected(id);refs.current.get(id)?.focus({preventScroll:true});}
   function resolveActiveSlotForCell(id:string){
     return (
@@ -97,7 +97,7 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
   function moveWord(delta:number){selectWord(clinicalSlots[(Math.max(0,activeIndex)+delta+clinicalSlots.length)%clinicalSlots.length].id);}
   function enter(id:string,value:string){
     if(solved||board.givens[id])return;
-    playTapSound(soundEnabled);
+
     setChecked(false);
     const letter=value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1);
     setAnswers(old=>({...old,[id]:letter}));
@@ -110,7 +110,7 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
     if(solved)return;
     const marker='hint:'+kind+':'+(kind==='letter'?selected:clue?.id);
     if(answers[marker])return;
-    playHintSound(soundEnabled);
+
     setHints(n=>n+1);setAnswers(old=>({...old,[marker]:'1',...(kind==='letter'?{[selected]:cells.get(selected)!.letter}:{})}));
   }
   return <section className="korapilo-shell" lang={lang} aria-label="Hitz Korapiloak">
@@ -129,7 +129,7 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
       <p className="korapilo-current-bag"><b>{selectedRegion.id}. {t('eskualdea','región')}</b> <span>{regionOverflow?t('Letra gehiegi','Demasiadas letras'):remainingLetters.length?remainingLetters.join(' '):t('Osatuta ✓','Completa ✓')}</span></p>
     </div>
     <div className="korapilo-actions">
-      <button type="button" className="korapilo-action" disabled={solved} onClick={()=>{playWrongSound(soundEnabled);setHints(n=>n+1);setChecked(true);setMessage(t('Taula oraindik ez dago osatuta. Markatutako gelaxkak berrikusi.','El tablero aún no está completo. Revisa las casillas marcadas.'));}}>{t('Egiaztatu (+1)','Comprobar (+1)')}</button>
+      <button type="button" className="korapilo-action" disabled={solved} onClick={()=>{setHints(n=>n+1);setChecked(true);setMessage(t('Taula oraindik ez dago osatuta. Markatutako gelaxkak berrikusi.','El tablero aún no está completo. Revisa las casillas marcadas.'));}}>{t('Egiaztatu (+1)','Comprobar (+1)')}</button>
       <button type="button" className="korapilo-action" disabled={solved||Boolean(board.givens[selected])||answers[selected]===cells.get(selected)?.letter} onClick={()=>hint('letter')}>{t('Letra (+1)','Letra (+1)')}</button>
       {onShare&&<button type="button" className="korapilo-action" onClick={()=>onShare({elapsedSec,hintsUsed})}>{copied?t('Kopiatuta ✓','Copiado ✓'):t('Partekatu','Compartir')}</button>}
     </div>
@@ -186,7 +186,11 @@ function KorapiloSession({game,lang='eu',soundEnabled=true,onSolved,onShare,copi
     {learning&&picture&&<details className="text-sm"><summary>{t('Irudi-pista','Pista visual')}</summary><button type="button" className="korapilo-action" disabled={solved} onClick={()=>hint('image')}>{t('Irudia erakutsi (+1)','Mostrar imagen (+1)')}</button>{answers['hint:image:'+clue!.id]&&<figure><img src={picture.src} alt={t('Hautatutako hitzaren irudi-pista','Pista visual de la palabra seleccionada')} className="w-20 h-20"/><figcaption className="text-xs">Health Icons · CC0 1.0</figcaption></figure>}</details>}
     <p role="status" className="empty:hidden">{solved?`${t('Zorionak! Korapiloa askatu duzu','¡Enhorabuena! Has resuelto el tablero')} · ${formatElapsedTime(elapsedSec)} · ${hintsUsed} ${t('laguntza','ayudas')} · ${score} ${t('puntu','puntos')}. ${t('Zure marka Osahitzen aurrerapenean gorde da.','Tu marca se ha registrado en el progreso de Osahitz.')}`:message}</p>
     {storageError&&<p role="alert">{storageError}</p>}
-    {solved&&<div className="grid gap-2 sm:grid-cols-2">{game.clues.map(clue=><div key={clue.id} className="rounded-xl bg-emerald-50 p-3"><b>{clue.original}</b><p className="text-sm">{clue.definition_eu}</p></div>)}</div>}
+    {solved&&<VocabularyReview lang={lang} terms={game.clues.map(clue=>{
+      const slot=board.slots.find(item=>item.sourceCode&&item.sourceCode===clue.sourceCode);
+      return {code:clue.id,eu:clue.original,es:clue.translation_es,definition:clue.definition_eu,
+        priority:!!answers['hint:image:'+clue.id]||slot?.cells.some(id=>!!answers['hint:letter:'+id])};
+    })}/>}
     {records.length>0&&<details className="text-sm"><summary>{t('Nire markak · nabigatzaile honetan','Mis marcas · en este navegador')}</summary><p className="text-xs">{t('Taulak tamaina eta zailtasun desberdinekoak izan daitezke.','Los tableros pueden variar en tamaño y dificultad.')}</p><ol>{records.slice(0,5).map(r=><li key={r.id}>{r.id} · {formatElapsedTime(r.seconds)} · {r.hints} {t('laguntza','ayudas')} · {r.score} {t('puntu','puntos')}</li>)}</ol></details>}
     <details className="text-xs text-slate-600"><summary>{t('Hitzak eta iturriak','Palabras y fuentes')}</summary><p>{t('Osasun-hitzak: Osahitzen argitaratutako corpusa. Gurutze osagarriak:','Términos sanitarios: corpus publicado de Osahitz. Cruces complementarios:')} <a href={WORDLE_GENERAL_SOURCE.url} target="_blank" rel="noreferrer">{WORDLE_GENERAL_SOURCE.label}</a> · <a href={WORDLE_GENERAL_SOURCE.licenseUrl}>{WORDLE_GENERAL_SOURCE.license}</a>. {t('Hautatutako bost letrako formak maiuskulaz. Sailkapena nabigatzaile honetako denboretan oinarritzen da; ez dago lineako jokalari anitzeko sailkapenik.','Formas seleccionadas de cinco letras en mayúsculas. Clasificación basada en los tiempos de este navegador; no hay clasificación multijugador en línea.')}</p></details>
   </section>;

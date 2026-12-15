@@ -1,7 +1,8 @@
+import {useEffect} from 'react';
+import {knownLetters,openingWords} from '../data/wordleCoach';
 import type {Dispatch,RefObject,SetStateAction,ReactNode} from 'react';
 import type { HitzEzkutuaBoard } from '../types/osasun';
 import { wordleFeedback, wordleKeyboardFeedback } from '../engines/newGames';
-import { playTapSound } from '../utils/gameFeel';
 
 interface Props {
   board:HitzEzkutuaBoard;
@@ -9,7 +10,6 @@ interface Props {
   attempts:number;
   guesses:string[];
   playing:boolean;
-  soundEnabled:boolean;
   nativeKeyboard:boolean;
   inputRef:RefObject<HTMLInputElement|null>;
   inputTestId?:string;
@@ -20,10 +20,30 @@ interface Props {
 }
 
 // Both modes use the same keyboard and feedback. The parent owns scoring and persistence.
-export function WordleControls({board,eu,attempts,guesses,playing,soundEnabled,nativeKeyboard,inputRef,inputTestId,guess,setGuess,setNotice,children}:Props){
+export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard,inputRef,inputTestId,guess,setGuess,setNotice,children}:Props){
   const {statusLabel,statusStyle}=keyStyles(eu);
   const keyboardFeedback=wordleKeyboardFeedback(board.word,guesses);
-  const typeLetter=(letter:string)=>{playTapSound(soundEnabled);setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
+  const typeLetter=(letter:string)=>{setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
+  const clues=knownLetters(board.length,guesses.map(guess=>({guess,marks:wordleFeedback(board.word,guess)})));
+  const starters=guesses.length?[]:openingWords(board);
+  useEffect(()=>{
+    if(!playing||nativeKeyboard)return;
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented||event.isComposing)return;
+      const target=event.target;
+      const field=inputRef.current;
+      if(!field||!(target instanceof HTMLElement)||target.isContentEditable||
+        target.closest('input,textarea,select,dialog,[role=dialog],summary'))return;
+      if(target!==document.body&&!field.form?.contains(target)&&!target.matches('h1'))return;
+      if(!/^[a-z]$/i.test(event.key)&&event.key!=='Backspace')return;
+      event.preventDefault();
+      field.focus({preventScroll:true});
+      setGuess(old=>event.key==='Backspace'?old.slice(0,-1):(old+event.key.toUpperCase()).slice(0,board.length));
+      setNotice('');
+    };
+    document.addEventListener('keydown',onKey);
+    return ()=>document.removeEventListener('keydown',onKey);
+  },[playing,nativeKeyboard,inputRef,board.length,setGuess,setNotice]);
   return <>
     <div className="wordle-play-area">
     <div data-testid="wordle-grid" className="wordle-grid mx-auto grid" style={{gridTemplateColumns:'repeat('+board.length+', var(--wordle-cell))'}}>
@@ -41,16 +61,29 @@ export function WordleControls({board,eu,attempts,guesses,playing,soundEnabled,n
     {playing&&<input data-testid={inputTestId} ref={inputRef} aria-label={eu?'Idatzi hitza':'Escribe la palabra'} inputMode={nativeKeyboard?'text':'none'} enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={guess} onChange={e=>{setGuess(e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,board.length));setNotice('');}} maxLength={board.length} className={nativeKeyboard?"studio-input wordle-native-input w-full min-h-11 px-3 text-base":"wordle-board-input"} />}
     </div>
     <div className="wordle-entry-area">
+    {playing&&<div className="coaching" aria-live="polite">
+      {guesses.length?<div className="known-letters">
+        <span>{eu?'Mantendu':'Conserva'} <b>{clues.fixed}</b></span>
+        {clues.move&&<span>{eu?'Mugitu':'Mueve'} <b>{clues.move.split('').join(' ')}</b></span>}
+        {clues.avoid&&<span>{eu?'Saihestu':'Evita'} <b>{clues.avoid.split('').join(' ')}</b></span>}
+      </div>:<>
+        <p>{starters.length
+          ?eu?'Idatzi hitz bat edo aukeratu adibide bat.':'Escribe una palabra o elige un ejemplo para empezar.'
+          :eu?'Idatzi bost letrako hitz bat.':'Escribe una palabra de cinco letras.'}</p>
+        <div className="openers">{starters.map(([word,meaning])=><button type="button" key={word} onClick={()=>{
+          setGuess(word);setNotice('');inputRef.current?.focus({preventScroll:true});
+        }}><b lang="eu">{word}</b><small lang="es">{meaning}</small></button>)}</div>
+      </>}
+    </div>}
     {playing?<>
       {nativeKeyboard&&<button type="submit" disabled={guess.length!==board.length} className="tile-btn min-h-11 px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>}
       {!nativeKeyboard&&<LetterKeyboard eu={eu} label={eu?'Hitzaren teklatua':'Teclado de Palabra oculta'}
         keyboardFeedback={keyboardFeedback} typeLetter={typeLetter} disabled={guess.length!==board.length}
-        submitLabel={eu?'Bidali':'Enviar'} onDelete={()=>{playTapSound(soundEnabled);setGuess(old=>old.slice(0,-1));setNotice('');}}/>}
+        submitLabel={eu?'Bidali':'Enviar'} onDelete={()=>{setGuess(old=>old.slice(0,-1));setNotice('');}}/>}
     </>:children}
     </div>
   </>;
 }
-
 
 function keyStyles(eu:boolean){
   const statusLabel={exact:eu?'Leku zuzena':'Posición correcta',present:eu?'Beste leku batean':'En otra posición',absent:eu?'Ez dago':'No está'};

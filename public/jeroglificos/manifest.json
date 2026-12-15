@@ -1,0 +1,26 @@
+[
+  {
+    "id": "001",
+    "image": "001.webp",
+    "alt_eu": "Sagar bati koska egitean, … hautsi zait. Hartz bat eztia jaten. Lehenengo A → O.",
+    "alt_es": "Sagar bati koska egitean, … hautsi zait. Un oso come miel. Cambia la primera A por una O.",
+    "answer": "hortza",
+    "meaning_es": "el diente",
+    "hint_eu": "Zein animalia da? Gehitu -a eta aldatu lehen bokala.",
+    "hint_es": "Nombra al animal en euskera, añade el artículo -a y cambia la primera vocal.",
+    "explain_eu": "Hartza → hortza. Sagar bati koska egitean, hortza hautsi zait.",
+    "explain_es": "Hartza significa «el oso». Al cambiar la primera a por o, queda hortza. Al morder una manzana, se me ha roto un diente."
+  },
+  {
+    "id": "002",
+    "image": "002.webp",
+    "alt_eu": "Etengabe taupadaka ari da nire … Bi zenbakia gehi hotzez dardarka dagoen pertsona bat.",
+    "alt_es": "Etengabe taupadaka ari da nire … El número dos más una persona que tiembla de frío.",
+    "answer": "bihotza",
+    "meaning_es": "el corazón",
+    "hint_eu": "Esan zenbakia eta nola dagoen pertsona. Gehitu -a.",
+    "hint_es": "Une el número y la sensación en euskera. Termina con el artículo -a.",
+    "explain_eu": "Bi + hotz + a = bihotza. Etengabe taupadaka ari da nire bihotza.",
+    "explain_es": "Bi (dos) + hotz (frío) + a forman bihotza. Mi corazón late sin parar."
+  }
+]

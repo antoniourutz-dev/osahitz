@@ -1,6 +1,9 @@
+import {extras,type Extra} from '../data/quickMeta';
+import {ExtraArt} from './ExtraArt';
+import {SectionHeading} from './ui/SectionHeading';
 import { GameMark } from './GameMark';
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Dice5, Image, Play, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock3, Dice5, Image, Play, Search, Sparkles, Zap } from 'lucide-react';
 import type { CorpusSnapshot, GameType, UILang } from '../types/osasun';
 import type { PlayerProgress } from '../storage/playerProgress';
 import { LEARNING_GROUPS } from '../utils/learningNavigation';
@@ -18,6 +21,7 @@ interface Props {
   onSurprise: () => void;
   onMarathon: () => void;
   onDaily?: () => void;
+  onExtra?:(kind:Extra)=>void;
   onOpenVisual?: () => void;
 }
 
@@ -32,13 +36,14 @@ export function GameCatalogView({
   onStartPlay,
   onSurprise,
   onMarathon,
-  onDaily,
+  onDaily,onExtra,
   onOpenVisual,
 }: Props) {
   const eu = lang === 'eu';
+  const [query,setQuery]=useState('');
   const [short,setShort]=useState(false);
   const [expanded,setExpanded]=useState(()=>{
-    try{return localStorage.getItem('osahitz_catalog_view')==='details';}catch{return false;}
+    try{return localStorage.getItem('osahitz_catalog_view')!== 'compact';}catch{return true;}
   });
   const switchView=()=>{
     setExpanded(!expanded);
@@ -51,7 +56,7 @@ export function GameCatalogView({
     const unavailable = type === 'kontsulta' && !corpus.consultations?.length;
     const solvedCount = progress?.solvedByType?.[type] || 0;
     const isDaily = type === 'hitz_ezkutua';
-    const disabled = (loading && !isDaily) || unavailable;
+    const disabled = loading || unavailable;
 
     return (
       <button
@@ -67,9 +72,9 @@ export function GameCatalogView({
         <div className="catalog-art relative overflow-hidden rounded-xl border border-[#E5EAEC]">
           <GameThumbnail kind={type} className="w-full h-24 sm:h-28 block" />
           <span
-            className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#1B2A32] shadow-xs tabular-nums"
+            className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full game-duration px-2 py-0.5 text-[11px] font-bold shadow-xs tabular-nums"
           >
-            <Clock3 className="w-3 h-3 text-[#0D7A82]" aria-hidden="true" />
+            <Clock3 className="w-3 h-3" aria-hidden="true" />
             ~{meta.estimatedMin} min
           </span>
           {solvedCount > 0 && (
@@ -102,7 +107,7 @@ export function GameCatalogView({
         <div className="catalog-foot pt-2 border-t border-[#EFE6D6] flex items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[#51646F]">
             {isDaily
-              ? eu ? 'Eguneko erronka' : 'Reto diario'
+              ? eu ? 'Joko librea' : 'Práctica libre'
               : solvedCount > 0
                 ? eu ? `${solvedCount} partida eginda` : `${solvedCount} partidas`
                 : eu ? 'Maila moldagarria' : 'Dificultad adaptable'}
@@ -121,18 +126,34 @@ export function GameCatalogView({
     );
   };
 
+  const normalize=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+  const search=normalize(query.trim());
+  const quick=extras.filter(g=>(skillFilter==='all'||g.skill===skillFilter)&&(!search||normalize([g.name_eu,g.name_es,g.tagline_eu,g.tagline_es].join(' ')).includes(search)));
+  const quickCards=quick.map(g=><button key={g.id} type="button" onClick={()=>onExtra?.(g.id)} data-testid={'catalog-'+g.id} data-game={g.id} data-skill={g.skill}
+    className="osahitz-game-card group w-full rounded-2xl bg-white p-3.5 text-left flex flex-col gap-3">
+    <span className="game-mark extra-mark" data-skill={g.skill}>{g.id==='soup'?<Search/>:<Image/>}</span>
+    <div className="catalog-art"><ExtraArt kind={g.id}/><span className="game-duration">1 min</span></div>
+    <div className="catalog-copy flex-1 flex flex-col gap-1.5 min-w-0">
+      <div className="flex flex-wrap items-center gap-1.5"><strong className="font-display text-base font-extrabold">{eu?g.name_eu:g.name_es}</strong><SkillBadge skill={g.skill} lang={lang}/></div>
+      <span className="catalog-time"><Clock3 size={13}/>1 min</span>
+      <p className="catalog-objective text-xs text-[#51646F]">{eu?g.tagline_eu:g.tagline_es}</p>
+    </div>
+    <div className="catalog-foot pt-2 border-t border-[#EFE6D6] flex items-center justify-between gap-2 text-xs">
+      <span>{eu?'Joko librea':'Práctica libre'}</span><b className="inline-flex items-center gap-1">{eu?'Jokatu':'Jugar'}<ArrowRight size={14}/></b>
+    </div></button>);
   const filtered=GAME_CATALOG.filter(g=>
+    (!search||normalize([g.name_eu,g.name_es,g.tagline_eu,g.tagline_es,g.didacticGoal_eu,g.didacticGoal_es].join(' ')).includes(search))&&
     (skillFilter==='all'||g.skill===skillFilter)&&(!short||g.estimatedMin<=5)
   );
+  const matchCount=filtered.length+quick.length;
   return (
     <div data-testid="learning-catalog" data-expanded={expanded} className="max-w-5xl mx-auto space-y-6 pb-12">
-      <header className="catalog-head">
-        <button type="button" onClick={onBack} aria-label={eu?'Hasiera':'Inicio'}><ArrowLeft size={20}/></button>
-        <h1 className="font-display">{eu?'Joko guztiak':'Todos los juegos'}</h1>
+      <SectionHeading section="catalog" title={eu?'Joko guztiak':'Todos los juegos'} onBack={onBack} backLabel={eu?'Hasiera':'Inicio'}
+        description={eu?'Aukeratu jokoa, trebetasuna edo duzun denbora.':'Elige qué practicar o busca una partida que encaje en tu tiempo.'}>
         <button type="button" data-testid="catalog-density" aria-pressed={expanded} onClick={switchView}>
           {expanded?(eu?'Trinkoa':'Compacto'):(eu?'Xehetasunak':'Detalles')}
         </button>
-      </header>
+      </SectionHeading>
 
       {/* Spotlight quick-launch modes */}
       <section
@@ -151,7 +172,7 @@ export function GameCatalogView({
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block text-sm font-extrabold text-[#1B2A32]">
-              {onDaily?'Egunero':eu ? 'Gaurko erronka' : 'Reto diario'}
+              {eu ? 'Eguneko erronka' : 'Reto diario'}
             </strong>
             <span className="block text-xs text-[#31545B]">
               {onDaily?(eu?'4 proba · 2–3 min':'4 pruebas · 2–3 min'):eu ? 'Hitz Ezkutua · ~3 min' : 'Palabra oculta · ~3 min'}
@@ -221,6 +242,11 @@ export function GameCatalogView({
         )}
       </section>
 
+      <label className="catalog-search">
+        <Search size={19}/>
+        <input type="search" value={query} onChange={e=>setQuery(e.target.value)}
+          aria-label={eu?'Bilatu jokoa':'Buscar juego'} placeholder={eu?'Jokoa edo helburua · EU / ES':'Busca juego u objetivo · EU / ES'}/>
+      </label>
       {/* Pedagogical skill filters — wrapped cleanly inside 320px+ viewports */}
       <div
         data-testid="catalog-skill-filter"
@@ -233,7 +259,7 @@ export function GameCatalogView({
           {SKILL_ORDER.map(skill=><option key={skill} value={skill}>{eu?LEARNING_SKILLS[skill].label_eu:LEARNING_SKILLS[skill].label_es}</option>)}
         </select>
         <button type="button" className="skill-all" aria-pressed={skillFilter==='all'} onClick={()=>setSkillFilter('all')}>
-          {eu?'Guztiak':'Todas'} ({GAME_CATALOG.length})
+          {eu?'Guztiak':'Todas'} ({GAME_CATALOG.length+extras.length})
         </button>
         {SKILL_ORDER.map((skill) => (
           <button
@@ -256,14 +282,18 @@ export function GameCatalogView({
         </button>
       </div>
 
-      {skillFilter !== 'all'||short ? (
+      {skillFilter !== 'all'||short||search ? (
         <section data-testid="catalog-skill-results" className="space-y-3">
           <div className="rounded-xl border border-[#E5EAEC] bg-[#FBF7F0] px-4 py-2.5 flex items-center gap-2 text-xs font-semibold text-[#51646F]">
             <Sparkles className="w-4 h-4 text-[#0D7A82] shrink-0" aria-hidden="true" />
-            <span role="status">{filtered.length} {eu?'joko':'juegos'} · {skillFilter==='all'?(eu?'Gehienez 5 minutu inguru':'Duración estimada de hasta 5 minutos'):eu?LEARNING_SKILLS[skillFilter].desc_eu:LEARNING_SKILLS[skillFilter].desc_es}</span>
+            <span role="status">{matchCount===0?(eu?'Ez dago emaitzarik':'Sin resultados'):`${matchCount} ${eu?'joko':matchCount===1?'juego':'juegos'}`}
+              {skillFilter!=='all'&&' · '+(eu?LEARNING_SKILLS[skillFilter].desc_eu:LEARNING_SKILLS[skillFilter].desc_es)}</span>
+            <button type="button" className="ml-auto min-h-11 underline" onClick={()=>{setShort(false);setSkillFilter('all');setQuery('');}}>
+              {eu?'Garbitu iragazkiak':'Quitar filtros'}
+            </button>
           </div>
           <div className="catalog-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map(g=>renderGameCard(g.id))}
+            {quickCards}{filtered.map(g=>renderGameCard(g.id))}
           </div>
         </section>
       ) : (
@@ -284,11 +314,11 @@ export function GameCatalogView({
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold text-[#51646F] tabular-nums">
-                  {group.games.length} {eu ? 'joko' : 'juegos'}
+                  {group.games.length+(group.id==='words'?extras.length:0)} {eu ? 'joko' : 'juegos'}
                 </span>
               </div>
               <div className="catalog-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {group.games.map(renderGameCard)}
+                {group.id==='words'&&quickCards}{group.games.map(renderGameCard)}
               </div>
             </section>
           ))}

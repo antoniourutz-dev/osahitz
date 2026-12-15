@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const require=createRequire(path.join(process.env.OSAHITZ_BROWSER_DEPS||process.cwd(),'package.json'));
 const {chromium,webkit}=require('playwright');
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit',env:{...process.env,VITE_OPOSIK_SUPABASE_URL:'',VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY:''}});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit',env:{...process.env,VITE_OSAHITZ_DEMO:'true',VITE_OPOSIK_SUPABASE_URL:'',VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY:''}});
 const base='http://127.0.0.1:4173';
 const sizes=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:768,height:1024},{width:1024,height:768},{width:844,height:390},{width:1440,height:900},{width:804,height:900}];
 let count=0;
@@ -44,8 +44,8 @@ async function testApp(page,label){
   const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));
   assert.equal(await nav.isVisible(),phone,label+' correct phone navigation');
   if(phone){
-    assert.equal(await nav.getByRole('button').count(),4);
-    assert.deepEqual(await nav.getByRole('button').allTextContents(),['Inicio','Juegos','Diccionario','Progreso']);
+    assert.equal(await nav.getByRole('button').count(),5);
+    assert.deepEqual(await nav.getByRole('button').allTextContents(),['Inicio','Juegos','Diccionario','Progreso','Liga']);
     assert.equal(await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).count(),0);
     const navBox=await nav.boundingBox();
     assert.ok(navBox&&Math.abs(navBox.y+navBox.height-size.height)<=2,label+' bottom navigation anchored');
@@ -60,6 +60,10 @@ async function testApp(page,label){
   await page.getByTestId('learning-catalog').waitFor();
   await checkPage(page,label+' catalog');
   await page.getByTestId('catalog-visual').click();
+  await page.locator('input[name=centre]').fill('OZA-000');
+  await page.locator('input[name=alias]').fill('Lur');
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
+  await page.locator('.profile-bar strong').waitFor();
   await page.getByTestId('visual-identify').waitFor();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-testid="visual-identify"] img')).every(i=>i.complete&&i.naturalWidth>0));
   await checkPage(page,label+' visual identify');
@@ -231,7 +235,7 @@ async function testApp(page,label){
     assert.ok(await page.evaluate(()=>scrollY<=2),label+' tab navigation resets scroll');
     await checkPage(page,label+' bottom navigation');
   }else{
-    await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
+    await page.getByRole('button',{name:'Taller de edición e impresión',exact:true}).filter({visible:true}).first().click();
     await page.locator('#gen-title').waitFor();
     await checkPage(page,label+' print studio');
     if(size.width===1440&&label.startsWith('chromium')){
@@ -257,7 +261,7 @@ async function testApp(page,label){
       await page.getByRole('status').filter({hasText:'Revista guardada'}).waitFor();
       await page.reload();await page.getByTestId('learning-home').waitFor();
       await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
-      await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).first().click();
+      await page.getByRole('button',{name:'Taller de edición e impresión',exact:true}).filter({visible:true}).first().click();
       await page.getByRole('button',{name:'Revistas',exact:true}).filter({visible:true}).first().click();
       await page.locator('#magazine-visual-source').waitFor();
       assert.equal(await page.getByRole('button',{name:'Eliminar página visual',exact:true}).count(),2);
@@ -265,6 +269,7 @@ async function testApp(page,label){
   }
 }
 async function harreraIntegration(page,label){
+  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v3',JSON.stringify({alias:'Lur',centre:'Salburua'})));
   await page.goto(base+'/tests/browser/harrera.html');
   await page.getByTestId('learning-home').waitFor();
   await page.waitForFunction(()=>document.getElementById('main-content')?.getAttribute('aria-busy')!=='true');

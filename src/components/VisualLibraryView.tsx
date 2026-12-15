@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { galleryTopics } from '../data/galleryTopics';
 import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout } from '../utils/deviceLayout';
@@ -42,10 +43,23 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const [seed,setSeed]=useState(newVisualSeed);
  const [galleryPractice,setGalleryPractice]=useState<VisualCard[]>([]);
  const allCards=useMemo(()=>visualCards(corpus,'all'),[corpus]);
+ // The offline sample vocabulary has its own entry codes. Only link to a real match.
+ const dictionaryLinks=useMemo(()=>{
+   const entries=corpus.entries.filter(e=>e.status==='published'&&e.editorial_state!=='blocked');
+   const links=new Map(entries.map(e=>[e.code,e.code]));
+   if(corpus.sourceMode==='demo'){
+     const byLemma=new Map(entries.map(e=>[e.lemma_eu.toLowerCase(),e.code]));
+     for(const card of allCards){
+       const code=byLemma.get(card.eu.toLowerCase());
+       if(code&&card.code&&!links.has(card.code))links.set(card.code,code);
+     }
+   }
+   return links;
+ },[allCards,corpus]);
  const [rows,setRows]=useState<GalleryRow[]>([]);
  const [failed,fail]=useState(false),[retry,reload]=useState(0);
  useEffect(()=>{
-   if(mode!=='dictionary'||rows.length)return;
+   if(mode!=='dictionary'||rows.length||!getStoredOposikConfig())return;
    let live=true;fail(false);
    void galleryClient().then(async db=>{
      const {data,error}=await db.from('osahitz_visual_gallery').select('web_path,title_es,category').order('title_es').order('web_path').range(0,999);
@@ -65,7 +79,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const gameKey=mode+':'+source+':'+group+':'+seed+':'+pool.map(c=>c.id).join('|');
  return <div data-testid="visual-library" data-visual-mode={mode} data-practice={playing} data-compact={compact} className="max-w-5xl mx-auto space-y-4 sm:space-y-5 pb-12 min-w-0">
    <div className="no-print space-y-3">
-    <button className="inline-flex items-center gap-2 min-h-11 text-sm font-bold text-[#0D7A82] cursor-pointer" onClick={onBack}><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{eu?'Atzera':'Volver'}</button>
+    {compact&&<button className="inline-flex items-center gap-2 min-h-11 text-sm font-bold text-[#0D7A82] cursor-pointer" onClick={onBack}><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{eu?'Atzera':'Volver'}</button>}
     {compact&&<>
       <select className="visual-picker" aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} value={mode} onChange={event=>chooseMode(event.target.value as Mode)}>
         {MODES.map(m=><option key={m.id} value={m.id}>{eu?m.eu:m.es}</option>)}
@@ -74,16 +88,13 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
         <SlidersHorizontal size={18}/>{(group!=='all'||source!=='mixed')&&<span>•</span>}
       </button>
     </>}
-    {!compact&&<><header className="rounded-2xl bg-[#E6F5F6] border border-[#BCDDE0] px-4 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-3">
-     <div className="min-w-0">
-       <div className="flex flex-wrap items-center gap-2">
-         <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Iruditegia':'Diccionario visual'}</h1>
-         {mode!=='atlas'&&<span className="inline-flex items-center rounded-full bg-white/90 border border-[#BCDDE0] px-2.5 py-0.5 text-[11px] font-bold text-[#095C63] tabular-nums">{pool.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>}
-       </div>
-       <p className="text-xs sm:text-sm text-[#31545B] mt-0.5">{eu?'Osasun-hiztegi bisuala eta anatomia-atlasa: ikasi, jolastu eta inprimatu.':'Vocabulario sanitario visual y atlas anatómico: explora, practica e imprime.'}{corpus.sourceMode==='demo'?(eu?' · kopia lokala':' · copia local'):''}</p>
-     </div>
-     <div aria-hidden="true" className="hidden sm:flex shrink-0 rounded-xl bg-white/90 p-1.5 w-14 h-14 items-center justify-center"><img src="/iruditegia/healthicons/outline/body/heart-organ.svg" alt="" width={44} height={44} className="w-full h-full object-contain"/></div>
-    </header>
+    {!compact&&<><SectionHeading section={mode==='atlas'?'atlas':'visual'} onBack={onBack} backLabel={eu?'Atzera':'Volver'}
+      title={mode==='atlas'?(eu?'Anatomia-atlasa':'Atlas anatómico'):(eu?'Iruditegia':'Diccionario visual')}
+      description={(mode==='atlas'?(eu?'Arakatu gorputza eta landu atalen izenak.':'Explora el cuerpo y practica los nombres de sus partes.')
+        :(eu?'Lotu irudiak eta hitzak, eta jarri memoria proban.':'Relaciona cada imagen con su nombre y pon a prueba tu memoria.'))
+}>
+      {mode!=='atlas'&&<span>{pool.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>}
+    </SectionHeading>
     <nav aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} className="visual-mode-nav board-scroll-region grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
      {MODES.map(m=><button type="button" key={m.id} data-testid={'visual-tab-'+m.id} aria-pressed={mode===m.id} onClick={()=>chooseMode(m.id)} className={'min-h-11 flex items-center gap-2 sm:flex-col sm:justify-center p-2 rounded-xl border text-xs font-bold text-left sm:text-center cursor-pointer '+(mode===m.id?'bg-[#0D7A82] text-white border-[#0D7A82]':'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]')}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{eu?m.eu:m.es}</span></button>)}
     </nav></>}
@@ -101,7 +112,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    {galleryPractice.length>0&&<button className={secondary+' no-print'} onClick={()=>{setGalleryPractice([]);reset();}}>{eu?'Bilduma osoa berreskuratu':'Volver a la colección completa'}</button>}
    {mode==='dictionary'&&source!=='healthicons'&&failed&&<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}
    {mode==='atlas'&&<AnatomyAtlasView lang={lang} corpus={corpus}/>}
-   {mode==='dictionary'&&<Dictionary key={source+':'+group+':'+initialQuery} cards={pool} start={(selected,next)=>{setGalleryPractice(selected);setSource("servier");setGroup("all");chooseMode(next);}} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
+   {mode==='dictionary'&&<Dictionary links={dictionaryLinks} key={source+':'+group+':'+initialQuery} cards={pool} start={(selected,next)=>{setGalleryPractice(selected);setSource("servier");setGroup("all");chooseMode(next);}} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
    {mode==='identify'&&<div role="group" aria-label={eu?'Praktika modua':'Modo de práctica'} className="no-print flex flex-wrap gap-2 justify-center">
      {(['write','choose'] as const).map(method=><button type="button" key={method} data-testid={'visual-identify-'+method} aria-pressed={identifyMethod===method} onClick={()=>{if(identifyMethod!==method){setIdentifyMethod(method);setSeed(newVisualSeed());}}} className={identifyMethod===method?primary:secondary}>{method==='write'?(eu?'Hitza idatzi':'Escribir palabra'):(eu?'Hitza hautatu':'Elegir palabra')}</button>)}
    </div>}
@@ -112,7 +123,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    <p className="no-print text-xs leading-relaxed text-[#51646F]">{eu?'Irudiak:':'Imágenes:'} <a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons</a> · CC0 1.0. {allCards.some(isServier)&&<><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. </>}{allCards.some(isServierDrive)&&(eu?'SMART PowerPointetik bereizitako, rasterizatutako eta tamainaz egokitutako irudiak ere badira. ':'Incluye figuras aisladas, rasterizadas y redimensionadas de los PowerPoint SMART. ')}{allCards.some(isAnnotatedVisual)&&(eu?'OsaHitzek geziak eta inguruak gehitu ditu hautatutako irudi anatomikoetan. ':'OsaHitz ha añadido flechas y contornos a determinadas figuras anatómicas. ')}{eu?'Hitzak: OsaHitz. Hiztegia ikasteko irudiak dira, ez diagnostikoak egiteko edo prozedura klinikoak jarraitzeko.':'Vocabulario: OsaHitz. Ilustraciones para aprender vocabulario, no para realizar diagnósticos ni seguir procedimientos clínicos.'}</p>
  </div>;
 }
-function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTerm,onReset}:{cards:VisualCard[];start:(cards:VisualCard[],mode:'identify'|'pairs'|'sheets')=>void;variants:VisualCard[];eu:boolean;initialQuery?:string;onOpenDictionaryTerm?:(code:string)=>void;onReset:()=>void}){
+function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTerm,onReset,links}:{links:Map<string,string>;cards:VisualCard[];start:(cards:VisualCard[],mode:'identify'|'pairs'|'sheets')=>void;variants:VisualCard[];eu:boolean;initialQuery?:string;onOpenDictionaryTerm?:(code:string)=>void;onReset:()=>void}){
  const [query,setQuery]=useState(initialQuery),[page,setPage]=useState(0),[detail,setDetail]=useState<string|null|false>(null);
  const [only,setOnly]=useState(false);
  const filtered=useMemo(()=>searchVisualCards(only?practiceVisualCards(cards):cards,query,'all').sort((a,b)=>a.eu.localeCompare(b.eu,'eu')),[cards,query,only]);
@@ -124,6 +135,7 @@ function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTer
  const signed=(c:VisualCard)=>c.src?c:{...c,src:urls[c.id]||''};
  const picks=new Map<string,VisualCard[]>();
  for(const c of playable)if(urls[c.id])picks.set(c.code,[...(picks.get(c.code)||[]),signed(c)]);
+ const linkedCode=active?.code&&links.get(active.code);
  const alternate=active?variants.find(c=>c.code===active.code&&c.id!==active.id):undefined;
  return <section className="no-print space-y-3" data-testid="visual-dictionary">
   <div className="flex gap-2 items-center"><div className="relative min-w-0 flex-1"><label htmlFor="visual-search" className="sr-only">{eu?'Bilatu hitza':'Buscar palabra'}</label><Search className="absolute left-3 top-3.5 w-4 h-4 text-[#51646F]" aria-hidden="true"/><input id="visual-search" type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);setDetail(null);}} placeholder={eu?'Bilatu (EU / ES)':'Buscar (EU / ES)'} className="studio-input min-h-11 w-full pl-9 pr-3 text-base" /></div><span className="text-xs tabular-nums text-[#51646F] shrink-0">{filtered.length} {eu?'irudi':'imágenes'}</span></div>
@@ -136,7 +148,7 @@ function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTer
    <p className="text-sm text-[#51646F]" lang="es">{active.es}</p>
    {active.definitionEu && <p className="my-2 text-sm text-[#1B2A32]" lang="eu">{active.definitionEu}</p>}
    <div className="flex flex-wrap items-center gap-3 mt-2">
-     {active.code&&onOpenDictionaryTerm&&<button type="button" data-testid="visual-open-dictionary" onClick={()=>onOpenDictionaryTerm(active.code)} className="inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer"><BookOpen className="w-3.5 h-3.5" aria-hidden="true"/>{eu?'Ikusi hiztegian →':'Ver en el diccionario →'}</button>}
+     {linkedCode&&onOpenDictionaryTerm&&<button type="button" data-testid="visual-open-dictionary" onClick={()=>onOpenDictionaryTerm(linkedCode)} className="inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer"><BookOpen className="w-3.5 h-3.5" aria-hidden="true"/>{eu?'Ikusi hiztegian →':'Ver en el diccionario →'}</button>}
      {(active.sourcePage||alternate?.sourcePage)&&<a className="text-xs text-[#0D7A82] underline" href={active.sourcePage||alternate?.sourcePage} target="_blank" rel="noreferrer">{eu?'Servier-en iturria':'Fuente de Servier'} · CC BY 4.0</a>}
    </div>{!active.practice&&<p className="text-xs text-[#51646F] mt-2">{eu?'Testuinguruko irudia: ez da erantzun bakarreko jokoetarako erabiltzen.':'Ilustración contextual: no se utiliza en preguntas con una única respuesta.'}</p>}<p className="text-xs text-[#51646F] mt-2">{eu?'Beste erantzun onartuak':'Otras formas admitidas'}: {active.accepted.filter(a=>a!==active.eu).join(' · ')||'—'}</p></div></article>}
   {filtered.length===0?<div className={panel+' text-center'}><p>{eu?'Ez da emaitzarik aurkitu.':'No se han encontrado resultados.'}</p><button className={secondary+' mt-3'} onClick={()=>{setQuery('');setPage(0);onReset();}}>{eu?'Garbitu bilaketa':'Limpiar búsqueda'}</button></div>:<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">{batch.map((c,idx)=><button data-testid="visual-card" key={c.id} onClick={()=>setDetail(detail===c.id?null:c.id)} aria-pressed={detail===c.id} className={'osahitz-game-card min-w-0 rounded-2xl border bg-white p-3 text-center flex flex-col items-center gap-1 cursor-pointer hover:border-[#0D7A82] '+(detail===c.id?'border-[#0D7A82] ring-1 ring-[#0D7A82]':'border-[#D6DDE0]')}><Picture card={signed(c)} eu={eu} showName eager={idx < 6} className="w-16 h-16 sm:w-24 sm:h-24"/><strong lang="eu" className="text-sm leading-snug break-words max-w-full">{c.eu}</strong><span lang="es" className="text-xs text-[#51646F] break-words max-w-full">{c.es}</span></button>)}</div>}

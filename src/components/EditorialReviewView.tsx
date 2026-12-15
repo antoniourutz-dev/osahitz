@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { useState } from 'react';
 import { CheckCircle2, FileCheck2, ShieldAlert } from 'lucide-react';
 import type {
@@ -51,21 +52,14 @@ export function EditorialReviewView({
 
   return (
     <div className="space-y-8 pb-16">
-      <header className="border-b-2 border-[#E2D9C8] pb-5 space-y-2">
-        <p className="text-xs font-bold text-[#0D7A82]">
-          {lang === 'eu'
+      <SectionHeading section="studio" title={t.sections.review} description={<> {lang === 'eu'
             ? 'Kalitate-kontrola · Argitaratua ≠ baliozkotua'
-            : 'Control editorial · Publicado ≠ autorizado para imprenta'}
-        </p>
-        <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">
-          {t.sections.review}
-        </h1>
-        <p className="text-sm text-[#51646F] max-w-3xl">
+            : 'Control editorial · Publicado ≠ autorizado para imprenta'}</>}/>
+      <p className="text-sm text-[#51646F] max-w-3xl">
           {lang === 'eu'
             ? 'Datu-basean argitaratuta egoteak ez du automatikoki baliozkotze linguistiko independentea bermatzen. Onartu hemen denborapasak aldizkari definitiboetan sartu aurretik.'
             : 'El estado «published» en la base de datos no garantiza por sí solo validación lingüística independiente. Revisa y aprueba aquí las partidas antes de incorporarlas a revistas definitivas.'}
         </p>
-      </header>
 
       {errorMsg && <p role="alert" className="text-sm text-[#B42318]">{errorMsg}</p>}
       <div className="flex items-center gap-1 p-1 bg-[#E9DFCD] rounded-xl w-fit">

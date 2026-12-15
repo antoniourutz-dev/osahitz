@@ -3,6 +3,9 @@ import App from '../../src/App';
 import {activityFixture} from '../activityFixture';
 import {createEguneroChallenge} from '../../src/data/egunero';
 import '../../src/index.css';
+import '../../src/styles/play.css';
+import '../../src/styles/experience.css';
+import '../../src/styles/osahitz.css';
 const corpus=activityFixture();
 const challenge=createEguneroChallenge(corpus);
 // Test-only expected answers. This HTML/TSX is never included in the production build.

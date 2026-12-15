@@ -81,7 +81,7 @@ export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapsho
   <header className="rounded-2xl bg-white border border-[#C7D9DC] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg sm:text-xl font-extrabold font-display text-[#1B2A32]">{eu?'Anatomia-atlasa':'Atlas anatómico'}</h2>
+        <h2 className="text-lg sm:text-xl font-extrabold font-display text-[#1B2A32]">{eu?'Aukeratu lamina':'Elige una lámina'}</h2>
         <span className="rounded-full bg-[#E6F5F6] border border-[#BCDDE0] px-2.5 py-0.5 text-[11px] font-bold text-[#095C63] tabular-nums">{plates.length} {eu?'lamina · ':'láminas · '}{plates.reduce((n,p)=>n+p.points.length,0)} {eu?'egitura':'estructuras'}</span>
       </div>
     </div>

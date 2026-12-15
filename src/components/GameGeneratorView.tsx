@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { publicSourceText } from '../utils/publicText';
 import { useMemo, useState } from 'react';
 import {
@@ -288,15 +289,10 @@ export function GameGeneratorView({
     <div className="space-y-8 pb-16">
       {/* Game Mechanic Selector Strip */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">
-            {t.sections.generator}
-          </h1>
-          <p className="text-xs font-mono font-bold text-[#51646F]">
-            {meta.number}. {lang === 'eu' ? meta.name_eu : meta.name_es} · {eligibleCount}{' '}
-            {t.common.eligibleTerms}
-          </p>
-        </div>
+        <SectionHeading section="studio" title={t.sections.generator}
+          description={lang==='eu'?'Aukeratu jokoa eta prestatu inprimatzeko fitxa.':'Elige un juego y prepara una ficha para imprimir.'}>
+          <span>{lang==='eu'?meta.name_eu:meta.name_es} · {eligibleCount} {t.common.eligibleTerms}</span>
+        </SectionHeading>
 
         <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-2.5">
           {PRINT_GAME_CATALOG.map((g) => {
@@ -306,16 +302,8 @@ export function GameGeneratorView({
                 key={g.id}
                 type="button"
                 onClick={() => handleSelectGameType(g.id)}
-                style={
-                  active
-                    ? { backgroundColor: g.accentHex, borderColor: '#1B2A32', color: '#FFFFFF' }
-                    : undefined
-                }
-                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                  active
-                    ? 'shadow-[0_3px_0_0_#1B2A32] -translate-y-0.5'
-                    : 'bg-white text-[#1B2A32] border-[#E2D9C8] hover:border-[#1B2A32]'
-                }`}
+                aria-pressed={active}
+                className="studio-game p-3 text-left transition-colors flex items-center gap-2.5"
               >
                 <span
                   className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -328,7 +316,6 @@ export function GameGeneratorView({
                   <GameMotifIcon type={g.id} className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[10px] font-mono opacity-75">{g.number}</div>
                   <div className="text-xs font-bold break-words">
                     {lang === 'eu' ? g.name_eu : g.name_es}
                   </div>

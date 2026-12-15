@@ -1,0 +1,200 @@
+import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {ArrowRight,Check,Lightbulb,RotateCcw} from 'lucide-react';
+import {SectionHeading} from './ui/SectionHeading';
+import {extras,type Quick} from '../data/quickMeta';
+import {formatEntryProvenance} from '../data/oposikAdapter';
+import {fetchRiddles,miniSoup,quickTerms,type Riddle} from '../data/quickGames';
+import {sameTerm} from '../data/training';
+import {matchSoup,line} from '../engines/dailySoup';
+import {wordleDictionary} from '../engines/newGames';
+import {WordleControls} from './WordleControls';
+import type {CorpusSnapshot,HitzEzkutuaBoard,OsasunEntry,UILang} from '../types/osasun';
+import type {PracticeResult} from './Training';
+
+type Props={lang:UILang;kind:Quick;corpus:CorpusSnapshot;excluded:string[];onBack:()=>void;onPractice:PracticeResult;onWord:(code:string)=>void};
+type Round={eu:boolean;next:()=>void;onPractice:PracticeResult;onWord:Props['onWord']};
+const upper=(w:string)=>w.trim().normalize('NFC').toUpperCase();
+const seed=()=>Math.random().toString(36).slice(2);
+export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord}:Props){
+  const eu=lang==='eu';
+  const [turn,setTurn]=useState(0);
+  const terms=useMemo(()=>quickTerms(corpus,excluded,kind==='rebus'),[corpus,excluded,kind]);
+  const next=()=>{setTurn(n=>n+1);window.scrollTo({top:0});};
+  const item=extras.find(x=>x.id===kind);
+  const title=item?(eu?item.name_eu:item.name_es):(eu?'Hitz ezkutua':'Palabra oculta');
+  const round={eu,next,onPractice,onWord};
+  const [previous,remember]=useState<string[]>([]);
+  return <div className={'quick-round '+kind} data-testid={'quick-'+kind}>
+    <SectionHeading section={kind} title={title} onBack={onBack} backLabel={eu?'Jokoak':'Juegos'}
+      description={eu?'Entrenamendu librea · Jokatu nahi adina aldiz':'Práctica libre · Juega tantas veces como quieras'}>
+      <button type="button" onClick={next}><RotateCcw size={16}/>{eu?'Berria':'Nueva'}</button>
+    </SectionHeading>
+    {kind==='rebus'?<Rebuses {...round} turn={turn} terms={terms}/>:kind==='soup'?
+    <Soup key={turn} {...round} terms={terms} previous={previous} remember={remember}/>:
+    <FreeWord key={turn} {...round} terms={terms} corpus={corpus} previous={previous} remember={remember}/>}
+  </div>;
+}
+function Again({eu,next}:Pick<Round,'eu'|'next'>){
+  return <button type="button" className="q-primary" onClick={next}>{eu?'Beste bat':'Otra partida'} <ArrowRight size={18}/></button>;
+}
+function Soup({eu,next,onPractice,onWord,terms,previous,remember}:Round & {terms:OsasunEntry[];previous:string[];remember:(list:string[])=>void}){
+  const [board]=useState(()=>{
+    const fresh=terms.filter(t=>!previous.includes(upper(t.lemma_eu)));
+    return miniSoup(seed(),(fresh.length>=3?fresh:terms).map(t=>({eu:t.lemma_eu,code:t.code})));
+  });
+  const [roundTerms]=useState(terms);
+  const [start,pick]=useState<number|null>(null);
+  const [hover,over]=useState<number|null>(null);
+  const drag=useRef<number|null>(null);
+  const [hits,save]=useState<Record<string,number[]>>({});
+  const [miss,setMiss]=useState(false);
+  const [hint,setHint]=useState(false);
+  useEffect(()=>{if(board)remember(board.words);},[board,remember]);
+  if(!board)return <p role="status">{eu?'Ez dago hitz labur nahikorik.':'No hay suficientes palabras breves en la selección.'}</p>;
+  const {size,letters,words}=board;
+  const count=Object.keys(hits).length,done=count===words.length;
+  const origin=drag.current??start;
+  const trail=origin!==null&&hover!==null?line(size,origin,hover):[];
+  const cells=new Set(Object.values(hits).flat());
+  const pending=words.find(w=>!hits[w]);
+  const first=hint&&pending?letters.findIndex((_,i)=>[1,size].some(step=>matchSoup(board,i,i+step*(pending.length-1))?.word===pending)):-1;
+  const entry=(word:string)=>roundTerms.find(t=>upper(t.lemma_eu)===word)!;
+  function choose(i:number,from=start){
+    if(done||!board)return;
+    setMiss(false);over(null);
+    if(from===null){pick(i);return;}
+    pick(null);
+    if(i===from)return;
+    const match=matchSoup(board,from,i);
+    if(!match){setMiss(true);return;}
+    if(hits[match.word])return;
+    save({...hits,[match.word]:match.path});
+    onPractice(entry(match.word).code,true,true);
+    if(match.word===pending)setHint(false);
+  }
+  function indexAt(x:number,y:number){
+    const value=document.elementFromPoint(x,y)?.closest('[data-cell]')?.getAttribute('data-cell');
+    return value==null?null:Number(value);
+  }
+  return <section className="q-panel soup-panel">
+    <div className="soup-side">
+      <div className="q-kicker">{eu?'AURKITUTAKO HITZAK':'PALABRAS ENCONTRADAS'} <b>{count} / {words.length}</b></div>
+      <h2>{done?(eu?'Primeran!':'¡Las tienes todas!'):(eu?'Bilatu hitzak':'Busca las palabras')}</h2>
+      <p>{done?(eu?'Sakatu hitz bat hiztegian ikusteko.':'Toca una palabra para verla en el diccionario.'):(eu?'Arrastatu edo ukitu lehen eta azken letrak. → ↓':'Arrastra o toca la primera y la última letra. → ↓')}</p>
+      <div className="soup-tokens">{words.map(w=><button type="button" key={w} disabled={!hits[w]} data-hit={!!hits[w]} onClick={()=>onWord(entry(w).code)}>
+        <b>{hits[w]&&<Check size={15}/>}{w}</b><span lang="es">{entry(w).meaning_es}</span>
+      </button>)}</div>
+      <div role="status" className="q-notice">{miss?(eu?'Saiatu eskuinera edo behera.':'Prueba hacia la derecha o hacia abajo.'):start!==null?(eu?'Aukeratu azken letra.':'Ahora elige la última letra.'):hint&&pending?pending+' · '+(eu?'Lehen letra nabarmenduta':'Inicial marcada'):null}</div>
+      {done?<Again eu={eu} next={next}/>:<button className="q-link" onClick={()=>{setMiss(false);pick(null);setHint(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu pista':'Ocultar pista'):('Pista')}</button>}
+    </div>
+    <div className="soup-grid" style={{gridTemplateColumns:'repeat('+size+',1fr)'}}
+      onPointerMove={e=>{if(drag.current!==null)over(indexAt(e.clientX,e.clientY));}}
+      onPointerCancel={()=>{drag.current=null;over(null);pick(null);}}
+      onPointerUp={e=>{
+        const i=indexAt(e.clientX,e.clientY),from=drag.current;drag.current=null;over(null);
+        if(i!==null&&from!==null)choose(i,i===from?start:from);
+      }}>
+      {letters.map((l,i)=><button type="button" key={i} data-cell={i} aria-label={l+' · '+(1+Math.floor(i/size))+', '+(i%size+1)}
+        disabled={done} data-mark={cells.has(i)?'found':i===first?'hint':undefined} aria-pressed={i===start||trail.includes(i)||drag.current===i}
+        onPointerDown={e=>{if(e.button!==0||!e.isPrimary)return;drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);}}
+        onClick={e=>{if(e.detail===0)choose(i);}}>{l}</button>)}
+    </div>
+  </section>;
+}
+function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}){
+  const [cards,setCards]=useState<Riddle[]|null>(null);
+  const [retry,reload]=useState(0);
+  const {eu}=round;
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetchRiddles(controller.signal).then(data=>{if(!controller.signal.aborted)setCards(data);})
+      .catch(()=>{if(!controller.signal.aborted)setCards([]);});
+    return ()=>controller.abort();
+  },[retry]);
+  if(!cards)return <p role="status">{eu?'Kargatzen…':'Cargando imágenes…'}</p>;
+  if(!cards.length)return <section className="q-panel"><p role="alert">{eu?'Ezin izan dira irudiak kargatu.':'No se ha podido abrir la colección de imágenes.'}</p>
+    <button className="q-primary" onClick={()=>{setCards(null);reload(retry+1);}}>{eu?'Saiatu berriro':'Reintentar'}</button></section>;
+  const idx=turn%cards.length;
+  return <Rebus key={turn} {...round} card={cards[idx]} terms={terms} count={cards.length} index={idx}/>;
+}
+function Rebus({card,terms,count,index,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEntry[];count:number;index:number}){
+  const [answer,set]=useState(''),[hint,help]=useState(false),[wrong,miss]=useState(false),[seen,attempt]=useState(false);
+  const [outcome,finish]=useState<'correct'|'show'|null>(null);
+  const [broken,setBroken]=useState(false);
+  const [usedHint,markHint]=useState(false);
+  const check=(show=false)=>{
+    if(outcome)return;
+    const ok=!show&&[card.answer,...card.accepted??[]].some(w=>sameTerm(answer,w));
+    if(!show&&!ok){miss(true);attempt(true);return;}
+    finish(ok?'correct':'show');
+    const term=terms.find(t=>sameTerm(card.answer,t.lemma_eu)||sameTerm(card.answer,t.lemma_eu+'a'));
+    if(term)onPractice(term.code,ok,usedHint||seen);
+  };
+  return <section className="q-panel riddle-panel">
+    <div className="riddle-image">{broken?<p role="alert">{eu?'Irudia ez dago erabilgarri.':'Imagen no disponible.'} {eu?card.alt_eu:card.alt_es}</p>:
+      <img src={card.image} onError={()=>setBroken(true)} alt={eu?card.alt_eu:card.alt_es}/>}</div>
+    <div className="riddle-copy">
+      <div className="q-kicker">{eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL'} <b>{index+1} / {count}</b></div>
+      {!outcome?<form onSubmit={e=>{e.preventDefault();check();}}>
+        <h2>{eu?'Zein hitz falta da?':'¿Qué palabra falta?'}</h2>
+        <p>{eu?'Osatu esaldia irudiaren laguntzaz.':'Completa la frase en euskera con ayuda de la imagen.'}</p>
+        <label>{eu?'Zure erantzuna':'Tu respuesta'}<input value={answer} autoComplete="off" autoCapitalize="none" maxLength={80}
+          spellCheck={false} onChange={e=>{miss(false);set(e.target.value);}}/></label>
+        <div role="status">{wrong&&<p>{eu?'Saiatu berriro. Begiratu artikuluari ere.':'Prueba otra vez. Fíjate también en el artículo.'}</p>}
+          {hint&&<p className="riddle-clue">{eu?card.hint_eu:card.hint_es}</p>}</div>
+        <button className="q-primary" disabled={!answer.trim()}>{eu?'Egiaztatu':'Comprobar'} <ArrowRight size={17}/></button>
+        <div className="q-links"><button type="button" className="q-link" onClick={()=>{markHint(true);help(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu':'Ocultar'):'Pista'}</button>
+        <button type="button" className="q-link" onClick={()=>check(true)}>{eu?'Ikusi erantzuna':'Ver solución'}</button></div>
+      </form>:<div role="status">
+        <p>{outcome==='correct'?(eu?'Bikain!':'¡Correcto!'):(eu?'Erantzuna':'Solución')}</p>
+        <h2 lang="eu">{card.answer} {card.meaning_es&&<small lang="es">· {card.meaning_es}</small>}</h2>
+        <p className="riddle-clue">{eu?card.explain_eu:card.explain_es}</p>
+        <Again eu={eu} next={next}/>
+      </div>}
+    </div>
+  </section>;
+}
+function FreeWord({eu,next,onPractice,terms,corpus,previous,remember}:Round & {terms:OsasunEntry[];corpus:CorpusSnapshot;previous:string[];remember:(list:string[])=>void}){
+  const [board]=useState<HitzEzkutuaBoard|null>(()=>{
+    const allowedGuesses=wordleDictionary(corpus,5);
+    const allowed=new Set(allowedGuesses);
+    const pool=terms.filter(t=>allowed.has(upper(t.lemma_eu))&&upper(t.lemma_eu)!==corpus.dailyWordle?.word_eu);
+    const fresh=pool.filter(t=>!previous.includes(t.code));
+    const choices=fresh.length?fresh:pool.filter(t=>t.code!==previous.at(-1));
+    const e=choices[Math.floor(Math.random()*choices.length)]||pool[0];
+    if(!e)return null;
+    const word=upper(e.lemma_eu);
+    return {kind:'hitz_ezkutua',word,length:5,attempts:6,playDate:'',allowedGuesses,clue:{id:'practice',sourceCode:e.code,source:formatEntryProvenance(e),label:'1',
+      clue:e.definition_eu,original:e.lemma_eu,answer:word,explanation:e.meaning_es,translation_es:e.meaning_es,definition_eu:e.definition_eu}};
+  });
+  const [guess,setGuess]=useState(''),[guesses,update]=useState<string[]>([]),[notice,setNotice]=useState('');
+  const [hint,help]=useState(false),[used,flag]=useState(false);
+  const inputRef=useRef<HTMLInputElement>(null);
+  useEffect(()=>{if(board)remember([...previous.slice(-4),board.clue.sourceCode]);},[board,remember]);
+  if(!board)return <p role="status">{eu?'Ez dago hitz egokirik.':'No hay palabras disponibles de cinco letras.'}</p>;
+  const win=guesses.includes(board.word),done=win||guesses.length===6;
+  return <section className="daily-wordle q-panel" style={{'--wordle-length':5} as CSSProperties}>
+    <div className="q-kicker">{eu?'SAIAKERAK':'INTENTOS'} · {guesses.length}/6
+      {!done&&<button className="q-link" onClick={()=>{help(!hint);flag(true);}}><Lightbulb size={17}/>{eu?'Definizioa':'Definición'}</button>}</div>
+    {hint&&<p lang="eu">{board.clue.definition_eu}</p>}
+    <div role="status" className="q-notice">{notice}</div>
+    <form className="wordle-workspace" onSubmit={e=>{
+      e.preventDefault();
+      if(done||guess.length!==5)return;
+      if(!board.allowedGuesses.includes(guess)){setNotice(eu?'Hitz hori ez dago zerrendan.':'Esa palabra no figura en la lista.');return;}
+      if(guesses.includes(guess)){setNotice(eu?'Hitz hau erabili duzu.':'Ya has probado esa palabra.');return;}
+      update([...guesses,guess]);setGuess('');setNotice('');
+      if(guess===board.word||guesses.length===5)onPractice(board.clue.sourceCode,guess===board.word,used);
+    }}>
+      <WordleControls board={board} eu={eu} attempts={6} guesses={guesses} playing={!done} nativeKeyboard={false}
+        inputRef={inputRef} guess={guess} setGuess={setGuess} setNotice={setNotice}>
+        <div role="status" className="riddle-clue">
+          <strong>{win?(eu?'Asmatu duzu!':'¡Acertaste!'):(eu?'Erantzuna':'Solución')}</strong>
+          <h2>{board.clue.original} <small>· {board.clue.translation_es}</small></h2>
+          <p lang="eu">{board.clue.definition_eu}</p>
+          <Again eu={eu} next={next}/>
+        </div>
+      </WordleControls>
+    </form>
+  </section>;
+}

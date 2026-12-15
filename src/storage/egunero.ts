@@ -9,7 +9,7 @@ export interface EguneroSession {
   scores: number[];
   skipped?:number[];
   reviewing: boolean;
-  recap?: {missed?:string[]; prompt:string; answer:string; terms:{code:string; eu:string}[]};
+  recap?: {missed?:string[]; prompt:string; answer:string; terms:{code:string; eu:string; es?:string}[]};
   draft?:string;
   guesses: string[];
   hint: boolean;
@@ -31,7 +31,7 @@ export function parseEguneroSession(raw: unknown, date: string): EguneroSession 
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||r.date!==date||typeof r.challengeId!=='string'||!r.challengeId||r.challengeId.length>64||!Array.isArray(r.scores)||r.scores.length>EGUNERO_ROUNDS||!r.scores.every(isScore))return null;
   const recap=r.scores.length===4 && typeof r.recap?.prompt==='string' && typeof r.recap.answer==='string' && Array.isArray(r.recap.terms)
     ? {...(Array.isArray(r.recap.missed)?{missed:r.recap.missed.filter(k=>typeof k==="string").slice(0,6)}:{}),prompt:r.recap.prompt.slice(0,2000),answer:r.recap.answer.slice(0,4000),
-       terms:r.recap.terms.filter(t=>typeof t?.code==='string'&&typeof t.eu==='string').slice(0,6)}
+       terms:r.recap.terms.filter(t=>typeof t?.code==='string'&&typeof t.eu==='string').slice(0,6).map(t=>({code:t.code,eu:t.eu,...(typeof t.es==='string'?{es:t.es.slice(0,500)}:{})}))}
     : undefined;
   return {
     ...(!r.scores.length&&typeof r.draft==='string'&&/^[A-Z]{1,5}$/.test(r.draft)?{draft:r.draft}:{}),

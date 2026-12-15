@@ -20,7 +20,7 @@ const props={
   progress:defaultPlayerProgress(),discoveredWords:[],focusMode:false,selectedThemeGroupId:'all',
   incomingChallenge:null,marathonRun:null,onOpenCatalog:noop,onThemeGroupChange:noop,
   onDismissChallenge:noop,onStartMarathon:noop,onAdvanceMarathon:noop,onExitMarathon:noop,
-  onToggleFocusMode:noop,onSelectPlayGame:noop,onToggleSound:noop,onToggleWordDifficult:noop,
+  onToggleFocusMode:noop,onSelectPlayGame:noop,onToggleWordDifficult:noop,
   onGameSolved:()=>({pointsAwarded:0,isNewBestTime:false}),
 };
 function phoneRendering(check:()=>void){

@@ -9,7 +9,6 @@ export interface PlayerProgress {
   totalSolved: number;
   totalPoints: number;
   solvedGameIds: string[];
-  soundEnabled: boolean;
   solvedByType: Partial<Record<GameType, number>>;
   bestTimeByType: Partial<Record<GameType, number>>;
   bestCombo: number;
@@ -49,7 +48,6 @@ export interface PlayerRankInfo {
 }
 
 const PROGRESS_KEY = 'osasun_jokoak_player_progress_v1';
-
 
 const RANK_TIERS: readonly Omit<PlayerRankInfo, 'nextLevelPoints' | 'pctToNext'>[] = [
   { level: 1, title_eu: 'Kuxkuxeroa', title_es: 'Curioso', minPoints: 0, accentHex: '#0D7A82' },
@@ -151,7 +149,6 @@ export function defaultPlayerProgress(): PlayerProgress {
     totalSolved: 0,
     totalPoints: 0,
     solvedGameIds: [],
-    soundEnabled: true,
     solvedByType: {},
     bestTimeByType: {},
     bestCombo: 0,
@@ -420,7 +417,9 @@ export function loadPlayerProgress(): PlayerProgress {
   try {
     const raw = window.localStorage.getItem(PROGRESS_KEY);
     if (!raw) return defaultPlayerProgress();
-    const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
+    const parsed = JSON.parse(raw) as Partial<PlayerProgress> & {soundEnabled?: boolean};
+    // Drop the retired sound preference without resetting saved games.
+    delete parsed.soundEnabled;
     return {
       ...defaultPlayerProgress(),
       ...parsed,

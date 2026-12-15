@@ -30,8 +30,8 @@ export interface MarathonMedalSummary {
   totalHintsUsed: number;
 }
 
-const ROUND_1_POOL: readonly GameType[] = ['hitz_multzoak', 'hitzeraikuntza'];
-const ROUND_2_POOL: readonly GameType[] = ['hitzkodea', 'osasun_espedientea'];
+const ROUND_1_POOL: readonly GameType[] = ['hitz_loturak', 'hitzeraikuntza'];
+const ROUND_2_POOL: readonly GameType[] = ['hitzkodea'];
 const ROUND_3_POOL: readonly GameType[] = ['osasun_roskoa', 'gurutzegrama'];
 
 function simpleHash(str: string): number {

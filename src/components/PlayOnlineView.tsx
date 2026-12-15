@@ -1,4 +1,3 @@
-import { madridDate } from '../data/activityRecords';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -16,8 +15,6 @@ import {
   Star,
   Target,
   Trophy,
-  Volume2,
-  VolumeX,
   X,
   Zap,
 } from 'lucide-react';
@@ -79,7 +76,6 @@ interface Props {
     game: GameInstance,
     metrics: SolvedMetrics
   ) => { pointsAwarded: number; isNewBestTime: boolean };
-  onToggleSound: () => void;
   onToggleWordDifficult: (code: string) => void;
 }
 
@@ -112,7 +108,6 @@ export function PlayOnlineView({
   onToggleFocusMode,
   onSelectPlayGame,
   onGameSolved,
-  onToggleSound,
   onToggleWordDifficult,
 }: Props) {
   const t = UI_COPY[lang];
@@ -141,7 +136,6 @@ export function PlayOnlineView({
     diffOverride?: DifficultyLevel,
     themeOverride?: string,
     wordCountOverride?: number,
-    dailyKorapilo = false
   ) => {
     setErrorMsg(null);
     if(type==='hitz_ezkutua'){setShowPrintSheet(false);onStartDailyWordle?.();return;}
@@ -154,7 +148,7 @@ export function PlayOnlineView({
     }
     if (marathonRun) onExitMarathon();
     const diff = diffOverride || activePlayGame?.difficulty || 'ertaina';
-    const themeId = dailyKorapilo ? 'all' : themeOverride !== undefined ? themeOverride : selectedThemeGroupId;
+    const themeId = themeOverride !== undefined ? themeOverride : selectedThemeGroupId;
     const meta = getGameMeta(type);
     const relatedCodes = type==='kontsulta'&&activePlayGame?.gameType==='kontsulta'&&activePlayGame.configSnapshot.restrictToIncludedCodes ? activePlayGame.configSnapshot.includedCodes : [];
     const seed = `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`;
@@ -162,11 +156,11 @@ export function PlayOnlineView({
     try {
       const game = generateGame(corpus, {
         gameType: type,
-        seed: dailyKorapilo ? 'KOR-DAILY-'+madridDate() : seed,
+        seed,
         title: (lang === 'eu' ? meta.name_eu : meta.name_es) + groupTitle,
         ...resolveStudyScopes([themeId]),
-        wordCount: type==='hitz_korapiloak'?(dailyKorapilo?4:wordCountOverride??4):type==='gurutzegrama'?(wordCountOverride??crosswordCount):quickGameCount(type, corpus.consultations),
-        difficulty: dailyKorapilo ? 'ertaina' : diff,
+        wordCount: type==='hitz_korapiloak'?(wordCountOverride??4):type==='gurutzegrama'?(wordCountOverride??crosswordCount):quickGameCount(type, corpus.consultations),
+        difficulty: diff,
         includePhrases: type === 'hitzeraikuntza',
         clueLang: 'eu',
         excludedCodes,
@@ -286,8 +280,8 @@ export function PlayOnlineView({
             {focusMode?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
           </button>}
           {!focusMode&&onReturnToDictionary&&<button aria-label={lang==='eu'?'Hiztegira itzuli':'Volver a la ficha'} type="button"  data-testid="dictionary-return" onClick={onReturnToDictionary} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2 text-xs font-bold text-[#095C63] cursor-pointer"><BookOpen size={18}/><span>{lang==='eu'?'Hiztegira itzuli':'Volver a la ficha'}</span></button>}
-          {activePlayGame&&!focusMode&&!isDaily&&!isMarathonActive&&<button type="button" data-testid="play-new" aria-label={lang==='eu'?'Partida berria':'Nueva partida'} onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/><span>{lang==='eu'?'Berria':'Nueva'}</span></button>}
-          {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-label={lang==='eu'?'Aukerak':'Opciones'} aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftWordCount(crosswordCount);setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/><span>{lang==='eu'?'Aukerak':'Opciones'}</span></button>}
+          {activePlayGame&&!focusMode&&!isDaily&&!isMarathonActive&&<button type="button" data-testid="play-new" aria-label={lang==='eu'?'Partida berria':'Nueva partida'} onClick={()=>launchQuickPractice(activePlayGame.gameType)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold cursor-pointer"><RefreshCw className="w-4 h-4" aria-hidden="true"/><span>{lang==='eu'?'Berria':'Nueva'}</span></button>}
+          {!focusMode&&!isDaily&&<button type="button" data-testid="play-options-toggle" aria-label={lang==='eu'?'Aukerak':'Opciones'} aria-expanded={mobileControlsOpen} aria-controls="play-options" onClick={()=>{setDraftScope(selectedThemeGroupId);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftWordCount(crosswordCount);setMobileControlsOpen(v=>!v);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold cursor-pointer"><SlidersHorizontal className="w-4 h-4" aria-hidden="true"/><span>{lang==='eu'?'Aukerak':'Opciones'}</span></button>}
         </div>
       </header>
       {mobileControlsOpen&&!focusMode&&!isDaily&&<section id="play-options" data-testid="play-options-panel" className="no-print max-w-5xl mx-auto rounded-2xl border border-[#D6DDE0] bg-white p-4 space-y-4">
@@ -313,7 +307,6 @@ export function PlayOnlineView({
         </>}
         {savedGames.length>0&&!isMarathonActive&&<div><label htmlFor="play-saved" className="block text-xs font-semibold mb-1 text-[#51646F]">{lang==='eu'?'Gordetako partidak':'Partidas guardadas'}</label><select id="play-saved" className="studio-input w-full px-3 py-2 text-sm" value={savedGames.some(g=>g.id===activePlayGame?.id)?activePlayGame?.id||'':''} onChange={e=>{const game=savedGames.find(g=>g.id===e.target.value);if(game){onSelectPlayGame(game);setMobileControlsOpen(false);}}}><option value="">{lang==='eu'?'Ireki gordetakoa':'Abrir guardada'}</option>{savedGames.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></div>}
         <div className="flex flex-wrap gap-2 border-t border-[#D6DDE0] pt-3">
-          <button type="button" onClick={onToggleSound} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">{progress.soundEnabled?<Volume2 className="w-4 h-4" aria-hidden="true"/>:<VolumeX className="w-4 h-4" aria-hidden="true"/>}{progress.soundEnabled?(lang==='eu'?'Soinua':'Sonido'):(lang==='eu'?'Isila':'Silencio')}</button>
           {!isMarathonActive&&<button type="button" onClick={()=>{onStartMarathon();setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Zap className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Maratoia':'Maratón'}</button>}
           {activePlayGame&&!isMarathonActive&&<>
             <button type="button" onClick={()=>handleShareChallenge()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Share2 className="w-4 h-4" aria-hidden="true"/>{challengeCopied?(lang==='eu'?'Kopiatuta':'Copiado'):(lang==='eu'?'Erronka':'Retar')}</button>
@@ -462,7 +455,6 @@ export function PlayOnlineView({
       )}
 
       {activePlayGame?.gameType==='hitz_korapiloak'&&<section lang={lang} className="max-w-5xl mx-auto rounded-xl bg-violet-50 px-3 py-2" aria-label={lang==='eu'?'Korapiloaren modalitateak':'Modalidades de Hitz Korapiloak'}><details key={activePlayGame.id}><summary className="text-sm font-semibold cursor-pointer">{lang==='eu'?'Modalitateak eta espezialitateak':'Modalidades y ámbitos'}</summary><div className="flex flex-wrap items-center gap-2 pt-2">
-        <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak','ertaina','all',4,true)}>{lang==='eu'?'Eguneko korapiloa':'Reto diario'}</button>
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,'all',4)}>{lang==='eu'?'Osasun korapiloa':'Tablero sanitario'}</button>
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,4)}>{lang==='eu'?'Korapilo txikia':'Tablero pequeño'}</button>
         <button type="button" className="korapilo-action" onClick={()=>launchQuickPractice('hitz_korapiloak',quickDifficulty,selectedThemeGroupId,7)}>{lang==='eu'?'Korapilo handia':'Tablero grande'}</button>
@@ -474,8 +466,6 @@ export function PlayOnlineView({
           {errorMsg}
         </div>
       )}
-
-
 
       <div className="max-w-5xl mx-auto">
         {/* Active Tactile Game Arena */}
@@ -551,7 +541,7 @@ export function PlayOnlineView({
                   game={activePlayGame}
                   lang={lang}
                   allowRevealSolutions={true}
-                  soundEnabled={progress.soundEnabled}
+
                   streakDays={progress.streakDays}
                   discoveredWords={discoveredWords}
                   challengerTargetSec={incomingChallenge?.challengerTimeSec}

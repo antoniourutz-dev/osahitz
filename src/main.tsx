@@ -2,6 +2,9 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import './styles/play.css';
+import './styles/experience.css';
+import './styles/osahitz.css';
+import './styles/centres.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 

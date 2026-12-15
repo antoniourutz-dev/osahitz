@@ -1,5 +1,5 @@
-import {Training} from './Training';
-import {LeagueAccess} from './LeagueAccess';
+import {SectionHeading} from './ui/SectionHeading';
+import {Training,type PracticeResult} from './Training';
 import {Collection} from './EguneroRewards';
 import { EguneroHistory } from './EguneroHomeCard';
 import { useEguneroHistory } from './useEguneroHistory';
@@ -54,6 +54,9 @@ interface Props {
   practiceCorpus?:import("../types/osasun").CorpusSnapshot; excluded?:string[];
   lang: UILang;
   progress: PlayerProgress;
+  availableDue?: string[];
+  onPracticeResult?:PracticeResult;
+  initialArea?:'week'|'words';
   discoveredWords: DiscoveredWordRecord[];
   srsStore?: SrsStore;
   weeklyGoal?: WeeklyGoalConfig;
@@ -61,7 +64,6 @@ interface Props {
   hasConsultations?: boolean;
   reduceMotion?: boolean;
   onToggleReduceMotion?: () => void;
-  onToggleSound?: () => void;
   onResetTelemetry?: () => void;
   onLaunchMission?: (action: MissionAction) => void;
   onChangeWeeklyGoal?: (next: WeeklyGoalConfig) => void;
@@ -73,7 +75,7 @@ interface Props {
   onStartSpacedReview?: () => void;
   onToggleWordDifficult: (code: string) => void;
 }
-export function ProgressView({practiceCorpus,excluded,
+export function ProgressView({practiceCorpus,onPracticeResult,excluded,availableDue,initialArea='week',
   lang,
   progress,
   discoveredWords,
@@ -83,7 +85,6 @@ export function ProgressView({practiceCorpus,excluded,
   hasConsultations = true,
   reduceMotion = false,
   onToggleReduceMotion,
-  onToggleSound,
   onResetTelemetry,
   onLaunchMission,
   onChangeWeeklyGoal,
@@ -96,6 +97,7 @@ export function ProgressView({practiceCorpus,excluded,
   onToggleWordDifficult,
 }: Props){
   const eu = lang === 'eu';
+  const [area,setArea]=useState<'week'|'words'|'collection'|'settings'>(initialArea);
   const [passportTab,setPassportTab]=useState<'badges'|'album'>('badges');
   const [albumQuery,setAlbumQuery]=useState('');
   const [onlyDifficultAlbum,setOnlyDifficultAlbum]=useState(false);
@@ -109,10 +111,15 @@ export function ProgressView({practiceCorpus,excluded,
   const achievements=evaluatePlayerAchievements(progress);
   const unlockedAchievements=achievements.filter(a=>a.unlocked).length;
   const rank=getPlayerRank(progress.totalPoints);
-  const reviewSummary=useMemo(()=>evaluateSpacedReview(srsStore,discoveredWords),[srsStore,discoveredWords]);
+  const reviewSummary=useMemo(()=>{
+    const summary=evaluateSpacedReview(srsStore,discoveredWords,daily.date);
+    if(!availableDue)return summary;
+    const available=new Set(availableDue);
+    return {...summary,dueWords:summary.dueWords.filter(w=>available.has(w.code))};
+  },[srsStore,discoveredWords,availableDue,daily.date]);
   const weeklySummary=useMemo(()=>evaluateWeeklyGoal(dates,weeklyGoal.targetDays,daily.date),[dates,weeklyGoal.targetDays,daily.date]);
   const specialtyCollections=useMemo(()=>evaluateSpecialtyCollections(discoveredWords),[discoveredWords]);
-  const missions=useMemo(()=>evaluateLearningMissions({progress,discoveredWords,reviewSummary,hasConsultations}),[progress,discoveredWords,reviewSummary,hasConsultations]);
+  const missions=useMemo(()=>evaluateLearningMissions({progress:daily.current?.scores.length===4?{...progress,dailyCompletedDate:daily.date}:progress,discoveredWords,reviewSummary,hasConsultations}),[progress,discoveredWords,reviewSummary,hasConsultations,daily]);
   const telemetrySummary=useMemo(()=>telemetry?summarizeLearningTelemetry(telemetry):null,[telemetry]);
   const weekdayLabels=eu?['Al','As','Az','Og','Or','Lr','Ig']:['L','M','X','J','V','S','D'];
   const totalTrackedWords =
@@ -130,177 +137,22 @@ export function ProgressView({practiceCorpus,excluded,
     else if (action.kind === 'review') onStartSpacedReview?.();
   };
 
-  return <div data-testid="learning-progress" className="max-w-5xl mx-auto space-y-5 pb-12">
-    <header className="space-y-1.5">
-      <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">{eu?'Ikasketa-bilakaera':'Evolución personal'}</p>
-      <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">{eu?'Nire aurrerapena':'Mi progreso'}</h1>
-      <p className="text-sm text-[#51646F]">{eu?'Finkatutako hiztegia, errepasoak, misioak eta osasun-pasaportea.':'Tu vocabulario consolidado, repasos pendientes, misiones opcionales y pasaporte sanitario.'}</p>
-    </header>
-
-    {onEgunero&&<EguneroHistory snapshot={daily} lang={lang} onStart={onEgunero}/>}
-    <LeagueAccess lang={lang} result={daily.current}/>
-    {practiceCorpus&&<Training lang={lang} corpus={practiceCorpus} session={daily.current} excluded={excluded}/>}
-    <Collection lang={lang} stats={daily}/>
-    {/* 1. Primary Visual Mastery Overview: Consolidated Vocabulary & 4-stage evidence */}
-    <section data-testid="vocabulary-mastery-visual" className="rounded-3xl border-2 border-[#BCDDE0] bg-white p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">{eu?'Hiztegiaren sendotzea':'Vocabulario consolidado'}</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1B2A32] tabular-nums">
-            {reviewSummary.stageCounts.consolidated}{' '}
-            <span className="text-base sm:text-lg font-bold text-[#51646F]">
-              {eu?'hitz finkatuta':'palabras consolidadas'}
-            </span>
-          </h2>
-          <p className="text-xs text-[#51646F]">
-            {eu
-              ? 'Hitzak finkatzeko, gogoratu laguntzarik gabe, errepasoa dagokienean. Aurreko jarduera gordeta dago.'
-              : 'Para consolidar una palabra, recuérdala sin ayuda cuando toque repasarla. Conservamos la actividad anterior y volvemos a comprobar los intervalos.'}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-[#FBF7F0] border border-[#E2D9C8] px-3.5 py-2.5 text-right shrink-0">
-          <p className="text-xs font-bold text-[#0D7A82]">{eu?'Maila':'Nivel'} {rank.level}/10 · {eu?rank.title_eu:rank.title_es}</p>
-          <p className="text-xs font-mono text-[#51646F] tabular-nums mt-0.5">
-            {rank.nextLevelPoints !== null
-              ? `${progress.totalPoints} / ${rank.nextLevelPoints} ${eu ? 'puntu' : 'pts'}`
-              : eu ? 'Maila gorena lortuta ✓' : 'Nivel máximo alcanzado ✓'}
-          </p>
-        </div>
-      </div>
-
-      {/* Stacked proportional 4-stage visual bar (real counts, never invented %) */}
-      {totalTrackedWords > 0 ? (
-        <div className="space-y-2">
-          <div className="h-3.5 w-full rounded-full overflow-hidden bg-[#EFE6D6] flex" aria-hidden="true">
-            {reviewSummary.stageCounts.consolidated > 0 && (
-              <div className="bg-[#15805E] h-full" style={{ width: `${(reviewSummary.stageCounts.consolidated / totalTrackedWords) * 100}%` }} />
-            )}
-            {reviewSummary.stageCounts.recalled > 0 && (
-              <div className="bg-[#0D7A82] h-full" style={{ width: `${(reviewSummary.stageCounts.recalled / totalTrackedWords) * 100}%` }} />
-            )}
-            {reviewSummary.stageCounts.recognized > 0 && (
-              <div className="bg-[#F2A922] h-full" style={{ width: `${(reviewSummary.stageCounts.recognized / totalTrackedWords) * 100}%` }} />
-            )}
-            {reviewSummary.stageCounts.seen > 0 && (
-              <div className="bg-[#94A3B8] h-full" style={{ width: `${(reviewSummary.stageCounts.seen / totalTrackedWords) * 100}%` }} />
-            )}
-          </div>
-          <div data-testid="srs-stage-breakdown" className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            {[
-              { label: eu ? 'Ikusiak' : 'Vistas', count: reviewSummary.stageCounts.seen, dot: 'bg-[#94A3B8]' },
-              { label: eu ? 'Ezagutuak' : 'Reconocidas', count: reviewSummary.stageCounts.recognized, dot: 'bg-[#F2A922]' },
-              { label: eu ? 'Gogoratuak' : 'Recordadas', count: reviewSummary.stageCounts.recalled, dot: 'bg-[#0D7A82]' },
-              { label: eu ? 'Finkatuak' : 'Consolidadas', count: reviewSummary.stageCounts.consolidated, dot: 'bg-[#15805E]' },
-            ].map((stage) => (
-              <div key={stage.label} className="rounded-xl border border-[#E5EAEC] bg-[#FBF7F0] px-3 py-2 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[#31545B] font-semibold">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${stage.dot}`} aria-hidden="true" />
-                  {stage.label}
-                </span>
-                <strong className="font-mono text-[#1B2A32] tabular-nums">{stage.count}</strong>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div data-testid="srs-stage-breakdown" className="rounded-2xl border border-dashed border-[#BCDDE0] bg-[#FBF7F0] p-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#51646F]">
-            {eu
-              ? 'Osatu zure lehen partida osasun-hitzak finkatzen hasteko.'
-              : 'Completa tu primera partida para empezar a registrar y consolidar vocabulario sanitario.'}
-          </p>
-          <button type="button" onClick={onStartDailyChallenge} className="min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-[#0D7A82] px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#095C63]">
-            <Play className="w-3.5 h-3.5" aria-hidden="true" />
-            {eu ? 'Gaurko erronka hasi' : 'Empezar reto diario'}
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-        {[
-          [eu?'Landutako hitzak':'Palabras practicadas',discoveredWords.length],
-          [eu?'Amaitutako partidak':'Partidas completadas',progress.totalSolved],
-          [eu?'Bolada':'Racha actual',progress.streakDays],
-          [eu?'Puntuak':'Puntos',progress.totalPoints],
-        ].map(([label,n])=><div key={label} className="rounded-xl border border-[#E5EAEC] bg-[#FBF7F0] px-3.5 py-2.5"><p className="text-[11px] font-semibold text-[#51646F]">{label}</p><p className="font-display text-xl font-extrabold text-[#1B2A32] tabular-nums">{n}</p></div>)}
-      </div>
-
-      <ProgressBar value={rank.pctToNext} max={100} label={eu ? 'Hurrengo mailarako aurrerapena' : 'Progreso al siguiente nivel'} />
-    </section>
-
-    {/* 2. Words Needing Review (Spaced Repetition Spotlight) */}
-    {discoveredWords.length>0&&(
-      <section data-testid="spaced-review-panel" className="rounded-2xl border-2 border-[#E5C77B] bg-[#FFFBEB] p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0 flex-1">
-            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#92400E]">{eu?'Errepaso espaziatua':'Repaso espaciado'}</p>
-            <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
-              {reviewSummary.dueWords.length>0
-                ? (eu?`${reviewSummary.dueWords.length} hitz gaur errepasatzeko`:`${reviewSummary.dueWords.length} palabras recomendadas hoy`)
-                : (eu?'Eguneko errepasoa eguneratuta dago':'Tu repaso diario está al día')}
-            </h2>
-            {reviewSummary.recurrentWords.length>0&&(
-              <p className="text-xs text-[#51646F]">
-                <strong>{eu?'Indartzeko hitzak: ':'Términos a reforzar: '}</strong>
-                {reviewSummary.recurrentWords.slice(0,5).map(w=>w.lemma_eu).join(' · ')}
-              </p>
-            )}
-          </div>
-          {onStartSpacedReview&&(reviewSummary.dueWords.length>=1||discoveredWords.length>=1)&&(
-            <button type="button" data-testid="start-spaced-review" onClick={onStartSpacedReview} className="tile-btn min-h-11 inline-flex items-center gap-2 bg-[#0D7A82] text-white px-4 py-2 text-xs sm:text-sm font-bold hover:bg-[#095C63] cursor-pointer">
-              <RotateCcw className="w-4 h-4" aria-hidden="true"/>
-              {eu?'Errepaso saioa hasi':'Iniciar repaso'}
-            </button>
-          )}
-        </div>
-      </section>
-    )}
-
-    {/* 3. Optional Learning Missions */}
-    <section data-testid="learning-missions-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
-      <div className="space-y-0.5">
-        <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">{eu?'Ikasketa-misio aukerakoak':'Misiones de aprendizaje opcionales'}</p>
-        <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">{eu?'Hurrengo pauso gomendatuak':'Próximas actividades sugeridas'}</h2>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {missions.slice(0, 4).map((m) => (
-          <div
-            key={m.id}
-            data-testid={`mission-${m.id}`}
-            className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-2.5 ${
-              m.completed
-                ? 'border-[#A7D7C5] bg-[#E6F6F0]/60'
-                : m.personalized
-                  ? 'border-[#E5C77B] bg-[#FFFBEB]'
-                  : 'border-[#E5EAEC] bg-[#FBF7F0]'
-            }`}
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <strong className="font-display text-sm font-extrabold text-[#1B2A32]">{eu ? m.title_eu : m.title_es}</strong>
-                <span className="text-xs font-mono font-bold text-[#0D7A82] tabular-nums shrink-0">
-                  {m.current}/{m.target}
-                </span>
-              </div>
-              <p className="text-xs text-[#51646F]">{eu ? m.desc_eu : m.desc_es}</p>
-            </div>
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <div className="flex-1">
-                <ProgressBar value={m.current} max={m.target} label={eu ? m.title_eu : m.title_es} />
-              </div>
-              <button
-                type="button"
-                onClick={() => triggerMission(m.action)}
-                className="min-h-10 px-3 rounded-xl border border-[#BCDDE0] bg-white text-xs font-bold text-[#095C63] hover:border-[#0D7A82] cursor-pointer shrink-0"
-              >
-                {eu ? m.cta_eu : m.cta_es}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-
+  const destinations=[
+    ['week',eu?'Astea':'Semana'],['words',eu?'Hitzak':'Palabras'],
+    ['collection',eu?'Lorpenak':'Logros'],['settings',eu?'Ezarpenak':'Ajustes'],
+  ] as const;
+  return <div data-testid="learning-progress" className="mx-auto pb-12 progress-page">
+    <SectionHeading section="progress" title={eu?'Nire aurrerapena':'Mi progreso'}
+      description={eu?`${discoveredWords.length} hitz landuta · ${reviewSummary.stageCounts.consolidated} finkatuta`
+        :`${discoveredWords.length} ${discoveredWords.length===1?'palabra practicada':'palabras practicadas'} · ${reviewSummary.stageCounts.consolidated} ${reviewSummary.stageCounts.consolidated===1?'consolidada':'consolidadas'}`}>
+      <span>{eu?`${rank.level}. maila`:`Nivel ${rank.level}`} · {progress.totalPoints} {eu?'puntu':'puntos'}</span>
+    </SectionHeading>
+    <nav className="section-switch" aria-label={eu?'Aurrerapenaren atalak':'Secciones de progreso'}>
+      {destinations.map(([id,label])=><button key={id} type="button" aria-pressed={area===id}
+        aria-controls={'progress-'+id} onClick={()=>setArea(id)}>{label}</button>)}
+    </nav>
+    <div id="progress-week" hidden={area!=='week'} className="progress-layout">
+      {onEgunero&&<EguneroHistory snapshot={daily} lang={lang} onStart={onEgunero}/>}
     {/* 4. Flexible Weekly Goal & Voluntary Calendar Reminder (ICS) */}
     <section data-testid="weekly-goal-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -364,8 +216,243 @@ export function ProgressView({practiceCorpus,excluded,
           : 'Pausar un día no borra tus puntos ni tus palabras consolidadas. Adapta el objetivo a tu ritmo.'}
       </p>
     </section>
+    {/* 3. Optional Learning Missions */}
+    <section data-testid="learning-missions-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
+      <div className="space-y-0.5">
+        <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">{eu?'Ikasketa-misio aukerakoak':'Misiones de aprendizaje opcionales'}</p>
+        <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">{eu?'Hurrengo pauso gomendatuak':'Próximas actividades sugeridas'}</h2>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {missions.slice(0, 4).map((m) => (
+          <div
+            key={m.id}
+            data-testid={`mission-${m.id}`}
+            className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-2.5 ${
+              m.completed
+                ? 'border-[#A7D7C5] bg-[#E6F6F0]/60'
+                : m.personalized
+                  ? 'border-[#E5C77B] bg-[#FFFBEB]'
+                  : 'border-[#E5EAEC] bg-[#FBF7F0]'
+            }`}
+          >
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <strong className="font-display text-sm font-extrabold text-[#1B2A32]">{eu ? m.title_eu : m.title_es}</strong>
+                <span className="text-xs font-mono font-bold text-[#0D7A82] tabular-nums shrink-0">
+                  {m.current}/{m.target}
+                </span>
+              </div>
+              <p className="text-xs text-[#51646F]">{eu ? m.desc_eu : m.desc_es}</p>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex-1">
+                <ProgressBar value={m.current} max={m.target} label={eu ? m.title_eu : m.title_es} />
+              </div>
+              <button
+                type="button"
+                onClick={() => triggerMission(m.action)}
+                className="min-h-10 px-3 rounded-xl border border-[#BCDDE0] bg-white text-xs font-bold text-[#095C63] hover:border-[#0D7A82] cursor-pointer shrink-0"
+              >
+                {eu ? m.cta_eu : m.cta_es}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    </div>
+    <div id="progress-words" hidden={area!=='words'} className="progress-layout words-layout">
+    {/* 2. Words Needing Review (Spaced Repetition Spotlight) */}
+    {discoveredWords.length>0&&(
+      <section data-testid="spaced-review-panel" className="rounded-2xl border-2 border-[#E5C77B] bg-[#FFFBEB] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0 flex-1">
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#92400E]">{eu?'Errepaso espaziatua':'Repaso espaciado'}</p>
+            <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
+              {reviewSummary.dueWords.length>0
+                ? (eu?`${reviewSummary.dueWords.length} hitz gaur errepasatzeko`:reviewSummary.dueWords.length===1?'1 palabra recomendada hoy':`${reviewSummary.dueWords.length} palabras recomendadas hoy`)
+                : (eu?'Eguneko errepasoa eguneratuta dago':'Tu repaso diario está al día')}
+            </h2>
+            {reviewSummary.recurrentWords.length>0&&(
+              <p className="text-xs text-[#51646F]">
+                <strong>{eu?'Indartzeko hitzak: ':'Términos a reforzar: '}</strong>
+                {reviewSummary.recurrentWords.slice(0,5).map(w=>w.lemma_eu).join(' · ')}
+              </p>
+            )}
+          </div>
+          {onStartSpacedReview&&(reviewSummary.dueWords.length>=1||discoveredWords.length>=1)&&(
+            <button type="button" data-testid="start-spaced-review" onClick={onStartSpacedReview} className="tile-btn min-h-11 inline-flex items-center gap-2 bg-[#0D7A82] text-white px-4 py-2 text-xs sm:text-sm font-bold hover:bg-[#095C63] cursor-pointer">
+              <RotateCcw className="w-4 h-4" aria-hidden="true"/>
+              {eu?'Errepaso saioa hasi':'Iniciar repaso'}
+            </button>
+          )}
+        </div>
+      </section>
+    )}
+
+    {/* 1. Primary Visual Mastery Overview: Consolidated Vocabulary & 4-stage evidence */}
+    <section data-testid="vocabulary-mastery-visual" className="rounded-3xl border-2 border-[#BCDDE0] bg-white p-4 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">{eu?'Hiztegiaren sendotzea':'Vocabulario consolidado'}</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1B2A32] tabular-nums">
+            {reviewSummary.stageCounts.consolidated}{' '}
+            <span className="text-base sm:text-lg font-bold text-[#51646F]">
+              {eu?'hitz finkatuta':'palabras consolidadas'}
+            </span>
+          </h2>
+          <p className="text-xs text-[#51646F]">
+            {eu
+              ? 'Hitzak finkatzeko, gogoratu laguntzarik gabe, errepasoa dagokienean.'
+              : 'Para consolidar una palabra, recuérdala sin ayuda cuando toque repasarla.'}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[#FBF7F0] border border-[#E2D9C8] px-3.5 py-2.5 text-right shrink-0">
+          <p className="text-xs font-bold text-[#0D7A82]">{eu?'Maila':'Nivel'} {rank.level}/10 · {eu?rank.title_eu:rank.title_es}</p>
+          <p className="text-xs font-mono text-[#51646F] tabular-nums mt-0.5">
+            {rank.nextLevelPoints !== null
+              ? `${progress.totalPoints} / ${rank.nextLevelPoints} ${eu ? 'puntu' : 'pts'}`
+              : eu ? 'Maila gorena lortuta ✓' : 'Nivel máximo alcanzado ✓'}
+          </p>
+        </div>
+      </div>
+
+      {/* Stacked proportional 4-stage visual bar (real counts, never invented %) */}
+      {totalTrackedWords > 0 ? (
+        <div className="space-y-2">
+          <div className="h-3.5 w-full rounded-full overflow-hidden bg-[#EFE6D6] flex" aria-hidden="true">
+            {reviewSummary.stageCounts.consolidated > 0 && (
+              <div className="bg-[#15805E] h-full" style={{ width: `${(reviewSummary.stageCounts.consolidated / totalTrackedWords) * 100}%` }} />
+            )}
+            {reviewSummary.stageCounts.recalled > 0 && (
+              <div className="bg-[#0D7A82] h-full" style={{ width: `${(reviewSummary.stageCounts.recalled / totalTrackedWords) * 100}%` }} />
+            )}
+            {reviewSummary.stageCounts.recognized > 0 && (
+              <div className="bg-[#F2A922] h-full" style={{ width: `${(reviewSummary.stageCounts.recognized / totalTrackedWords) * 100}%` }} />
+            )}
+            {reviewSummary.stageCounts.seen > 0 && (
+              <div className="bg-[#94A3B8] h-full" style={{ width: `${(reviewSummary.stageCounts.seen / totalTrackedWords) * 100}%` }} />
+            )}
+          </div>
+          <div data-testid="srs-stage-breakdown" className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            {[
+              { label: eu ? 'Ikusiak' : 'Vistas', count: reviewSummary.stageCounts.seen, dot: 'bg-[#94A3B8]' },
+              { label: eu ? 'Ezagutuak' : 'Reconocidas', count: reviewSummary.stageCounts.recognized, dot: 'bg-[#F2A922]' },
+              { label: eu ? 'Gogoratuak' : 'Recordadas', count: reviewSummary.stageCounts.recalled, dot: 'bg-[#0D7A82]' },
+              { label: eu ? 'Finkatuak' : 'Consolidadas', count: reviewSummary.stageCounts.consolidated, dot: 'bg-[#15805E]' },
+            ].map((stage) => (
+              <div key={stage.label} className="rounded-xl border border-[#E5EAEC] bg-[#FBF7F0] px-3 py-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[#31545B] font-semibold">
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${stage.dot}`} aria-hidden="true" />
+                  {stage.label}
+                </span>
+                <strong className="font-mono text-[#1B2A32] tabular-nums">{stage.count}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div data-testid="srs-stage-breakdown" className="rounded-2xl border border-dashed border-[#BCDDE0] bg-[#FBF7F0] p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#51646F]">
+            {eu
+              ? 'Osatu zure lehen partida osasun-hitzak finkatzen hasteko.'
+              : 'Completa tu primera partida para empezar a registrar y consolidar vocabulario sanitario.'}
+          </p>
+          <button type="button" onClick={onEgunero??onStartDailyChallenge} className="min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-[#0D7A82] px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#095C63]">
+            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+            {eu ? 'Gaurko erronka hasi' : 'Empezar reto diario'}
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+        {[
+          [eu?'Landutako hitzak':'Palabras practicadas',discoveredWords.length],
+          [eu?'Amaitutako partidak':'Partidas completadas',progress.totalSolved],
+          [eu?'Bolada':'Racha actual',progress.streakDays],
+          [eu?'Puntuak':'Puntos',progress.totalPoints],
+        ].map(([label,n])=><div key={label} className="rounded-xl border border-[#E5EAEC] bg-[#FBF7F0] px-3.5 py-2.5"><p className="text-[11px] font-semibold text-[#51646F]">{label}</p><p className="font-display text-xl font-extrabold text-[#1B2A32] tabular-nums">{n}</p></div>)}
+      </div>
+
+      <ProgressBar value={rank.pctToNext} max={100} label={eu ? 'Hurrengo mailarako aurrerapena' : 'Progreso al siguiente nivel'} />
+    </section>
+
+      {practiceCorpus&&<Training onPracticeResult={onPracticeResult} lang={lang} corpus={practiceCorpus} session={daily.current} excluded={excluded}/>}
+      {/* Visual Healthcare Specialty Passport */}
       <details className="progress-fold">
-        <summary>{eu?'Egutegia, lorpenak eta hitzak':'Calendario, logros y palabras'}</summary>
+        <summary>{eu?'Espezialitateak':'Especialidades'}</summary>
+        <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3.5">
+        <div className="space-y-0.5">
+          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
+            {eu ? 'Osasun-pasaportea · Espezialitateak' : 'Pasaporte sanitario · Especialidades'}
+          </p>
+          <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
+            {eu ? 'Zure gaitasun-bilduma osasun-arloka' : 'Tu colección de competencias por ámbito sanitario'}
+          </h2>
+          <p className="text-xs text-[#51646F]">
+            {eu
+              ? 'Intsignia bakoitza arlo horretan benetan landutako hitzen kopuruan oinarritzen da.'
+              : 'Cada insignia refleja las palabras practicadas realmente en cada ámbito asistencial.'}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {specialtyCollections.map((spec) => {
+            const emblem = SPECIALTY_EMBLEM[spec.groupId] || { icon: Stethoscope, accent: '#0D7A82', softBg: '#E6F5F6' };
+            const EmblemIcon = emblem.icon;
+            const tierLabel =
+              spec.count >= 15
+                ? eu ? 'Nagusia' : 'Dominio'
+                : spec.count >= 6
+                  ? eu ? 'Sendotzen' : 'Consolidando'
+                  : spec.count >= 1
+                    ? eu ? 'Esploratzen' : 'Explorador'
+                    : eu ? 'Hasiera' : 'Inicio';
+            return (
+              <div
+                key={spec.groupId}
+                data-testid={`specialty-passport-${spec.groupId}`}
+                className="rounded-2xl border border-[#E2D9C8] bg-[#FBF7F0] p-3 flex flex-col justify-between gap-2.5"
+              >
+                <div className="flex items-start gap-2.5">
+                  <span
+                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: emblem.softBg, color: emblem.accent }}
+                  >
+                    <EmblemIcon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-extrabold text-[#1B2A32] leading-snug">
+                      {eu ? spec.label_eu : spec.label_es}
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#51646F] mt-0.5 tabular-nums">
+                      {tierLabel} · {spec.count} {eu ? 'hitz' : 'palabras'}
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <ProgressBar value={Math.min(spec.count, 15)} max={15} label={eu ? spec.label_eu : spec.label_es} />
+                  {onLaunchMission && (
+                    <button
+                      type="button"
+                      onClick={() => onLaunchMission({ kind: 'game', gameType: 'gurutzegrama', scopeGroupId: spec.groupId })}
+                      className="text-[11px] font-bold text-[#0D7A82] hover:underline cursor-pointer"
+                    >
+                      {eu ? 'Arlo hau praktikatu →' : 'Practicar ámbito →'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      </details>
+
+    </div>
+    <div id="progress-collection" hidden={area!=='collection'} className="progress-layout">
+      <Collection lang={lang} stats={daily}/>
+
         <section id="player-passport" className="tile-card p-3 sm:p-7 space-y-5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-[#F1E8D8]">
           <div className="space-y-1">
@@ -695,78 +782,8 @@ export function ProgressView({practiceCorpus,excluded,
           </div>
         )}
       </section>
-      </details>
-
-      {/* Visual Healthcare Specialty Passport */}
-      <details className="progress-fold">
-        <summary>{eu?'Espezialitateak':'Especialidades'}</summary>
-        <section data-testid="specialty-collections-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3.5">
-        <div className="space-y-0.5">
-          <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D7A82]">
-            {eu ? 'Osasun-pasaportea · Espezialitateak' : 'Pasaporte sanitario · Especialidades'}
-          </p>
-          <h2 className="font-display text-lg font-extrabold text-[#1B2A32]">
-            {eu ? 'Zure gaitasun-bilduma osasun-arloka' : 'Tu colección de competencias por ámbito sanitario'}
-          </h2>
-          <p className="text-xs text-[#51646F]">
-            {eu
-              ? 'Intsignia bakoitza arlo horretan benetan landutako hitzen kopuruan oinarritzen da.'
-              : 'Cada insignia refleja las palabras practicadas realmente en cada ámbito asistencial.'}
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {specialtyCollections.map((spec) => {
-            const emblem = SPECIALTY_EMBLEM[spec.groupId] || { icon: Stethoscope, accent: '#0D7A82', softBg: '#E6F5F6' };
-            const EmblemIcon = emblem.icon;
-            const tierLabel =
-              spec.count >= 15
-                ? eu ? 'Nagusia' : 'Dominio'
-                : spec.count >= 6
-                  ? eu ? 'Sendotzen' : 'Consolidando'
-                  : spec.count >= 1
-                    ? eu ? 'Esploratzen' : 'Explorador'
-                    : eu ? 'Hasiera' : 'Inicio';
-            return (
-              <div
-                key={spec.groupId}
-                data-testid={`specialty-passport-${spec.groupId}`}
-                className="rounded-2xl border border-[#E2D9C8] bg-[#FBF7F0] p-3 flex flex-col justify-between gap-2.5"
-              >
-                <div className="flex items-start gap-2.5">
-                  <span
-                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: emblem.softBg, color: emblem.accent }}
-                  >
-                    <EmblemIcon className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-extrabold text-[#1B2A32] leading-snug">
-                      {eu ? spec.label_eu : spec.label_es}
-                    </p>
-                    <p className="text-[11px] font-semibold text-[#51646F] mt-0.5 tabular-nums">
-                      {tierLabel} · {spec.count} {eu ? 'hitz' : 'palabras'}
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <ProgressBar value={Math.min(spec.count, 15)} max={15} label={eu ? spec.label_eu : spec.label_es} />
-                  {onLaunchMission && (
-                    <button
-                      type="button"
-                      onClick={() => onLaunchMission({ kind: 'game', gameType: 'gurutzegrama', scopeGroupId: spec.groupId })}
-                      className="text-[11px] font-bold text-[#0D7A82] hover:underline cursor-pointer"
-                    >
-                      {eu ? 'Arlo hau praktikatu →' : 'Practicar ámbito →'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      </details>
-
+    </div>
+    <div id="progress-settings" hidden={area!=='settings'} className="progress-layout">
       {/* Privacy-Respecting Local Learning Indicators (aggregate counts only, zero PII) */}
       {telemetrySummary && (
         <details data-testid="local-telemetry-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5">
@@ -829,7 +846,7 @@ export function ProgressView({practiceCorpus,excluded,
 
       {/* Local Progress Backup & Cross-Device Portability (No Account Required) */}
       {(onExportBackup || onImportBackup) && (
-        <details className="progress-fold">
+        <details open className="progress-fold">
         <summary>{eu?'Datuak eta hobespenak':'Datos y preferencias'}</summary>
         <section data-testid="progress-backup-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5 space-y-3">
           <div className="space-y-0.5">
@@ -900,26 +917,8 @@ export function ProgressView({practiceCorpus,excluded,
               </>
             )}
           </div>
-          {(onToggleSound || onToggleReduceMotion) && (
+          {onToggleReduceMotion && (
             <div data-testid="comfort-preferences" className="pt-3 border-t border-[#E5EAEC] flex flex-wrap gap-2">
-              {onToggleSound && (
-                <button
-                  type="button"
-                  data-testid="pref-toggle-sound"
-                  aria-pressed={progress.soundEnabled}
-                  onClick={onToggleSound}
-                  className={`min-h-11 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer ${
-                    progress.soundEnabled
-                      ? 'border-[#BCDDE0] bg-[#E6F5F6] text-[#095C63]'
-                      : 'border-[#D6DDE0] bg-white text-[#51646F]'
-                  }`}
-                >
-                  <span>{progress.soundEnabled ? '🔊' : '🔇'}</span>
-                  {progress.soundEnabled
-                    ? eu ? 'Soinuak aktibatuta' : 'Sonidos activados'
-                    : eu ? 'Soinuak isilduta' : 'Sonidos silenciados'}
-                </button>
-              )}
               {onToggleReduceMotion && (
                 <button
                   type="button"
@@ -951,5 +950,6 @@ export function ProgressView({practiceCorpus,excluded,
         </section>
       </details>
       )}
+    </div>
   </div>;
 }

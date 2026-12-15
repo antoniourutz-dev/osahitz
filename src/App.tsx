@@ -1,5 +1,6 @@
+import { reviewSelection } from './data/training';
 import type { DailyEvidence } from './data/egunero';
-import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer } from 'lucide-react';
+import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer, Trophy, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AppSection,
@@ -19,7 +20,6 @@ import {
   resolveStudyScopes,
   scopeFromGameConfig,
   loadCorpus,
-  loadDailyWordleWithEntry,
   saveOposikConfig,
 } from './data/oposikAdapter';
 import {
@@ -31,7 +31,6 @@ import {
 import { nowMs, observeWebVitals, recordPerfField } from './utils/perfMetrics';
 import {
   findNewlyUnlockedAchievements,
-  getDailyChallengeSpec,
   getTodayIsoDate,
   loadPlayerProgress,
   recordCompletedGame,
@@ -104,6 +103,7 @@ import type { SolvedMetrics } from './components/GameBoardInteractive';
 import { loadLexikoBookmarks, saveLexikoBookmarks, toggleLexikoBookmark } from './storage/lexikoBookmarks';
 import { usePhoneLayout, useKeyboardOpen } from './utils/deviceLayout';
 
+const Training = lazy(()=>import('./components/Training').then(m=>({default:m.Training})));
 const EguneroView = lazy(() => import('./components/EguneroView').then((m) => ({ default: m.EguneroView })));
 const GameCatalogView = lazy(() => import('./components/GameCatalogView').then((m) => ({ default: m.GameCatalogView })));
 const ProgressView = lazy(() => import('./components/ProgressView').then((m) => ({ default: m.ProgressView })));
@@ -130,6 +130,13 @@ const INITIAL_PRINT_SETTINGS: PrintSettings = {
 };
 
 const loadEnginesRegistry = () => import('./engines/registry');
+const QuickGames=lazy(()=>import('./components/QuickGames').then(m=>({default:m.QuickGames})));
+const PlayerBadge=lazy(()=>import('./components/Centres').then(m=>({default:m.PlayerBadge})));
+const CentreGate=lazy(()=>import('./components/Centres').then(m=>({default:m.CentreGate})));
+function Portal({section,go,lang,children}:{section:AppSection;go:(section:AppSection)=>void;lang:UILang;children:import('react').ReactNode}){
+  if(!['play','daily','word','soup','rebus','league','visual'].includes(section))return <>{children}</>;
+  return <CentreGate key={section} section={section} lang={lang} go={go}>{children}</CentreGate>;
+}
 const loadWordleEngine = () => import('./engines/newGames');
 const loadEditorialLib = () => import('./storage/editorialLibrary');
 const loadChallengeLib = () => import('./utils/challengeLink');
@@ -140,14 +147,12 @@ const loadGameDraftsLib = () => import('./storage/gameDrafts');
 export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: typeof loadCorpus } = {}) {
   const phoneLayout=usePhoneLayout();
   const keyboardOpen=useKeyboardOpen(phoneLayout);
-  const dailyRequest = useRef(0);
   const [initialRoute] = useState(() =>
     typeof window !== 'undefined' ? parseAppRouteFromSearch(window.location.search) : null
   );
   const pendingRouteGameRef = useRef<GameType | null>(
     initialRoute?.section === 'play' && initialRoute.gameType ? initialRoute.gameType : null
   );
-  const [dailyLoading, setDailyLoading] = useState(false);
   const [lang, setLang] = useState<UILang>(()=>{try{return localStorage.getItem('osahitz_ui_lang')==='es'?'es':'eu';}catch{return 'eu';}});
   const [section, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
   const [visualStart, setVisualStart] = useState<VisualTabMode>(() => initialRoute?.visualMode || 'dictionary');
@@ -202,6 +207,11 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   };
   const [srsStore, setSrsStore] = useState<SrsStore>(() => loadSrsStore());
   const srsSummary = useMemo(() => evaluateSpacedReview(srsStore, discoveredWords), [srsStore, discoveredWords]);
+  const reviewDialog=useRef<HTMLDialogElement>(null);
+  const [reviewBatch,setReviewBatch]=useState<CorpusSnapshot['entries']>([]);
+  const dueEntries = useMemo(()=>section==='home'||section==='progress'
+    ?reviewSelection(corpus,srsSummary.dueWords.map(w=>w.code),globalExcludedCodes):[],
+    [corpus,section,srsSummary,globalExcludedCodes]);
   const tomorrowReviewCount = useMemo(
     () => evaluateSpacedReview(srsStore, discoveredWords, addDaysIso(getTodayIsoDate(), 1)).dueWords.length,
     [srsStore, discoveredWords]
@@ -209,7 +219,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [lexikoBookmarks, setLexikoBookmarks] = useState<string[]>(() => loadLexikoBookmarks());
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
-  const [homeSearch,setHomeSearch]=useState('');
+  const [localSearch,setLocalSearch]=useState('');
+  const [progressStart,setProgressStart]=useState<'week'|'words'>('week');
   const [fromDaily,setFromDaily]=useState(false);
   const [dictionaryFocusCode, setDictionaryFocusCode] = useState<string | undefined>();
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
@@ -591,7 +602,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           hintsUsed: metrics.hintsUsed,
           todayStr: today,
           assistedCodes: metrics.assistedCodes,
-          recognitionOnly: !['gurutzegrama','hitzkodea','osasun_roskoa','osasun_espedientea'].includes(game.gameType),
+          recognitionOnly: !['gurutzegrama','hitzkodea','osasun_roskoa'].includes(game.gameType),
         });
         const recalledDelta = [...new Set(reviewedCodes)].filter(code =>
           nextSrs[code] !== srsStore[code] && nextSrs[code]?.box > 1
@@ -670,8 +681,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   const startExpressMarathon = async () => {
     if(corpusLoading)return;
-    dailyRequest.current++;
-    setDailyLoading(false);
     setFocusMode(false);
     try {
       const { createExpressMarathon } = await loadMarathonLib();
@@ -738,16 +747,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
   };
 
-  const handleToggleSound = () => {
-    const next: PlayerProgress = { ...progress, soundEnabled: !progress.soundEnabled };
-    try {
-      savePlayerProgress(next);
-      setProgress(next);
-    } catch (error) {
-      setApplicationError(error instanceof Error ? error.message : 'No se pudo guardar la preferencia de sonido.');
-    }
-  };
-
   const handleToggleLexikoBookmark = (code: string) => {
     const next = toggleLexikoBookmark(lexikoBookmarks, code);
     try {
@@ -790,12 +789,39 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
   };
 
+  const recordRecall = (code:string,correct:boolean,guided=false) => {
+    const day=getTodayIsoDate();
+    if(!progress.playedDates.includes(day)){
+      const updated={...progress,playedDates:[day,...progress.playedDates].slice(0,90)};
+      try{savePlayerProgress(updated);setProgress(updated);}
+      catch{setApplicationError(lang==='eu'?'Ezin izan da eguna gorde.':'No se pudo guardar el día de práctica.');}
+    }
+    // All vocabulary practice shares one history. Rehearsal never gives game points.
+    if(!discoveredWords.some(word=>word.code===code)){
+      const fresh=extractDiscoveredWordsFromGame({sourceTerms:[{code}]},corpus,getTodayIsoDate());
+      if(!fresh.length)return;
+      const album=mergeDiscoveredWords(discoveredWords,fresh.map(word=>({...word,timesSolved:0})));
+      try{
+        saveDiscoveredWords(album);
+        setDiscoveredWords(album);
+      }catch{
+        setApplicationError(lang==='eu'?'Ezin izan da hitza gorde.':'No se pudo guardar la palabra.');
+        return;
+      }
+    }
+    const updated=recordGameReviewInSrs(srsStore,[code],{
+      hintsUsed:0,assistedCodes:correct?[]:[code],recognitionOnly:correct&&guided,
+    });
+    saveSrsStore(updated);
+    setSrsStore(updated);
+  };
+
   const navigateSection = (target: AppSection) => {
+    if(target!=='play')setIncomingChallenge(null);
     if(target!=='play')setDictionaryReturnCode(null);
-    if(target==='dictionary'){setHomeSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);setDictionaryQuery('');}
+    if(target==='progress')setProgressStart('week');
+    if(target==='dictionary'){setLocalSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);setDictionaryQuery('');}
     if(target!=='visual')setVisualQuery('');
-    dailyRequest.current++;
-    setDailyLoading(false);
     setSection(target);
     if (target !== 'play') setFocusMode(false);
     syncBrowserUrlForRoute({ section: target }, 'push');
@@ -806,26 +832,29 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setVisualStart(mode);
     setVisualQuery(query);
     if (from !== 'play') setDictionaryReturnCode(null);
-    dailyRequest.current++;
-    setDailyLoading(false);
     setFocusMode(false);
     setSection('visual');
     syncBrowserUrlForRoute({ section: 'visual', visualMode: mode, query: query || undefined }, 'push');
   };
 
+  const openDictionaryImages = (query:string, lemma='') => {
+    // Keep typed searches on this device when the learner explores an image.
+    setLocalSearch(query);
+    setDictionaryFocusCode(undefined);
+    setDictionaryQuery('');
+    openVisual('dictionary','dictionary',lemma);
+  };
+
   const startGeneratorFor = (type: GameType) => {
-    if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
-    dailyRequest.current++;
-    setDailyLoading(false);
+    if (type === 'hitz_ezkutua') { void startFreeWord(); return; }
     setSelectedGameType(type);
     setFocusMode(false);
     setSection('generator');
   };
 
   const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string, count?: number) => {
-    if (type === 'hitz_ezkutua') { void startDailyChallenge(); return; }
-    dailyRequest.current++;
-    setDailyLoading(false);
+    if(!isAvailableGame(type))return;
+    if (type === 'hitz_ezkutua') { void startFreeWord(); return; }
     setApplicationError(null);
     if(corpusLoading)return;
     if(type==='kontsulta'&&!corpus.consultations?.length){setApplicationError(lang==='eu'?'Ez dago argitaratutako egoerarik.':'No hay situaciones comunicativas publicadas.');return;}
@@ -862,66 +891,18 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
   };
 
-  const startDailyChallenge = async () => {
-    const request = ++dailyRequest.current;
-    setApplicationError(null);
-    setIncomingChallenge(null);
-    setMarathonRun(null);
-    const daily = getDailyChallengeSpec();
-    const meta = getGameMeta(daily.gameType);
-    setFocusMode(false);
-    setDailyLoading(true);
-    setSection('play');
-    try {
-      const [payload, { generateGame }] = await Promise.all([
-        loadDailyWordleWithEntry(),
-        loadEnginesRegistry(),
-      ]);
-      if (request !== dailyRequest.current) return;
-      if (!payload) {
-        throw new Error(lang === 'eu' ? 'Gaurko hitza ez dago argitaratuta.' : 'La palabra de hoy todavía no está publicada.');
-      }
-      const { daily: row, entry } = payload;
-      const entriesWithDaily =
-        entry && !corpus.entries.some((e) => e.code === entry.code)
-          ? [...corpus.entries, entry]
-          : corpus.entries;
-      const fresh = generateGame({ ...corpus, entries: entriesWithDaily, dailyWordle: row }, {
-        gameType: daily.gameType,
-        seed: daily.seed,
-        title:
-          lang === 'eu'
-            ? `Gaurko erronka #${daily.challengeNumber} · ${meta.name_eu}`
-            : `Reto del día #${daily.challengeNumber} · ${meta.name_es}`,
-        selectedGroupIds: allGroupIds(),
-        selectedSpecialtyCodes: [],
-        wordCount: meta.defaultCount,
-        difficulty: 'ertaina',
-        includePhrases: daily.gameType === 'hitzeraikuntza',
-        clueLang: 'eu',
-        excludedCodes: globalExcludedCodes,
-        includedCodes: [],
-        allowProvisionalSpecialties: true,
-      });
-      setActivePlayGame(fresh);
-      trackGameStart(daily.gameType);
-    } catch (error) {
-      if (request !== dailyRequest.current) return;
-      setSection('home');
-      setApplicationError(error instanceof Error ? error.message : 'El reto de hoy no tiene material suficiente en este corpus.');
-    } finally { if (request === dailyRequest.current) setDailyLoading(false); }
-  };
+  const startFreeWord = () => navigateSection('word');
 
   const startSurpriseGame = () => {
-    const available = GAME_CATALOG.filter(g=>g.id !== 'hitz_ezkutua' && (g.id !== 'kontsulta' || Boolean(corpus.consultations?.length)));
-    const pick = available[Math.floor(Math.random() * available.length)];
+    const available = GAME_CATALOG.filter(g=>g.id !== 'kontsulta' || Boolean(corpus.consultations?.length));
+    const extra=Math.floor(Math.random()*(available.length+2));
+    if(extra>=available.length){navigateSection(extra===available.length?'soup':'rebus');return;}
+    const pick = available[extra];
     void startPlayFor(pick.id);
   };
 
   const startPracticeDiscoveredWords = async (onlyDifficult = false) => {
     if(corpusLoading)return;
-    dailyRequest.current++;
-    setDailyLoading(false);
     const pool = onlyDifficult
       ? discoveredWords.filter((w) => w.difficult)
       : discoveredWords;
@@ -970,59 +951,21 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
   };
 
-  const startSpacedReview = async () => {
-    if (corpusLoading) return;
-    dailyRequest.current++;
-    setDailyLoading(false);
-    const prioritized = srsSummary.dueWords.length >= 4
-      ? srsSummary.dueWords
-      : [
-          ...srsSummary.dueWords,
-          ...discoveredWords.filter((w) => !srsSummary.dueWords.some((d) => d.code === w.code)),
-        ];
-    const preferredCodes = prioritized.slice(0, 14).map((w) => w.code);
-    if (preferredCodes.length === 0) {
-      setApplicationError(lang === 'eu'
-        ? 'Oraindik ez dago errepasatzeko hitzik zure bilduman.'
-        : 'Todavía no hay palabras en tu colección para repasar.');
+  const startSpacedReview = () => {
+    if(corpusLoading)return;
+    const entries=dueEntries.length?dueEntries:reviewSelection(corpus,discoveredWords.map(w=>w.code),globalExcludedCodes);
+    if(!entries.length){
+      setApplicationError(lang==='eu'?'Ez dago errepasatzeko hitzik.':'No hay palabras disponibles para repasar.');
       return;
     }
-    const meta = getGameMeta('gurutzegrama');
-    setMarathonRun(null);
-    setIncomingChallenge(null);
-    setSection('play');
-    syncBrowserUrlForRoute({ section: 'play', gameType: 'gurutzegrama' }, 'push');
-    try {
-      const { generateGame } = await loadEnginesRegistry();
-      const fresh = generateGame(corpus, {
-        gameType: 'gurutzegrama',
-        seed: `SRS-${Date.now().toString(36).toUpperCase().slice(-5)}`,
-        title: lang === 'eu'
-          ? 'Errepaso espaziatua · Hitz gomendatuak'
-          : 'Repaso espaciado · Palabras recomendadas',
-        selectedGroupIds: allGroupIds(),
-        selectedSpecialtyCodes: [],
-        wordCount: Math.max(4, Math.min(meta.defaultCount, preferredCodes.length >= 4 ? preferredCodes.length : 6)),
-        difficulty: 'ertaina',
-        includePhrases: false,
-        clueLang: 'eu',
-        excludedCodes: globalExcludedCodes,
-        includedCodes: preferredCodes,
-        restrictToIncludedCodes: preferredCodes.length >= 4,
-        allowProvisionalSpecialties: true,
-      });
-      setActivePlayGame(fresh);
-      trackGameStart('gurutzegrama', { isSpacedReview: true });
-    } catch (error) {
-      setApplicationError(error instanceof Error ? error.message : (lang === 'eu'
-        ? 'Ezin izan da errepaso espaziatua sortu.'
-        : 'No se ha podido generar el repaso espaciado.'));
-    }
+    // Keep this batch stable while answered items leave the shared due list.
+    setReviewBatch(entries.slice(0,6));
+    reviewDialog.current?.showModal();
   };
 
   const handleLaunchMission = (action: MissionAction) => {
     if (action.kind === 'daily') {
-      void startDailyChallenge();
+      navigateSection('daily');
       return;
     }
     if (action.kind === 'review') {
@@ -1041,7 +984,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     const targetGame = pendingRouteGameRef.current;
     pendingRouteGameRef.current = null;
     if (targetGame === 'hitz_ezkutua') {
-      void startDailyChallenge();
+      void startFreeWord();
     } else {
       startPlayFor(targetGame);
     }
@@ -1077,7 +1020,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       }
       setSection(parsed.section);
       if (parsed.visualMode) setVisualStart(parsed.visualMode);
-      if (parsed.section === 'dictionary') {setDictionaryQuery(parsed.query || '');setHomeSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);}
+      if (parsed.section === 'dictionary') {setDictionaryQuery(parsed.query || '');setLocalSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);}
       if (parsed.section === 'visual') setVisualQuery(parsed.query || '');
     };
     window.addEventListener('popstate', onPopState);
@@ -1129,6 +1072,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     ['catalog', lang === 'eu' ? 'Jokoak' : 'Juegos'],
     ['dictionary', lang === 'eu' ? 'Hiztegia' : 'Diccionario'],
     ['progress', lang === 'eu' ? 'Aurrerapena' : 'Progreso'],
+    ...(!isStudioSection ? [['league','Liga'] as [AppSection,string]] : []),
     ...(isStudioSection ? [['generator', lang === 'eu' ? 'Tailerra' : 'Taller'] as [AppSection,string]] : []),
   ];
 
@@ -1141,10 +1085,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setActivePlayGame(resumableGame);
     navigateSection('play');
   };
-  const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer} as const;
+  const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer,league:Trophy} as const;
   const isFocusActive = focusMode && (section === 'play'||section === 'daily');
   const phoneNavVisible=phoneLayout&&!isFocusActive&&!keyboardOpen;
-  useEffect(()=>{if(phoneLayout)window.scrollTo({top:0,behavior:'instant'});},[section,phoneLayout]);
+  useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});},[section]);
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
 
   return (
@@ -1171,7 +1115,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                const Icon=navIcons[id as keyof typeof navIcons];
                 return (
                   <button
                     key={id}
@@ -1186,7 +1131,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
                         : 'border-b-transparent hover:text-[#1B2A32]'
                     }`}
                   >
-                    {label}
+                    <Icon size={17} aria-hidden="true"/>{label}
                   </button>
                 );
               })}
@@ -1230,19 +1175,20 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
               </button>;
             })}
           </nav>
+          {!isStudioSection&&<Suspense fallback={null}><PlayerBadge eu={lang==='eu'} go={()=>navigateSection('league')}/></Suspense>}
         </header>
       )}
 
       {/* Contextual Studio-Only Strip (ZERO second bar on Inicio & Jugar!) */}
       {!isFocusActive && isStudioSection && (
-        <div className="no-print phone-hide bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
+        <div className="studio-nav no-print phone-hide bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
           <div className="responsive-shell max-w-[1360px] mx-auto px-3 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
             <nav
               aria-label={lang === 'eu' ? 'Tailerreko tresnak' : 'Herramientas del taller'}
@@ -1280,9 +1226,17 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         </div>
       )}
 
+      <dialog ref={reviewDialog} className="rehearse review-modal" onClose={()=>setReviewBatch([])} aria-label={lang==='eu'?'Errepasoa':'Repaso'}>
+        <header><b>{lang==='eu'?'Zure hitzak':'Tus palabras'} · {reviewBatch.length}</b>
+          <button type="button" onClick={()=>reviewDialog.current?.close()} aria-label={lang==='eu'?'Itxi':'Cerrar'}><X size={20}/></button>
+        </header>
+        {reviewBatch.length>0&&<Suspense fallback={<p role="status">{lang==='eu'?'Kargatzen…':'Cargando…'}</p>}>
+          <Training lang={lang} corpus={corpus} selection={reviewBatch} session={null} onReview={recordRecall}/>
+        </Suspense>}
+      </dialog>
       {/* Main Content Canvas */}
       <main
-        id="main-content" tabIndex={-1} aria-busy={corpusLoading}
+        id="main-content" data-page={section} data-studio={isStudioSection||undefined} tabIndex={-1} aria-busy={corpusLoading}
         className={`responsive-shell flex-1 min-w-0 max-w-[1360px] w-full mx-auto px-3 sm:px-8 ${
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
@@ -1343,20 +1297,27 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               />
             }
           >
+        <Portal section={section} go={navigateSection} lang={lang}>
+        {(section==='soup'||section==='rebus'||section==='word')&&(!corpusLoading||section==='rebus'?
+          <QuickGames key={section} lang={lang} kind={section} corpus={corpus} excluded={globalExcludedCodes}
+            onBack={()=>navigateSection('catalog')} onPractice={recordRecall}
+            onWord={code=>{navigateSection('dictionary');setDictionaryFocusCode(code);}}/>:
+          <p role="status">{lang==='eu'?'Kargatzen…':'Preparando palabras…'}</p>)}
         {section === 'home' && <HomeView excludedCodes={globalExcludedCodes} lang={lang} corpus={corpus} progress={progress}
-          discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={srsSummary.dueWords.length} tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} dailyLoading={dailyLoading} resumableGame={resumableGame}
-          onSearch={query=>{navigateSection('dictionary');setHomeSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
-          onStartPlay={type=>startPlayFor(type)} onStartDailyChallenge={startDailyChallenge} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
-        {section === 'daily' && <EguneroView focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} soundEnabled={progress.soundEnabled} onToggleSound={handleToggleSound} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
+          discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={dueEntries.length}
+          tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} resumableGame={resumableGame}
+          onSearch={query=>{navigateSection('dictionary');setLocalSearch(query);}} onOpenWords={()=>{navigateSection('progress');setProgressStart('words');}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
+          onStartPlay={type=>startPlayFor(type)} onStartDailyChallenge={startFreeWord} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
+        {section === 'daily' && <EguneroView onLeague={()=>navigateSection('league')} onSoup={()=>navigateSection('soup')} focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
           onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
           onDictionary={code=>{navigateSection('dictionary');setFromDaily(true);setDictionaryFocusCode(code);}}
           onProgress={()=>navigateSection('progress')}
-          onLearn={recordDailyPractice}/>}
-        {section === 'catalog' && <GameCatalogView onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
+          onPracticeResult={recordRecall} onLearn={recordDailyPractice}/>}
+        {section === 'catalog' && <GameCatalogView onExtra={navigateSection} onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
-          <ProgressView practiceCorpus={corpus} excluded={globalExcludedCodes}
+          <ProgressView onPracticeResult={recordRecall} initialArea={progressStart} availableDue={dueEntries.map(e=>e.code)} practiceCorpus={corpus} excluded={globalExcludedCodes}
             onEgunero={()=>navigateSection('daily')}
             lang={lang}
             progress={progress}
@@ -1367,7 +1328,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             hasConsultations={Boolean(corpus.consultations?.length)}
             reduceMotion={reduceMotion}
             onToggleReduceMotion={() => setReduceMotion((v) => !v)}
-            onToggleSound={handleToggleSound}
+
             onResetTelemetry={() => {
               const fresh = createEmptyTelemetry();
               saveLearningTelemetry(fresh);
@@ -1425,13 +1386,13 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
                 };
               }
             }}
-            onStartDailyChallenge={startDailyChallenge}
+            onStartDailyChallenge={startFreeWord}
             onPracticeDiscoveredWords={startPracticeDiscoveredWords}
             onStartSpacedReview={startSpacedReview}
             onToggleWordDifficult={handleToggleWordDifficult}
           />
         )}
-        
+
         {section === 'dictionary' && (
           corpusLoading && corpus.entries.length === 0 ? (
             <SectionSkeleton
@@ -1439,7 +1400,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               label={lang === 'eu' ? 'Hiztegia prestatzen…' : 'Preparando el diccionario…'}
             />
           ) : (
-            <StudentDictionaryView
+            <StudentDictionaryView onPracticeResult={recordRecall}
             lang={lang}
             corpus={corpus}
             savedCodes={lexikoBookmarks}
@@ -1448,10 +1409,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onPracticeEntry={code=>startPlayFor('kontsulta',['all'],code)}
             excludedCodes={globalExcludedCodes}
             initialEntryCode={dictionaryFocusCode}
-            initialQuery={dictionaryQuery||homeSearch}
+            initialQuery={dictionaryQuery||localSearch}
             onReturnDaily={fromDaily?()=>navigateSection('daily'):undefined}
-            onOpenVisual={()=>openVisual('dictionary')}
-            onOpenVisualTerm={lemma=>openVisual('dictionary','dictionary',lemma)}
+            onOpenVisual={query=>openDictionaryImages(query)}
+            onOpenVisualTerm={(lemma,query)=>openDictionaryImages(query,lemma)}
             />
           )
         )}
@@ -1473,7 +1434,12 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               navigateSection('dictionary');
               setDictionaryFocusCode(code);
             }}
-            onBack={() => navigateSection(visualReturn)}
+            onBack={() => {
+              if(visualReturn!=='dictionary')return navigateSection(visualReturn);
+              setVisualQuery('');
+              setSection('dictionary');
+              syncBrowserUrlForRoute({section:'dictionary'},'push');
+            }}
           />
         )}
 
@@ -1504,8 +1470,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           />
         )}
 
-        {section === 'play' && dailyLoading && <div role="status" className="max-w-xl mx-auto rounded-2xl bg-white border border-[#D6DDE0] p-6 text-sm text-[#51646F]">{lang==='eu'?'Gaurko hitza kargatzen…':'Cargando la palabra del día…'}</div>}
-        {section === 'play' && !dailyLoading && (
+        {section === 'play' && (
           <PlayOnlineView
             lang={lang}
             corpus={corpus}
@@ -1519,7 +1484,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             excludedCodes={globalExcludedCodes}
             incomingChallenge={incomingChallenge}
             marathonRun={marathonRun}
-            onStartDailyWordle={startDailyChallenge}
+            onStartDailyWordle={startFreeWord}
             onOpenCatalog={()=>navigateSection('catalog')}
             onReturnToDictionary={dictionaryReturnCode&&activePlayGame?.gameType==='kontsulta'&&activePlayGame.configSnapshot.restrictToIncludedCodes&&activePlayGame.configSnapshot.includedCodes.includes(dictionaryReturnCode)?()=>{navigateSection('dictionary');setDictionaryFocusCode(dictionaryReturnCode);}:undefined}
             onThemeGroupChange={setSelectedThemeGroupId}
@@ -1529,14 +1494,13 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onExitMarathon={() => setMarathonRun(null)}
             onToggleFocusMode={() => setFocusMode((v) => !v)}
             onSelectPlayGame={(game) => {
-              dailyRequest.current++;
               setActivePlayGame(game);
               setSelectedThemeGroupId(scopeFromGameConfig(game.configSnapshot));
               setApplicationError(null);
               setIncomingChallenge(null);
             }}
             onGameSolved={handleGameSolved}
-            onToggleSound={handleToggleSound}
+
             onToggleWordDifficult={handleToggleWordDifficult}
           />
         )}
@@ -1610,6 +1574,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onChange={handlePrintSettingsChange}
           />
         )}
+        </Portal>
           </Suspense>
         </ErrorBoundary>
       </main>
@@ -1637,7 +1602,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&section==='play')||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
+          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>

@@ -12,7 +12,7 @@ const board=createEguneroChallenge(corpus).wordle;
 function render(attempts:number,playing=true,nativeKeyboard=false,guess=''){
   return renderToStaticMarkup(createElement(WordleControls,{
     board,eu:attempts===5,attempts,playing,nativeKeyboard,guess,guesses:['ABERE'],
-    inputRef:{current:null},soundEnabled:false,setGuess(){},setNotice(){}
+    inputRef:{current:null},setGuess(){},setNotice(){}
   }));
 }
 
@@ -37,7 +37,7 @@ test('Native keyboard and review never duplicate controls',()=>{
 test('A direct dictionary lookup offers return and practice only for eligible terms',()=>{
   const props={lang:'es' as const,corpus,savedCodes:[],onToggleSaved(){},onPracticeSpecialty(){},onReturnDaily(){}};
   const page=renderToStaticMarkup(createElement(StudentDictionaryView,props));
-  assert.match(page,/Volver a Egunero/);
+  assert.match(page,/Volver al reto diario/);
   assert.match(page,/data-testid="practice-results"/);
   const excludedCodes=corpus.entries.map(e=>e.code);
   assert.doesNotMatch(renderToStaticMarkup(createElement(StudentDictionaryView,{...props,excludedCodes})),/data-testid="practice-results"/);

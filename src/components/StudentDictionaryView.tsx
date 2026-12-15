@@ -1,8 +1,9 @@
-import {Training} from './Training';
+import {SectionHeading} from './ui/SectionHeading';
+import {Training,type PracticeResult} from './Training';
 import {practiceEligible} from '../data/training';
 import { publicSourceText } from '../utils/publicText';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Image, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Image, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { searchLexiko } from '../data/lexikoCore';
 import { buildDictionaryResources, type DictionaryResource } from '../data/dictionaryResources';
@@ -17,8 +18,9 @@ interface Props {
   savedCodes: string[];
   onToggleSaved: (code: string) => void;
   onPracticeSpecialty: (codes: string[]) => void;
-  onOpenVisual?:()=>void;
-  onOpenVisualTerm?: (lemma: string) => void;
+  onOpenVisual?:(search:string)=>void;
+  onOpenVisualTerm?: (lemma:string, search:string) => void;
+  onPracticeResult?:PracticeResult;
   onPracticeEntry?: (entryCode: string) => void;
   excludedCodes?: string[];
   initialEntryCode?: string;
@@ -42,7 +44,7 @@ function ResourceGroup({ items, eu, kind }: { items: DictionaryResource[]; eu: b
   </details>;
 }
 
-export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual, onOpenVisualTerm, onPracticeEntry, excludedCodes = [], initialEntryCode, initialQuery, onReturnDaily }: Props) {
+export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved, onPracticeSpecialty, onOpenVisual, onOpenVisualTerm, onPracticeEntry, onPracticeResult, excludedCodes = [], initialEntryCode, initialQuery, onReturnDaily }: Props) {
   const eu = lang === 'eu';
   const [focusedEntryCode, setFocusedEntryCode] = useState(initialEntryCode);
   const [query, setQuery] = useState(() => corpus.entries.find(e => e.code === initialEntryCode)?.lemma_eu || initialQuery || '');
@@ -125,14 +127,12 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
 
   return (
     <div data-testid="student-dictionary" className="space-y-3 sm:space-y-4 pb-12">
-      {onReturnDaily&&<button className="lex-back" type="button" onClick={onReturnDaily}><ChevronLeft size={17}/>{eu?'Itzuli Egunerora':'Volver a Egunero'}</button>}
+      {onReturnDaily&&<button className="lex-back" type="button" onClick={onReturnDaily}><ChevronLeft size={17}/>{eu?'Itzuli eguneko erronkara':'Volver al reto diario'}</button>}
+      <SectionHeading section="dictionary" title={eu?'Osasun Hiztegia':'Diccionario sanitario'}
+        description={eu?'Bilatu bi hizkuntzetan eta gorde berrikusi nahi dituzun hitzak.':'Busca en los dos idiomas y guarda las palabras que quieras repasar.'}>
+        {onOpenVisual&&<button data-testid="dictionary-visual" type="button" aria-label={eu?'Iruditegia':'Diccionario visual'} onClick={()=>onOpenVisual(query)}><Image className="w-4 h-4" aria-hidden="true"/><span>{eu?'Iruditegia':'Diccionario visual'}</span></button>}
+      </SectionHeading>
       <div className="lex-head">
-      <header className="flex flex-wrap items-center gap-2 min-w-0">
-        <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-[#0D7A82]" aria-hidden="true"/>
-        <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1B2A32]">{eu?'Osasun Hiztegia':'Diccionario sanitario'}</h1>
-        {onOpenVisual&&<button data-testid="dictionary-visual" type="button" onClick={onOpenVisual} className="ml-auto shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BCDDE0] bg-[#E6F5F6] px-2.5 text-xs font-bold text-[#095C63] cursor-pointer"><Image className="w-4 h-4" aria-hidden="true"/><span>{eu?'Iruditegia':'Diccionario visual'}</span></button>}
-      </header>
-
       <section aria-label={eu?'Hiztegiaren bilaketa':'Búsqueda del diccionario'} className="space-y-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="relative min-w-0 flex-1">
@@ -141,7 +141,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             <input ref={queryInput} id="lexiko-query" type="search" inputMode="search" enterKeyHint="search" autoComplete="off" spellCheck={false}
               value={query} onChange={event=>changeQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur();setFiltersOpen(false);}}}
               aria-describedby="lexiko-search-help"
-              placeholder={eu?'Bilatu hitza (EU/ES)':'Buscar palabra (EU/ES)'}
+              placeholder={eu?'Bilatu · EU/ES':'Buscar · EU/ES'}
               className="lexiko-search-input studio-input w-full min-h-11 pl-9 pr-11 py-2 text-base"/>
             {query&&<button type="button" aria-label={eu?'Bilaketa garbitu':'Borrar búsqueda'} onClick={()=>{changeQuery('');queryInput.current?.focus();}} className="absolute right-0 top-0 h-full min-w-11 flex justify-center items-center text-[#52626D] cursor-pointer"><X className="w-4 h-4" aria-hidden="true"/></button>}
           </div>
@@ -220,10 +220,10 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
       </div>
       <dialog ref={dialog} className="lex-practice" aria-label={eu?'Hiztegiko praktika':'Práctica del diccionario'} onClose={()=>setPracticing(false)}>
         <button type="button" className="lex-back" onClick={()=>dialog.current?.close()}><ChevronLeft size={17}/>{eu?'Itzuli emaitzetara':'Volver a los resultados'}</button>
-        {practicing&&<Training lang={lang} corpus={corpus} session={null} selection={selection}/>}
+        {practicing&&<Training onPracticeResult={onPracticeResult} lang={lang} corpus={corpus} session={null} selection={selection}/>}
       </dialog>
       <div ref={resultsRef} data-testid="dictionary-results-count" className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#51646F]">
-        <p role="status" aria-live="polite" className="font-semibold tabular-nums">{total.toLocaleString(lang==='eu'?'eu-ES':'es-ES')} {eu?'emaitza':'resultados'} {corpus.sourceMode==='demo'?'· DEMO':''}</p>
+        <p role="status" aria-live="polite" className="font-semibold tabular-nums">{total.toLocaleString(lang==='eu'?'eu-ES':'es-ES')} {eu?'emaitza':total===1?'resultado':'resultados'} {corpus.sourceMode==='demo'?'· DEMO':''}</p>
         {!!selection.length&&<button type="button" className="lex-start" data-testid="practice-results" onClick={()=>{setPracticing(true);dialog.current?.showModal();}}>
           {eu?'Praktikatu':'Practicar'} · {selection.length} <ChevronRight size={16}/>
         </button>}
@@ -265,7 +265,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 <div className="pt-1">
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
                   {showImage && onOpenVisualTerm && (
-                    <button type="button" onClick={() => onOpenVisualTerm(`"${entry.lemma_eu}"`)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer">
+                    <button type="button" onClick={() => onOpenVisualTerm(`"${entry.lemma_eu}"`,query)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer">
                       <Image className="w-3.5 h-3.5" aria-hidden="true" />
                       {eu ? 'Ikusi Iruditegian →' : 'Ver en diccionario visual →'}
                     </button>

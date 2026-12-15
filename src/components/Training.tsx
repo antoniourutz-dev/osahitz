@@ -1,46 +1,85 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {ArrowRight,CheckCircle2} from 'lucide-react';
 import type {CorpusSnapshot,UILang,OsasunEntry} from '../types/osasun';
-import {buildPractice,loadTraining,saveTraining,reviewItem,sameTerm,paths,type Training as Plan} from '../data/training';
+import {dailyReviewTerms,type PracticeTerm,buildPractice,loadTraining,saveTraining,reviewItem,sameTerm,paths,type Training as Plan} from '../data/training';
 import {madridDate} from '../data/activityRecords';
 import type {EguneroSession} from '../storage/egunero';
 import {BasqueAudio} from './BasqueAudio';
 
 const none:string[]=[];
-export function Training({lang,corpus,session,excluded=none,selection,daily=false}:{daily?:boolean;selection?:OsasunEntry[];lang:UILang;corpus:CorpusSnapshot;session:EguneroSession|null;excluded?:string[]}){
+export type PracticeResult=(code:string,correct:boolean,guided?:boolean)=>void;
+interface Props {
+  lang:UILang;
+  corpus:CorpusSnapshot;
+  session:EguneroSession|null;
+  excluded?:string[];
+  selection?:OsasunEntry[];
+  daily?:boolean;
+  onReview?:PracticeResult;
+  onPracticeResult?:PracticeResult;
+}
+export function Training({lang,corpus,session,excluded=none,selection,daily=false,onReview,onPracticeResult}:Props){
   const t=(eu:string,es:string)=>lang==='eu'?eu:es;
   const [plan,setPlan]=useState(loadTraining);
-  const [queue,setQueue]=useState<OsasunEntry[]>(selection??[]);
+  // The itinerary remains mounted behind the review dialog in Progress.
+  useEffect(()=>{
+    if(selection||daily)return;
+    const sync=()=>setPlan(loadTraining());
+    window.addEventListener('osahitz:practice',sync);
+    return ()=>window.removeEventListener('osahitz:practice',sync);
+  },[daily,selection]);
+  const [queue,setQueue]=useState<PracticeTerm[]>(selection??[]);
   const [input,setInput]=useState('');
   const [outcome,setOutcome]=useState<boolean|null>(null);
   const [unsaved,setUnsaved]=useState(false);
   const [corrected,setCorrected]=useState(false);
   const [done,setDone]=useState(false);
   const [retry,setRetry]=useState<string[]>([]);
+  const [recovered,setRecovered]=useState<string[]>([]);
+  const [hint,setHint]=useState(false);
   const today=madridDate();
   const misses=session?.recap?.missed;
   const practice=useMemo(()=>selection?{entries:selection,pending:0,todayErrors:[]}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
   const write=(next:Plan)=>{setPlan(next);setUnsaved(!saveTraining(next));};
   const card=queue[0];
-  const level=plan.items[card?.code]?.level??0;
+  const level=onReview?3:plan.items[card?.code]?.level??0;
+  const firstTry=Boolean(card&&!retry.includes(card.code));
+  const needsRetry=(outcome===false||hint)&&firstTry;
   const check=(ok:boolean)=>{
     if(outcome!==null)return;
-    write(reviewItem(plan,card.code,ok,today));
+    if(onReview){
+      // A retry can restore confidence, but only unaided recall advances spacing.
+      if(firstTry){
+        const independent=ok&&!hint;
+        onReview(card.code,independent);
+        if(plan.items[card.code]){
+          const next=reviewItem(plan,card.code,independent,today);
+          setPlan(next);
+          if(saveTraining(next))window.dispatchEvent(new Event('osahitz:practice'));
+          else setUnsaved(true);
+        }
+      }else if(ok&&!hint)setRecovered([...recovered,card.code]);
+    }else if(firstTry){
+      write(reviewItem(plan,card.code,ok,today));
+      // The itinerary and the dictionary can show the first letter.
+      onPracticeResult?.(card.code,ok,level<2);
+    }
     setOutcome(ok);
   };
-  const start=(entries:OsasunEntry[])=>{
-    setQueue(entries);setRetry([]);setDone(false);setCorrected(false);
+  const start=(entries:PracticeTerm[])=>{
+    setQueue(entries);setRetry([]);setRecovered([]);setHint(false);setDone(false);setCorrected(false);
   };
   const next=()=>{
     const rest=queue.slice(1);
-    if(outcome===false&&!retry.includes(card.code)){
+    if(needsRetry){
       setCorrected(true);rest.push(card);setRetry([...retry,card.code]);
     }
-    setQueue(rest);setDone(!rest.length);setInput('');setOutcome(null);
+    setQueue(rest);setHint(false);setDone(!rest.length);setInput('');setOutcome(null);
   };
   if(daily&&!card){
-    const focus=practice.todayErrors.length>0;
-    const entries=focus?practice.todayErrors:practice.entries;
+    const errors=dailyReviewTerms(corpus,session?.recap,plan,today,excluded,practice.todayErrors);
+    const focus=errors.length>0;
+    const entries=focus?errors:practice.entries;
     if(!entries.length&&!done)return null;
     return <section className="eg-followup">
       {done?<p role="status">{corrected?t('Bihar berrikusiko dituzu zalantzak.','Mañana volverán los términos que te costaron.'):t('Praktika amaituta.','Práctica completada.')}</p>:<>
@@ -53,34 +92,55 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
     </section>;
   }
   return <section className="eg-training">
-    <h3>{selection?t('Hiztegiko praktika','Práctica del diccionario'):t('Nire ibilbidea','Mi itinerario')}</h3>
-    {selection&&done?<p role="status">{t('Saioa amaituta. Errepasoak zure ibilbidean aurkituko dituzu.','Sesión terminada. Los repasos estarán en Mi itinerario.')}</p>:
+    <h3>{onReview?t('Gaurko errepasoa','Repaso de hoy'):selection?t('Hiztegiko praktika','Práctica del diccionario'):t('Nire ibilbidea','Mi itinerario')}</h3>
+    {onReview&&done&&selection?<div role="status" className="recall-summary">
+      <strong><CheckCircle2 size={20}/>{t('Errepasoa amaituta.','Repaso completado.')}</strong>
+      <p>{t('Lehen saiakeran, laguntzarik gabe','A la primera y sin ayuda')} · {selection.length-retry.length}/{selection.length}</p>
+      {recovered.length>0&&<p>{t('Bigarren saiakeran','En el segundo intento')} · {recovered.length}</p>}
+      {retry.length>0&&<ul>{selection.filter(item=>retry.includes(item.code)).map(item=>
+        <li key={item.code}>
+          <div><b lang="eu">{item.lemma_eu}</b> · <span lang="es">{item.meaning_es}</span></div>
+          <small>{recovered.includes(item.code)?t('Lortu duzu!','¡Ya te sale!'):t('Berrikusteko','Para repasar')}</small>
+        </li>)}</ul>}
+    </div>:
+    selection&&done?<p role="status">{t('Saioa amaituta. Errepasoak zure ibilbidean aurkituko dituzu.','Sesión terminada. Los repasos estarán en Mi itinerario.')}</p>:
     !card?<><label>{t('Lan-eremua','Área de trabajo')}
       <select value={plan.path} onChange={e=>{write({...plan,path:e.target.value});setDone(false);}}>
         {paths.map(p=><option value={p.id} key={p.id}>{lang==='eu'?p.eu:p.es}</option>)}
       </select>
     </label>
-    {done&&<p role="status">{t('Saioa amaituta. Bihar berrikusiko dituzu zalantzak.','Sesión terminada. Mañana volverán los términos que te costaron.')}</p>}
-    <p>{practice.pending?t('Lehenik, aurreko zalantzak eta errepasoak.','Primero, errores y repasos pendientes.')+' '+practice.pending:t('Hitz berriak zure arlokoak dira.','Los términos nuevos pertenecen al área elegida.')}</p>
+    {done&&<p role="status">{corrected?t('Saioa amaituta. Bihar berrikusiko dituzu zalantzak.','Sesión terminada. Mañana volverán los términos que te costaron.'):t('Saioa amaituta.','Sesión terminada.')}</p>}
+    <p>{practice.pending?t('Zailenak izan diren hitzekin hasiko zara.','Empezarás por las palabras que más te han costado.'):t('Hitz berriak zure arlokoak dira.','Los términos nuevos pertenecen al área elegida.')}</p>
     {session?.scores[2]===0&&session.recap&&<details><summary>{t('Berrikusi elkarrizketa','Repasar la conversación')}</summary>
       <p lang="eu">{session.recap.prompt}</p>
       <details><summary>{t('Nola erantzungo zenuke?','¿Cómo responderías?')}</summary><p lang="eu">{session.recap.answer}</p>
         <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/></details></details>}
     {practice.entries.length?<button className="eg-main" type="button" onClick={()=>start(practice.entries)}>
       {t('Praktikatu','Practicar')} · {practice.entries.length} <ArrowRight size={16}/></button>:<p>{t('Ez dago hitz gehiagorik. Aukeratu beste arlo bat.','No quedan términos disponibles. Prueba otra área.')}</p>}</>:<>
-    <div className="eg-label">{t('Falta diren hitzak','Términos pendientes')} · {queue.length}</div>
-    <p lang="eu">{card.definition_eu}</p>
+    {onReview&&selection?<div className="recall-steps">
+      <span className="eg-label">{firstTry?t('Lehen saiakera','Primer intento'):t('Saiatu berriro','Vuelve a intentarlo')}</span>
+      <span className="eg-label">{t('Falta diren hitzak','Pendientes')} · {queue.length}</span>
+      <div aria-hidden="true">{selection.map(item=><i key={item.code} data-state={
+        item.code===card.code?'current':recovered.includes(item.code)?'known':retry.includes(item.code)?'retry':
+        queue.some(c=>c.code===item.code)?'next':'known'
+      }/>)}</div>
+    </div>:<div className="eg-label">{t('Falta diren hitzak','Términos pendientes')} · {queue.length}</div>}
+    {card.definition_eu?<p lang="eu">{card.definition_eu}</p>:<p lang="es">{card.meaning_es}</p>}
     {outcome===null?<form onSubmit={e=>{e.preventDefault();check(sameTerm(input,card.lemma_eu));}}>
-      {level===0&&<p lang="es">{card.meaning_es}</p>}
-      <label>{t('Idatzi euskaraz','Escribe en euskera')}{level<2?' · '+card.lemma_eu[0]+'…':''}
+      {card.definition_eu&&(level===0||hint)&&!sameTerm(card.meaning_es,card.lemma_eu)&&<p lang="es">{card.meaning_es}</p>}
+      <label>{t('Idatzi euskaraz','Escribe en euskera')}{level<2||hint?' · '+card.lemma_eu[0]+'…':''}
         <input value={input} onChange={e=>setInput(e.target.value)} autoComplete="off" spellCheck={false} maxLength={150}/>
       </label>
       <button className="eg-main" disabled={!input.trim()}>{t('Egiaztatu','Comprobar')}</button>
+      {onReview&&!hint&&<button type="button" className="recall-hint" onClick={()=>setHint(true)}>{t('Pista','Pista')}</button>}
       <button type="button" onClick={()=>check(false)}>{t('Ez dakit','No lo sé')}</button>
     </form>:<div role="status">
       <strong>{outcome?<><CheckCircle2 size={16}/> {t('Zuzena','Correcto')}</>:t('Hiztegiko forma','Forma del diccionario')}</strong>
       <p lang="eu">{card.lemma_eu} · <span lang="es">{card.meaning_es}</span></p>
-      <button type="button" onClick={next} className="eg-main">{t('Jarraitu','Continuar')} <ArrowRight size={16}/></button>
+      <BasqueAudio lang={lang} lines={[card.lemma_eu]}/>
+      {!outcome&&input.trim()&&<p>{t('Zure erantzuna','Tu respuesta')} · <span lang="eu">{input}</span></p>}
+      {needsRetry&&<p className="text-sm">{t('Berriro saiatuko zara saioaren amaieran.','Volverás a intentarlo al final del repaso.')}</p>}
+      <button type="button" onClick={next} className="eg-main">{queue.length===1&&!needsRetry?t('Amaitu','Terminar'):t('Jarraitu','Continuar')} <ArrowRight size={16}/></button>
     </div>}</>}
     {unsaved&&<p role="alert">{t('Ezin izan da gorde.','No se pudo guardar en este dispositivo.')}</p>}
   </section>;

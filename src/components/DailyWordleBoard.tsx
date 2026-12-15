@@ -1,10 +1,10 @@
+import {BasqueAudio} from './BasqueAudio';
 import {WordleControls} from './WordleControls';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
 import { WORDLE_GENERAL_SOURCE } from '../data/wordleGeneral';
 import { isWordleGuessAllowed, wordleFeedback } from '../engines/newGames';
-import { playCorrectSound, playHintSound, playVictoryFanfare, playWrongSound } from '../utils/gameFeel';
 import type { SolvedMetrics } from './GameBoardInteractive';
 
 export interface WordleSession { guesses:string[]; hint:boolean; startedAt:number; result:'playing'|'won'|'lost' }
@@ -27,8 +27,8 @@ function readSession(board:HitzEzkutuaBoard):WordleSession{
 function history():{date:string;result:string}[]{
   try{return Object.keys(localStorage).filter(k=>k.startsWith(STORAGE)).map(k=>({date:k.slice(STORAGE.length),result:JSON.parse(localStorage.getItem(k)||'{}')?.result})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['won','lost'].includes(x.result));}catch{return [];}
 }
-interface Props{board:HitzEzkutuaBoard;lang:UILang;soundEnabled?:boolean;onSolved?:(metrics:SolvedMetrics)=>unknown;onRefresh?:()=>void}
-export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefresh}:Props){
+interface Props{board:HitzEzkutuaBoard;lang:UILang;onSolved?:(metrics:SolvedMetrics)=>unknown;onRefresh?:()=>void}
+export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const eu=lang==='eu';
   const [session,setSession]=useState(()=>readSession(board));
   const [guess,setGuess]=useState('');
@@ -70,26 +70,22 @@ export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefres
     if(madridDate()!==board.playDate){setExpired(true);return;}
     const saved=readSession(board),prev=saved.guesses.length>current.current.guesses.length?saved:current.current;
     if(prev.result!=='playing')return;
-    if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');playWrongSound(soundEnabled);return;}
+    if(!new RegExp('^[A-Z]{'+board.length+'}$').test(guess)){setNotice(eu?'Idatzi '+board.length+' letra.':'Introduce '+board.length+' letras.');return;}
     if(!isWordleGuessAllowed(board,guess)){
       setNotice(eu?'Hitz hori ez dago OSAHITZ hiztegian. Ez duzu saiakerarik galdu.':'Esta palabra no está en el diccionario de OSAHITZ. No pierdes ningún intento.');
-      playWrongSound(soundEnabled);
+
       inputRef.current?.focus();return;
     }
     if(prev.guesses.includes(guess)){
       setNotice(eu?'Hitz hori dagoeneko erabili duzu. Ez duzu saiakerarik galdu.':'Ya has utilizado esa palabra. No pierdes ningún intento.');
-      playWrongSound(soundEnabled);return;
+      return;
     }
     const guesses=[...prev.guesses,guess],result=guess===board.word?'won':guesses.length===6?'lost':'playing';
     const next:WordleSession={...prev,hint:prev.hint||current.current.hint,guesses,result};
     persist(next);setGuess('');setNotice('');
     if(result==='won'){
-      playVictoryFanfare(soundEnabled);
+
       onSolved?.({hintsUsed:next.hint?1:0,elapsedSec:Math.max(1,Math.round((Date.now()-next.startedAt)/1000)),maxCombo:0,blitzMode:false});
-    } else if(result==='lost') {
-      playWrongSound(soundEnabled);
-    } else {
-      playCorrectSound(soundEnabled);
     }
   };
   const share=async()=>{
@@ -108,12 +104,12 @@ export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefres
   const filteredAllowed=normalizedAllowedFilter?board.allowedGuesses.filter(w=>w.includes(normalizedAllowedFilter)):board.allowedGuesses;
   return <section data-testid="daily-wordle-board" className="responsive-board daily-wordle mx-auto w-full max-w-3xl" style={{'--wordle-length':board.length} as CSSProperties}>
     <header className="wordle-heading"><div><h2 className="font-display text-lg font-extrabold">{eu?'Hitz Ezkutua':'Palabra oculta'}</h2><p className="text-xs text-[#51646F]">{board.playDate} · <span data-testid="wordle-attempts">{board.length} {eu?'letra':'letras'} · {session.guesses.length}/6</span></p></div>
-      {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint){persist({...current.current,hint:true});playHintSound(soundEnabled);}setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición en euskera'}{session.hint?' ✓':' (+1)'}</button>}
+      {session.result==='playing'&&<button type="button" className="wordle-hint-toggle" aria-expanded={hintOpen} onClick={()=>{if(!session.hint){persist({...current.current,hint:true});}setHintOpen(v=>!v);}}>{eu?'Definizioa':'Definición en euskera'}{session.hint?' ✓':' (+1)'}</button>}
     </header>
     {hintOpen&&<p data-testid="wordle-definition" lang="eu" className="rounded-lg bg-[#E6F5F6] px-3 py-2 text-sm">{board.clue.definition_eu}</p>}
     <form onSubmit={submit} className="wordle-workspace" data-native-keyboard={nativeKeyboard||undefined}>
     <WordleControls board={board} eu={eu} attempts={6} guesses={session.guesses} playing={session.result==='playing'}
-      soundEnabled={soundEnabled} nativeKeyboard={nativeKeyboard} inputRef={inputRef} guess={guess} setGuess={setGuess} setNotice={setNotice}>
+      nativeKeyboard={nativeKeyboard} inputRef={inputRef} guess={guess} setGuess={setGuess} setNotice={setNotice}>
     <div role="status" data-testid="wordle-result-card" className="rounded-2xl border-2 border-[#BCDDE0] bg-[#FBF7F0] p-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="font-display text-lg text-[#1B2A32]">{session.result==='won'?(eu?'Asmatu duzu!':'¡Acertado!'):(eu?'Sei saiakerak amaitu dira.':'Has agotado los seis intentos.')}</strong>
@@ -122,6 +118,7 @@ export function DailyWordleBoard({board,lang,soundEnabled=true,onSolved,onRefres
       <div className="rounded-xl bg-white border border-[#E2D9C8] p-3 space-y-1">
         <p className="font-display text-xl font-extrabold text-[#1B2A32]"><span lang="eu">{board.clue.original}</span> <span className="font-normal text-sm text-[#0D7A82]" lang="es">· {board.clue.translation_es}</span></p>
         <p lang="eu" className="text-sm text-[#31545B] leading-relaxed">{board.clue.definition_eu}</p>
+        <BasqueAudio lang={lang} lines={[board.clue.original]}/>
       </div>
       <p className="text-xs text-[#51646F]">{eu?'Hitza gogoratzeko, berrikusi bihar errepaso espaziatuan. Hurrengo hitza bihar.':'Para consolidar este término, vuelve a practicarlo en tu repaso espaciado. Mañana habrá una nueva palabra.'}</p>
       <button type="button" onClick={share} className="tile-btn min-h-11 px-4 py-2 bg-[#0D7A82] text-white font-bold text-sm">{eu?'Emaitza partekatu':'Compartir resultado'}</button>

@@ -1,3 +1,4 @@
+import {SectionHeading} from './ui/SectionHeading';
 import { useRef, useState } from 'react';
 import { Copy, Download, Trash2, Upload } from 'lucide-react';
 import type {
@@ -100,17 +101,9 @@ export function LibraryView({
 
   return (
     <div className="space-y-8 pb-16">
-      <header className="border-b-2 border-[#E2D9C8] pb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-bold text-[#0D7A82]">
-            {lang === 'eu'
+      <SectionHeading section="studio" title={t.sections.library} description={<> {lang === 'eu'
               ? 'Zure partida eta aldizkarien bilduma'
-              : 'Tu colección local de partidas y revistas'}
-          </p>
-          <h1 className="font-display text-3xl font-extrabold text-[#1B2A32]">
-            {t.sections.library}
-          </h1>
-        </div>
+              : 'Tu colección local de partidas y revistas'}</>}>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -136,7 +129,7 @@ export function LibraryView({
             className="hidden"
           />
         </div>
-      </header>
+      </SectionHeading>
 
       {notice && (
         <div role="status" className="px-4 py-3 bg-white border border-[#0E4D52] text-sm text-[#0E4D52]">

@@ -1,0 +1,56 @@
+import {club,normalizeJoin,demo,startOfWeekEnding} from './clubApi';
+export {demo} from './clubApi';
+import {leagueSubmission} from './league';
+import {loadEguneroSession,totalEguneroScore,type EguneroSession} from '../storage/egunero';
+import {madridDate} from './activityRecords';
+
+export type Member={alias:string;centre:string;today:string;score:number|null};
+export type Period='today'|'week'|'all';
+export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number};
+export type Standings={people:Row[];teams:Row[];from?:string;to?:string;cheers?:{alias:string;phrase:number;sent:string}[]};
+const localKey='osahitz-centres-demo-v3';
+let current:Promise<Member|null>|undefined;
+export function me():Promise<Member|null>{
+  current??=readMember().finally(()=>{current=undefined;});
+  return current;
+}
+async function readMember():Promise<Member|null>{
+  if(demo){
+    const who=JSON.parse(localStorage.getItem(localKey)||'null');
+    const daily=loadEguneroSession();
+    return who?{...who,today:madridDate(),score:daily?.scores.length===4?totalEguneroScore(daily):null}:null;
+  }
+  return club<Member|null>('me');
+}
+export async function join(raw:string,nick:string):Promise<Member>{
+  const {code,alias}=normalizeJoin(raw,nick);
+  if(demo){
+    if(code!=='OZA000')throw Error('code');
+    localStorage.setItem(localKey,JSON.stringify({alias,centre:'Salburua · Demo'}));
+  }else await club<Member>('join',{alias,code});
+  const profile=await readMember();
+  if(!profile)throw Error('cookies');
+  window.dispatchEvent(new CustomEvent('osahitz-profile',{detail:profile}));
+  return profile;
+}
+export async function submitResult(s:EguneroSession){
+  if(demo)return totalEguneroScore(s);
+  // Once all four rounds are scored, reviewing the last explanation is optional.
+  const {answers,date,challenge}=leagueSubmission('',{...s,reviewing:false});
+  const data=await club<{score:number}>('submit',{answers,date,challenge});
+  if(!data||typeof data.score!=='number')throw Error('offline');
+  return data.score;
+}
+export async function standings(who:Member,period:Period):Promise<Standings>{
+  if(!demo){
+    const data=await club<Standings>('board',{period});
+    if(!data)throw Error('offline');
+    return data;
+  }
+  const since=period==='all'?'':period==='today'?madridDate():startOfWeekEnding(madridDate());
+  const sessions=Object.keys(localStorage).filter(k=>k.startsWith('osahitz_egunero_v1:')).map(k=>loadEguneroSession(k.split(':')[1]))
+    .filter((s):s is EguneroSession=>!!s&&s.date>=since&&s.date<=madridDate()&&s.scores.length===4);
+  if(!sessions.length)return {people:[],teams:[]};
+  const row={centre:who.centre,position:1,mine:true,points:sessions.reduce((total,s)=>total+totalEguneroScore(s),0)};
+  return {people:[{...row,alias:who.alias,local:true,local_position:1,days:sessions.length}],teams:[{...row,members:1}]};
+}

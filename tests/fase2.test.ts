@@ -21,7 +21,7 @@ import { GAME_CATALOG } from '../src/i18n/translations';
 
 test('challengeLink encodes and parses valid challenge URLs and rejects malformed ones', () => {
   const url = encodeChallengeUrl('https://osasun-jokoak.app/?old=1#hash', {
-    gameType: 'hitz_multzoak',
+    gameType: 'hitz_loturak',
     seed: 'FRIEND-2026',
     difficulty: 'aurreratua',
     groupId: 'circulacion',
@@ -35,7 +35,7 @@ test('challengeLink encodes and parses valid challenge URLs and rejects malforme
   const search = url.slice(url.indexOf('?'));
   const parsed = parseChallengeFromSearch(search);
   assert.deepEqual(parsed, {
-    gameType: 'hitz_multzoak',
+    gameType: 'hitz_loturak',
     seed: 'FRIEND-2026',
     difficulty: 'aurreratua',
     groupId: 'circulacion',

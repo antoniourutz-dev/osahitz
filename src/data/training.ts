@@ -80,3 +80,29 @@ export function queueMissed(codes:string[],date:string){
   }
   return !codes.length||saveTraining(plan);
 }
+
+export type PracticeTerm = Pick<OsasunEntry,'code'|'lemma_eu'|'meaning_es'|'definition_eu'>;
+
+// Visual rounds can use the built-in illustration set in the offline demo.
+// Never let a cached answer override the current editorial rules in a live corpus.
+export function dailyReviewTerms(corpus:CorpusSnapshot,recap:EguneroSession['recap'],plan:Training,
+  today:string,excluded:string[],eligible:PracticeTerm[]):PracticeTerm[] {
+  const available=new Map(eligible.map(term=>[term.code,term]));
+  const known=new Set(corpus.entries.map(term=>term.code));
+  return [...new Set(recap?.missed)].flatMap(code=>{
+    if(excluded.includes(code)||plan.items[code]?.last===today)return [];
+    const entry=available.get(code);
+    if(entry)return [entry];
+    const term=recap?.terms.find(t=>t.code===code);
+    return corpus.sourceMode==='demo'&&!known.has(code)&&term?.es&&term.eu
+      ?[{code,lemma_eu:term.eu,meaning_es:term.es,definition_eu:''}]:[];
+  });
+}
+
+export function reviewSelection(corpus:CorpusSnapshot,codes:string[],excludedCodes:string[]) {
+  if(!codes.length)return [];
+  const {entries}=filterEligibleEntries(corpus,{allowProvisionalSpecialties:false,excludedCodes,
+    includedCodes:codes,restrictToIncludedCodes:true});
+  const byCode=new Map(entries.filter(practiceEligible).map(e=>[e.code,e]));
+  return [...new Set(codes)].flatMap(code=>byCode.get(code)??[]);
+}

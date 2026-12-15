@@ -1,0 +1,28 @@
+# Osahitz en producción
+
+La portada, el catálogo y el diccionario están abiertos. Para jugar se necesita un código del centro y un apodo único en toda la plataforma. Los códigos de la convocatoria se reparten por separado. El acceso es de participación voluntaria y no verifica la identidad laboral. Los códigos son invitaciones de grupo. No se debe compartir información personal ni de pacientes.
+
+## Sesión y puntuación
+
+La sesión usa una cookie HttpOnly de primera parte con una clave aleatoria de 256 bits y duración renovable de un año. La base guarda la huella de la clave. En un equipo compartido hay que usar perfiles de navegador independientes. Borrar los datos del sitio o cambiar de dispositivo corta el acceso a la sesión. El apodo y el código común no permiten apropiarse de una cuenta. El historial de aprendizaje y repaso se guarda en el navegador.
+
+Solo cuenta el primer resultado del reto de cada fecha en Madrid. El servidor construye la edición con datos publicados, la fija el primer día de uso y valida respuestas en la base. La edición siguiente se prepara al primer acceso al reto del nuevo día. Las ayudas y soluciones se muestran en el cliente para aprender. Se trata de una liga de confianza sin premios económicos.
+
+Hoy abarca el día natural en Madrid. Los últimos siete días incluyen hoy y los seis días naturales anteriores. General suma puntos por persona y Mi centro limita la lista a compañeros. Centros ordena la media de puntos acumulados por participante activo. Se incluyen resultados de cero puntos y los empates comparten posición. Cada persona puede dejar un saludo en euskera en su centro, con una de seis frases. Solo se muestra su último saludo durante 24 horas. El texto libre está desactivado.
+
+## Jeroglíficos
+
+En Supabase abre el proyecto de contenido y entra en Storage. Dentro del bucket público **osahitz-jeroglificos** crea la carpeta **juegos** al subir la primera imagen. Usa un archivo plano por ficha, por ejemplo `juegos/003__sudurra__la-nariz.webp`.
+
+- Identificador estable de 3 a 5 dígitos, doble guion bajo, respuesta exacta en euskera. La traducción es opcional, precedida de otro doble guion bajo.
+- Usa minúsculas, letras de la a a la z y números. Representa un espacio con un guion corto. Admite webp, jpg, jpeg o png hasta 5 MB. No pongas sufijos como (1).
+- La imagen debe incluir la frase con el hueco, el dibujo y las pistas visuales. Los nombres de archivo son públicos. No incluyas información clínica identificable.
+- Las fichas 001 y 002 vienen de serie. Empieza por 003 y usa números diferentes. Para sustituir una ficha, retira el archivo anterior y usa su número. Al entrar de nuevo en el juego se consulta el listado de Storage. No hace falta JSON ni desplegar la aplicación. La primera imagen propia aparece antes de las de serie.
+
+## Operación técnica
+
+La migración de instalación se aplica una sola vez cuando el esquema osahitz aún no existe. No volver a ejecutarla en el entorno instalado. Las tablas privadas tienen RLS, sin permisos directos para usuarios de la aplicación. Las funciones internas exigen una clave exclusiva de la liga y solo acceden a sus tablas y a nombres de imágenes del bucket. La aplicación no cambia las políticas de los contenidos ni el sistema de autenticación de otras aplicaciones.
+
+El cliente y la función de Vercel utilizan VITE_OPOSIK_SUPABASE_URL y VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY. Solo el servidor utiliza OSAHITZ_CLUB_SECRET. La base guarda la huella SHA-256 del secreto en osahitz.gateway y de cada código en osahitz.centres.invitation. No usar la clave service_role. Los códigos se normalizan a tres mayúsculas y tres cifras sin guion antes de calcular la huella. La API solo acepta acciones concretas. GET /api/club prepara y comprueba la edición sin registrar usuarios ni puntos.
+
+El comando de compilación genera el módulo del servidor antes del paquete Vite. La ruta api/club.mjs requiere el entorno de funciones de Vercel. El modo local VITE_OSAHITZ_DEMO=true usa datos de este navegador y el código OZA-000. No activar en producción. La integración anterior en integrations/leagues no interviene en esta liga.
