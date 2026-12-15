@@ -68,3 +68,33 @@ test('Visual games offer a single compact mode picker and collapsible filters on
     }
   });
 });
+
+import {StudioAccess,isWorkshop} from '../src/components/StudioAccess';
+import {parseAppRouteFromSearch} from '../src/utils/urlState';
+import {renderToReadableStream} from 'react-dom/server';
+
+test('Direct studio links stay private and free games stay open',()=>{
+  for(const section of ['generator','review','magazine','library','vocabulary','print'] as const){
+    assert.ok(isWorkshop(section));
+    assert.equal(parseAppRouteFromSearch('?section='+section),null);
+  }
+  for(const section of ['daily','soup','rebus','visual','play','dictionary'] as const)assert.ok(!isWorkshop(section));
+});
+test('Phone and desktop players see no print controls or printable layouts, even on a sheets URL',()=>{
+  function check(){
+    for(const initialMode of ['sheets','atlas','pairs','crossword','identify'] as const){
+      const html=renderToStaticMarkup(createElement(VisualLibraryView,{lang:'eu',initialMode,corpus,onBack:noop}));
+      assert.doesNotMatch(html,/Inprimatu|Irudi-fitxak|atlas-mode-sheet|visual-print-sheet|visual-tab-sheets|value="sheets"/);
+      if(initialMode==='sheets')assert.match(html,/data-visual-mode="dictionary"/);
+    }
+  }
+  check();phoneRendering(check);
+});
+test('The editor can load the visual worksheets, atlas controls and crossword print layout',async()=>{
+  for(const initialMode of ['sheets','atlas','crossword'] as const){
+    const view=createElement(VisualLibraryView,{lang:'eu',initialMode,corpus,onBack:noop});
+    const stream=await renderToReadableStream(createElement(StudioAccess.Provider,{value:true},view));
+    const html=await new Response(stream).text();
+    assert.match(html,initialMode==='atlas'?/atlas-mode-sheet/:/visual-print-sheet/);
+  }
+});

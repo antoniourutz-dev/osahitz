@@ -1,3 +1,7 @@
+import {lazy} from 'react';
+const Sheets=lazy(()=>import('./VisualPaper').then(m=>({default:m.Sheets})));
+const CrosswordPaper=lazy(()=>import('./VisualPaper').then(m=>({default:m.CrosswordPaper})));
+import {useStudio} from './StudioAccess';
 import {PuzzlePicture} from './PuzzlePicture';
 import {SectionHeading} from './ui/SectionHeading';
 import { galleryTopics } from '../data/galleryTopics';
@@ -21,10 +25,10 @@ const MODES:{id:Mode;eu:string;es:string;icon:typeof BookOpen}[]=[
  {id:'sheets',eu:'Irudi-fitxak',es:'Fichas',icon:Printer},
  {id:'atlas',eu:'Anatomia-atlasa',es:'Atlas anatómico',icon:BookOpen},
 ];
-const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0D7A82] px-4 py-2.5 text-sm font-bold text-white cursor-pointer hover:bg-[#095C63] disabled:opacity-50 disabled:cursor-not-allowed';
-const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 py-2 text-sm font-semibold text-[#31545B] cursor-pointer hover:border-[#0D7A82] disabled:opacity-50 disabled:cursor-not-allowed';
-const panel='rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-5';
-function Picture({card,eu,showName=false,eager=false,className='',onState}:{card:VisualCard;eu:boolean;showName?:boolean;eager?:boolean;className?:string;onState?:(state:ImageStatus)=>void}){
+export const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0D7A82] px-4 py-2.5 text-sm font-bold text-white cursor-pointer hover:bg-[#095C63] disabled:opacity-50 disabled:cursor-not-allowed';
+export const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 py-2 text-sm font-semibold text-[#31545B] cursor-pointer hover:border-[#0D7A82] disabled:opacity-50 disabled:cursor-not-allowed';
+export const panel='rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-5';
+export function Picture({card,eu,showName=false,eager=false,className='',onState}:{card:VisualCard;eu:boolean;showName?:boolean;eager?:boolean;className?:string;onState?:(state:ImageStatus)=>void}){
  const [failed,setFailed]=useState(false);
  if(!card.src)return <div className={'bg-slate-50 rounded-xl '+className} aria-busy="true"/>;
  const alt=showName?(eu?card.eu:card.es):(eu?'Irudi bidezko pista':'Pista visual');
@@ -34,7 +38,10 @@ function Empty({eu,onReset}:{eu:boolean;onReset:()=>void}){
  return <div className={panel+' space-y-3 text-center'}><p className="text-sm text-[#51646F]">{eu?'Ez dago nahikoa irudi hautatutako arloan.':'No hay suficientes imágenes en la categoría seleccionada.'}</p><button className={secondary} onClick={onReset}>{eu?'Arlo guztiak':'Todas las categorías'}</button></div>;
 }
 export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQuery='',onModeChange,onOpenDictionaryTerm,onBack}:{lang:UILang;corpus:CorpusSnapshot;initialMode?:Mode;initialQuery?:string;onModeChange?:(mode:Mode)=>void;onOpenDictionaryTerm?:(code:string)=>void;onBack:()=>void}){
- const eu=lang==='eu',[mode,setMode]=useState<Mode>(initialMode),[group,setGroup]=useState<VisualGroup|'all'>('all');
+ const canEdit=useStudio();
+ const eu=lang==='eu',[selectedMode,setMode]=useState<Mode>(initialMode),[group,setGroup]=useState<VisualGroup|'all'>('all');
+ const mode=selectedMode==='sheets'&&!canEdit?'dictionary':selectedMode;
+ const modes=MODES.filter(m=>canEdit||m.id!=='sheets');
  const phoneLayout=usePhoneLayout();
  const playing=['identify','pairs','crossword'].includes(mode);
  const compact=phoneLayout&&playing;
@@ -76,7 +83,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const allPool=useMemo(()=>searchVisualCards(cards,'',group),[cards,group]);
  const pool=useMemo(()=>mode==='dictionary'?allPool:practiceVisualCards(allPool),[mode,allPool]);
  const reset=()=>{setGroup('all');setSeed(newVisualSeed());};
- const chooseMode=(value:Mode)=>{if(value===mode)return;setExpandedFilters(false);
+ const chooseMode=(value:Mode)=>{if(value===mode||(value==='sheets'&&!canEdit))return;setExpandedFilters(false);
    if(value==='crossword'){setSource('servier');setGroup('all');}
    else if(mode==='crossword'&&!galleryPractice.length){setSource('mixed');setGroup('all');}
    if(value==='dictionary')setGalleryPractice([]);setMode(value);setSeed(newVisualSeed());onModeChange?.(value);};
@@ -86,7 +93,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
     {compact&&<button className="inline-flex items-center gap-2 min-h-11 text-sm font-bold text-[#0D7A82] cursor-pointer" onClick={onBack}><ArrowLeft className="w-4 h-4" aria-hidden="true"/>{eu?'Atzera':'Volver'}</button>}
     {compact&&<>
       <select className="visual-picker" aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} value={mode} onChange={event=>chooseMode(event.target.value as Mode)}>
-        {MODES.map(m=><option key={m.id} value={m.id}>{eu?m.eu:m.es}</option>)}
+        {modes.map(m=><option key={m.id} value={m.id}>{eu?m.eu:m.es}</option>)}
       </select>
       <button className="visual-settings" type="button" aria-expanded={expandedFilters} aria-controls="image-filters" aria-label={eu?'Iragazkiak':'Filtros'} onClick={()=>setExpandedFilters(v=>!v)}>
         <SlidersHorizontal size={18}/>{(group!=='all'||source!=='mixed')&&<span>•</span>}
@@ -100,7 +107,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
       {mode!=='atlas'&&<span>{pool.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>}
     </SectionHeading>
     <nav aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} className="visual-mode-nav board-scroll-region grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-     {MODES.map(m=><button type="button" key={m.id} data-testid={'visual-tab-'+m.id} aria-pressed={mode===m.id} onClick={()=>chooseMode(m.id)} className={'min-h-11 flex items-center gap-2 sm:flex-col sm:justify-center p-2 rounded-xl border text-xs font-bold text-left sm:text-center cursor-pointer '+(mode===m.id?'bg-[#0D7A82] text-white border-[#0D7A82]':'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]')}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{eu?m.eu:m.es}</span></button>)}
+     {modes.map(m=><button type="button" key={m.id} data-testid={'visual-tab-'+m.id} aria-pressed={mode===m.id} onClick={()=>chooseMode(m.id)} className={'min-h-11 flex items-center gap-2 sm:flex-col sm:justify-center p-2 rounded-xl border text-xs font-bold text-left sm:text-center cursor-pointer '+(mode===m.id?'bg-[#0D7A82] text-white border-[#0D7A82]':'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]')}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{eu?m.eu:m.es}</span></button>)}
     </nav></>}
     <div id="image-filters" hidden={compact&&!expandedFilters} className="space-y-2">
     {mode!=='atlas'&&mode!=='dictionary'&&source==='mixed'&&<p className="text-xs text-[#51646F]">{eu?'Bi bildumetan dauden kontzeptuak behin bakarrik zenbatzen dira.':'Los conceptos presentes en ambas colecciones se cuentan una sola vez.'}</p>}
@@ -123,11 +130,12 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    {mode==='identify'&&(pool.length?<Identify key={gameKey+':'+identifyMethod} method={identifyMethod} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='crossword'&&<Crossword key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>}
-   {mode==='sheets'&&(pool.length?<Sheets key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
+   {canEdit&&mode==='sheets'&&(pool.length?<Sheets key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    <p className="no-print text-xs leading-relaxed text-[#51646F]">{eu?'Irudiak:':'Imágenes:'} <a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons</a> · CC0 1.0. {allCards.some(isServier)&&<><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. </>}{allCards.some(isServierDrive)&&(eu?'SMART PowerPointetik bereizitako, rasterizatutako eta tamainaz egokitutako irudiak ere badira. ':'Incluye figuras aisladas, rasterizadas y redimensionadas de los PowerPoint SMART. ')}{allCards.some(isAnnotatedVisual)&&(eu?'OsaHitzek geziak eta inguruak gehitu ditu hautatutako irudi anatomikoetan. ':'OsaHitz ha añadido flechas y contornos a determinadas figuras anatómicas. ')}{eu?'Hitzak: OsaHitz. Hiztegia ikasteko irudiak dira, ez diagnostikoak egiteko edo prozedura klinikoak jarraitzeko.':'Vocabulario: OsaHitz. Ilustraciones para aprender vocabulario, no para realizar diagnósticos ni seguir procedimientos clínicos.'}</p>
  </div>;
 }
 function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTerm,onReset,links}:{links:Map<string,string>;cards:VisualCard[];start:(cards:VisualCard[],mode:'identify'|'pairs'|'sheets')=>void;variants:VisualCard[];eu:boolean;initialQuery?:string;onOpenDictionaryTerm?:(code:string)=>void;onReset:()=>void}){
+ const canEdit=useStudio();
  const [query,setQuery]=useState(initialQuery),[page,setPage]=useState(0),[detail,setDetail]=useState<string|null|false>(null);
  const [only,setOnly]=useState(false);
  const filtered=useMemo(()=>searchVisualCards(only?practiceVisualCards(cards):cards,query,'all').sort((a,b)=>a.eu.localeCompare(b.eu,'eu')),[cards,query,only]);
@@ -146,7 +154,7 @@ function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTer
   <div className="flex flex-wrap gap-2 items-center">
    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={only} onChange={e=>{setOnly(e.target.checked);setPage(0);setDetail(null)}}/>{eu?'Praktikatzeko irudiak soilik':'Solo imágenes para practicar'}</label>
    {error&&<button className={secondary} onClick={again}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}
-   {picks.size>=2&&<><span className="text-sm">Servier · {picks.size} {eu?'hitz':'términos'}</span>{(['identify','pairs','sheets'] as const).map(m=><button key={m} className={primary} onClick={()=>start(Array.from(picks.values(),a=>a[Math.floor(Math.random()*a.length)]),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</>}
+   {picks.size>=2&&<><span className="text-sm">Servier · {picks.size} {eu?'hitz':'términos'}</span>{(['identify','pairs','sheets'] as const).filter(m=>canEdit||m!=='sheets').map(m=><button key={m} className={primary} onClick={()=>start(Array.from(picks.values(),a=>a[Math.floor(Math.random()*a.length)]),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</>}
   </div>
   {active&&<article className={panel+' relative flex flex-col sm:flex-row gap-4 items-center'} data-testid="visual-detail"><button aria-label={eu?'Itxi':'Cerrar'} onClick={()=>setDetail(false)} className="absolute right-2 top-2 min-w-11 min-h-11 flex justify-center items-center cursor-pointer"><X className="w-5 h-5"/></button><div className="flex flex-wrap justify-center gap-3 shrink-0"><div className="text-center"><Picture key={active.id} card={signed(active)} eu={eu} showName eager className="w-28 h-28"/><span className="text-[10px] text-[#51646F]">{isServier(active)?'Servier Medical Art':'Health Icons'}</span></div>{alternate&&<div className="text-center"><Picture key={alternate.id} card={alternate} eu={eu} showName eager className="w-28 h-28"/><span className="text-[10px] text-[#51646F]">{isServier(alternate)?'Servier Medical Art':'Health Icons'}</span></div>}</div><div className="min-w-0 flex-1 pr-5"><h2 className="font-display text-xl font-extrabold break-words" lang="eu">{active.eu}</h2>
    <p className="text-sm text-[#51646F]" lang="es">{active.es}</p>
@@ -195,7 +203,7 @@ function Pairs({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boolea
  {done&&<div className="space-y-2"><p className="text-sm">{eu?'Okerreko saiakerak':'Intentos incorrectos'}: {mistakes}</p><button className={primary} onClick={restart}>{eu?'Beste partida bat':'Otra partida'}<RefreshCw className="w-4 h-4"/></button></div>}
  </section>;
 }
-function CrosswordGrid({board,answers={},solution=false,print=false}:{board:VisualCrossword;answers?:Record<string,string>;solution?:boolean;print?:boolean}){
+export function CrosswordGrid({board,answers={},solution=false,print=false}:{board:VisualCrossword;answers?:Record<string,string>;solution?:boolean;print?:boolean}){
  const cells=crosswordCells(board,answers,solution);
  return <div className={print?'visual-print-grid':'board-scroll-region overflow-x-auto max-w-full'}><div className={'grid gap-px mx-auto w-fit '+(print?'visual-grid-paper':'')} style={{gridTemplateColumns:'repeat('+board.cols+', minmax(0, '+(print?'6.5mm':'28px')+'))'}}>{Array.from({length:board.rows*board.cols},(_,i)=>{const r=Math.floor(i/board.cols),c=i%board.cols,cell=cells.get(r+','+c);return <div key={i} className={'relative aspect-square flex items-center justify-center text-xs sm:text-sm font-bold '+(cell?'border border-[#51646F] '+(cell.conflict?'bg-[#FFF0ED]':'bg-white'):'bg-transparent')} aria-hidden={!cell}>{cell&&<>{cell.number&&<span className="absolute top-0 left-0.5 text-[8px] leading-none font-normal">{cell.number}</span>}<span>{cell.conflict?'!':cell.letter}</span></>}</div>})}</div></div>;
 }
@@ -212,6 +220,7 @@ function Crossword({cards,seed,eu,restart,reset}:{cards:VisualCard[];seed:string
    if(!board)return;
    try{localStorage.setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}
  },[board,recent]);
+ const canEdit=useStudio();
  const [answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);
  if(!board)return <Empty eu={eu} onReset={reset}/>;
  const score=board.entries.filter(e=>answers[e.card.id]?.toLocaleUpperCase('eu')===e.word).length;
@@ -219,20 +228,13 @@ function Crossword({cards,seed,eu,restart,reset}:{cards:VisualCard[];seed:string
  return <section className="space-y-3" data-testid="visual-crossword"><div className={panel+' no-print space-y-4'}><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudi-gurutzegrama':'Crucigrama visual'}</h2><button className={secondary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Berria':'Nuevo'}</button></div>
  <p className="text-sm text-[#51646F]">{eu?'Idatzi hitzak irudien ondoan. Taula automatikoki beteko da. Erabili hiztegiko forma laburra. Gezirik badago, adierazitako egitura identifikatu.':'Escribe las palabras junto a las imágenes. El tablero se completa automáticamente. Usa la forma del diccionario indicada por la longitud. Las variantes válidas se adaptan al comprobar. Si hay una flecha, identifica la estructura señalada.'}</p><CrosswordGrid board={board} answers={answers}/>
  <ActivityPager ids={board.entries.map(e=>e.card.id)} active={activeClue||board.entries[0].card.id} onChange={setActiveClue} lang={eu?'eu':'es'}/><div className="visual-crossword-clues grid grid-cols-1 sm:grid-cols-2 gap-2">{board.entries.map(e=><div key={e.card.id} hidden={phone&&e.card.id!==(activeClue||board.entries[0].card.id)} className={'rounded-xl border p-2 flex gap-2 items-center min-w-0 '+(checked?(answers[e.card.id]?.toLocaleUpperCase('eu')===e.word?'border-[#15805E] bg-[#E7F5EB]':'border-[#E0AA45] bg-[#FFF6E7]'):'border-[#D6DDE0]')}><PuzzlePicture compact src={e.card.src} alt={e.card.es}/><span className="min-w-0 flex-1 space-y-1"><span className="block text-xs font-semibold text-[#51646F]">{e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {eu?'letra':'letras'}</span><input data-testid="visual-crossword-answer" aria-label={(eu?'Pista ':'Pista ')+e.number+(e.dir==='H'?(eu?' horizontala':' horizontal'):(eu?' bertikala':' vertical'))} value={answers[e.card.id]||''} maxLength={Math.max(e.word.length,...e.card.accepted.map(a=>a.length))} spellCheck={false} autoComplete="off" onChange={v=>{setAnswers(old=>({...old,[e.card.id]:v.target.value}));setChecked(false);}} className="studio-input w-full min-w-0 min-h-11 px-2" /></span></div>)}</div>
- <div className="visual-crossword-controls flex flex-wrap items-center gap-2"><button className={primary} onClick={check}>{eu?'Egiaztatu':'Comprobar'}</button><button className={secondary} onClick={()=>{setAnswers({});setChecked(false);}}>{eu?'Garbitu':'Borrar'}</button><button className={secondary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu gurutzegrama':'Imprimir crucigrama'}</button></div>
+ <div className="visual-crossword-controls flex flex-wrap items-center gap-2"><button className={primary} onClick={check}>{eu?'Egiaztatu':'Comprobar'}</button><button className={secondary} onClick={()=>{setAnswers({});setChecked(false);}}>{eu?'Garbitu':'Borrar'}</button>{canEdit&&<button className={secondary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu gurutzegrama':'Imprimir crucigrama'}</button>}</div>
  {checked&&<div role="status" data-testid="visual-crossword-feedback" className="text-sm font-bold text-[#31545B]">{score}/{board.entries.length} {eu?'zuzen':'correctas'}</div>}
- <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={printSolution} onChange={e=>setPrintSolution(e.target.checked)}/>{eu?'Inprimatu erantzunekin':'Imprimir con soluciones'}</label>
+ {canEdit&&<label className="text-sm flex items-center gap-2"><input type="checkbox" checked={printSolution} onChange={e=>setPrintSolution(e.target.checked)}/>{eu?'Inprimatu erantzunekin':'Imprimir con soluciones'}</label>}
  </div>
- <div className="visual-print-only visual-print-sheet"><header className="visual-paper-heading"><h1>OsaHitz · {eu?'Irudi-gurutzegrama':'Crucigrama visual'}</h1><p>{printSolution?(eu?'Erantzunak':'Soluciones'):(eu?'Ikaslearen fitxa':'Ficha del alumno')}</p></header><CrosswordGrid board={board} solution={printSolution} print/><div className="visual-paper-clues">{board.entries.map(e=><div key={e.card.id} className="visual-paper-clue"><Picture card={e.card} eu={eu} eager className="w-14 h-14"/><strong>{e.number} {e.dir==='H'?'→':'↓'}</strong><span>{printSolution?e.card.eu:'________________'}</span></div>)}</div><p className="visual-paper-credit">{visualCredits(board.entries.map(e=>e.card)).map(line=><span className="block break-all" key={line}>{line}</span>)}</p></div>
+ {canEdit&&<CrosswordPaper eu={eu} board={board} printSolution={printSolution}/>}
  </section>;
 }
-function Sheets({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void}){
- const [solution,setSolution]=useState(false),round=useMemo(()=>sampleVisual(cards,8,seed),[cards,seed]);
- return <section className="space-y-3" data-testid="visual-sheets"><div className={panel+' no-print space-y-3'}><h2 className="font-display text-lg font-extrabold">{eu?'Irudi-fitxak':'Fichas visuales'}</h2><p className="text-sm text-[#51646F]">{eu?'Zortzi irudi gehienez fitxako. Inprimatu edo gorde PDF gisa.':'Hasta ocho imágenes por ficha. Imprime o guarda como PDF desde el navegador.'}</p><div className="flex flex-wrap gap-2"><button className={primary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu fitxa':'Imprimir fichas'}</button><button className={secondary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Beste fitxa bat':'Otra ficha'}</button></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={solution} onChange={e=>setSolution(e.target.checked)}/>{eu?'Erantzunak erakutsi':'Mostrar soluciones'}</label></div>
- <div className="visual-print-sheet rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-6"><header className="visual-paper-heading"><h1>OsaHitz · {eu?'Irudi-fitxa':'Ficha visual'}</h1><p>{solution?(eu?'Erantzunak':'Soluciones'):(eu?'Idatzi hitzak euskaraz':'Escribe las palabras en euskera')}</p>{!solution&&<p>{eu?'Izena:':'Nombre:'} ______________________</p>}</header><div className="visual-paper-cards">{round.map((c,i)=><div className="visual-paper-card" key={c.id}><span className="visual-paper-number">{i+1}</span><Picture card={c} eu={eu} eager showName={solution} className="visual-paper-picture"/><div className="visual-paper-answer">{solution?<><strong>{c.eu}</strong><small>{c.es}</small></>:<span aria-label={eu?'Erantzunerako lekua':'Espacio para respuesta'}>__________________</span>}</div></div>)}</div><p className="visual-paper-credit">{visualCredits(round).map(line=><span className="block break-all" key={line}>{line}</span>)}</p></div>
- </section>;
-}
-
 import { getStoredOposikConfig } from '../data/oposikAdapter';
 type GalleryRow={web_path:string;title_es:string;category:string};
 const practicePaths:Record<string,string>={

@@ -44,3 +44,29 @@ assert.equal((await send('daily',cookie.split(';')[0])).value.rebus.id,'001');
 process.env.VERCEL_ENV='preview';
 assert.equal((await send('join')).statusCode,403);
 console.log('OK: cookie, session, same-origin, bounded operations, standings');
+
+const {default:studio}=await import('../api/studio.mjs');
+const {default:files}=await import('../server/studio.generated.mjs');
+const generator=Object.keys(files).find(key=>key.startsWith('GameGeneratorView-'));
+assert.ok(generator);
+const getModule=async(session='',file=generator)=>{
+  const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.value=raw;}};
+  await studio({method:'GET',headers:{cookie:session},query:{file,canEdit:true}},res);
+  assert.equal(res.headers['Cache-Control'],'private, no-store');
+  return res;
+};
+const token=cookie.split(';')[0];
+assert.equal((await getModule(token)).statusCode,403);
+process.env.VERCEL_ENV='production';
+assert.equal((await getModule()).statusCode,403);
+assert.equal((await getModule(token)).statusCode,403);
+assert.equal((await getModule(token,'../server/club.mjs')).statusCode,404);
+member.canEdit=true;
+for(const file of Object.keys(files)){
+  const served=await getModule(token,file);
+  assert.equal(served.statusCode,200);
+  assert.equal(served.value,files[file]);
+}
+member.canEdit=false;
+assert.equal((await getModule(token)).statusCode,403);
+console.log('OK: workshop denies previews, guests, players and revoked access. Editor can load protected modules.');

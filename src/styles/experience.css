@@ -167,7 +167,6 @@ dialog.rehearse {margin:auto;width:min(94vw,490px);max-height:90dvh;padding:22px
 .review-star {min-width:44px;display:grid;place-items:center}
 .review-content {padding:0 13px 10px}
 .review-content strong {font-size:20px}
-.review-content .eu-audio {margin-top:7px}
 @media(min-width:768px) {
  .eg-word .wordle-workspace:has([data-testid=wordle-keyboard]) {grid-template-columns:2fr 3fr;gap:24px;padding-bottom:8px}
  .eg-word .wordle-grid {--wordle-cell:min(52px,7cqw)}
@@ -201,3 +200,7 @@ dialog.rehearse {margin:auto;width:min(94vw,490px);max-height:90dvh;padding:22px
 .conversation-review button {font-size:14px;cursor:pointer;background:var(--surface-accent-soft);color:var(--text-accent-strong);font-weight:750;border-radius:12px;padding:12px 15px;min-height:44px}
 .review-modal .eg-training {padding:8px 0;border:none}
 .review-modal .eg-training [role=status] p:first-of-type {font-size:18px;color:var(--text-primary)}
+
+@media print {
+  [data-print-access="false"] { display: none !important; }
+}

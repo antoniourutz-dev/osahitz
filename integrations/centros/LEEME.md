@@ -10,6 +10,14 @@ Solo cuenta el primer resultado del reto de cada fecha en Madrid. El servidor co
 
 Hoy abarca el día natural en Madrid. Los últimos siete días incluyen hoy y los seis días naturales anteriores. General suma puntos por persona y Mi centro limita la lista a compañeros. Centros ordena la media de puntos acumulados por participante activo. Se incluyen resultados de cero puntos y los empates comparten posición. Cada persona puede dejar un saludo en euskera en su centro, con una de seis frases. Solo se muestra su último saludo durante 24 horas. El texto libre está desactivado.
 
+## Taller e impresión
+
+La cuenta autorizada puede pulsar su apodo y elegir **Inprimatu eta editatu** en Liga. También aparece el acceso al pie de la portada. Las partidas de práctica siguen siendo ilimitadas. Cada prueba diaria vale hasta 20 puntos, con una única puntuación total por jugador y día. Si la persona ya jugó el reto de cuatro pruebas, conserva su resultado hasta el cambio de día.
+
+El permiso se asigna a una cuenta existente en la base. El índice parcial de osahitz.players permite un solo editor. El registro, el código del centro y los datos del navegador no pueden conceder ese permiso. Mantén un perfil de navegador privado para la sesión autorizada.
+
+La compilación separa las vistas del taller y las exportaciones en server/studio.generated.mjs. Vercel dirige las solicitudes de /taller/ a api/studio.mjs. Cada descarga verifica la sesión y el permiso actual sin guardar esos archivos en la caché. Los despliegues de prueba y la demo local mantienen el taller cerrado. Tras compilar, comprueba los permisos con `node scripts/check-club-api.mjs`.
+
 ## Jeroglíficos
 
 En Supabase abre el proyecto de contenido y entra en Storage. Dentro del bucket público **osahitz-jeroglificos** crea la carpeta **juegos** al subir la primera imagen. Usa un archivo plano por ficha, por ejemplo `juegos/003__sudurra__la-nariz.webp`.

@@ -21,7 +21,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(), geolocation=()"
+          "value": "camera=(), microphone=(), geolocation=()"
         }
       ]
     },
@@ -60,6 +60,12 @@
           "value": "noindex"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/taller/:file",
+      "destination": "/api/studio?file=:file"
     }
   ]
 }

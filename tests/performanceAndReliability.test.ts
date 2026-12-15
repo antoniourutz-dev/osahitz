@@ -147,10 +147,13 @@ test('Production bundle adheres to initial JS size budget and excludes unused he
     `Initial entry bundle exceeded 145 KB budget: ${(entrySize / 1024).toFixed(1)} KB`
   );
 
-  // Heavy PDF & Word exporters must remain lazy chunks separate from entry.
-  assert.ok(files.some((f) => /^pdfExporter-.*\.js$/.test(f)), 'pdfExporter should remain a lazy chunk');
-  assert.ok(files.some((f) => /^wordExporter-.*\.js$/.test(f)), 'wordExporter should remain a lazy chunk');
-
+  // Only the authenticated endpoint may return a printable module.
+  const protectedCode = fs.readFileSync('server/studio.generated.mjs','utf8');
+  for(const name of ['pdfExporter','wordExporter','PrintSheetPreview','VisualPaper','GameGeneratorView']){
+    assert.ok(!files.some(f=>f.startsWith(name+'-')), name+' leaked into assets');
+    assert.ok(protectedCode.includes('"'+name+'-'), name+' missing from workshop');
+  }
+  assert.ok(!protectedCode.includes('__VITE_PRELOAD__'));
   // Initial HTML must NOT eagerly preload heavy engines, Supabase SDK, visual lexicon, demo corpus, or studio library.
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'dist', 'index.html'), 'utf8');
   for (const forbidden of ['game-engines-', 'vendor-supabase-', 'visualLexicon-', 'demoCorpus-', 'editorialLibrary-']) {

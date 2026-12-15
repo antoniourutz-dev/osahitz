@@ -1,22 +1,8 @@
-import {createHash,createHmac,randomBytes} from 'node:crypto';
+import {url,key,secret,cookie,hash,rpc,readSession} from '../server/club.mjs';
+import {createHmac,randomBytes} from 'node:crypto';
 import {publishedEdition} from '../server/edition.generated.mjs';
 
-const url=process.env.VITE_OPOSIK_SUPABASE_URL?.replace(/\/$/,'');
-const key=process.env.VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY;
-const secret=process.env.OSAHITZ_CLUB_SECRET;
-const cookie='__Host-osahitz';
-const hash=value=>createHash('sha256').update(value).digest('hex');
 const operations=['me','join','daily','board','submit','riddles','cheer'];
-async function rpc(action,actor=null,payload={}){
-  const res=await fetch(url+'/rest/v1/rpc/osahitz_club',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
-    headers:{'Content-Type':'application/json',apikey:key,...(key.startsWith('eyJ')?{Authorization:'Bearer '+key}:{})},
-    body:JSON.stringify({secret,actor,action,payload})
-  });
-  if(!res.ok)throw Error('rpc-'+res.status);
-  const text=await res.text();
-  return text?JSON.parse(text):null;
-}
 let preparing;
 async function ensureEdition(){
   const status=await rpc('prepare');
@@ -43,10 +29,9 @@ export default async function handle(req,res){
     const body=req.body??{};
     const {action,payload={}}=typeof body==='string'?JSON.parse(body):body;
     if(!operations.includes(action)||!payload||typeof payload!=='object'||Array.isArray(payload)||JSON.stringify(payload).length>14000)return reply({error:'invalid'},400);
-    const token=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
-    const active=token&&/^[a-f0-9]{64}$/.test(token);
+    const active=readSession(req);
     if(!active&&action!=='join')return reply(action==='me'?null:{error:'session'});
-    const session=active?token:randomBytes(32).toString('hex');
+    const session=active||randomBytes(32).toString('hex');
     const actor=hash(session);
     if(action==='join'){
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'local').split(',')[0].trim();

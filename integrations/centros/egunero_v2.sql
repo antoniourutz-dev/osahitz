@@ -1,5 +1,8 @@
 -- Incremental, preserves existing invites, players and scores. Apply only to the existing Osahitz installation.
 alter table osahitz.days add column if not exists legacy jsonb;
+-- Only the operator can grant the workshop to one existing account.
+alter table osahitz.players add column if not exists can_edit boolean not null default false;
+create unique index if not exists one_editor on osahitz.players(can_edit) where can_edit;
 create or replace function osahitz.artwork() returns jsonb
 language sql stable set search_path='' as $$
  select (select coalesce(jsonb_agg(jsonb_build_object('name',name,'version',extract(epoch from updated_at)::bigint) order by name),'[]')
@@ -109,7 +112,7 @@ begin
  if member.id is null then return null;end if;
  if not exists(select from osahitz.centres where id=member.centre and active) then return '{"error":"disabled"}';end if;
  if action in ('join','me') then
-    return jsonb_build_object('alias',member.alias,'centre',(select name from osahitz.centres where id=member.centre),
+    return jsonb_build_object('canEdit',member.can_edit,'alias',member.alias,'centre',(select name from osahitz.centres where id=member.centre),
      'today',today,'score',(select points from osahitz.results where day=today and player=member.id));
  end if;
  if action='daily' then

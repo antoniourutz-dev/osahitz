@@ -1,4 +1,3 @@
-import {BasqueAudio} from './BasqueAudio';
 import {WordleControls} from './WordleControls';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
@@ -118,7 +117,6 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
       <div className="rounded-xl bg-white border border-[#E2D9C8] p-3 space-y-1">
         <p className="font-display text-xl font-extrabold text-[#1B2A32]"><span lang="eu">{board.clue.original}</span> <span className="font-normal text-sm text-[#0D7A82]" lang="es">· {board.clue.translation_es}</span></p>
         <p lang="eu" className="text-sm text-[#31545B] leading-relaxed">{board.clue.definition_eu}</p>
-        <BasqueAudio lang={lang} lines={[board.clue.original]}/>
       </div>
       <p className="text-xs text-[#51646F]">{eu?'Hitza gogoratzeko, berrikusi bihar errepaso espaziatuan. Hurrengo hitza bihar.':'Para consolidar este término, vuelve a practicarlo en tu repaso espaciado. Mañana habrá una nueva palabra.'}</p>
       <button type="button" onClick={share} className="tile-btn min-h-11 px-4 py-2 bg-[#0D7A82] text-white font-bold text-sm">{eu?'Emaitza partekatu':'Compartir resultado'}</button>

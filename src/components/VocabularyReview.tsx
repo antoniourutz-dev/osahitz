@@ -1,7 +1,6 @@
 import {useState} from 'react';
 import {Star} from 'lucide-react';
 import type {UILang} from '../types/osasun';
-import {BasqueAudio} from './BasqueAudio';
 
 type VocabularyTerm = {
   code:string;
@@ -61,7 +60,6 @@ export function VocabularyReview({lang,terms,onFlag,onDictionary,daily}:Props){
           {open&&<div className="review-content">
             <strong lang="eu">{term.eu}</strong>
             {term.es&&term.definition&&<p lang="eu">{term.definition}</p>}
-            <BasqueAudio lang={lang} lines={[term.eu]}/>
             {term.inDictionary&&onDictionary&&<button type="button" onClick={()=>onDictionary(term.code)}>{eu?'Hiztegian ireki':'Abrir en el diccionario'} ↗</button>}
           </div>}
         </article>;

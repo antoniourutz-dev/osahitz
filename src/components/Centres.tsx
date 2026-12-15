@@ -1,7 +1,8 @@
+import {useStudio} from './StudioAccess';
 import {isFinished} from '../storage/egunero';
 import {club} from '../data/clubApi';
 import {useEffect,useState,type ReactNode} from 'react';
-import {ArrowRight,Building2,Check,Medal,RefreshCw,Trophy,Users} from 'lucide-react';
+import {ArrowRight,Building2,Check,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
 import {demo,me,join,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
 import {loadEguneroSession,type EguneroSession} from '../storage/egunero';
 import type {AppSection,UILang} from '../types/osasun';
@@ -96,6 +97,7 @@ export function SubmitDaily({session,eu,open}:{session:EguneroSession;eu:boolean
 }
 
 function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
+  const canEdit=useStudio();
   const [period,change]=useState<Period>('week');
   const [mode,show]=useState<'all'|'mine'|'teams'>('all');
   const [data,set]=useState<Standings>();
@@ -129,6 +131,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
     <div className="club-me">
       <span className="club-initial">{player.alias[0].toUpperCase()}</span>
       <div><h2>{player.alias}</h2><p>{player.centre}</p></div>
+      {canEdit&&<button type="button" className="q-link" onClick={()=>go('generator')}><Printer aria-hidden="true" size={17}/> Inprimatu eta editatu</button>}
       {mine&&mode==='teams'&&<b>{t('Zure zentroa','Tu centro')} · #{position(mine)}</b>}
       <button className="q-primary" onClick={()=>go(finished?'catalog':'daily')}>{finished?t('Praktikatu','Practicar'):t('Eguneko erronka','Jugar el reto')} <ArrowRight size={16}/></button>
     </div>
@@ -163,18 +166,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
   </div>;
 }
 
-export function PlayerBadge({go}:{eu:boolean;go:()=>void}){
-  const [player,set]=useState<Member|null>();
-  const [offline,fail]=useState(false);
-  useEffect(()=>{
-    let live=true;
-    const sync=()=>{void me().then(p=>{if(live){set(p);fail(false);}}).catch(()=>{if(live)fail(true);});};
-    const update=(e:Event)=>{set((e as CustomEvent<Member>).detail);fail(false);};
-    sync();
-    window.addEventListener('osahitz-profile',update);
-    window.addEventListener('focus',sync);window.addEventListener('online',sync);
-    return ()=>{live=false;window.removeEventListener('osahitz-profile',update);window.removeEventListener('focus',sync);window.removeEventListener('online',sync);};
-  },[]);
+export function PlayerBadge({go,player,offline}:{go:()=>void;player?:Member|null;offline:boolean}){
   if(player===undefined&&!offline)return <span className="profile-space"/>;
   const status=offline?'Konexiorik gabe':player?'Konektatuta':'Sartu';
   const label=player?[player.alias,player.centre,status,'Liga'].join(' · '):status;

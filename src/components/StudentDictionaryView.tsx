@@ -209,7 +209,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             {filterCount>0&&<button type="button" onClick={resetAdvanced} className="min-h-11 text-xs font-bold text-[#0D7A82] underline cursor-pointer">{eu?'Garbitu iragazkiak':'Limpiar filtros'}</button>}
             <button type="button" data-testid="dictionary-show-results" onClick={closeFilters} className="ml-auto min-h-11 rounded-xl bg-[#0D7A82] text-white px-4 font-bold text-sm cursor-pointer">{eu?'Emaitzak ikusi':'Ver resultados'} ({total})</button>
           </div>
-          <button type="button" onClick={()=>onPracticeSpecialty([specialty])} className="text-xs text-[#0D7A82] font-semibold min-h-11 hover:underline cursor-pointer">{eu?'Arlo honekin gurutzegrama sortu':'Crear crucigrama de este ámbito'} →</button>
+          <button type="button" onClick={()=>onPracticeSpecialty([specialty])} className="text-xs text-[#0D7A82] font-semibold min-h-11 hover:underline cursor-pointer">{eu?'Arlo honetako gurutzegrama':'Crucigrama de este ámbito'} →</button>
         </div>
         {(specialty!=='all'||searchLanguage!=='both'||sortOrder!=='relevance')&&<div data-testid="dictionary-active-filters" className="flex flex-wrap gap-1.5 text-xs">
           {specialty!=='all'&&<button type="button" onClick={()=>setSpecialty('all')} className="max-w-full min-h-9 rounded-lg bg-[#E6F5F6] text-[#095C63] px-2 py-1 flex gap-1 items-center text-left" aria-label={(eu?'Arloa kendu: ':'Quitar ámbito: ')+scopeLabel(specialty,corpus,lang)}><span className="min-w-0 break-words">{scopeLabel(specialty,corpus,lang)}</span><X className="w-3.5 h-3.5 shrink-0" aria-hidden="true"/></button>}

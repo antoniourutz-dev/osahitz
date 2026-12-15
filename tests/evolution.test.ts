@@ -6,7 +6,7 @@ import {newEguneroSession,parseEguneroSession} from '../src/storage/egunero';
 import {buildPractice,paths,reviewItem,sameTerm,missedTerms} from '../src/data/training';
 import {leagueSubmission,leagueEdition} from '../src/data/league';
 import {stamps} from '../src/components/EguneroRewards';
-import {basqueVoice} from '../src/components/BasqueAudio';
+import {readFileSync,readdirSync} from 'node:fs';
 
 test('Each track offers five published terms, honors exclusions and prioritizes overdue errors',()=>{
   const corpus=activityFixture(),date='2026-12-12';
@@ -54,10 +54,10 @@ test('Stamps reward consistency and personal best independently',()=>{
   const count=(completed:number,best:number)=>stamps({completed,best}).filter(x=>x.earned).length;
   assert.equal(count(0,0),0);assert.equal(count(1,90),2);assert.equal(count(30,89),5);assert.equal(count(30,100),6);
 });
-test('Audio never substitutes a Spanish voice and prefers a local Basque voice',()=>{
-  const voice=(lang:string,localService:boolean)=>({lang,localService} as SpeechSynthesisVoice);
-  assert.equal(basqueVoice([voice('es-ES',true)]),undefined);
-  assert.equal(basqueVoice([voice('eu',false),voice('eu-ES',true)]).lang,'eu-ES');
+test('Games and learning activities stay silent',()=>{
+  for(const name of readdirSync('src/components').filter(n=>n.endsWith('.tsx'))){
+    assert.doesNotMatch(readFileSync('src/components/'+name,'utf8'),/speechSynthesis|new Audio\(|<audio\b|BasqueAudio|Entzun/i,name);
+  }
 });
 
 test('Egunero restores only valid drafts in the open word round without consuming an attempt',()=>{

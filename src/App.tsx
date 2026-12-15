@@ -1,3 +1,4 @@
+import {isWorkshop,StudioAccess,useClubProfile} from './components/StudioAccess';
 import { reviewSelection } from './data/training';
 import type { DailyEvidence } from './data/egunero';
 import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer, Trophy, X } from 'lucide-react';
@@ -154,7 +155,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     initialRoute?.section === 'play' && initialRoute.gameType ? initialRoute.gameType : null
   );
   const lang:UILang='eu';
-  const [section, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
+  const {player,offline,canEdit}=useClubProfile();
+  const [requestedSection, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
+  const section=!canEdit&&isWorkshop(requestedSection)?'home':requestedSection;
+  useEffect(()=>{if(section!==requestedSection)setSection(section);},[section,requestedSection]);
   const [visualStart, setVisualStart] = useState<VisualTabMode>(() => initialRoute?.visualMode || 'dictionary');
   const [visualReturn, setVisualReturn] = useState<AppSection>('dictionary');
   const [visualQuery, setVisualQuery] = useState<string>(() =>
@@ -243,7 +247,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   // Hydrate Print Studio library only when needed (keeps visualLexicon & engines out of Home first paint).
   useEffect(() => {
-    const needsStudio = ['generator', 'magazine', 'library', 'vocabulary', 'editorial', 'print', 'play'].includes(section);
+    const needsStudio = canEdit && (isWorkshop(section) || section==='play');
     if (!needsStudio || editorialHydratedRef.current) return;
     editorialHydratedRef.current = true;
     void loadEditorialLib().then(({ localEditorialStorage }) => {
@@ -254,7 +258,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       setActiveGeneratorGame((prev) => prev || games.find((g) => isAvailableGame(g.gameType)) || null);
       setActivePlayGame((prev) => prev || games.find((g) => g.gameType !== 'hitz_ezkutua' && isAvailableGame(g.gameType)) || null);
     });
-  }, [section]);
+  }, [section,canEdit]);
 
   // Passively warm game engines once the browser is idle after initial paint.
   useEffect(() => {
@@ -762,7 +766,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   };
 
   const practiceDictionarySpecialties = (codes: string[]) => {
-    if(phoneLayout){void startPlayFor('gurutzegrama',codes);return;}
+    if(phoneLayout||!canEdit){void startPlayFor('gurutzegrama',codes);return;}
     setDictionaryPracticeScopes(codes);
     setActiveGeneratorGame(null);
     setSelectedGameType('gurutzegrama');
@@ -821,6 +825,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   };
 
   const navigateSection = (target: AppSection) => {
+    if(!canEdit&&isWorkshop(target))return;
     if(target!=='play')setIncomingChallenge(null);
     if(target!=='play')setDictionaryReturnCode(null);
     if(target==='progress')setProgressStart('week');
@@ -847,13 +852,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setDictionaryFocusCode(undefined);
     setDictionaryQuery('');
     openVisual('dictionary','dictionary',lemma);
-  };
-
-  const startGeneratorFor = (type: GameType) => {
-    if (type === 'hitz_ezkutua') { void startFreeWord(); return; }
-    setSelectedGameType(type);
-    setFocusMode(false);
-    setSection('generator');
   };
 
   const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string, count?: number) => {
@@ -1031,13 +1029,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const isStudioSection =
-    section === 'generator' ||
-    section === 'magazine' ||
-    section === 'library' ||
-    section === 'vocabulary' ||
-    section === 'review' ||
-    section === 'print';
+  const isStudioSection = isWorkshop(section);
 
   useEffect(() => {
     if (isStudioSection) {
@@ -1096,7 +1088,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const availableSavedGames = savedGames.filter(game => game.gameType !== 'hitz_ezkutua' && isAvailableGame(game.gameType));
 
   return (
-    <div className={"min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] min-w-0 "+(phoneNavVisible?"phone-nav-space":"")}>
+    <StudioAccess.Provider value={canEdit}>
+    <div data-print-access={canEdit} className={"min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] min-w-0 "+(phoneNavVisible?"phone-nav-space":"")}>
       <a href="#main-content" className="skip-link no-print">{lang === 'eu' ? 'Edukira joan' : 'Saltar al contenido'}</a>
       {/* UNIFIED STRICT 3-ZONE TOP BAR CONTRACT (hidden during Zen Focus Mode) */}
       {!isFocusActive && (
@@ -1143,9 +1136,9 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
             <div className="header-account">
               <ThemeToggle preference={themePref} lang={lang} onChange={setThemePref} />
-              {!isStudioSection&&<Suspense fallback={<span className="profile-space"/>}>
-                <PlayerBadge eu go={()=>navigateSection('league')}/>
-              </Suspense>}
+              <Suspense fallback={<span className="profile-space"/>}>
+                <PlayerBadge player={player} offline={offline} go={()=>navigateSection('league')}/>
+              </Suspense>
             </div>
           </div>
 
@@ -1164,7 +1157,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
       {/* Contextual Studio-Only Strip (ZERO second bar on Inicio & Jugar!) */}
       {!isFocusActive && isStudioSection && (
-        <div className="studio-nav no-print phone-hide bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
+        <div className="studio-nav no-print bg-[#F3EBDD]/80 border-b border-[#E2D9C8]">
           <div className="responsive-shell max-w-[1360px] mx-auto px-3 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
             <nav
               aria-label={lang === 'eu' ? 'Tailerreko tresnak' : 'Herramientas del taller'}
@@ -1450,7 +1443,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             lang={lang}
             corpus={corpus}
             printSettings={printSettings}
-            savedGames={availableSavedGames}
+            savedGames={canEdit?availableSavedGames:[]}
             activePlayGame={activePlayGame}
             progress={progress}
             discoveredWords={discoveredWords}
@@ -1556,7 +1549,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
       {/* Quiet Editorial Footer (hidden in Zen Focus Mode) */}
       {!isFocusActive && (
-        <footer className="no-print phone-hide border-t-2 border-[#E2D9C8] bg-white mt-auto">
+        <footer className={"no-print border-t-2 border-[#E2D9C8] bg-white mt-auto"+(canEdit?"":" phone-hide")}>
           <div className="responsive-shell max-w-[1360px] mx-auto px-3 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#51646F]">
             <span className="font-medium flex flex-wrap items-center gap-2">
               <OsahitzLogo compact />
@@ -1564,18 +1557,18 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
                 ? 'Osasun-arloko euskara'
                 : 'Euskera para profesionales de la salud'}
             </span>
-            <button
+            {canEdit&&section!=='league'&&!isStudioSection&&<button
               type="button"
               onClick={() => navigateSection('generator')}
               className="inline-flex items-center gap-2 min-h-11 font-bold hover:text-[#0D7A82] cursor-pointer"
             >
               <Printer size={16}/> {lang==='eu'?'Inprimatu eta editatu':'Taller de edición e impresión'}
-            </button>
+            </button>}
           </div>
         </footer>
       )}
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
-        {primaryNavItems.filter(([id])=>id!=='generator').map(([id,label])=>{
+        {primaryNavItems.map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
           const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
@@ -1590,5 +1583,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         onDismiss={() => setToastAchievements([])}
       />
     </div>
+    </StudioAccess.Provider>
   );
 }

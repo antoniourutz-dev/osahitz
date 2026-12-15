@@ -998,15 +998,14 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
 .eg-training label,.eg-league label,.eg-label {font-size:13px;font-weight:700;color:var(--text-secondary)}
 :is(.eg-training,.eg-league) :is(input,select) {display:block;width:100%;margin-block:5px 10px;padding:10px;border:1px solid var(--border-subtle);background:var(--surface-subtle);color:var(--text-primary);border-radius:12px;font-size:16px;min-height:46px}
 .eg-league fieldset {min-width:0;display:grid;gap:10px}
-.eg-training button,.eg-league button,.eu-audio button,.eg-download {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-weight:700;color:var(--text-accent-strong);padding:8px 12px;border-radius:13px;font-size:14px;cursor:pointer}
+.eg-training button,.eg-league button,.eg-download {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-weight:700;color:var(--text-accent-strong);padding:8px 12px;border-radius:13px;font-size:14px;cursor:pointer}
 .eg-training .eg-main,.eg-league .eg-main {background:#075b60;color:white;padding-inline:20px}
 .eg-training summary {cursor:pointer;padding:10px 0;font-weight:700}
 .eg-training button:disabled,.eg-league button:disabled {opacity:.55}
-.eg-segments,.eu-audio {display:flex;flex-wrap:wrap;gap:5px}
-.eu-audio button,.eg-segments button {background:var(--surface-subtle)}
+.eg-segments {display:flex;flex-wrap:wrap;gap:5px}
+.eg-segments button {background:var(--surface-subtle)}
 .eg-segments button {flex:1}
-.eg-segments [aria-pressed=true],.eu-audio [aria-pressed=true] {background:#07383e;color:#ddfb91}
-.eu-audio p {width:100%;font-size:14px}
+.eg-segments [aria-pressed=true] {background:#07383e;color:#ddfb91}
 .eg-league li {display:grid;grid-template-columns:30px 1fr auto;padding:10px;align-items:center;border-bottom:1px solid var(--border-subtle)}
 .eg-league li[data-mine=true] {background:var(--surface-accent-soft)}
 .eg-league small {display:block}
@@ -1141,9 +1140,6 @@ html:has(.lex-practice[open]) {overflow:hidden}
 .eg-followup button {width:100%;min-height:50px;padding:10px;font-weight:750;border-radius:14px;background:#075b60;color:white;cursor:pointer}
 .eg-followup p {font-size:13px;line-height:1.45;margin-top:8px;color:var(--text-secondary);text-wrap:balance}
 .eg-followup p[role=status] {background:var(--surface-accent-soft);color:var(--text-accent-strong);padding:12px;border-radius:12px;font-size:15px}
-.eg-takeaway .eu-audio {margin-top:6px}
-.eg-takeaway .eu-audio button {background:var(--surface-card)}
-.eg-takeaway .eu-audio [aria-pressed=true] {background:#07383e}
 @media (max-width:480px) {
   [data-testid=egunero-result] .eg-score {padding:14px 6px}
   [data-testid=egunero-result] .eg-score p {font-size:58px}

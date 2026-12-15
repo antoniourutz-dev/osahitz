@@ -4,7 +4,6 @@ import type {CorpusSnapshot,UILang,OsasunEntry} from '../types/osasun';
 import {dailyReviewTerms,type PracticeTerm,buildPractice,loadTraining,saveTraining,reviewItem,sameTerm,paths,type Training as Plan} from '../data/training';
 import {madridDate} from '../data/activityRecords';
 import type {EguneroSession} from '../storage/egunero';
-import {BasqueAudio} from './BasqueAudio';
 
 const none:string[]=[];
 export type PracticeResult=(code:string,correct:boolean,guided?:boolean)=>void;
@@ -114,7 +113,7 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
     {session?.scores[2]===0&&session.recap&&<details><summary>{t('Berrikusi elkarrizketa','Repasar la conversación')}</summary>
       <p lang="eu">{session.recap.prompt}</p>
       <details><summary>{t('Nola erantzungo zenuke?','¿Cómo responderías?')}</summary><p lang="eu">{session.recap.answer}</p>
-        <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/></details></details>}
+        </details></details>}
     {practice.entries.length?<button className="eg-main" type="button" onClick={()=>start(practice.entries)}>
       {t('Praktikatu','Practicar')} · {practice.entries.length} <ArrowRight size={16}/></button>:<p>{t('Ez dago hitz gehiagorik. Aukeratu beste arlo bat.','No quedan términos disponibles. Prueba otra área.')}</p>}</>:<>
     {onReview&&selection?<div className="recall-steps">
@@ -137,7 +136,6 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
     </form>:<div role="status">
       <strong>{outcome?<><CheckCircle2 size={16}/> {t('Zuzena','Correcto')}</>:t('Hiztegiko forma','Forma del diccionario')}</strong>
       <p lang="eu">{card.lemma_eu} · <span lang="es">{card.meaning_es}</span></p>
-      <BasqueAudio lang={lang} lines={[card.lemma_eu]}/>
       {!outcome&&input.trim()&&<p>{t('Zure erantzuna','Tu respuesta')} · <span lang="eu">{input}</span></p>}
       {needsRetry&&<p className="text-sm">{t('Berriro saiatuko zara saioaren amaieran.','Volverás a intentarlo al final del repaso.')}</p>}
       <button type="button" onClick={next} className="eg-main">{queue.length===1&&!needsRetry?t('Amaitu','Terminar'):t('Jarraitu','Continuar')} <ArrowRight size={16}/></button>

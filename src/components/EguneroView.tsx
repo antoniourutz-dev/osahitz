@@ -7,7 +7,6 @@ import {submitResult} from '../data/centres';
 import {SubmitDaily} from './Centres';
 import {Training,type PracticeResult} from './Training';
 import {Collection,ResultImage} from './EguneroRewards';
-import {BasqueAudio} from './BasqueAudio';
 import {Maximize2,Minimize2} from 'lucide-react';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -355,7 +354,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
             <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
           </details>}
         </form>
-        {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p><BasqueAudio lang={lang} lines={[challenge.wordle.clue.original]}/></div>}
+        {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p></div>}
       </>}
 
       {active===1&&<>
@@ -429,8 +428,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           })}</div>
           {reviewing?<div className="space-y-3 self-center">
             <strong>{correctPairs}/3 {t('zuzen','correctas')}</strong>
-            <BasqueAudio lang={lang} lines={challenge.pairs.images.map(c=>c.eu)}/>
-            <p className="text-sm">{t('Entzun hitzak irudien ordenan eta errepikatu ozen.','Escucha las palabras en el orden de las imágenes y repítelas en voz alta.')}</p>
+            <p className="text-sm">{t('Berrikusi irudi bakoitzari dagokion hitza.','Repasa la palabra que corresponde a cada imagen.')}</p>
           </div>:<div className="space-y-2 flex flex-col justify-center">{challenge.pairs.words.map(w=>{
             const assignedIndex=challenge.pairs.images.findIndex(c=>session.pairs[c.id]===w.id);
             return <button type="button" key={w.id} data-testid="egunero-pair-word" disabled={reviewing||!activeImage} onClick={()=>choosePair(w.id)} className={secondary+' w-full break-words text-left '+(assignedIndex>=0?'!border-[#0D7A82]':'')}>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import {useStudio} from './StudioAccess';
+import { lazy, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -45,7 +46,7 @@ import {
 } from '../utils/marathonEngine';
 import { GameBoardInteractive, type SolvedMetrics } from './GameBoardInteractive';
 import { GameMark } from './GameMark';
-import { PrintSheetPreview } from './PrintSheetPreview';
+const PrintSheetPreview=lazy(()=>import('./PrintSheetPreview').then(m=>({default:m.PrintSheetPreview})));
 import { quickGameCount } from '../utils/learningNavigation';
 import { usePhoneLayout } from '../utils/deviceLayout';
 
@@ -112,8 +113,9 @@ export function PlayOnlineView({
 }: Props) {
   const t = UI_COPY[lang];
   const phoneLayout=usePhoneLayout();
+  const canEdit=useStudio();
   const [showPrintSheet, setShowPrintSheet] = useState(false);
-  useEffect(()=>{if(phoneLayout)setShowPrintSheet(false);},[phoneLayout]);
+  useEffect(()=>{if(phoneLayout||!canEdit)setShowPrintSheet(false);},[phoneLayout,canEdit]);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [draftScope,setDraftScope]=useState(selectedThemeGroupId);
   const crosswordCount=activePlayGame?.board.kind==='gurutzegrama'?activePlayGame.board.entries.length:quickGameCount('gurutzegrama');
@@ -187,7 +189,7 @@ export function PlayOnlineView({
   };
 
   const handleDownloadPdf = async () => {
-    if (!activePlayGame) return;
+    if (!canEdit||!activePlayGame) return;
     try {
       const { downloadGamePdf } = await import('../exporters/pdfExporter');
       downloadGamePdf(activePlayGame, { teacher: false, settings: printSettings, lang });
@@ -310,7 +312,7 @@ export function PlayOnlineView({
           {!isMarathonActive&&<button type="button" onClick={()=>{onStartMarathon();setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Zap className="w-4 h-4" aria-hidden="true"/>{lang==='eu'?'Maratoia':'Maratón'}</button>}
           {activePlayGame&&!isMarathonActive&&<>
             <button type="button" onClick={()=>handleShareChallenge()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Share2 className="w-4 h-4" aria-hidden="true"/>{challengeCopied?(lang==='eu'?'Kopiatuta':'Copiado'):(lang==='eu'?'Erronka':'Retar')}</button>
-            {!phoneLayout&&activePlayGame.gameType!=='hitz_korapiloak'&&<><button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
+            {canEdit&&!phoneLayout&&activePlayGame.gameType!=='hitz_korapiloak'&&<><button type="button" onClick={()=>{setShowPrintSheet(v=>!v);setMobileControlsOpen(false);}} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Printer className="w-4 h-4" aria-hidden="true"/>{showPrintSheet?(lang==='eu'?'Taulara':'Al tablero'):(lang==='eu'?'Paperean':'En papel')}</button>
             <button type="button" onClick={()=>void handleDownloadPdf()} className="min-h-10 rounded-lg border border-[#D6DDE0] px-3 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"><Download className="w-4 h-4" aria-hidden="true"/>PDF</button></>}
           </>}
         </div>
@@ -488,7 +490,7 @@ export function PlayOnlineView({
                 {lang === 'eu' ? 'Joko guztiak' : 'Todos los juegos'}
               </button>
             </div>
-          ) : !phoneLayout && showPrintSheet && !['hitz_ezkutua','hitz_korapiloak'].includes(activePlayGame.gameType) ? (
+          ) : canEdit && !phoneLayout && showPrintSheet && !['hitz_ezkutua','hitz_korapiloak'].includes(activePlayGame.gameType) ? (
             <div className="space-y-4">
               <div className="no-print tile-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#FBF7F0]">
                 <span className="text-xs font-bold text-[#1B2A32]">

@@ -70,7 +70,7 @@ Las pruebas con corpus demo no sustituyen la revisión lingüística de las defi
 - Filtra por especialidad y subespecialidad. Las asignaciones sugeridas aparecen marcadas con `*`; las bloqueadas y rechazadas no se muestran.
 - Las fichas separan `lemma_eu`, `definition_eu` y `meaning_es`, incluyen fuentes y contextos disponibles.
 - **Guardar palabra** conserva marcadores localmente en el navegador; es independiente de haber resuelto una palabra en un juego.
-- **Crear crucigrama con este filtro** abre el generador con esa especialidad preseleccionada.
+- El acceso al crucigrama del ámbito abre una partida para practicar. La cuenta autorizada puede editarla en el taller desde el ordenador.
 - El generador permite seleccionar varias especialidades y combinarlas. Las especialidades concretas sustituyen los ocho grandes grupos. El contador de palabras aptas responde a los filtros del juego.
 - Cuando no hay suficientes candidatos o no puede formarse una cuadrícula conectada, se muestra un error: el motor no toma palabras de otras especialidades.
 - El diccionario funciona sobre el mismo `CorpusSnapshot` que los motores. Oposik requiere la URL y una clave publicable; si faltan, se muestra un corpus demo claramente señalado.

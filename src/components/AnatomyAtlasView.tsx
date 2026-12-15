@@ -1,3 +1,6 @@
+import {lazy} from 'react';
+const AtlasPaper=lazy(()=>import('./VisualPaper').then(m=>({default:m.AtlasPaper})));
+import {useStudio} from './StudioAccess';
 import {storageAtlas} from '../data/storageAtlas';
 import {getStoredOposikConfig} from '../data/oposikAdapter';
 import {visualNormalize} from '../data/visualLexicon';
@@ -52,7 +55,7 @@ function useStorageAtlas(corpus:CorpusSnapshot){
  },[corpus,urls]);
  return {extras,error,retry:()=>setRetry(n=>n+1)};
 }
-function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarged=false}:{plate:AtlasPlate;eu:boolean;active?:string;correct?:string;wrong?:string;onPick?:(p:AtlasPoint)=>void;paper?:boolean;enlarged?:boolean}){
+export function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarged=false}:{plate:AtlasPlate;eu:boolean;active?:string;correct?:string;wrong?:string;onPick?:(p:AtlasPoint)=>void;paper?:boolean;enlarged?:boolean}){
  const [failed,setFailed]=useState(false),[ready,setReady]=useState(false);
  const ratio=plate.width/plate.height;
  const style={width:'min(100%, '+Math.round(ratio*(enlarged?980:580))+'px)', '--atlas-paper-width':Math.min(105,175*ratio).toFixed(2)+'mm'} as CSSProperties;
@@ -64,8 +67,10 @@ function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarged=fals
  </div>;
 }
 export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapshot}){
+ const canEdit=useStudio();
  const storage=useStorageAtlas(corpus);
- const eu=lang==='eu',plates=useMemo(()=>[...atlasPlates(corpus),...storage.extras],[corpus,storage.extras]),[selected,setSelected]=useState('digestive'),[mode,setMode]=useState<Mode>('study'),[seed,setSeed]=useState(newVisualSeed);
+ const eu=lang==='eu',plates=useMemo(()=>[...atlasPlates(corpus),...storage.extras],[corpus,storage.extras]),[selected,setSelected]=useState('digestive'),[selectedMode,setMode]=useState<Mode>('study'),[seed,setSeed]=useState(newVisualSeed);
+ const mode=selectedMode==='sheet'&&!canEdit?'study':selectedMode;
  const plate=plates.find(p=>p.id===selected)||plates[0];
  const [gallery,setGallery]=useState(false);
  const picker=useRef<HTMLSelectElement>(null);
@@ -98,13 +103,13 @@ export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapsho
    <button type="button" aria-expanded={gallery} data-testid="atlas-gallery" aria-label={eu?'Lamina guztiak':'Todas las láminas'} className={(gallery?primary:button)+' shrink-0'} onClick={()=>setGallery(!gallery)}><LayoutGrid size={18}/><span className="hidden sm:inline">{eu?'Lamina guztiak':'Todas las láminas'}</span></button>
   </div>
   {gallery&&(<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 max-h-[42dvh] overflow-y-auto overscroll-contain p-1">{plates.map(p=><button type="button" data-testid={'atlas-plate-'+p.id} key={p.id} aria-pressed={p.id===plate.id} onClick={()=>{pick(p.id);picker.current?.focus({preventScroll:true});}} className={'osahitz-game-card rounded-xl border p-2 min-w-0 text-left flex flex-col gap-1 items-center text-center cursor-pointer '+(p.id===plate.id?'border-[#0D7A82] bg-[#E6F5F6] ring-1 ring-[#0D7A82]':'border-[#D6DDE0] bg-white')}><img src={p.src} alt="" width={120} height={80} className="w-full h-16 sm:h-20 object-contain visual-illustration-stage rounded-lg p-1" loading="lazy"/><strong className="text-xs break-words max-w-full">{eu?p.eu:p.es}</strong><span className="text-[11px] text-[#51646F]">{p.points.length} {eu?'egitura':'estructuras'}</span></button>)}</div>)}
-  <nav className="flex flex-wrap gap-1.5" aria-label={eu?'Atlasaren jarduerak':'Actividades del atlas'}>{MODES.map(m=><button type="button" key={m.id} data-testid={'atlas-mode-'+m.id} aria-pressed={mode===m.id} onClick={()=>{setMode(m.id);setSeed(newVisualSeed());}} className={mode===m.id?primary:button}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/>{eu?m.eu:m.es}</button>)}</nav></>}
+  <nav className="flex flex-wrap gap-1.5" aria-label={eu?'Atlasaren jarduerak':'Actividades del atlas'}>{MODES.filter(m=>canEdit||m.id!=='sheet').map(m=><button type="button" key={m.id} data-testid={'atlas-mode-'+m.id} aria-pressed={mode===m.id} onClick={()=>{setMode(m.id);setSeed(newVisualSeed());}} className={mode===m.id?primary:button}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/>{eu?m.eu:m.es}</button>)}</nav></>}
  </div>
  {plate&&<AtlasActivity key={plate.id+':'+mode+':'+seed+':'+plate.points.map(p=>p.code).join('|')} plate={plate} eu={eu} mode={mode} seed={seed} restart={()=>setSeed(newVisualSeed())}/>}
  </section>;
 }
 function AtlasActivity({plate,eu,mode,seed,restart}:{plate:AtlasPlate;eu:boolean;mode:Mode;seed:string;restart:()=>void}){
- const [active,setActive]=useState(plate.points[0].id),[step,setStep]=useState(0),[attempts,setAttempts]=useState(0),[score,setScore]=useState(0),[correct,setCorrect]=useState(false),[wrong,setWrong]=useState<string|undefined>(),[answer,setAnswer]=useState(''),[revealed,setRevealed]=useState(false),[labels,setLabels]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[solution,setSolution]=useState(false),[zoomOpen,setZoomOpen]=useState(false);
+ const [active,setActive]=useState(plate.points[0].id),[step,setStep]=useState(0),[attempts,setAttempts]=useState(0),[score,setScore]=useState(0),[correct,setCorrect]=useState(false),[wrong,setWrong]=useState<string|undefined>(),[answer,setAnswer]=useState(''),[revealed,setRevealed]=useState(false),[labels,setLabels]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[zoomOpen,setZoomOpen]=useState(false);
  useEffect(()=>{if(!zoomOpen)return;const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setZoomOpen(false);};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[zoomOpen]);
  const round=useMemo(()=>shuffleDeterministic(plate.points,createSeededRng(seed)),[plate,seed]),wordOptions=useMemo(()=>shuffleDeterministic(plate.points,createSeededRng(seed+':labels')),[plate,seed]),point=round[step],detail=plate.points.find(p=>p.id===active)||plate.points[0];
  const quiz=mode==='locate'||mode==='identify';
@@ -113,7 +118,7 @@ function AtlasActivity({plate,eu,mode,seed,restart}:{plate:AtlasPlate;eu:boolean
  function next(){setStep(s=>s+1);setAttempts(0);setCorrect(false);setWrong(undefined);setAnswer('');setRevealed(false);}
  const ready=correct||revealed;
  const credits=<p className="text-[10px] leading-relaxed text-[#51646F] break-words"><a href={plate.page} target="_blank" rel="noreferrer" className="underline">{eu?'Jatorrizko ilustrazioa':'Ilustración original'}</a> · {ATLAS_CREDIT}. {eu?'Zenbakiak OsaHitzek gehituak.':'Numeración añadida por OsaHitz.'}</p>;
- if(mode==='sheet')return <div className="space-y-3" data-testid="atlas-sheet"><div className="no-print rounded-xl border p-3 bg-white flex flex-wrap items-center gap-3"><button className={primary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu / PDF':'Imprimir / PDF'}</button><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={solution} onChange={e=>setSolution(e.target.checked)}/>{eu?'Erantzunak':'Soluciones'}</label><span className="text-xs text-[#51646F]">{eu?'A4 lamina':'Lámina A4'}</span></div><article className="visual-print-sheet atlas-print-sheet rounded-2xl border bg-white p-4 space-y-3"><header className="visual-paper-heading"><h1>OsaHitz · {eu?plate.eu:plate.es}</h1><p>{solution?(eu?'Erantzunak':'Soluciones'):(eu?'Idatzi zenbaki bakoitzari dagokion euskarazko hitza.':'Escribe el nombre en euskera de cada estructura numerada.')}</p>{!solution&&<p>{eu?'Izena:':'Nombre:'} __________________________</p>}</header><div className="atlas-paper-layout"><Diagram key={plate.id+'paper'} plate={plate} eu={eu} paper/><div className="atlas-paper-labels">{plate.points.map(p=><div key={p.id}><strong>{p.number}.</strong><span>{solution?p.eu:'____________________'}</span>{solution&&<small>{p.es}</small>}</div>)}</div></div><p className="atlas-paper-credit">{ATLAS_CREDIT} · {eu?'Zenbakiak OsaHitzek gehituak.':'Numeración añadida por OsaHitz.'}</p></article></div>;
+ if(mode==='sheet')return <AtlasPaper eu={eu} plate={plate}/>;
  if(quiz&&!point)return <div data-testid="atlas-result" className="rounded-2xl border p-6 text-center bg-white space-y-3"><CheckCircle2 className="w-10 h-10 mx-auto text-[#0D7A82]"/><h3 className="text-2xl font-extrabold">{score} / {round.length}</h3><p className="text-sm">{eu?'Lehen saiakeran zuzen':'Correctas al primer intento'}</p><button className={primary} onClick={restart}><RotateCcw className="w-4 h-4"/>{eu?'Berriro':'Repetir'}</button></div>;
  return <div className="rounded-2xl border border-[#C7D9DC] p-3 sm:p-5 bg-white space-y-4 no-print" data-testid={'atlas-activity-'+mode}>
  {quiz&&point&&<div className="rounded-xl bg-[#E6F5F6] p-3 space-y-2"><div className="flex justify-between gap-2 text-xs font-bold"><span>{step+1} / {round.length}</span><span>{score} {eu?'zuzen':'correctas'}</span></div><p className="text-sm">{mode==='locate'?(eu?'Non dago egitura hau?':'¿Dónde está esta estructura?'):(eu?'Zer egitura da seinalatutakoa?':'¿Qué estructura está señalada?')}</p><h3 className="font-display text-xl font-extrabold" data-testid="atlas-question">{mode==='locate'?point.eu:(eu?'Puntua ':'Punto ')+point.number}</h3>{mode==='identify'&&<form onSubmit={submit} className="flex flex-wrap gap-2"><input data-testid="atlas-answer" aria-label={eu?'Erantzuna':'Respuesta'} value={answer} disabled={ready} onChange={e=>{setAnswer(e.target.value);setWrong(undefined);}} className="studio-input min-w-0 flex-1 min-h-11 px-2" placeholder={eu?'Idatzi euskaraz':'Escribe en euskera'} autoComplete="off" autoCapitalize="none" spellCheck={false}/><button type="submit" className={primary} disabled={ready||!answer.trim()}>{eu?'Egiaztatu':'Comprobar'}</button></form>}

@@ -8,3 +8,4 @@ coverage/
 !.env.example
 .vercel/
 server/edition.generated.mjs
+server/studio.generated.mjs

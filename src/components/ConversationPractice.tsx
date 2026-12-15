@@ -1,7 +1,6 @@
 import {useRef, useState} from 'react';
 import {MessageCircle, X} from 'lucide-react';
 import type {KontsultaTurn, UILang} from '../types/osasun';
-import {BasqueAudio} from './BasqueAudio';
 
 export function TurnTranslation({turns, lang}:{turns: KontsultaTurn[]; lang: UILang}) {
   if (!turns.some(turn=>turn.text_es)) return null;
@@ -39,8 +38,7 @@ export function ConversationPractice({lang,prompt,answer,translation}:{lang:UILa
         <button type="button" onClick={()=>ref.current?.close()} aria-label={eu?'Itxi':'Cerrar'}><X size={21}/></button>
       </header>
       <blockquote lang="eu">{prompt}</blockquote>
-      <BasqueAudio lang={lang} lines={[prompt]}/>
-      <p>{eu?'Erantzun ozen. Nahi baduzu, idatzi esaldia ere.':'Responde en voz alta. Si quieres, escribe también tu frase.'}</p>
+      <p>{eu?'Idatzi zure erantzuna eta alderatu ereduarekin.':'Escribe tu respuesta y compárala con el modelo.'}</p>
       <textarea rows={3} value={draft} maxLength={500} lang="eu" autoComplete="off" spellCheck={false}
         readOnly={compare} onChange={event=>setDraft(event.target.value)} aria-label={eu?'Zure erantzuna':'Tu respuesta'}
         placeholder="…"/>
@@ -49,7 +47,6 @@ export function ConversationPractice({lang,prompt,answer,translation}:{lang:UILa
         <blockquote lang="eu">{compareModel(answer,draft).map(({part,shared},i)=>shared?<mark key={i}>{part}</mark>:part)}</blockquote>
         {translation&&<p lang="es">{translation}</p>}
         {draft.trim()&&<small>{eu?'Bietan agertzen diren hitzak nabarmendu dira. Beste erantzun batzuk ere egokiak izan daitezke.':'Se resaltan las palabras en común. Puede haber otras respuestas válidas.'}</small>}
-        <BasqueAudio lang={lang} lines={[answer]}/>
         <button type="button" className="rehearse-main" onClick={reset}>{eu?'Saiatu berriro':'Volver a ensayar'}</button>
       </section>:<button type="button" className="rehearse-main" onClick={()=>setCompare(true)}>{eu?'Ikusi eredua':'Ver respuesta modelo'}</button>}
     </dialog>

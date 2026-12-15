@@ -5,6 +5,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
 
+// Workshop modules are served by the authenticated function, never by the CDN.
+const workshop=new Set(['GameGeneratorView','EditorialReviewView','PrintSettingsView','MagazineBuilderView',
+  'LibraryView','VocabularySelectorView','PrintSheetPreview','VisualPaper','pdfExporter','wordExporter']);
 const rootDir = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
@@ -13,6 +16,27 @@ export default defineConfig(() => {
   return {
     plugins: [
       react(),
+      {
+        name:'private-workshop',
+        apply:'build',
+        writeBundle(options,bundle){
+          const out=path.resolve(rootDir,options.dir??'dist');
+          const files:Record<string,string>={};
+          const required=new Set(workshop);
+          for(const [name,item] of Object.entries(bundle)){
+            if(item.type!=='chunk')continue;
+            if(name.startsWith('taller/')){
+              files[path.basename(name)]=fs.readFileSync(path.resolve(out,name),'utf8');
+              required.delete(item.name);
+              fs.unlinkSync(path.resolve(out,name));
+            }else if(item.imports.some(dep=>dep.startsWith('taller/'))){
+              this.error('Public entry imports a private workshop module: '+name);
+            }
+          }
+          if(required.size)this.error('Missing private modules: '+[...required].join(', '));
+          fs.writeFileSync(path.resolve(rootDir,'server/studio.generated.mjs'),'export default '+JSON.stringify(files)+';');
+        },
+      },
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
@@ -45,6 +69,7 @@ export default defineConfig(() => {
     build: {
       rolldownOptions: {
         output: {
+          chunkFileNames:chunk=>(workshop.has(chunk.name)||chunk.name==='index.es'?'taller':'assets')+'/[name]-[hash].js',
           codeSplitting: {
             groups: [
               {

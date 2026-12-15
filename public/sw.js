@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'osahitz-static-v1';
+const CACHE_VERSION = 'osahitz-static-v2';
 const CORE_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/brand/favicon.png', '/brand/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   // Never intercept cross-origin API calls (Supabase corpus / daily Wordle stay governed by versioned IndexedDB + live RLS).
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/taller/')) return;
 
   // Navigation requests: Network-first with cached shell fallback so deployments update immediately.
   if (req.mode === 'navigate') {

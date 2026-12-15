@@ -13,6 +13,9 @@ create table osahitz.players(
 );
 create unique index alias_global on osahitz.players(lower(normalize(alias,NFKC)));
 create index players_by_centre on osahitz.players(centre);
+-- Only the operator can grant the workshop to one existing account.
+alter table osahitz.players add column if not exists can_edit boolean not null default false;
+create unique index if not exists one_editor on osahitz.players(can_edit) where can_edit;
 create table osahitz.days(day date primary key, challenge text not null, solution jsonb not null, game jsonb not null, legacy jsonb);
 create table osahitz.results(
  player uuid references osahitz.players on delete cascade, day date references osahitz.days,
@@ -148,7 +151,7 @@ begin
  if member.id is null then return null;end if;
  if not exists(select from osahitz.centres where id=member.centre and active) then return '{"error":"disabled"}';end if;
  if action in ('join','me') then
-    return jsonb_build_object('alias',member.alias,'centre',(select name from osahitz.centres where id=member.centre),
+    return jsonb_build_object('canEdit',member.can_edit,'alias',member.alias,'centre',(select name from osahitz.centres where id=member.centre),
      'today',today,'score',(select points from osahitz.results where day=today and player=member.id));
  end if;
  if action='daily' then
