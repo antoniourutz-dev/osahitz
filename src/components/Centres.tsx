@@ -11,7 +11,7 @@ function message(error:unknown,eu:boolean){
     config:['Zentroen liga konfiguratu gabe dago.','Falta configurar la liga de centros.'],
     alias:['Erabili 2 eta 20 karaktere arteko ezizena.','Elige un apodo de 2 a 20 caracteres con letras, números, espacios o guiones.'],
     cookies:['Gaitu cookieak nabigatzailean.','Activa las cookies para recordar tu sesión.'],
-    choice:['Aukeratu zure osasun-zentroa.','Elige tu centro de salud.'],
+    session:['Saioa amaitu da. Sartu berriro.','Tu sesión ha caducado. Vuelve a entrar.'],
     code:['Begiratu zure zentroko kodea.','Revisa el código de tu centro.'],
     taken:['Beste jokalari batek ezizen hori erabiltzen du. Aukeratu beste bat.','Ese apodo ya lo usa otra persona en Osahitz. Elige otro.'],
     rate:['Itxaron hamar minutu.','Espera diez minutos antes de volver a intentarlo.'],

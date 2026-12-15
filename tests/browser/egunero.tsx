@@ -15,3 +15,4 @@ document.body.dataset.eguneroFixture=JSON.stringify({
   word:challenge.wordle.word, question:challenge.question.answer
 });
 createRoot(document.getElementById('root')!).render(<App corpusLoader={async()=>({corpus})}/>);
+import '../../src/styles/centres.css';
