@@ -162,6 +162,12 @@
 }
 
 @media screen {
+  .eg-road,.eg-breakdown,.round-path {grid-template-columns:repeat(5,minmax(0,1fr))}
+  :is(.eg-road,.eg-breakdown):has(>li:last-child:nth-child(4)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .eg-breakdown li:nth-child(5) {--round-color:#ae7620}
+  .eg-road li,.round-path li {flex-wrap:wrap}
+  .round-path li {font-size:13px;gap:5px}
+  .round-path li small {width:100%;text-align:center}
   .soup-play,.daily-soup {display:grid;gap:10px;min-width:0}
   .soup-play .q-notice {display:block;min-height:1.5em;text-align:center}
   .daily-targets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}

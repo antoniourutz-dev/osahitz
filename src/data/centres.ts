@@ -1,3 +1,4 @@
+import {isFinished} from '../storage/egunero';
 import {club,normalizeJoin,demo,startOfWeekEnding} from './clubApi';
 export {demo} from './clubApi';
 import {leagueSubmission} from './league';
@@ -18,7 +19,7 @@ async function readMember():Promise<Member|null>{
   if(demo){
     const who=JSON.parse(localStorage.getItem(localKey)||'null');
     const daily=loadEguneroSession();
-    return who?{...who,today:madridDate(),score:daily?.scores.length===4?totalEguneroScore(daily):null}:null;
+    return who?{...who,today:madridDate(),score:isFinished(daily)?totalEguneroScore(daily):null}:null;
   }
   return club<Member|null>('me');
 }
@@ -35,7 +36,7 @@ export async function join(raw:string,nick:string):Promise<Member>{
 }
 export async function submitResult(s:EguneroSession){
   if(demo)return totalEguneroScore(s);
-  // Once all four rounds are scored, reviewing the last explanation is optional.
+  // Once all rounds are scored, reviewing the last explanation is optional.
   const {answers,date,challenge}=leagueSubmission('',{...s,reviewing:false});
   const data=await club<{score:number}>('submit',{answers,date,challenge});
   if(!data||typeof data.score!=='number')throw Error('offline');
@@ -49,7 +50,7 @@ export async function standings(who:Member,period:Period):Promise<Standings>{
   }
   const since=period==='all'?'':period==='today'?madridDate():startOfWeekEnding(madridDate());
   const sessions=Object.keys(localStorage).filter(k=>k.startsWith('osahitz_egunero_v1:')).map(k=>loadEguneroSession(k.split(':')[1]))
-    .filter((s):s is EguneroSession=>!!s&&s.date>=since&&s.date<=madridDate()&&s.scores.length===4);
+    .filter((s):s is EguneroSession=>!!s&&s.date>=since&&s.date<=madridDate()&&isFinished(s));
   if(!sessions.length)return {people:[],teams:[]};
   const row={centre:who.centre,position:1,mine:true,points:sessions.reduce((total,s)=>total+totalEguneroScore(s),0)};
   return {people:[{...row,alias:who.alias,local:true,local_position:1,days:sessions.length}],teams:[{...row,members:1}]};

@@ -1286,7 +1286,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           onStartPlay={type=>startPlayFor(type)} onStartDailyChallenge={startFreeWord} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'daily' && <EguneroView onLeague={()=>navigateSection('league')} onSoup={()=>navigateSection('soup')} focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
-          onPractice={()=>startPlayFor('kontsulta',undefined,undefined,3)}
           onDictionary={code=>{navigateSection('dictionary');setFromDaily(true);setDictionaryFocusCode(code);}}
           onProgress={()=>navigateSection('progress')}
           onPracticeResult={recordRecall} onLearn={recordDailyPractice}/>}

@@ -1,3 +1,4 @@
+import {isFinished} from '../storage/egunero';
 import { EguneroHomeCard } from './EguneroHomeCard';
 import { useEguneroHistory } from './useEguneroHistory';
 import { practiceDates } from '../storage/egunero';
@@ -68,7 +69,7 @@ export function HomeView({
   const eu = lang === 'eu';
   const daily = useEguneroHistory();
   const day = daily.date;
-  const completed=daily.current?.scores.length===4;
+  const completed=isFinished(daily.current);
   const consultationCount = corpus.consultations?.reduce((total, scenario) =>
     scenario.entry_codes.some(code => excludedCodes.includes(code)) ? total : total + scenario.tasks.length, 0) ?? 0;
   const hasConsultation = consultationCount > 0;
@@ -190,7 +191,7 @@ export function HomeView({
       })}</div>
     </section>
     {daily.yesterday?.recap&&<details className="eg-recall">
-      <summary>{eu?'Gogoratzen duzu atzoko elkarrizketa?':'¿Recuerdas la conversación de ayer?'}</summary>
+      <summary>{eu?'Gogoratzen duzu atzoko erantzuna?':'¿Recuerdas la respuesta de ayer?'}</summary>
       <p lang="eu">{daily.yesterday.recap.prompt}</p>
       <details><summary>{eu?'Ikusi erantzuna':'Ver respuesta'}</summary><p lang="eu">{daily.yesterday.recap.answer}</p></details>
     </details>}

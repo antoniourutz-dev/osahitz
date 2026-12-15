@@ -47,3 +47,14 @@ export function dailySoup(day:string,{terms,missed=[]}:SoupSource,count?:number)
   const alphabet='AEIOUBDGKLMNPRSTXZ';
   return {words,size,letters:letters.map(ch=>ch||alphabet[Math.floor(rng()*alphabet.length)])};
 }
+
+// A filler letter can accidentally create a second valid placement. Credit
+// either path, once per word, including selections made in reverse.
+export function soupPaths(board:Soup){
+  return Object.fromEntries(board.words.map(word=>[word,board.letters.flatMap((_,i)=>
+    [1,board.size].flatMap(step=>{
+      const end=i+(word.length-1)*step;
+      return matchSoup(board,i,end)?.word===word?[`${i}-${end}`]:[];
+    })
+  )])) as Record<string,string[]>;
+}

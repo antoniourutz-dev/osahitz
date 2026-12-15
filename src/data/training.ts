@@ -40,6 +40,9 @@ export function missedTerms(c:EguneroChallenge,s:EguneroSession){
   for(const img of c.pairs.images){
     if(s.scores[3]===0||s.pairs[img.id]!==img.id)codes.push(img.code);
   }
+  for(const term of c.soup.terms){
+    if(!s.scores[4]||!s.soup[term.eu.toUpperCase()])codes.push(term.code);
+  }
   return [...new Set(codes)];
 }
 export function reviewItem(plan:Training,code:string,ok:boolean,today:string):Training{

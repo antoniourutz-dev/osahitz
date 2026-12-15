@@ -1,66 +1,71 @@
 import type { EguneroSession } from '../storage/egunero';
-import type { CorpusSnapshot, GameConfig, HitzEzkutuaBoard, KontsultaBoard } from '../types/osasun';
-import { madridDate, parseKontsultaScenario } from './activityRecords';
+import type { CorpusSnapshot, GameConfig, HitzEzkutuaBoard } from '../types/osasun';
+import { madridDate } from './activityRecords';
 import { allGroupIds } from './oposikAdapter';
 import { generateNewGame } from '../engines/newGames';
-import { shortHash } from '../engines/prng';
-import { buildVisualCrossword, practiceVisualCards, visualCards, visualCardsConflict, visualGridWord, visualPairs, type VisualCrossword, type VisualPairRound } from './visualLexicon';
+import { shortHash, shuffleDeterministic, createSeededRng } from '../engines/prng';
+import { freshCrossword, isServier, practiceVisualCards, visualCards, visualCardsConflict, visualGridWord, visualPairs, type VisualCrossword, type VisualPairRound } from './visualLexicon';
 
+import {imageRiddles,mergeRiddles,miniSoup,parseRiddles,quickTerms,type ImageObject,type Riddle} from './quickGames';
+import {type Soup} from '../engines/dailySoup';
+import examples from '../../public/jeroglificos/manifest.json';
+
+export type EditionContext = {images?:ImageObject[];root?:string;recent?:{words:string[];rebus?:string}[]};
 export interface EguneroChallenge {
   date: string;
   id: string;
   wordle: HitzEzkutuaBoard;
   crossword: VisualCrossword;
-  question: KontsultaBoard['cards'][number];
+  rebus: Riddle;
+  soup: Soup & {terms:{code:string;eu:string;es:string}[]};
   pairs: VisualPairRound;
 }
 
 /** Daily, language-independent seed; existing publication and visual eligibility rules remain authoritative. */
-export function createEguneroChallenge(corpus: CorpusSnapshot): EguneroChallenge {
+export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],root="",recent=[]}:EditionContext={}): EguneroChallenge {
   const date = madridDate();
-  const seed = 'EGUNERO-v1:' + date;
+  const seed = 'EGUNERO-v2:' + date;
   const config: GameConfig = {
     gameType: 'hitz_ezkutua', title: 'Osahitz Egunero', seed, selectedGroupIds: allGroupIds(), selectedSpecialtyCodes: [],
     wordCount: 1, difficulty: 'ertaina', clueLang: 'eu', includePhrases: false,
     excludedCodes: [], includedCodes: [], allowProvisionalSpecialties: true,
   };
   const wordle = generateNewGame(corpus, config).board;
-  // Prefer questions with short existing context, without trimming dialogue or
-  // inventing new clinical content. If none qualifies, retain the original pool.
-  const shortConsultations = (corpus.consultations || []).map(parseKontsultaScenario).filter((s):s is NonNullable<typeof s>=>Boolean(s)).map(s => ({
-    ...s, tasks: s.tasks.filter(t => {
-      const idx=s.turns.findIndex(turn=>turn.id===t.target_turn_id);
-      return idx>0&&idx<=3&&s.turns.slice(0,idx).reduce((n,turn)=>n+turn.text_eu.length,0)+s.context_eu.length+t.prompt_eu.length<=450;
-    }),
-  })).filter(s=>s.tasks.length>0);
-  const questionBoard = generateNewGame(
-    shortConsultations.length ? {...corpus, consultations:shortConsultations} : corpus,
-    { ...config, gameType: 'kontsulta', seed: seed + ':kontsulta' },
-  ).board;
-  if (wordle.kind !== 'hitz_ezkutua' || questionBoard.kind !== 'kontsulta' || !questionBoard.cards.length) {
-    throw new Error('Missing daily activities');
+  if(wordle.kind!=='hitz_ezkutua')throw Error('Missing daily word');
+  const deck=mergeRiddles(imageRiddles(images,root),parseRiddles(examples,'/jeroglificos'));
+  const history=recent.map(day=>day.rebus);
+  const age=(id:string)=>history.includes(id)?history.indexOf(id):Infinity;
+  // Shuffle ties, then choose the least recently seen puzzle. One frozen
+  // edition prevents a new upload from changing a game already in progress.
+  const rebus=shuffleDeterministic(deck,createSeededRng(seed+':rebus'))
+    .filter(r=>![wordle.word,wordle.word+'A'].includes(visualGridWord(r.answer)))
+    .sort((a,b)=>age(b.id)-age(a.id))[0];
+  if(!rebus)throw Error('Missing rebus');
+  const reserved=new Set([wordle.word,visualGridWord(rebus.answer),visualGridWord(rebus.answer.replace(/a$/,''))]);
+  const cards=practiceVisualCards(visualCards(corpus,'all'))
+    .filter(c=>!c.accepted.some(a=>reserved.has(visualGridWord(a))))
+    .sort((a,b)=>a.id.localeCompare(b.id));
+  const short=cards.filter(c=>isServier(c)&&/^[\p{L}]{4,8}$/u.test(c.eu)&&
+    !c.accepted.some(a=>visualGridWord(a).length===c.eu.length&&visualGridWord(a)!==visualGridWord(c.eu)));
+  const crossword=freshCrossword(short,seed+':crossword',recent.flatMap(day=>day.words),2);
+  if(!crossword)throw Error('Not enough illustrated crossword terms');
+  const remaining=cards.filter(c=>!isServier(c)&&crossword.entries.every(e=>!visualCardsConflict(c,e.card)));
+  const pairs=visualPairs(remaining,seed+':pairs',3);
+  if(pairs.images.length!==3)throw Error('Not enough visual pairs');
+  for(const card of [...crossword.entries.map(e=>e.card),...pairs.images]){
+    for(const answer of card.accepted)reserved.add(visualGridWord(answer));
   }
-  // Small, intersecting, single-word crossword. Use the local, reviewed CC0
-  // collection rather than contextual images or a second unvalidated catalogue.
-  const cards = practiceVisualCards(visualCards(corpus)).sort((a,b) => a.id.localeCompare(b.id));
-  // Don't reveal the Wordle solution in another round.
-  const distinct = cards.filter(c => !c.accepted.some(a => visualGridWord(a) === wordle.word));
-  const short = distinct.filter(c => /^[\p{L}]{4,7}$/u.test(c.eu)&&
-    !c.accepted.some(a=>visualGridWord(a).length===visualGridWord(c.eu).length&&visualGridWord(a)!==visualGridWord(c.eu)));
-  const crossword = buildVisualCrossword(short, seed + ':crossword', 2);
-  if (!crossword || crossword.entries.length !== 2) throw new Error('Not enough visual crossword terms');
-  const remaining = distinct.filter(c => crossword.entries.every(e => !visualCardsConflict(c, e.card)));
-  const pairs = visualPairs(remaining, seed + ':pairs', 3);
-  if (pairs.images.length !== 3) throw new Error('Not enough visual pairs');
-  const question = questionBoard.cards[0];
-  const id = shortHash(JSON.stringify([
-    seed, wordle.word, wordle.clue.sourceCode, crossword.entries.map(e => [e.card.id,e.word,e.row,e.col,e.dir]),
-    question.id, question.turns, question.options, question.answer, pairs.images.map(c=>[c.id,c.eu]),
-    pairs.words.map(c=>c.id),
-  ]));
-  return { date, id, wordle, crossword, question, pairs };
+  const terms=quickTerms({...corpus,entries:[...corpus.entries].sort((a,b)=>a.code.localeCompare(b.code))},[])
+    .filter(e=>!reserved.has(visualGridWord(e.lemma_eu)))
+    .map(e=>({code:e.code,eu:e.lemma_eu.trim(),es:e.meaning_es}));
+  const board=miniSoup(seed,terms);
+  if(!board)throw Error('Not enough soup terms');
+  const soup={...board,terms:board.words.map(w=>terms.find(t=>visualGridWord(t.eu)===w)!)};
+  const id=shortHash(JSON.stringify([seed,wordle.word,wordle.clue.sourceCode,
+    crossword.entries.map(e=>[e.card.id,e.word,e.row,e.col,e.dir]),rebus.id,rebus.answer,rebus.image,
+    pairs.images.map(c=>[c.id,c.eu]),pairs.words.map(c=>c.id),soup.words,soup.letters]));
+  return {date,id,wordle,crossword,rebus,pairs,soup};
 }
-
 
 export interface DailyEvidence {
   date:string;
@@ -73,7 +78,7 @@ export interface DailyEvidence {
 // expose answers through choices/letter feedback. Never grade dialogue as vocabulary.
 export function dailyEvidence(challenge:EguneroChallenge, session:EguneroSession):DailyEvidence {
   const evidence:DailyEvidence={date:challenge.date,recall:[],recognition:[],assisted:[]};
-  if(session.date!==challenge.date||session.challengeId!==challenge.id||session.scores.length!==4)return evidence;
+  if(session.date!==challenge.date||session.challengeId!==challenge.id||session.scores.length!==5)return evidence;
   if(session.scores[0]>0 && session.guesses.includes(challenge.wordle.word)){
     const code=challenge.wordle.clue.sourceCode;
     evidence.recognition.push(code);
@@ -84,6 +89,9 @@ export function dailyEvidence(challenge:EguneroChallenge, session:EguneroSession
   }
   if(session.scores[3]>0)for(const c of challenge.pairs.images){
     if(session.pairs[c.id]===c.id)evidence.recognition.push(c.code);
+  }
+  if(session.scores[4]>0)for(const term of challenge.soup.terms){
+    if(session.soup[visualGridWord(term.eu)])evidence.recognition.push(term.code);
   }
   return evidence;
 }

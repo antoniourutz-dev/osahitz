@@ -1,5 +1,6 @@
 // Local controller integration check. Run after the production build.
 import assert from 'node:assert/strict';
+process.env.VERCEL_ENV='production';
 process.env.OSAHITZ_CLUB_SECRET='unit-test';
 process.env.VITE_OPOSIK_SUPABASE_URL='https://mock.invalid';
 process.env.VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY='test';
@@ -19,6 +20,7 @@ globalThis.fetch=async (url,options)=>{
   }
   assert.equal(identity,actor);
   if(action==='me')return Response.json(member);
+  if(action==='daily')return Response.json({rebus:{id:'001'}});
   if(action==='board')return Response.json({people:[],teams:[]});
   throw Error('unapproved route');
 };
@@ -38,4 +40,7 @@ assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);
 assert.ok(!cookie.includes(identity));
 assert.deepEqual((await send('me',cookie.split(';')[0])).value,member);
 assert.deepEqual((await send('board',cookie.split(';')[0])).value.teams,[]);
+assert.equal((await send('daily',cookie.split(';')[0])).value.rebus.id,'001');
+process.env.VERCEL_ENV='preview';
+assert.equal((await send('join')).statusCode,403);
 console.log('OK: cookie, session, same-origin, bounded operations, standings');

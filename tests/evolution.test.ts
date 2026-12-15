@@ -34,7 +34,8 @@ test('Private review and points stay local, omitted answers cannot earn points',
   const c=createEguneroChallenge(activityFixture());
   const s=newEguneroSession(c.date,c.id);
   assert.throws(()=>leagueSubmission('room',s));
-  s.scores=[25,25,0,17];s.skipped=[2];s.question=c.question.answer;
+  s.scores=[20,20,0,13,20];s.skipped=[2];s.rebus=[c.rebus.answer];
+  s.soup=Object.fromEntries(Object.entries(leagueEdition(c).paths).map(([k,v])=>[k,v[0]]));
   s.crossword=leagueEdition(c).grid;s.pairs=Object.fromEntries(c.pairs.images.slice(0,2).map(i=>[i.id,i.id]));
   assert.deepEqual(missedTerms(c,s),[c.pairs.images[2].code]);
   s.hint=true;
@@ -43,7 +44,9 @@ test('Private review and points stay local, omitted answers cannot earn points',
   const restored=parseEguneroSession(s,c.date)!;
   assert.deepEqual(restored.recap,s.recap);
   const payload=leagueSubmission('room',restored);
-  assert.equal(payload.answers.question,null);
+  assert.ok('rebus' in payload.answers);
+  assert.deepEqual(payload.answers.rebus,[]);
+  assert.deepEqual(payload.answers.soup,s.soup);
   assert.deepEqual(Object.keys(payload).sort(),['answers','challenge','date','room']);
   assert.ok(!JSON.stringify(payload).includes('private'));
 });

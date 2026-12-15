@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Download,LockKeyhole} from 'lucide-react';
 import type {UILang} from '../types/osasun';
-import {totalEguneroScore,type EguneroSession} from '../storage/egunero';
+import {roundLabels,roundLimit,totalEguneroScore,type EguneroSession} from '../storage/egunero';
 
 type Stats={completed:number;best:number};
 export function stamps({completed,best}:Stats){
@@ -46,10 +46,10 @@ export function ResultImage({session,lang,streak}:{session:EguneroSession;lang:U
       label(eu?'Eguneko erronka · Egunero':'Reto diario · Egunero',72,344,52);
       label(String(totalEguneroScore(session)),56,611,258,lime);label('/ 100',565,608,74);
       session.scores.forEach((v,i)=>{
-        const x=72+i*238;
-        ctx.fillStyle=v===25?lime:v?'#ffbf95':'#d5e5e3';ctx.fillRect(x,705,220,150);
-        label(['Hitza','Gurutzea','Kontsulta','Bikoteak'][i],x+20,756,30,ink);
-        label(v+' / 25',x+20,821,43,ink);
+        const step=950/session.scores.length,x=72+i*step;
+        ctx.fillStyle=v===roundLimit(session)?lime:v?'#ffbf95':'#d5e5e3';ctx.fillRect(x,705,step-12,150);
+        label(roundLabels(session)[i],x+10,756,24,ink);
+        label(v+' / '+roundLimit(session),x+14,821,38,ink);
       });
       label((eu?'Bolada':'Racha')+'  ·  '+streak+(eu?' egun':streak===1?' día':' días'),72,975,36);
       label('osahitz.vercel.app',649,975,36,lime);

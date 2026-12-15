@@ -13,7 +13,7 @@ create table osahitz.players(
 );
 create unique index alias_global on osahitz.players(lower(normalize(alias,NFKC)));
 create index players_by_centre on osahitz.players(centre);
-create table osahitz.days(day date primary key, challenge text not null, solution jsonb not null, game jsonb not null);
+create table osahitz.days(day date primary key, challenge text not null, solution jsonb not null, game jsonb not null, legacy jsonb);
 create table osahitz.results(
  player uuid references osahitz.players on delete cascade, day date references osahitz.days,
  points int not null check(points between 0 and 100), primary key(player,day)
@@ -38,11 +38,21 @@ values ('osahitz-jeroglificos','osahitz-jeroglificos',true,5242880,
  array['image/webp','image/jpeg','image/png'])
 on conflict(id) do nothing;
 
+create or replace function osahitz.artwork() returns jsonb
+language sql stable set search_path='' as $$
+ select (select coalesce(jsonb_agg(jsonb_build_object('name',name,'version',extract(epoch from updated_at)::bigint) order by name),'[]')
+     from storage.objects where bucket_id='osahitz-jeroglificos' and name ~ '^juegos/[0-9]{3,5}__[a-z0-9-]+(__[a-z0-9-]+)?_?[.](webp|png|jpe?g)$');
+$$;
+revoke all on function osahitz.artwork() from public,anon,authenticated;
+
 -- Grade raw submissions against the immutable edition. No client point fields.
 create or replace function osahitz.grade(keydata jsonb, answers jsonb) returns integer
 language plpgsql immutable set search_path='' as $$
 declare guesses jsonb:=answers->'guesses'; grid jsonb:=answers->'crossword';
  pairs jsonb:=answers->'pairs'; word text:=keydata->>'word'; n int; hits int; total int:=0;
+ v2 boolean:=coalesce(keydata->>'version'='2',false);
+ cap int:=case when v2 then 20 else 25 end;
+ attempts jsonb:=answers->'rebus';
 begin
  if jsonb_typeof(guesses) is distinct from 'array' or jsonb_typeof(grid) is distinct from 'object'
     or jsonb_typeof(pairs) is distinct from 'object' or jsonb_typeof(answers->'hint') is distinct from 'boolean'
@@ -51,17 +61,27 @@ begin
  if n>5 or (select count(distinct value) from jsonb_array_elements_text(guesses))<>n
     or exists(select from jsonb_array_elements_text(guesses) where not ((keydata->'allowed') ? value))
     or (guesses ? word and guesses->>-1 <> word) then raise exception 'Invalid guesses'; end if;
- if guesses->>-1=word then total:=25-4*(n-1)-case when (answers->>'hint')::boolean then 3 else 0 end; end if;
+ if guesses->>-1=word then total:=cap-(case when v2 then 3 else 4 end)*(n-1)-case when (answers->>'hint')::boolean then 3 else 0 end; end if;
  select count(*) into hits from jsonb_each_text(keydata->'grid') e where grid->>e.key=e.value;
- total:=total+round(25.0*hits/2)::int;
- if answers->>'question'=keydata->>'answer' then total:=total+25; end if;
+ total:=total+round(cap*hits/2.0)::int;
+ if v2 then
+   if jsonb_typeof(attempts) is distinct from 'array' or jsonb_typeof(answers->'soup') is distinct from 'object'
+      or jsonb_typeof(answers->'rebusHint') is distinct from 'boolean'
+      or jsonb_array_length(attempts)>3 then raise exception 'Invalid puzzles';end if;
+   n:=jsonb_array_length(attempts);
+   if n>0 and (keydata->'rebus') ? (attempts->>-1) then
+     total:=total+20-4*(n-1)-case when (answers->>'rebusHint')::boolean then 3 else 0 end;
+   end if;
+   select count(*) into hits from jsonb_each(keydata->'paths') e where e.value ? (answers->'soup'->>e.key);
+   total:=total+round(20.0*hits/3)::int;
+ elsif answers->>'question'=keydata->>'answer' then total:=total+25; end if;
  select count(*) into hits from jsonb_array_elements_text(keydata->'pairs') p where pairs->>p.value=p.value;
- return total+round(25.0*hits/3)::int;
+ return total+round(cap*hits/3.0)::int;
 end $$;
 revoke all on function osahitz.grade(jsonb,jsonb) from public,anon,authenticated;
 
 -- A retry returns the first score. The result is immutable.
-create function osahitz.handle(secret text, actor text, action text, payload jsonb)
+create or replace function osahitz.handle(secret text, actor text, action text, payload jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  uid text:=actor; today date:=(now() at time zone 'Europe/Madrid')::date;
@@ -74,6 +94,30 @@ begin
  if action='status' then
    return jsonb_build_object('date',today,'centres',(select count(*) from osahitz.centres where active and invitation is not null),
      'ready',exists(select from osahitz.days where day=today));
+ end if;
+ if action='prepare' then
+   response:=jsonb_build_object('date',today,'centres',(select count(*) from osahitz.centres where active and invitation is not null),
+     'ready',exists(select from osahitz.days where day=today and solution->>'version'='2'));
+   if (response->>'ready')::boolean then return response; end if;
+   return response||jsonb_build_object('images',osahitz.artwork(),'recent',(
+     select coalesce(jsonb_agg(jsonb_build_object('words',jsonb_path_query_array(game,'$.crossword.entries[*].word'),
+       'rebus',game#>>'{rebus,id}') order by day desc),'[]') from osahitz.days where day between today-60 and today));
+ end if;
+ if action='publish2' then
+   if payload->>'date' is distinct from today::text or payload->>'version' is distinct from '2'
+     or payload#>>'{game,id}' is distinct from payload->>'challenge'
+     or jsonb_array_length(payload->'pairs') is distinct from 3 or (select count(*) from jsonb_object_keys(payload->'grid'))<>2
+     or not coalesce((payload->'allowed') ? (payload->>'word'),false)
+     or not coalesce((payload->'rebus') ? (payload#>>'{game,rebus,answer}'),false)
+     or payload#>>'{game,soup,size}' is distinct from '6'
+     or (select count(*) from jsonb_each(payload->'paths') where jsonb_array_length(value)>0)<>3
+     then raise exception 'Invalid edition';end if;
+   -- Keep the previous edition for already-open tabs, with one result per player/day across both versions.
+   insert into osahitz.days as d(day,challenge,solution,game) values(today,payload->>'challenge',payload-'game',payload->'game')
+   on conflict(day) do update set legacy=jsonb_build_object('solution',d.solution,'game',d.game),
+     challenge=excluded.challenge,solution=excluded.solution,game=excluded.game
+     where d.solution->>'version' is distinct from '2';
+   return jsonb_build_object('date',today,'ready',true);
  end if;
  if action='publish' then
    if payload->>'date' is distinct from today::text or payload->'game'->>'id' is distinct from payload->>'challenge'
@@ -107,7 +151,9 @@ begin
     return jsonb_build_object('alias',member.alias,'centre',(select name from osahitz.centres where id=member.centre),
      'today',today,'score',(select points from osahitz.results where day=today and player=member.id));
  end if;
- if action='daily' then return (select game from osahitz.days where day=today);end if;
+ if action='daily' then
+   return (select case when payload->>'version'='2' then game else coalesce(legacy->'game',game) end from osahitz.days where day=today);
+ end if;
  if action='cheer' then
    if coalesce(payload->>'phrase','') !~ '^[0-5]$' then return '{"error":"invalid"}';end if;
    insert into osahitz.cheers as m values(member.id,(payload->>'phrase')::smallint,now())
@@ -116,15 +162,18 @@ begin
    return '{"saved":true}';
  end if;
  if action='riddles' then
-   return (select coalesce(jsonb_agg(jsonb_build_object('name',name,'version',extract(epoch from updated_at)::bigint) order by name),'[]')
-     from storage.objects where bucket_id='osahitz-jeroglificos' and name ~ '^juegos/[0-9]{3,5}__[a-z0-9-]+(__[a-z0-9-]+)?[.](webp|png|jpe?g)$');
+   return osahitz.artwork();
  end if;
  if action='submit' then
     if payload->>'date' is distinct from today::text then return '{"error":"expired"}';end if;
     select points into score from osahitz.results where day=today and player=member.id;
     if found then return jsonb_build_object('score',score); end if;
     select * into edition from osahitz.days where day=today;
-    if not found or edition.challenge is distinct from payload->>'challenge' then return '{"error":"edition"}';end if;
+    if not found then return '{"error":"edition"}';end if;
+    if edition.challenge is distinct from payload->>'challenge' then
+      if edition.legacy#>>'{game,id}'=payload->>'challenge' then edition.solution:=edition.legacy->'solution';
+      else return '{"error":"edition"}';end if;
+    end if;
     score:=osahitz.grade(edition.solution,payload->'answers');
     insert into osahitz.results values(member.id,today,score) on conflict do nothing;
     return jsonb_build_object('score',(select points from osahitz.results where day=today and player=member.id));

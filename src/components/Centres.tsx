@@ -1,3 +1,4 @@
+import {isFinished} from '../storage/egunero';
 import {club} from '../data/clubApi';
 import {useEffect,useState,type ReactNode} from 'react';
 import {ArrowRight,Building2,Check,Medal,RefreshCw,Trophy,Users} from 'lucide-react';
@@ -45,7 +46,7 @@ export function CentreGate({section,go,lang,children}:Props){
       <span className="club-emblem"><Trophy size={38}/></span>
       <p>OSAHITZ · VITORIA-GASTEIZ</p>
       <h1>{eu?'Zure zentroarekin jokatu':'Juega con tu centro'}</h1>
-      <p>{eu?'Lau proba egunean. Entrenatu nahi adina aldiz.':'Cuatro pruebas al día. Entrena tantas veces como quieras.'}</p>
+      <p>{eu?'Bost proba egunean. Entrenatu nahi adina aldiz.':'Cinco pruebas al día. Entrena tantas veces como quieras.'}</p>
     </div>
     <form className="club-form" onSubmit={async e=>{
       e.preventDefault();if(pending)return;
@@ -71,7 +72,7 @@ export function CentreGate({section,go,lang,children}:Props){
     </form>
   </section>;
   if(section==='league')return <League player={player} eu={eu} go={go}/>;
-  if(section==='daily'&&player.score!==null&&loadEguneroSession(player.today)?.scores.length!==4){
+  if(section==='daily'&&player.score!==null&&!isFinished(loadEguneroSession(player.today))){
     return <section className="q-panel"><h1>{eu?'Gaurko erronka eginda':'Ya has completado el reto de hoy'}</h1>
       <h2>{player.score}/100</h2><button className="q-primary" onClick={()=>go('league')}>{eu?'Sailkapena':'Ver clasificación'}</button></section>;
   }
@@ -102,12 +103,12 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
   const [refresh,reload]=useState(0);
   const [syncIssue,warn]=useState<unknown>();
   const session=loadEguneroSession();
-  const finished=player.score!==null||session?.scores.length===4;
+  const finished=player.score!==null||isFinished(session);
   useEffect(()=>{
     let live=true;set(undefined);fail(null);warn(null);
     async function read(){
       const result=loadEguneroSession();
-      if(player.score===null&&result?.scores.length===4){
+      if(player.score===null&&isFinished(result)){
         try{await submitResult(result);}catch(e){if(live)warn(e);}
       }
       const scores=await standings(player,period);

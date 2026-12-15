@@ -1,6 +1,7 @@
 import {club,demo} from '../data/clubApi';
 import {VocabularyReview} from './VocabularyReview';
-import {ConversationPractice,TurnTranslation} from './ConversationPractice';
+import {DailyRebus,DailySoup} from './DailyPuzzles';
+import {PuzzlePicture} from './PuzzlePicture';
 import {LetterKeyboard,WordleControls} from './WordleControls';
 import {submitResult} from '../data/centres';
 import {SubmitDaily} from './Centres';
@@ -10,7 +11,7 @@ import {BasqueAudio} from './BasqueAudio';
 import {Maximize2,Minimize2} from 'lucide-react';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, CalendarCheck2, Check, MessagesSquare, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarCheck2, Check, Puzzle, Search, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
 import { createEguneroChallenge, dailyEvidence, type DailyEvidence, type EguneroChallenge } from '../data/egunero';
@@ -18,7 +19,7 @@ import { loadDailyWordleWithEntry } from '../data/oposikAdapter';
 import { crosswordCells } from '../data/visualLexicon';
 import { isWordleGuessAllowed } from '../engines/newGames';
 import {
-  EGUNERO_ATTEMPTS, EGUNERO_KEY, EGUNERO_ROUNDS, getEguneroStats, loadEguneroSession,
+  EGUNERO_ATTEMPTS, EGUNERO_KEY, EGUNERO_ROUNDS, isFinished, roundLabels, roundLimit, getEguneroStats, loadEguneroSession,
   newEguneroSession, parseEguneroSession, saveEguneroSession, scoreEguneroPartial, scoreEguneroWordle, totalEguneroScore,
   type EguneroSession,
 } from '../storage/egunero';
@@ -26,19 +27,19 @@ import {
 const rounds = [
   { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: SpellCheck },
   { eu: 'Irudi-gurutzegrama', es: 'Crucigrama visual', icon: Grid3X3 },
-  { eu: 'Kontsulta', es: '¿Qué le dirías?', icon: MessagesSquare },
+  { eu: 'Hieroglifoa', es: 'Jeroglífico', icon: Puzzle },
   { eu: 'Lotu bikoteak', es: 'Empareja imágenes', icon: Images },
+  { eu: 'Letra-zopa', es: 'Sopa de letras', icon: Search },
 ];
 const button = 'min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 const primary = button + ' bg-[#0D7A82] text-white hover:bg-[#095C63]';
 const secondary = button + ' border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)]';
 const panel = 'rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 sm:p-6 space-y-3 sm:space-y-4';
-const neutralImage = 'block h-20 sm:h-24 w-full object-contain rounded-xl bg-[var(--illustration-stage)] p-2';
 
-export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpus, loading, onBack, onDictionary, onPractice, onProgress, onLeague, onSoup, onLearn, onPracticeResult }: {
+
+export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpus, loading, onBack, onDictionary, onProgress, onLeague, onSoup, onLearn, onPracticeResult }: {
   onPracticeResult?: PracticeResult;
   onDictionary?:(code:string)=>void;
-  onPractice?:()=>void;
   onProgress?:()=>void;onLeague?:()=>void;onSoup?:()=>void;
   focusMode?:boolean;onToggleFocus?:()=>void;
   excluded?:string[];
@@ -47,6 +48,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
 }) {
   const eu=lang==='eu';
   const t=(a:string,b:string)=>eu?a:b;
+  const online=!demo&&Boolean(import.meta.env?.VITE_OPOSIK_SUPABASE_URL);
+  // Online play is already curated server-side. Don't block or restart it
+  // when the dictionary and additional references finish refreshing.
+  const source=online?null:corpus;
+  const waiting=!online&&loading;
   const [date,setDate]=useState(madridDate);
   const [challenge,setChallenge]=useState<EguneroChallenge|null>(null);
   const [session,setSession]=useState(()=>loadEguneroSession());
@@ -77,34 +83,35 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   },[date]);
 
   useEffect(()=>{
-    if(loading)return;
-    if(!corpus.loadedAt){setFailure(true);return;}
+    if(waiting)return;
     // A finished result remains available, even if today's source connection
     // is down. Active rounds always use the current published corpus.
     const saved=loadEguneroSession(date);
-    if(saved?.scores.length===EGUNERO_ROUNDS&&!saved.reviewing){setSession(saved);return;}
+    if(isFinished(saved)&&!saved.reviewing){setSession(saved);return;}
+    const controller=new AbortController();
+    const timeout=window.setTimeout(()=>controller.abort(),30000);
     let cancelled=false;
     setFailure(false);
     const prepare=async()=>{
       try{
         let snapshot=corpus;
-        const online=!demo&&Boolean(import.meta.env?.VITE_OPOSIK_SUPABASE_URL);
+        if(!online&&!source?.loadedAt)throw Error('Missing corpus');
         if(!online&&corpus.dailyWordle?.play_date!==date){
           const payload=await loadDailyWordleWithEntry();
           if(!payload)throw new Error('Daily word unavailable');
           const entries=payload.entry&&!corpus.entries.some(e=>e.code===payload.entry?.code)?[...corpus.entries,payload.entry]:corpus.entries;
           snapshot={...corpus,entries,dailyWordle:payload.daily};
         }
-        const next=online?await club<EguneroChallenge>('daily'):createEguneroChallenge(snapshot);
-        if(!next||next.date!==date)throw Error('edition');
+        const next=online?await club<EguneroChallenge>('daily',{version:2},controller.signal):createEguneroChallenge(snapshot);
+        if(!next?.soup||!next.rebus||next.date!==date)throw Error('edition');
         if(cancelled||next.date!==date)return;
         const previous=loadEguneroSession(date);
-        if(previous?.scores.length===EGUNERO_ROUNDS&&!previous.reviewing){setSession(previous);return;}
+        if(isFinished(previous)&&!previous.reviewing){setSession(previous);return;}
         setChallenge(next);
         const compatible=previous?.challengeId===next.id;
         if(previous&&!compatible){
           // Never silently score old answers against a changed published challenge.
-          if(previous.scores.length===EGUNERO_ROUNDS){const result={...previous,reviewing:false};setSession(result);setSaving(saveEguneroSession(result));return;}
+          if(isFinished(previous)){const result={...previous,reviewing:false};setSession(result);setSaving(saveEguneroSession(result));return;}
           setNotice(t('Gaurko edukia eguneratu da. Erronka berriro hasi behar da.','El contenido de hoy se ha actualizado. Hay que volver a empezar el reto.'));
         }
         const current=compatible?previous:newEguneroSession(date,next.id);
@@ -115,15 +122,14 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       }
     };
     void prepare();
-    return ()=>{cancelled=true;};
-  // UI language changes must not generate a different challenge.
-  },[corpus, loading, date, retry]);
+    return ()=>{cancelled=true;window.clearTimeout(timeout);controller.abort();};
+  },[source, waiting, date, retry]);
 
   useEffect(()=>{
     const sync=(event:StorageEvent)=>{
       if(event.key!==EGUNERO_KEY+date&&event.key!==null)return;
       const other=loadEguneroSession(date);
-      if(other&&(!challenge||other.challengeId===challenge.id||other.scores.length===4)){
+      if(other&&(!challenge||other.challengeId===challenge.id||isFinished(other))){
         setSession(other);setSelectedImage(null);
       }
     };
@@ -138,18 +144,18 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     setSkipRequested(false);
     const current=loadEguneroSession(next.date);
     if(current && (current.challengeId!==next.challengeId || (saving && expected && JSON.stringify(current)!==JSON.stringify(parseEguneroSession(expected,next.date))))){
-      if(current.challengeId!==next.challengeId && current.scores.length<4){
+      if(current.challengeId!==next.challengeId && !isFinished(current)){
         setChallenge(null); setRetry(n=>n+1); return;
       }
       setSession(current);return;
     }
     const finishing=challenge && next.scores.length===EGUNERO_ROUNDS && session?.scores.length===EGUNERO_ROUNDS-1;
     if(finishing && challenge){
-      const {question,wordle,crossword,pairs}=challenge;
+      const {rebus,wordle,crossword,pairs,soup}=challenge;
       next={...next,recap:{missed:missedTerms(challenge,next),
-        prompt:question.turns.at(-1)?.text_eu || question.prompt_eu, answer:question.answer,
+        prompt:rebus.hint_eu, answer:rebus.answer,
         terms:[{code:wordle.clue.sourceCode,eu:wordle.clue.original,es:wordle.clue.translation_es},
-          ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es}))],
+          ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es})),...soup.terms],
       }};
     }
     setSession(next);
@@ -162,8 +168,15 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       onLearn?.(dailyEvidence(challenge,next));
     }
   };
+  // Start loading the next image only once the player is one step away.
+  useEffect(()=>{
+    if(!challenge||!session)return;
+    const sources=session.scores.length===0?challenge.crossword.entries.map(e=>e.card.src):
+      session.scores.length===1?[challenge.rebus.image]:session.scores.length===2?challenge.pairs.images.map(c=>c.src):[];
+    for(const src of sources){const img=new Image();img.fetchPriority='low';img.src=src;}
+  },[challenge,session?.scores.length]);
   const active=session ? session.scores.length-(session.reviewing?1:0) : 0;
-  const complete=Boolean(session&&session.date===date&&session.scores.length===EGUNERO_ROUNDS&&(!session.reviewing||failure));
+  const complete=Boolean(session&&session.date===date&&isFinished(session)&&(!session.reviewing||failure));
   const reviewing=Boolean(session?.reviewing&&challenge);
   useEffect(()=>{
     setSkipRequested(false);
@@ -206,9 +219,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
 
   if(complete&&session){
     const score=totalEguneroScore(session),stats=getEguneroStats(date);
-    const names=eu?['Hitza','Gurutzea','Kontsulta','Bikoteak']:['Palabra','Crucigrama','Consulta','Parejas'];
+    const names=roundLabels(session),max=roundLimit(session);
     const share=async()=>{
-      const content='OSAHITZ Egunero · '+date+'\n'+score+'/100\n'+session.scores.map(s=>s===25?'🟩':s>0?'🟨':'⬜').join('')+'\n'+location.origin+'/?section=daily';
+      const content='OSAHITZ Egunero · '+date+'\n'+score+'/100\n'+session.scores.map(s=>s===max?'🟩':s>0?'🟨':'⬜').join('')+'\n'+location.origin+'/?section=daily';
       setNotice('');setManualShare('');
       if(navigator.share){
         try{await navigator.share({title:'Osahitz · Egunero',text:content});return;}
@@ -226,10 +239,10 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         </div>
       </div>
       <ol className="eg-breakdown" aria-label={t('Probetako puntuak','Puntos por prueba')}>
-        {rounds.map((round,i)=><li key={round.eu}>
-          <span>{names[i]}</span>
-          <strong>{session.scores[i]}<small>/25</small></strong>
-          <div aria-hidden="true"><div style={{width:session.scores[i]*4+'%'}}/></div>
+        {names.map((name,i)=><li key={name}>
+          <span>{name}</span>
+          <strong>{session.scores[i]}<small>/{max}</small></strong>
+          <div aria-hidden="true"><div style={{width:session.scores[i]*100/max+'%'}}/></div>
           {session.skipped?.includes(i)&&<small>{t('Saltatuta','Omitida')}</small>}
         </li>)}
       </ol>
@@ -240,16 +253,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       {notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
       {manualShare&&<textarea readOnly aria-label={t('Emaitza','Resultado')} className="w-full text-sm p-2" rows={4} value={manualShare} onFocus={e=>e.target.select()}/>}
       <Training onPracticeResult={onPracticeResult} key={date} daily lang={lang} corpus={corpus} session={session} excluded={excluded}/>
-      {session.recap&&<section className="eg-takeaway">
-        <h2>{session.scores[2]===0?t('Saiatu berriro · Kontsulta','Inténtalo de nuevo · Kontsulta'):t('Gaurko esaldia','La frase de hoy')}</h2>
-        <p lang="eu">{session.recap.prompt}</p>
-        <ConversationPractice lang={lang} prompt={session.recap.prompt} answer={session.recap.answer}/>
-        <details><summary>{t('Ikusi eredua','Ver respuesta modelo')}</summary>
-          <blockquote lang="eu">{session.recap.answer}</blockquote>
-          <BasqueAudio lang={lang} lines={[session.recap.prompt,session.recap.answer]}/>
-        </details>
-        {onPractice&&corpus.consultations?.length ? <button className="font-bold min-h-11" type="button" onClick={onPractice}>{t('Jarraitu Kontsultan','Practicar en Kontsulta')} →</button>:null}
-      </section>}
+      {session.recap&&<details className="eg-takeaway">
+        <summary>{session.version===1?'Gaurko esaldia':'Gaurko hieroglifoa'}</summary>
+        <p>{session.recap.prompt}</p>
+        <strong>{session.recap.answer}</strong>
+      </details>}
       {session.recap&&<VocabularyReview daily lang={lang} onDictionary={onDictionary}
         terms={session.recap.terms.map(({code,eu:term,es})=>{
           const entry=corpus.entries.find(e=>e.code===code&&e.lemma_eu===term&&e.status==='published'&&!['blocked','draft','archived'].includes(e.editorial_state));
@@ -257,7 +265,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
             inDictionary:!!entry,priority:session.recap?.missed?.includes(code)};
         })}/>}
       {onSoup&&<button type="button" className={secondary} onClick={onSoup}>{t('Letra-zopa','Sopa de letras')} →</button>}
-      <p className="text-sm text-[var(--text-secondary)]">{t('Bihar, beste lau proba.','Mañana, cuatro pruebas nuevas.')}</p>
+      <p className="text-sm text-[var(--text-secondary)]">{t('Bihar, beste bost proba.','Mañana, cinco pruebas nuevas.')}</p>
       <Collection lang={lang} stats={stats} compact/>
       {onLeague&&<SubmitDaily session={session} eu={eu} open={onLeague}/>}
       {onProgress&&<button type="button" className="font-bold min-h-11" onClick={onProgress}>{t('Nire astea ikusi','Ver mi semana')} →</button>}
@@ -311,13 +319,13 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       {rounds.map((round,i)=>{
         const Step=i<active?Check:round.icon;
         return <li key={round.eu} aria-current={i===active?'step':undefined} data-done={i<active}>
-          <Step size={18}/><span>{[t('Hitza','Palabra'),t('Gurutzea','Crucigrama'),'Kontsulta',t('Bikoteak','Parejas')][i]}</span>
-          {i<active&&<small>{session.scores[i]}/25</small>}
+          <Step size={18}/><span>{roundLabels()[i]}</span>
+          {i<active&&<small>{session.scores[i]}/20</small>}
         </li>;
       })}
     </ol>
     <section key={active} className={panel} data-testid={'egunero-round-'+active}>
-      <header className="flex items-center gap-3"><div className="game-mark" data-skill={['recall','recall','application','recognition'][active]}><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/4 · 25 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
+      <header className="flex items-center gap-3"><div className="game-mark" data-skill={['recall','recall','recall','recognition','recognition'][active]}><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/5 · 20 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
       {active===0&&<>
         <form onSubmit={submitGuess} className="eg-word">
@@ -351,7 +359,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       </>}
 
       {active===1&&<>
-        <p className="text-sm">{t('Idatzi irudietako hitzak hiztegiko forman.','Escribe las palabras como aparecen en el diccionario.')}</p>
+        <p className="text-sm">{t('Idatzi hiztegiko forma. Ukitu irudia handitzeko.','Escribe las palabras como aparecen en el diccionario.')}</p>
         <div className="grid justify-center mx-auto gap-0.5" style={{gridTemplateColumns:'repeat('+cross.cols+', minmax(0,clamp(20px,3dvh,28px)))'}} aria-label={t('Gurutzegrama','Crucigrama')}>
           {Array.from({length:cross.rows*cross.cols},(_,i)=>{
             const row=Math.floor(i/cross.cols),col=i%cross.cols;
@@ -385,8 +393,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           }else finish(scoreEguneroPartial(crossCount,cross.entries.length));
         }}>
           <div className="grid grid-cols-2 gap-3">{cross.entries.map(e=><div key={e.card.id} data-selected={!reviewing&&e===clue||undefined} className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-1 space-y-1">
+            <PuzzlePicture compact src={e.card.src} alt={e.card.es}/>
             <label className="block text-xs font-semibold text-center" htmlFor={reviewing?undefined:'cross-'+e.number+'-'+e.dir}>
-              <img src={e.card.src} alt={e.card.es} lang="es" className={neutralImage} width={96} height={96}/>{e.number} · {e.dir==='H'?t('Horizontala','Horizontal'):t('Bertikala','Vertical')} · {e.word.length} {t('letra','letras')}</label>
+              {e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {t('letra','letras')}</label>
             {reviewing?<p className="break-words text-sm font-bold" lang="eu">{e.card.eu} <span className="block font-normal" lang="es">{e.card.es}</span><span className="block text-xs">{session.crossword[e.card.id]?.toLocaleUpperCase('eu')===e.word?'✓ '+t('Zuzena','Correcta'):t('Zure erantzuna: ','Tu respuesta: ')+(session.crossword[e.card.id]||'—')}</span></p>:<input data-testid="egunero-cross-answer" id={'cross-'+e.number+'-'+e.dir} value={session.crossword[e.card.id]||''} inputMode={nativeKeyboard?'text':'none'} onFocus={()=>setClueId(e.card.id)} onClick={()=>setClueId(e.card.id)}
               onChange={ev=>editClue(e.card.id,()=>ev.target.value.normalize('NFC').toLocaleUpperCase('eu').replace(/[^\p{L}]/gu,'').slice(0,e.word.length))} maxLength={e.word.length} autoComplete="off" spellCheck={false} className="studio-input w-full min-h-11 px-2 text-base uppercase font-bold"/>}
           </div>)}</div>
@@ -400,34 +409,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
             <label className="flex items-center gap-2 min-h-11 text-xs"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
           </>}
         </form>
-        <p className="text-[10px] text-[var(--text-secondary)]">Health Icons · CC0 1.0</p>
+        <p className="text-[10px] text-[var(--text-secondary)]"><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · Osahitzek egokitutako irudiak</p>
       </>}
 
-      {active===2&&<>
-        <div className="rounded-xl bg-[var(--surface-subtle)] p-3 space-y-2">
-          <p className="font-bold" lang={lang}>{eu?challenge.question.title_eu:challenge.question.title_es}</p>
-          <p className="text-sm">{eu?challenge.question.context_eu:challenge.question.context_es}</p>
-          <p className="text-xs text-[var(--text-secondary)]">{t('Helburua: ','Objetivo: ')}{eu?challenge.question.objective_eu:challenge.question.objective_es}</p>
-          <BasqueAudio lang={lang} lines={challenge.question.turns.map(t=>t.text_eu)}/>
-          {challenge.question.turns.map(turn=><div key={turn.id} className="rounded-lg bg-[var(--surface-card)] p-2 text-sm"><p className="text-xs font-bold text-[var(--text-accent)]">{eu?turn.speaker_eu:turn.speaker_es}</p><p lang="eu">{turn.text_eu}</p></div>)}
-        </div>
-        <TurnTranslation lang={lang} turns={challenge.question.turns}/>
-        <p className="font-bold text-sm">{eu?challenge.question.prompt_eu:challenge.question.prompt_es}</p>
-        <fieldset className="space-y-2"><legend className="sr-only">{t('Aukeratu erantzuna','Selecciona una respuesta')}</legend>
-          {challenge.question.options.map(option=>{
-            const chosen=session.question===option;
-            const correct=reviewing&&challenge.question.answer===option;
-            return <label key={option} className={'flex items-center gap-2 rounded-xl border p-3 min-h-11 text-sm '+(correct?'border-[#15805E] bg-[var(--surface-accent-soft)]':chosen?'border-[#0D7A82] bg-[var(--surface-accent-soft)]':'border-[var(--border-subtle)]')}>
-              <input type="radio" name="egunero-question" checked={chosen} disabled={reviewing} onChange={()=>commit({...session,question:option})} className="accent-[#0D7A82] shrink-0"/><span lang="eu" className="min-w-0">{option}</span>{correct&&<Check size={18} className="shrink-0 text-[#15805E]"/>}
-            </label>;
-          })}
-        </fieldset>
-        {!reviewing&&<button type="button" className={primary+' w-full'} disabled={!challenge.question.options.includes(session.question||'')} onClick={()=>finish(session.question===challenge.question.answer?25:0)}>{t('Egiaztatu','Comprobar')}</button>}
-        {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3 space-y-2 text-sm"><p>{eu?challenge.question.explanation_eu:challenge.question.explanation_es}</p><a className="block underline text-xs break-words" href={challenge.question.sourceUrl} target="_blank" rel="noreferrer">{challenge.question.source}</a></div>}
-        {reviewing&&<ConversationPractice lang={lang} prompt={challenge.question.turns.at(-1)?.text_eu||challenge.question.prompt_eu}
-          answer={challenge.question.answer} translation={challenge.question.answer_es}/>}
-        <p className="text-xs text-[var(--text-secondary)]">{t('Hizkuntza-praktika da, ez erabaki klinikoen ebaluazioa.','Es práctica lingüística, no una evaluación de decisiones clínicas.')}</p>
-      </>}
+      {active===2&&<DailyRebus {...{challenge,session,commit,finish}}/>}
+      {active===4&&<DailySoup {...{challenge,session,commit,finish}}/>}
 
       {active===3&&<>
         <p className="text-sm">{reviewing?t('Berrikusi hitzak eta haien esanahia.','Comprueba cada palabra y su significado.'):t('Aukeratu irudi bat eta dagokion hitza.','Selecciona una imagen y su palabra correspondiente.')}</p>
@@ -457,8 +443,8 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       </>}
 
       {reviewing?<div ref={feedback} className="eg-feedback rounded-xl border border-[var(--border-accent)] bg-[var(--surface-accent-soft)] p-3 space-y-2">
-        <div className="flex items-center justify-between gap-2" role="status"><strong>{session.scores[active]===25?t('Bikain!','¡Excelente!'):t('Proba amaituta','Prueba finalizada')}</strong><span className="font-extrabold tabular-nums text-[var(--text-accent)]">+{session.scores[active]}/25</span></div>
-        <button type="button" data-testid="egunero-next" onClick={()=>{commit({...session,reviewing:false});setNotice('');}} className={primary+' w-full inline-flex justify-center items-center gap-2'}>{active===3?t('Emaitza ikusi','Ver resultado'):t('Hurrengo proba','Siguiente prueba')}<ArrowRight size={18}/></button>
+        <div className="flex items-center justify-between gap-2" role="status"><strong>{session.scores[active]===20?t('Bikain!','¡Excelente!'):t('Proba amaituta','Prueba finalizada')}</strong><span className="font-extrabold tabular-nums text-[var(--text-accent)]">+{session.scores[active]}/20</span></div>
+        <button type="button" data-testid="egunero-next" onClick={()=>{commit({...session,reviewing:false});setNotice('');}} className={primary+' w-full inline-flex justify-center items-center gap-2'}>{active===4?t('Emaitza ikusi','Ver resultado'):t('Hurrengo proba','Siguiente prueba')}<ArrowRight size={18}/></button>
       </div>:skipRequested?<div className="flex items-center justify-between gap-2 flex-wrap">
         <button type="button" className={secondary} onClick={()=>setSkipRequested(false)}>{t('Jokatzen jarraitu','Seguir jugando')}</button>
         <button type="button" className={primary} onClick={()=>finish(0,{skipped:[...(session.skipped||[]),active]})}>{t('Bai, saltatu (0 puntu)','Sí, omitir (0 puntos)')}</button>

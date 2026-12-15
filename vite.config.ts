@@ -8,6 +8,8 @@ import { defineConfig } from 'vite';
 const rootDir = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
+  // Public previews are for practice. Production always uses the real club API.
+  if(process.env.VERCEL_ENV==='preview')process.env.VITE_OSAHITZ_DEMO='true';
   return {
     plugins: [
       react(),

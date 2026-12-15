@@ -12,14 +12,14 @@ import {buildDemoCorpus} from '../src/data/demoCorpus';
 import {StudentDictionaryView} from '../src/components/StudentDictionaryView';
 
 const noop=()=>{};
-test('The daily challenge reads as an activity and carries the four original tiles in either language',()=>{
+test('The daily challenge reads as an activity and carries the four original tiles and five activities',()=>{
   const snapshot=readEguneroHistory('2026-12-14');
   for(const lang of ['eu','es'] as const){
     const html=render(createElement(EguneroHomeCard,{lang,snapshot,onStart:noop}));
     assert.match(html,lang==='eu'?/Eguneko erronka <span>Egunero<\/span>/:/Reto diario <span>Egunero<\/span>/);
     assert.match(html,lang==='eu'?/Astelehena, abenduak 14/:/lunes, 14 de diciembre/);
     assert.equal(html.match(/<b[ >]/g)?.length,4);
-    assert.equal(html.match(/<li /g)?.length,4);
+    assert.equal(html.match(/<li /g)?.length,5);
     assert.match(html,/heart-organ\.svg/);
     assert.doesNotMatch(html,/egunero\.webp/);
   }

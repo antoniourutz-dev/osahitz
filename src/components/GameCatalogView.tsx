@@ -175,7 +175,7 @@ export function GameCatalogView({
               {eu ? 'Eguneko erronka' : 'Reto diario'}
             </strong>
             <span className="block text-xs text-[#31545B]">
-              {onDaily?(eu?'4 proba · 2–3 min':'4 pruebas · 2–3 min'):eu ? 'Hitz Ezkutua · ~3 min' : 'Palabra oculta · ~3 min'}
+              {onDaily?(eu?'5 proba · 3–5 min':'5 pruebas · 3–5 min'):eu ? 'Hitz Ezkutua · ~3 min' : 'Palabra oculta · ~3 min'}
             </span>
           </span>
         </button>

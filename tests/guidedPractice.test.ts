@@ -43,7 +43,7 @@ test('Replay uses missed visual terms in demo, honours exclusions and never revi
   const corpus=buildDemoCorpus(), day='2026-12-14';
   const recap={prompt:'Kaixo',answer:'Bai',missed:['ONE','TWO','ONE'],terms:[
     {code:'ONE',eu:'begi',es:'ojo'},{code:'TWO',eu:'bihotz',es:'corazón'},{code:'THREE',eu:'hezur',es:'hueso'}]};
-  const saved=parseEguneroSession({...newEguneroSession(day,'abc'),scores:[0,0,0,0],recap},day);
+  const saved=parseEguneroSession({...newEguneroSession(day,'abc'),scores:[0,0,0,0,0],recap},day);
   assert.deepEqual(saved?.recap,recap);
   const plan:Training={path:'general',items:{}};
   const items=dailyReviewTerms(corpus,saved?.recap,plan,day,['ONE'],[]);

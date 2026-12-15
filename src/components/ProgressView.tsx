@@ -1,3 +1,4 @@
+import {isFinished} from '../storage/egunero';
 import {SectionHeading} from './ui/SectionHeading';
 import {Training,type PracticeResult} from './Training';
 import {Collection} from './EguneroRewards';
@@ -119,7 +120,7 @@ export function ProgressView({practiceCorpus,onPracticeResult,excluded,available
   },[srsStore,discoveredWords,availableDue,daily.date]);
   const weeklySummary=useMemo(()=>evaluateWeeklyGoal(dates,weeklyGoal.targetDays,daily.date),[dates,weeklyGoal.targetDays,daily.date]);
   const specialtyCollections=useMemo(()=>evaluateSpecialtyCollections(discoveredWords),[discoveredWords]);
-  const missions=useMemo(()=>evaluateLearningMissions({progress:daily.current?.scores.length===4?{...progress,dailyCompletedDate:daily.date}:progress,discoveredWords,reviewSummary,hasConsultations}),[progress,discoveredWords,reviewSummary,hasConsultations,daily]);
+  const missions=useMemo(()=>evaluateLearningMissions({progress:isFinished(daily.current)?{...progress,dailyCompletedDate:daily.date}:progress,discoveredWords,reviewSummary,hasConsultations}),[progress,discoveredWords,reviewSummary,hasConsultations,daily]);
   const telemetrySummary=useMemo(()=>telemetry?summarizeLearningTelemetry(telemetry):null,[telemetry]);
   const weekdayLabels=eu?['Al','As','Az','Og','Or','Lr','Ig']:['L','M','X','J','V','S','D'];
   const totalTrackedWords =

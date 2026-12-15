@@ -1,3 +1,4 @@
+import {isFinished} from '../storage/egunero';
 import {useEffect,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import {leagueSubmission} from '../data/league';
@@ -111,7 +112,7 @@ export function LeaguePanel({lang,result}:{lang:UILang;result:EguneroSession|nul
             <strong>{line.position}</strong><span>{line.alias??line.team}<small>{line.alias?line.team:'× '+line.members}</small></span><b>{line.score}</b>
           </li>)}</ol>
           {!board.available?<p>{t('Gaurko edizioa argitaratu gabe dago.','La edición de la liga aún no se ha publicado.')}</p>:board.submitted?
-            <p>{t('Gaurko emaitza jasota.','Resultado registrado hoy.')}</p>:result?.scores.length===4&&!result.reviewing?
+            <p>{t('Gaurko emaitza jasota.','Resultado registrado hoy.')}</p>:isFinished(result)&&!result.reviewing?
             <button className="eg-main" onClick={()=>act(async()=>{
               const points=await request<number>('submit',leagueSubmission(room,result));
               setNotice(t('Zerbitzariaren puntuazioa','Puntuación del servidor')+' · '+points+'/100');setRefresh(n=>n+1);
