@@ -54,16 +54,11 @@ export function imageRiddles(objects:ImageObject[],root:string):Riddle[]{
 }
 export async function fetchRiddles(signal:AbortSignal){
   const root=riddleRoot();
-  const local=async()=>{
-    const r=await fetch('/jeroglificos/manifest.json',{signal});
-    return parseRiddles(await r.json(),'/jeroglificos');
-  };
-  if(demo||root==='/jeroglificos')return local();
-  const [images,examples]=await Promise.all([
-    club<ImageObject[]>('riddles',{},signal).then(files=>imageRiddles(files,root)).catch(()=>[]),
-    local().catch(()=>[])
-  ]);
-  return mergeRiddles(images,examples);
+  if(demo||root==='/jeroglificos'){
+    const {default:examples}=await import('./jeroglificos.json');
+    return parseRiddles(examples,'/jeroglificos');
+  }
+  return club<Riddle[]>('riddles',{},signal);
 }
 
 export function mergeRiddles(images:Riddle[],examples:Riddle[]){

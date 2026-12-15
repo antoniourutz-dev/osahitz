@@ -1,3 +1,4 @@
+import {club} from '../data/clubApi';
 import {PuzzlePicture} from './PuzzlePicture';
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {ArrowRight,Check,Lightbulb,RotateCcw} from 'lucide-react';
@@ -138,32 +139,42 @@ function Rebus({card,terms,count,index,eu,next,onPractice}:Round&{card:Riddle;te
   const [outcome,finish]=useState<'correct'|'show'|null>(null);
 
   const [usedHint,markHint]=useState(false);
-  const check=(show=false)=>{
-    if(outcome)return;
-    const ok=!show&&[card.answer,...card.accepted??[]].some(w=>sameTerm(answer,w));
-    if(!show&&!ok){miss(true);attempt(true);return;}
-    finish(ok?'correct':'show');
-    const term=terms.find(t=>sameTerm(card.answer,t.lemma_eu)||sameTerm(card.answer,t.lemma_eu+'a'));
-    if(term)onPractice(term.code,ok,usedHint||seen);
+  const [solution,reveal]=useState(card);
+  const [busy,wait]=useState(false),[error,fail]=useState(false);
+  const check=async(show=false)=>{
+    if(outcome||busy)return;
+    fail(false);wait(true);
+    try{
+      const result=card.answer
+        ?{ok:!show&&[card.answer,...card.accepted??[]].some(w=>sameTerm(answer,w)),card}
+        :await club<{ok:boolean;card?:Riddle}>('solve',{id:card.id,guess:show?'':answer,show});
+      if(!show&&!result.ok){miss(true);attempt(true);return;}
+      const solved=result.card;
+      if(!solved)throw Error();
+      reveal(solved);
+      finish(result.ok?'correct':'show');
+      const term=terms.find(t=>sameTerm(solved.answer,t.lemma_eu)||sameTerm(solved.answer,t.lemma_eu+'a'));
+      if(term)onPractice(term.code,result.ok,usedHint||seen);
+    }catch{fail(true);}finally{wait(false);}
   };
   return <section className="q-panel riddle-panel">
     <PuzzlePicture src={card.image} alt={eu?card.alt_eu:card.alt_es}/>
     <div className="riddle-copy">
       <div className="q-kicker">{eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL'} <b>{index+1} / {count}</b></div>
-      {!outcome?<form onSubmit={e=>{e.preventDefault();check();}}>
+      {!outcome?<form aria-busy={busy} onSubmit={e=>{e.preventDefault();check();}}>
         <h2>{eu?'Zein hitz falta da?':'¿Qué palabra falta?'}</h2>
         <p>{eu?'Osatu esaldia irudiaren laguntzaz.':'Completa la frase en euskera con ayuda de la imagen.'}</p>
         <label>{eu?'Zure erantzuna':'Tu respuesta'}<input value={answer} autoComplete="off" autoCapitalize="none" maxLength={80}
           spellCheck={false} onChange={e=>{miss(false);set(e.target.value);}}/></label>
-        <div role="status">{wrong&&<p>{eu?'Saiatu berriro. Begiratu artikuluari ere.':'Prueba otra vez. Fíjate también en el artículo.'}</p>}
+        <div role="status">{error&&<p>Ezin izan da egiaztatu. Saiatu berriro.</p>}{busy&&<p>Egiaztatzen…</p>}{wrong&&<p>{eu?'Saiatu berriro. Begiratu artikuluari ere.':'Prueba otra vez. Fíjate también en el artículo.'}</p>}
           {hint&&<p className="riddle-clue">{eu?card.hint_eu:card.hint_es}</p>}</div>
-        <button className="q-primary" disabled={!answer.trim()}>{eu?'Egiaztatu':'Comprobar'} <ArrowRight size={17}/></button>
+        <button className="q-primary" disabled={busy||!answer.trim()}>{eu?'Egiaztatu':'Comprobar'} <ArrowRight size={17}/></button>
         <div className="q-links"><button type="button" className="q-link" onClick={()=>{markHint(true);help(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu':'Ocultar'):'Pista'}</button>
-        <button type="button" className="q-link" onClick={()=>check(true)}>{eu?'Ikusi erantzuna':'Ver solución'}</button></div>
+        <button type="button" className="q-link" disabled={busy} onClick={()=>check(true)}>{eu?'Ikusi erantzuna':'Ver solución'}</button></div>
       </form>:<div role="status">
         <p>{outcome==='correct'?(eu?'Bikain!':'¡Correcto!'):(eu?'Erantzuna':'Solución')}</p>
-        <h2 lang="eu">{card.answer} {card.meaning_es&&<small lang="es">· {card.meaning_es}</small>}</h2>
-        <p className="riddle-clue">{eu?card.explain_eu:card.explain_es}</p>
+        <h2 lang="eu">{solution.answer} {solution.meaning_es&&<small lang="es">· {solution.meaning_es}</small>}</h2>
+        <p className="riddle-clue">{eu?solution.explain_eu:solution.explain_es}</p>
         <Again eu={eu} next={next}/>
       </div>}
     </div>

@@ -6,11 +6,12 @@ import {SoupBoard} from './QuickGames';
 import {PuzzlePicture} from './PuzzlePicture';
 
 type PuzzleProps={
+  verify?:(kind:'hint'|'answer',value?:string)=>void;
   challenge:EguneroChallenge;session:EguneroSession;
   commit:(next:EguneroSession)=>void;finish:(score:number,patch?:Partial<EguneroSession>)=>void;
 };
 
-export function DailyRebus({challenge,session,commit,finish}:PuzzleProps){
+export function DailyRebus({challenge,session,commit,finish,verify}:PuzzleProps){
   const card=challenge.rebus;
   const {rebusHint,rebus,reviewing}=session;
   const value=session.rebusDraft||'';
@@ -25,6 +26,7 @@ export function DailyRebus({challenge,session,commit,finish}:PuzzleProps){
     </div>:<form onSubmit={e=>{
       e.preventDefault();
       if(!answer||duplicate)return;
+      if(verify){verify('answer',answer);return;}
       const guesses=[...rebus,answer];
       const patch={rebus:guesses,rebusDraft:undefined};
       const found=[card.answer,...card.accepted??[]].some(a=>answer===a.toLowerCase());
@@ -41,7 +43,7 @@ export function DailyRebus({challenge,session,commit,finish}:PuzzleProps){
       </div>
       {rebusHint&&<p className="riddle-clue">{card.hint_eu}</p>}
       <div className="q-links">
-        <button type="button" className="q-link" disabled={rebusHint} onClick={()=>commit({...session,rebusHint:true})}>
+        <button type="button" className="q-link" disabled={rebusHint} onClick={()=>verify?verify('hint'):commit({...session,rebusHint:true})}>
           <Lightbulb size={17}/>{rebusHint?'Pista erabilita':'Pista (−3)'}</button>
         <button className="q-primary" disabled={!answer||duplicate}>Egiaztatu <Check size={17}/></button>
       </div>

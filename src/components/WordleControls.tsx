@@ -5,7 +5,10 @@ import type { HitzEzkutuaBoard } from '../types/osasun';
 import { wordleFeedback, wordleKeyboardFeedback } from '../engines/newGames';
 
 interface Props {
-  board:HitzEzkutuaBoard;
+  board:HitzEzkutuaBoard & {
+    marks?:ReturnType<typeof wordleFeedback>[];
+    keyboard?:ReturnType<typeof wordleKeyboardFeedback>;
+  };
   eu:boolean;
   attempts:number;
   guesses:string[];
@@ -22,9 +25,10 @@ interface Props {
 // Both modes use the same keyboard and feedback. The parent owns scoring and persistence.
 export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard,inputRef,inputTestId,guess,setGuess,setNotice,children}:Props){
   const {statusLabel,statusStyle}=keyStyles(eu);
-  const keyboardFeedback=wordleKeyboardFeedback(board.word,guesses);
+  const keyboardFeedback=board.keyboard??wordleKeyboardFeedback(board.word,guesses);
+  const marksFor=(word:string,i:number)=>board.marks?.[i]??(board.word?wordleFeedback(board.word,word):[]);
   const typeLetter=(letter:string)=>{setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
-  const clues=knownLetters(board.length,guesses.map(guess=>({guess,marks:wordleFeedback(board.word,guess)})));
+  const clues=knownLetters(board.length,guesses.map((guess,i)=>({guess,marks:marksFor(guess,i)})));
   const starters=guesses.length?[]:openingWords(board);
   useEffect(()=>{
     if(!playing||nativeKeyboard)return;
@@ -48,7 +52,7 @@ export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard
     <div className="wordle-play-area">
     <div data-testid="wordle-grid" className="wordle-grid mx-auto grid" style={{gridTemplateColumns:'repeat('+board.length+', var(--wordle-cell))'}}>
       {Array.from({length:attempts},(_,r)=>{
-        const attempted=guesses[r],feedback=attempted?wordleFeedback(board.word,attempted):null;
+        const attempted=guesses[r],feedback=attempted?marksFor(attempted,r):null;
         const text=attempted||(r===guesses.length&&playing?guess:'');
         return Array.from({length:board.length},(_,c)=>{
           const mark=feedback?.[c];

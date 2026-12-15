@@ -17,6 +17,13 @@ export default defineConfig(() => {
     plugins: [
       react(),
       {
+        name:'server-only-examples',
+        enforce:'pre',
+        load(id){
+          if(process.env.VERCEL_ENV==='production'&&id.endsWith('/data/jeroglificos.json'))return '[]';
+        },
+      },
+      {
         name:'private-workshop',
         apply:'build',
         writeBundle(options,bundle){

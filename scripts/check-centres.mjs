@@ -86,4 +86,28 @@ user='6'.repeat(64);
 await join('Test6','ZAR123');
 assert.equal((await run('submit',miss)).score,0);
 console.log('OK: 15 centres, scoped key, global aliases, 6 players, 2 teams, 8 days, immutable daily score, images and cheers');
+
+await db.exec('reset role');
+await db.exec(readFileSync('integrations/centros/partidas.sql','utf8'));
+await db.exec('update osahitz.deployment set enforce=true;set role anon');
+for(const a of ['daily','riddles','submit','publish'])assert.equal((await run(a)).error,'upgrade');
+assert.equal((await run('receipt')).score,0);
+await assert.rejects(run('assets',{},'wrong'),/denied/);
+assert.equal((await run('assets')).private,true);
+user='7'.repeat(64);
+assert.equal(await run('vault'),null);
+await join('Test7','SAL123');
+const move=async(progress,revision,done=true)=>run('checkpoint',{challenge:'bost',date,revision,progress,done});
+let state={guesses:[],crossword:{},hint:true,rebus:[],rebusHint:false,pairs:{},soup:{},scores:[]};
+assert.equal((await move(state,0,false)).revision,1);
+assert.equal((await move(state,0)).error,'stale');
+assert.equal((await run('vault')).progress.hint,true);
+for(const [i,key] of ['guesses','crossword','rebus','pairs','soup'].entries()){
+  state=(await move({...state,[key]:clean[key]},i+1)).progress;
+}
+assert.deepEqual(state.scores,[17,20,20,20,20]);
+assert.equal((await run('receipt')).score,97);
+assert.equal((await move(state,6)).error,'stale');
+assert.equal((await run('vault')).score,97);
+console.log('OK: stale requests refused, hints persisted, all five server scores and immutable receipt.');
 await db.close();

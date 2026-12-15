@@ -8,9 +8,9 @@ import { freshCrossword, isServier, practiceVisualCards, visualCards, visualCard
 
 import {imageRiddles,mergeRiddles,miniSoup,parseRiddles,quickTerms,type ImageObject,type Riddle} from './quickGames';
 import {type Soup} from '../engines/dailySoup';
-import examples from '../../public/jeroglificos/manifest.json';
+import examples from './jeroglificos.json';
 
-export type EditionContext = {images?:ImageObject[];root?:string;recent?:{words:string[];rebus?:string}[]};
+export type EditionContext = {privateOnly?:boolean;images?:ImageObject[];root?:string;recent?:{words:string[];rebus?:string}[]};
 export interface EguneroChallenge {
   date: string;
   id: string;
@@ -22,7 +22,7 @@ export interface EguneroChallenge {
 }
 
 /** Daily, language-independent seed; existing publication and visual eligibility rules remain authoritative. */
-export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],root="",recent=[]}:EditionContext={}): EguneroChallenge {
+export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],privateOnly=false,root="",recent=[]}:EditionContext={}): EguneroChallenge {
   const date = madridDate();
   const seed = 'EGUNERO-v2:' + date;
   const config: GameConfig = {
@@ -32,7 +32,8 @@ export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],root=""
   };
   const wordle = generateNewGame(corpus, config).board;
   if(wordle.kind!=='hitz_ezkutua')throw Error('Missing daily word');
-  const deck=mergeRiddles(imageRiddles(images,root),parseRiddles(examples,'/jeroglificos'));
+  const custom=imageRiddles(images,root);
+  const deck=privateOnly?custom:mergeRiddles(custom,parseRiddles(examples,'/jeroglificos'));
   const history=recent.map(day=>day.rebus);
   const age=(id:string)=>history.includes(id)?history.indexOf(id):Infinity;
   // Shuffle ties, then choose the least recently seen puzzle. One frozen

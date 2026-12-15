@@ -66,6 +66,10 @@
     {
       "source": "/taller/:file",
       "destination": "/api/studio?file=:file"
+    },
+    {
+      "source": "/irudiak/:file",
+      "destination": "/api/irudia?file=:file"
     }
   ]
 }

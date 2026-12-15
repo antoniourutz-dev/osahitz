@@ -20,7 +20,8 @@ globalThis.fetch=async (url,options)=>{
   }
   assert.equal(identity,actor);
   if(action==='me')return Response.json(member);
-  if(action==='daily')return Response.json({rebus:{id:'001'}});
+  if(action==='vault')return Response.json({game:{id:'test',wordle:{word:'EZTUL'},crossword:{entries:[]},pairs:{words:[],images:[]},rebus:{id:'003',image:'/juegos/003__private.jpeg',answer:'private'}},revision:0,progress:null,score:null});
+  if(action==='receipt')return Response.json({error:'edition'});
   if(action==='board')return Response.json({people:[],teams:[]});
   throw Error('unapproved route');
 };
@@ -40,7 +41,11 @@ assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);
 assert.ok(!cookie.includes(identity));
 assert.deepEqual((await send('me',cookie.split(';')[0])).value,member);
 assert.deepEqual((await send('board',cookie.split(';')[0])).value.teams,[]);
-assert.equal((await send('daily',cookie.split(';')[0])).value.rebus.id,'001');
+const board=(await send('daily',cookie.split(';')[0])).value;
+assert.equal(board.rebus.image,'/irudiak/jeroglifiko-003.jpeg');
+assert.equal(board.rebus.answer,undefined);
+assert.equal((await send('submit',cookie.split(';')[0])).value.error,'edition');
+for(const a of ['vault','checkpoint','assets','deck','publish2'])assert.equal((await send(a,cookie)).statusCode,400);
 process.env.VERCEL_ENV='preview';
 assert.equal((await send('join')).statusCode,403);
 console.log('OK: cookie, session, same-origin, bounded operations, standings');

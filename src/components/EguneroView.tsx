@@ -23,6 +23,21 @@ import {
   type EguneroSession,
 } from '../storage/egunero';
 
+type VerifiedGame=EguneroChallenge & {revision:number;progress:EguneroSession};
+function restore(game:VerifiedGame,local:EguneroSession|null){
+  const progress=game.progress;
+  const stage=progress.scores.length;
+  const saved=local?.challengeId===game.id?local:null;
+  const compatible=saved?.scores.length===stage;
+  return {...newEguneroSession(game.date,game.id),...progress,
+    reviewing:stage>0&&(!compatible||!!saved?.reviewing),
+    ...(compatible&&stage===0&&saved.guesses.length===progress.guesses.length?{draft:saved.draft}:{}),
+    ...(compatible&&stage===1?{crossword:saved.crossword}:{}),
+    ...(compatible&&stage===2&&saved.rebus.length===progress.rebus.length?{rebusDraft:saved.rebusDraft}:{}),
+    ...(compatible&&stage===3?{pairs:saved.pairs}:{}),
+    ...(compatible&&stage===4?{soup:saved.soup}:{}),
+  };
+}
 const rounds = [
   { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: SpellCheck },
   { eu: 'Irudi-gurutzegrama', es: 'Crucigrama visual', icon: Grid3X3 },
@@ -60,6 +75,8 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   const [saving,setSaving]=useState(true);
   const [skipRequested,setSkipRequested]=useState(false);
   const [manualShare,setManualShare]=useState('');
+  const pending=useRef(false);
+  const [checking,setChecking]=useState(false);
   const [notice,setNotice]=useState('');
   const inputRef=useRef<HTMLInputElement>(null);
   const [clueId,setClueId]=useState<string>();
@@ -113,9 +130,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           if(isFinished(previous)){const result={...previous,reviewing:false};setSession(result);setSaving(saveEguneroSession(result));return;}
           setNotice(t('Gaurko edukia eguneratu da. Erronka berriro hasi behar da.','El contenido de hoy se ha actualizado. Hay que volver a empezar el reto.'));
         }
-        const current=compatible?previous:newEguneroSession(date,next.id);
+        const current=online?restore(next as VerifiedGame,previous):compatible?previous:newEguneroSession(date,next.id);
         setSession(current);
-        if(current&&!compatible)setSaving(saveEguneroSession(current));
+        if(current&&(!compatible||JSON.stringify(parseEguneroSession(current,date))!==JSON.stringify(previous)))setSaving(saveEguneroSession(current));
       }catch{
         if(!cancelled)setFailure(true);
       }
@@ -127,6 +144,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   useEffect(()=>{
     const sync=(event:StorageEvent)=>{
       if(event.key!==EGUNERO_KEY+date&&event.key!==null)return;
+      if(online){setRetry(n=>n+1);return;}
       const other=loadEguneroSession(date);
       if(other&&(!challenge||other.challengeId===challenge.id||isFinished(other))){
         setSession(other);setSelectedImage(null);
@@ -187,9 +205,32 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     if(reviewing)feedback.current?.scrollIntoView({block:'nearest'});
   },[reviewing,active]);
   const ready=Boolean(challenge&&session&&challenge.id===session.challengeId&&session.date===date);
+  const verify=async(kind:'answer'|'hint'|'skip',data?:unknown)=>{
+    if(!session||!challenge||pending.current||reviewing)return;
+    pending.current=true;setChecking(true);setNotice('');
+    try{
+      const updated=await club<VerifiedGame>('move',{challenge:challenge.id,stage:active,
+        revision:(challenge as VerifiedGame).revision,kind,data});
+      if(updated.date!==madridDate()){setDate(madridDate());return;}
+      const next=restore(updated,session);
+      setChallenge(updated);
+      setSelectedImage(null);setClueId(undefined);
+      commit(next);
+    }catch(error){
+      const reason=error instanceof Error?error.message:'';
+      if(reason==='stale'||reason==='expired'){
+        setChallenge(null);setRetry(n=>n+1);
+      }else setNotice(reason==='invalid'?'Egiaztatu erantzuna.':'Ezin izan da egiaztatu. Saiatu berriro.');
+    }finally{pending.current=false;setChecking(false);}
+  };
   const finish=(score:number,patch:Partial<EguneroSession>={})=>{
     if(!session||session.reviewing||session.scores.length>=EGUNERO_ROUNDS)return;
 
+    if(online){
+      const data=active===1?session.crossword:active===3?session.pairs:patch.soup??session.soup;
+      void verify(patch.skipped?'skip':'answer',data);
+      return;
+    }
     commit({...session,...patch,draft:undefined,scores:[...session.scores,score],reviewing:true});
     setNotice('');setSelectedImage(null);setClueId(undefined);
   };
@@ -198,6 +239,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     if(!challenge||!session||reviewing)return;
     if(!isWordleGuessAllowed(challenge.wordle,guess)){setNotice(t('Hitz hori ez dago hiztegian. Ez duzu saiakerarik galdu.','Esa palabra no está en el diccionario. No pierdes un intento.'));return;}
     if(session.guesses.includes(guess)){setNotice(t('Hitz hori erabili duzu dagoeneko.','Ya has utilizado esa palabra.'));return;}
+    if(online){void verify('answer',guess);return;}
     const guesses=[...session.guesses,guess];
     if(guess===challenge.wordle.word||guesses.length>=EGUNERO_ATTEMPTS){
       finish(scoreEguneroWordle(guesses,challenge.wordle.word,session.hint),{guesses});
@@ -323,14 +365,15 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         </li>;
       })}
     </ol>
-    <section key={active} className={panel} data-testid={'egunero-round-'+active}>
+    {checking&&<p role="status" className="text-sm text-center">Egiaztatzen…</p>}
+    <section key={active} aria-busy={checking} inert={checking} className={panel} data-testid={'egunero-round-'+active}>
       <header className="flex items-center gap-3"><div className="game-mark" data-skill={['recall','recall','recall','recognition','recognition'][active]}><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/5 · 20 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
       {active===0&&<>
         <form onSubmit={submitGuess} className="eg-word">
           <div className="eg-word-tools">
             <span>{t('5 letra','5 letras')} · {session.guesses.length}/{EGUNERO_ATTEMPTS} {t('saiakera','intentos')}</span>
-            {!reviewing&&!session.hint&&<button type="button" onClick={()=>commit({...session,hint:true})}>
+            {!reviewing&&!session.hint&&<button type="button" onClick={()=>online?void verify('hint'):commit({...session,hint:true})}>
               {t('Pista (−3 puntu)','Pista (−3 puntos)')}</button>}
           </div>
           {session.hint&&!reviewing&&<p lang="eu" className="text-sm rounded-xl bg-[var(--surface-accent-soft)] p-3">{challenge.wordle.clue.definition_eu}</p>}
@@ -411,7 +454,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         <p className="text-[10px] text-[var(--text-secondary)]"><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · Osahitzek egokitutako irudiak</p>
       </>}
 
-      {active===2&&<DailyRebus {...{challenge,session,commit,finish}}/>}
+      {active===2&&<DailyRebus verify={online?verify:undefined} {...{challenge,session,commit,finish}}/>}
       {active===4&&<DailySoup {...{challenge,session,commit,finish}}/>}
 
       {active===3&&<>

@@ -34,7 +34,7 @@ test('Unlimited mini games always have three reachable words on 36 cells',()=>{
 });
 
 test('Image puzzles keep accessible hints, valid flat filenames and accepted variants',()=>{
-  const raw=JSON.parse(readFileSync('public/jeroglificos/manifest.json','utf8'));
+  const raw=JSON.parse(readFileSync('src/data/jeroglificos.json','utf8'));
   const cards=parseRiddles(raw,'/jeroglificos');
   assert.equal(cards.length,raw.length);
   for(const card of cards)assert.ok(existsSync('public'+card.image));
