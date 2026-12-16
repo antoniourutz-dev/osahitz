@@ -1,3 +1,4 @@
+import { SERVIER_PATHOLOGY_ASSETS } from '../src/data/servierPathologyAssets';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -44,8 +45,8 @@ test('expanded catalogue has 181 distinct concepts; context excluded from games'
 
 test('Servier originals are hashed, licensed and variants of the same lexical code',()=>{
  const corpus=buildDemoCorpus(),original=visualCards(corpus),all=visualCards(corpus,'all'),servier=visualCards(corpus,'servier'),mixed=visualCards(corpus,'mixed');
- assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,10);assert.equal(SERVIER_DRIVE_STANDALONE.length,24);assert.equal(servier.length,44);assert.equal(all.length,original.length+44);assert.equal(mixed.length,original.length+24);
- assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+24);
+ assert.equal(SERVIER_ASSETS.length,10);assert.equal(SERVIER_DRIVE_ASSETS.length,10);assert.equal(SERVIER_DRIVE_STANDALONE.length,24);assert.equal(servier.length,51);assert.equal(all.length,original.length+51);assert.equal(mixed.length,original.length+31);
+ assert.equal(new Set(mixed.map(c=>c.code)).size,original.length+31);
  for(const a of [...SERVIER_ASSETS,...SERVIER_DRIVE_ASSETS]){
   const bytes=readFileSync('public'+a.src);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);
   assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
@@ -78,7 +79,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
  const all=visualCards(buildDemoCorpus(),'all'),ids=new Set<string>();
  for(let i=0;i<30;i++){
   const cards=selectVisualPracticeSource(all,'mixed','round-'+i);
-  assert.equal(cards.length,VISUAL_PILOT.length+24);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+24);
+  assert.equal(cards.length,VISUAL_PILOT.length+31);assert.equal(new Set(cards.map(c=>c.code)).size,VISUAL_PILOT.length+31);
   assert.deepEqual(cards,selectVisualPracticeSource(all,'mixed','round-'+i));
   ids.add(cards.find(c=>c.eu==='bihotz')!.id);
  }
@@ -104,7 +105,7 @@ test('visual recognition options are deterministic, relevant and never ambiguous
 
  test('IRUDITEGIA-012 independent Servier cards obey live corpus identity and contextual use',()=>{
  const demo=buildDemoCorpus(),all=visualCards(demo,'all'),mixed=visualCards(demo,'mixed');
- assert.equal(all.length,225);assert.equal(mixed.length,205);
+ assert.equal(all.length,232);assert.equal(mixed.length,212);
  for(const a of SERVIER_DRIVE_STANDALONE){
   const bytes=readFileSync('public'+a.src);assert.equal(bytes.length,a.bytes);assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),a.sha);assert.equal(createHash('sha256').update(bytes).digest('hex'),a.sha256);assert.equal(bytes.readUInt32BE(16),a.width);assert.equal(bytes.readUInt32BE(20),a.height);assert.equal(a.license,'CC BY 4.0');
   const entry={...demo.entries[0],code:a.code,lemma_eu:a.eu,meaning_es:a.es,definition_eu:'Testuingurua.',status:'published',editorial_state:'approved'};
@@ -155,4 +156,25 @@ test('IRUDITEGIA-015 annotated anatomical structures have stable identity and ex
  const humerus=mixed.find(c=>c.id==='servier:drive-humerus')!,tibia=mixed.find(c=>c.id==='servier:drive-tibia')!,bone=mixed.find(c=>c.code==='OS-C083')!;
  assert.ok(acceptsVisualAnswer(humerus,'besahezurra'));assert.ok(acceptsVisualAnswer(tibia,'tibia'));assert.ok(!acceptsVisualAnswer(tibia,'tibiaa'));assert.ok(visualCardsConflict(humerus,bone));assert.ok(!visualChoices(all,humerus,'marked').some(c=>c.code===bone.code));
  assert.equal(new Set(mixed.map(c=>c.code)).size,mixed.length);
+});
+
+test('IRUDITEGIA-016 pathology illustrations are contextual, attributable and exact live matches',()=>{
+ const demo=buildDemoCorpus(),mixed=visualCards(demo,'mixed');
+ assert.equal(SERVIER_PATHOLOGY_ASSETS.length,7);
+ for(const a of SERVIER_PATHOLOGY_ASSETS){
+  const b=readFileSync('public'+a.src);
+  assert.equal(b.length,a.bytes);assert.equal(createHash('sha256').update(b).digest('hex'),a.sha256);
+  assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),a.sha);
+  assert.equal(b.readUInt32BE(16),a.width);assert.equal(b.readUInt32BE(20),a.height);
+  assert.equal(a.license,'CC BY 4.0');assert.equal(a.practice,false);
+  assert.equal(mixed.filter(c=>c.code===a.code).length,1);
+  const entry={...demo.entries[0],code:a.code,lemma_eu:a.eu,meaning_es:a.es,status:'published',editorial_state:'approved'};
+  const live={...demo,sourceMode:'oposik' as const,entries:[entry]};
+  const cards=visualCards(live,'all');assert.equal(cards.length,1);assert.equal(cards[0].sourcePage,a.page);
+  assert.equal(practiceVisualCards(cards).length,0);
+  assert.equal(visualCards({...live,entries:[{...entry,meaning_es:'mismatch'}]},'all').length,0);
+  assert.equal(visualCards({...live,entries:[{...entry,status:'blocked'}]},'all').length,0);
+  assert.ok(visualCredits(cards).some(x=>x.includes('CC BY 4.0')));
+  assert.ok(!visualCredits(cards).some(x=>x.includes('rasterized')));
+ }
 });

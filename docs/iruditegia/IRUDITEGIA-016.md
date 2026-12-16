@@ -1,0 +1,7 @@
+# IRUDITEGIA-016 — musculoskeletal disorders and goal of 1,000 concepts
+
+Seven original Servier Medical Art PNGs downloaded from individual public pages; no modification. CC BY 4.0. Exact source page, direct URL, dimensions, hashes and lexical codes in servierPathologyAssets.ts. Reviewed visually against the source captions. Published Oposik exact code/lemma/meaning matches checked 2026-12-08; no change to lexical records or editorial statuses. All seven are dictionary/context only: source examples do not uniquely identify a diagnosis; osteoporosia, artrosia, artritis erreumatoidea and conminuta haustura also have outstanding editorial review. The generic fracture and sprain use radius fracture and ankle sprain as illustrative examples. Alternative zaintratu is accepted only with its published lexical identity.
+
+No exact Oposik entry was found for scoliosis, kyphosis, lordosis, herniated disc or tendinitis in the current lookup; these remain pending, as do general arthritis and closed fracture source selection.
+
+Goal: 1,000 distinct illustrated concepts, not raw image count. Frozen catalogue after 016: 212 distinct lexical concepts, 232 representations (181 Health Icons, 51 Servier); 788 concepts remain. Live figures depend on published exact identity. Variants and aliases do not increase the concept count. Expand in reviewed batches by clinical domain, prioritizing validated source links and contextual safety over raw quantity.
