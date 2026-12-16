@@ -12,9 +12,9 @@ globalThis.fetch=async (url,options)=>{
   const {secret,action,actor,payload}=JSON.parse(options.body);
   assert.equal(secret,'unit-test');
   if(action==='status')return Response.json({centres:15,ready:true});
-  if(action==='join'){
+  if(action==='enter'){
     assert.equal(payload.password,undefined);
-    assert.equal(payload.proof.length,64);
+    assert.equal(payload.proof,undefined);
     identity=actor;
     assert.equal(actor.length,64);
     assert.equal(payload.guard.length,64);
@@ -30,14 +30,14 @@ globalThis.fetch=async (url,options)=>{
 const send=async(action,cookie='',origin='https://test.invalid')=>{
   const headers={'content-type':'application/json',host:'test.invalid',origin,cookie};
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.value=JSON.parse(raw);}};
-  await serve({method:'POST',headers,body:{action,payload:{alias:'Iraia',code:'TST123',password:'test-password-only'}}},res);
+  await serve({method:'POST',headers,body:{action,payload:{alias:'Iraia',code:'TST123',proof:'a'.repeat(64),confirm:true}}},res);
   return res;
 };
 assert.equal((await send('me')).value,null);
 assert.equal((await send('board')).value.error,'session');
 assert.equal((await send('publish')).statusCode,400);
-assert.equal((await send('join','','https://other.invalid')).statusCode,403);
-const joined=await send('join');
+assert.equal((await send('enter','','https://other.invalid')).statusCode,403);
+const joined=await send('enter');
 const cookie=joined.headers['Set-Cookie'];
 assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);
 assert.ok(!cookie.includes(identity));
@@ -49,7 +49,7 @@ assert.equal(board.rebus.answer,undefined);
 assert.equal((await send('submit',cookie.split(';')[0])).value.error,'edition');
 for(const a of ['vault','checkpoint','assets','deck','publish2'])assert.equal((await send(a,cookie)).statusCode,400);
 process.env.VERCEL_ENV='preview';
-assert.equal((await send('join')).statusCode,403);
+assert.equal((await send('enter')).statusCode,403);
 console.log('OK: cookie, session, same-origin, bounded operations, standings');
 
 const {default:studio}=await import('../api/studio.mjs');

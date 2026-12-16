@@ -4,9 +4,9 @@ La portada, el catálogo y el diccionario están abiertos. Para jugar se necesit
 
 ## Sesión y puntuación
 
-Cada dispositivo tiene su propia cookie HttpOnly. Al registrarse se indica el código del centro, el apodo único y una contraseña de 10 a 128 caracteres. En otros dispositivos basta con el apodo y la contraseña. Las cuentas anteriores crean su contraseña desde la sesión original al pulsar el apodo. Antes de dejar un equipo compartido hay que cerrar la sesión desde el perfil.
+Cada dispositivo tiene su propia cookie HttpOnly. Para entrar desde cualquier equipo se usan el código del centro y el apodo. Si el apodo está libre, se pide confirmar el alta. Cualquier persona que conozca los dos datos puede usar ese perfil y jugar su reto. Solo Lumi necesita además una contraseña de 10 a 128 caracteres, que establece pulsando su apodo desde la sesión original. Antes de dejar un equipo compartido hay que cerrar la sesión desde el perfil.
 
-El progreso se carga al iniciar la aplicación. Los cambios se guardan por sección en la cuenta. Las jugadas verificadas se guardan por separado. Los borradores de práctica se mantienen en memoria. Aplica devices.sql después de partidas.sql y conserva la clave de la liga, que se usa al derivar las contraseñas.
+El progreso se carga al iniciar la aplicación. Los cambios se guardan por sección en la cuenta. Las jugadas verificadas se guardan por separado. Los borradores de práctica se mantienen en memoria. Aplica devices.sql después de partidas.sql y luego access.sql y conserva la clave de la liga, que se usa al derivar las contraseñas.
 
 Solo cuenta el primer resultado del reto de cada fecha en Madrid. El servidor construye la edición con datos publicados, la fija el primer día de uso y valida respuestas en la base. La edición siguiente se prepara al primer acceso al reto del nuevo día. La aplicación guarda los intentos y pistas en el servidor. Cada ronda se cierra antes de mostrar la solución. El jeroglífico del día se reserva y vuelve a la práctica libre al día siguiente. No se pueden evitar las ayudas de otras personas o el intercambio de capturas.
 

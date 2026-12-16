@@ -23,12 +23,12 @@ async function readMember():Promise<Member|null>{
   }
   return club<Member|null>('me');
 }
-export async function join(raw:string,nick:string,password?:string):Promise<Member>{
+export async function join(raw:string,nick:string,confirm=false,password?:FormDataEntryValue|null):Promise<Member>{
   const {code,alias}=normalizeJoin(raw,nick);
   if(demo){
     if(code!=='OZA000')throw Error('code');
     localStorage.setItem(localKey,JSON.stringify({alias,centre:'Salburua · Demo'}));
-  }else await club<Member>('join',{alias,code,password});
+  }else await club<Member>('enter',{alias,code,confirm,password});
   const profile=await readMember();
   if(!profile)throw Error('cookies');
   window.dispatchEvent(new Event('osahitz-profile'));

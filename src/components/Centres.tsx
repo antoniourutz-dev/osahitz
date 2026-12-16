@@ -11,6 +11,7 @@ import {SectionHeading} from './ui/SectionHeading';
 
 function message(error:unknown,eu:boolean){
   const messages:Record<string,[string,string]>={
+    setup:['Sakatu zure ezizena saioa irekita duzun gailuan eta sortu pasahitza.','Pulsa tu apodo en el dispositivo donde tienes la sesión abierta y crea la contraseña.'],
     credentials:['Ezizena edo pasahitza ez da zuzena.','Apodo o contraseña incorrectos.'],
     password:['Erabili 10 karaktere gutxienez.','Usa al menos 10 caracteres.'],
     mismatch:['Pasahitzak ez datoz bat.','Las contraseñas no coinciden.'],
@@ -32,7 +33,7 @@ type Nav=(target:AppSection)=>void;
 type Props={lang:UILang;section:AppSection;go:Nav;children:ReactNode};
 export function CentreGate({section,go,lang,children}:Props){
   const eu=lang==='eu';
-  const [login,toggle]=useState(!demo);
+  const [mode,choose]=useState<'enter'|'new'|'admin'>('enter');
   const [postcode,setPostcode]=useState('');
 
   const [player,setPlayer]=useState<Member|null>();
@@ -59,38 +60,32 @@ export function CentreGate({section,go,lang,children}:Props){
       const fields=new FormData(e.currentTarget);
       setPending(true);setProblem(null);
       try{
-        const alias=String(fields.get('alias')).trim(),password=String(fields.get('password'));
-        if(login){
-          await club('login',{alias,password});
-          if(!await me())throw Error('cookies');
-        }else{
-          if(!demo&&password!==fields.get('repeat'))throw Error('mismatch');
-          const profile=await join(postcode,alias,password);
-          if(demo){setPlayer(profile);return;}
-        }
+        const profile=await join(postcode,String(fields.get('alias')),mode==='new',mode==='admin'?fields.get('password'):undefined);
+        if(demo){setPlayer(profile);return;}
         restart();
-      }
-      catch(err){setProblem(err);}finally{setPending(false);}
+      }catch(err){
+        if(err instanceof Error&&(err.message==='new'||err.message==='admin'))choose(err.message);
+        else setProblem(err);
+      }finally{setPending(false);}
+    }} onChange={e=>{
+      if(e.target instanceof HTMLInputElement&&e.target.name!=='password')choose('enter');
+      setProblem(null);
     }}>
-      <h2>{login?'Hasi saioa':'Sortu kontua'}</h2>
-      {!demo&&<button type="button" className="q-link" onClick={()=>{toggle(!login);setProblem(null);}}>
-        {login?'Lehen aldia? Sortu kontua':'Baduzu kontua? Hasi saioa'}
-      </button>}
-      {login?<p>Beste gailu batean hasi bazara, erabili zure ezizena eta pasahitza. Pasahitzik ez baduzu, ukitu zure ezizena jatorrizko gailuan.</p>:<>
-      <p>{eu?'Zure ezizena eta zentroa sailkapenean agertuko dira. Nabigatzaile honetan gordeko dugu saioa.':'Tu apodo y tu centro serán visibles en la liga. Este navegador recordará tu sesión.'}</p>
+      <h2>Hasi saioa</h2>
       {demo&&<div className="demo-code">{eu?'Tokiko proba. Adibidea':'Prueba local. Ejemplo'} <b>OZA-000</b></div>}
       <label>{eu?'Zentroko kodea':'Código del centro'}
-        <input required name="centre" autoCapitalize="characters" maxLength={8} autoComplete="off" spellCheck={false} value={postcode}
+        <input disabled={pending} required name="centre" autoCapitalize="characters" maxLength={8} autoComplete="off" spellCheck={false} value={postcode}
           onChange={e=>{setPostcode(e.target.value.toUpperCase());setProblem(null);}} placeholder="ABC-000"/></label>
       <small>{eu?'Zure zentroko hiru letrak eta hiru zenbakiak.':'Las tres letras y las tres cifras que te ha dado tu centro.'}</small>
-      </>}
       <label>{eu?'Ezizena':'Apodo'}
-        <input required name="alias" minLength={2} maxLength={20} autoComplete="username" placeholder={eu?'Adibidez, Lur':'Por ejemplo, Lur'}/></label>
-      {!demo&&<PassFields login={login}/>}
-      {!login&&<><small>{eu?'Ezizen bakarra Osahitz osoan · 2–20 karaktere.':'Apodo único en todo Osahitz · 2–20 caracteres.'}</small>
-      <small>{eu?'Ez erabili benetako izenik edo pazienteen daturik.':'Evita nombres reales y datos de pacientes.'}</small></>}
+        <input disabled={pending} required name="alias" minLength={2} maxLength={20} autoComplete="username" placeholder={eu?'Adibidez, Lur':'Por ejemplo, Lur'}/></label>
+      {mode==='admin'&&<PassFields login/>}
+      {mode==='new'&&<div role="status">
+        <p>Ezizen hau libre dago. Kontua sortu nahi duzu?</p>
+        <small>Zure ezizena eta zentroa sailkapenean agertuko dira. Ez erabili benetako izenik edo pazienteen daturik.</small>
+      </div>}
       {!!problem&&<p role="alert">{message(problem,eu)}</p>}
-      <button className="q-primary" disabled={pending}>{pending?'…':eu?'Sartu':'Entrar'} <ArrowRight size={17}/></button>
+      <button className="q-primary" disabled={pending}>{pending?'…':mode==='new'?'Sortu kontua':'Sartu'} <ArrowRight size={17}/></button>
       <button type="button" className="q-link" onClick={()=>go('home')}>{eu?'Hasierara itzuli':'Volver a inicio'}</button>
     </form>
   </section>;
@@ -126,13 +121,14 @@ function PassFields({login=false}:{login?:boolean}){
 }
 function Access({player}:{player:Member}){
   const [busy,wait]=useState(false),[error,fail]=useState<unknown>();
+  const ready=!player.canEdit||player.hasPassword;
   return <form className="club-form" onSubmit={async e=>{
     e.preventDefault();if(busy)return;
     const fields=new FormData(e.currentTarget);
     wait(true);fail(null);
     try{
       await flush();
-      if(player.hasPassword){
+      if(ready){
         await club('logout');
       }else{
         const password=fields.get('password');
@@ -142,13 +138,13 @@ function Access({player}:{player:Member}){
       restart();
     }catch(err){fail(err);wait(false);}
   }}>
-    {player.hasPassword?<p>Beste gailu batean sartzeko, erabili zure ezizena eta pasahitza.</p>:<>
+    {ready?<p>Beste gailu batean sartzeko, erabili {player.canEdit?'zentroko kodea, ezizena eta pasahitza':'zentroko kodea eta ezizena'}.</p>:<>
       <h2>Erabili kontua edozein gailutan</h2>
       <p>Sortu pasahitza behin. Zure ezizena, zentroa eta puntuak mantenduko dituzu.</p>
       <PassFields/>
     </>}
     {!!error&&<p role="alert">{message(error,true)}</p>}
-    <button className={player.hasPassword?'q-link':'q-primary'} disabled={busy}>{busy?'…':player.hasPassword?'Itxi saioa gailu honetan':'Gorde pasahitza'}</button>
+    <button className={ready?'q-link':'q-primary'} disabled={busy}>{busy?'…':ready?'Itxi saioa gailu honetan':'Gorde pasahitza'}</button>
   </form>;
 }
 function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
