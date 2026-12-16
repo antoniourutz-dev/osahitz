@@ -4,7 +4,9 @@ La portada, el catálogo y el diccionario están abiertos. Para jugar se necesit
 
 ## Sesión y puntuación
 
-La sesión usa una cookie HttpOnly de primera parte con una clave aleatoria de 256 bits y duración renovable de un año. La base guarda la huella de la clave. En un equipo compartido hay que usar perfiles de navegador independientes. Borrar los datos del sitio o cambiar de dispositivo corta el acceso a la sesión. El apodo y el código común no permiten apropiarse de una cuenta. El historial de aprendizaje y repaso se guarda en el navegador.
+Cada dispositivo tiene su propia cookie HttpOnly. Al registrarse se indica el código del centro, el apodo único y una contraseña de 10 a 128 caracteres. En otros dispositivos basta con el apodo y la contraseña. Las cuentas anteriores crean su contraseña desde la sesión original al pulsar el apodo. Antes de dejar un equipo compartido hay que cerrar la sesión desde el perfil.
+
+El progreso se carga al iniciar la aplicación. Los cambios se guardan por sección en la cuenta. Las jugadas verificadas se guardan por separado. Los borradores de práctica se mantienen en memoria. Aplica devices.sql después de partidas.sql y conserva la clave de la liga, que se usa al derivar las contraseñas.
 
 Solo cuenta el primer resultado del reto de cada fecha en Madrid. El servidor construye la edición con datos publicados, la fija el primer día de uso y valida respuestas en la base. La edición siguiente se prepara al primer acceso al reto del nuevo día. La aplicación guarda los intentos y pistas en el servidor. Cada ronda se cierra antes de mostrar la solución. El jeroglífico del día se reserva y vuelve a la práctica libre al día siguiente. No se pueden evitar las ayudas de otras personas o el intercambio de capturas.
 

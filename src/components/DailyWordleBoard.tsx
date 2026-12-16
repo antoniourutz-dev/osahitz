@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import {WordleControls} from './WordleControls';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { HitzEzkutuaBoard, UILang } from '../types/osasun';
@@ -20,11 +21,11 @@ export function restoreWordleSession(raw:unknown,board:HitzEzkutuaBoard):WordleS
   return {guesses,hint:r.hint===true,startedAt:typeof r.startedAt==='number'&&Number.isFinite(r.startedAt)?Math.min(Date.now(),Math.max(0,r.startedAt)):Date.now(),result:guesses.includes(board.word)?'won':guesses.length===6?'lost':'playing'};
 }
 function readSession(board:HitzEzkutuaBoard):WordleSession{
-  try{return restoreWordleSession(JSON.parse(localStorage.getItem(STORAGE+board.playDate)||'null'),board);}
+  try{return restoreWordleSession(JSON.parse(personal().getItem(STORAGE+board.playDate)||'null'),board);}
   catch{return emptyWordleSession();}
 }
 function history():{date:string;result:string}[]{
-  try{return Object.keys(localStorage).filter(k=>k.startsWith(STORAGE)).map(k=>({date:k.slice(STORAGE.length),result:JSON.parse(localStorage.getItem(k)||'{}')?.result})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['won','lost'].includes(x.result));}catch{return [];}
+  try{return Object.keys(personal()).filter(k=>k.startsWith(STORAGE)).map(k=>({date:k.slice(STORAGE.length),result:JSON.parse(personal().getItem(k)||'{}')?.result})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['won','lost'].includes(x.result));}catch{return [];}
 }
 interface Props{board:HitzEzkutuaBoard;lang:UILang;onSolved?:(metrics:SolvedMetrics)=>unknown;onRefresh?:()=>void}
 export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
@@ -46,11 +47,11 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
     // valid attempts and leave all historical dates untouched.
     try{
       const key=STORAGE+board.playDate;
-      const raw=localStorage.getItem(key);
+      const raw=personal().getItem(key);
       if(raw){
         const previous=JSON.parse(raw);
         const next=restoreWordleSession(previous,board);
-        if(JSON.stringify(previous)!==JSON.stringify(next))localStorage.setItem(key,JSON.stringify(next));
+        if(JSON.stringify(previous)!==JSON.stringify(next))personal().setItem(key,JSON.stringify(next));
         current.current=next;setSession(next);
       }
     }catch{setStorageOK(false);}
@@ -62,7 +63,7 @@ export function DailyWordleBoard({board,lang,onSolved,onRefresh}:Props){
   const persist=(next:WordleSession)=>{
     current.current=next;setSession(next);
     const marks=next.guesses.map((g)=>wordleFeedback(board.word,g));
-    try{localStorage.setItem(STORAGE+board.playDate,JSON.stringify({...next,marks}));setStorageOK(true);}catch{setStorageOK(false);}
+    try{personal().setItem(STORAGE+board.playDate,JSON.stringify({...next,marks}));setStorageOK(true);}catch{setStorageOK(false);}
   };
   const submit=(e:React.FormEvent)=>{
     e.preventDefault();

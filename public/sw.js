@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'osahitz-static-v3';
+const CACHE_VERSION = 'osahitz-static-v4';
 const CORE_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/brand/favicon.png', '/brand/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

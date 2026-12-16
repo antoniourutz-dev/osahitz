@@ -1,3 +1,4 @@
+import {personal} from './account';
 import type {
   GameInstance,
   MagazineIssue,
@@ -49,8 +50,8 @@ export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
 
 function safeRead<T>(key: string, fallback: T): T {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return fallback;
-    const raw = window.localStorage.getItem(key);
+    if (typeof window === 'undefined' || !personal()) return fallback;
+    const raw = personal().getItem(key);
     if (!raw) return fallback;
     return JSON.parse(raw) as T;
   } catch {
@@ -60,10 +61,10 @@ function safeRead<T>(key: string, fallback: T): T {
 
 function safeWrite(key: string, value: unknown): void {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === 'undefined' || !personal()) {
       throw new Error('Storage unavailable');
     }
-    window.localStorage.setItem(key, JSON.stringify(value));
+    personal().setItem(key, JSON.stringify(value));
   } catch (cause) {
     throw new Error('No se pudo guardar en este navegador. Comprueba el espacio disponible o exporta una copia JSON.', { cause });
   }

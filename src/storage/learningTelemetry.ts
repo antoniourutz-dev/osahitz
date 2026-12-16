@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import type { GameType } from '../types/osasun';
 import { getTodayIsoDate } from './playerProgress';
 
@@ -55,7 +56,7 @@ export function loadLearningTelemetry(
   todayIso = getTodayIsoDate()
 ): LearningTelemetryStore {
   try {
-    const source = storage || (typeof window !== 'undefined' ? window.localStorage : undefined);
+    const source = storage || (typeof window !== 'undefined' ? personal() : undefined);
     const raw = source?.getItem(LEARNING_TELEMETRY_KEY);
     if (!raw) return createEmptyTelemetry(nowMs, todayIso);
     const parsed = JSON.parse(raw) as Partial<LearningTelemetryStore>;
@@ -91,7 +92,7 @@ export function saveLearningTelemetry(
   storage?: Pick<Storage, 'setItem'>
 ): void {
   try {
-    const target = storage || (typeof window !== 'undefined' ? window.localStorage : undefined);
+    const target = storage || (typeof window !== 'undefined' ? personal() : undefined);
     target?.setItem(LEARNING_TELEMETRY_KEY, JSON.stringify(store));
   } catch {
     // Telemetry is strictly best-effort and must never interrupt gameplay.

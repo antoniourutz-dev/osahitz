@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import type { GameType, GameInstance, CorpusSnapshot } from '../types/osasun';
 import { gameDraftKey } from '../storage/gameDraftLight';
 import { getGameMeta, isAvailableGame } from '../i18n/translations';
@@ -19,7 +20,7 @@ export function quickGameCount(type:GameType, consultations?:CorpusSnapshot["con
 }
 export function dailyWordleStatus(date:string, storage?:Pick<Storage,'getItem'>):'new'|'playing'|'won'|'lost'{
   try {
-    const source=storage||(typeof window!=='undefined'?window.localStorage:undefined);
+    const source=storage||(typeof window!=='undefined'?personal():undefined);
     const raw=JSON.parse(source?.getItem('osahitz_wordle_v1:'+date)||'null');
     if(!raw||!Array.isArray(raw.guesses))return 'new';
     if(raw.result==='won'&&raw.guesses.length>0&&raw.guesses.length<=6)return 'won';
@@ -29,7 +30,7 @@ export function dailyWordleStatus(date:string, storage?:Pick<Storage,'getItem'>)
 }
 export function dailyWordleMarks(date:string, storage?:Pick<Storage,'getItem'>):Array<Array<'exact'|'present'|'absent'>>{
   try {
-    const source=storage||(typeof window!=='undefined'?window.localStorage:undefined);
+    const source=storage||(typeof window!=='undefined'?personal():undefined);
     const raw=JSON.parse(source?.getItem('osahitz_wordle_v1:'+date)||'null');
     if(!raw||!Array.isArray(raw.marks))return [];
     return raw.marks

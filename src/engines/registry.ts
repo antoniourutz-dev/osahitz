@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import { generateKorapilo, validateKorapilo, gradeKorapilo, korapiloEligible } from './korapiloEngine';
 import type {
   CorpusSnapshot,
@@ -273,7 +274,7 @@ export function generatePracticeGame(corpus:CorpusSnapshot,config:GameConfig):Ga
   const key='osahitz_crossword_words_v1';
   let recent:string[]=[];
   try{
-    const raw=JSON.parse(localStorage.getItem(key)||'[]');
+    const raw=JSON.parse(personal().getItem(key)||'[]');
     if(Array.isArray(raw))recent=raw.filter(w=>typeof w==='string'&&w.length<=30).slice(0,48);
   }catch{/* Device history is optional. */}
   let game:GameInstance|undefined;
@@ -290,7 +291,7 @@ export function generatePracticeGame(corpus:CorpusSnapshot,config:GameConfig):Ga
   game??=generateGame(corpus,config);
   if(game.board.kind==='gurutzegrama'){
     const words=game.board.entries.map(e=>e.word);
-    try{localStorage.setItem(key,JSON.stringify([...new Set([...words,...recent])].slice(0,48)));}catch{/* optional */}
+    try{personal().setItem(key,JSON.stringify([...new Set([...words,...recent])].slice(0,48)));}catch{/* optional */}
   }
   return game;
 }

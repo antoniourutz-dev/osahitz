@@ -13,6 +13,8 @@ globalThis.fetch=async (url,options)=>{
   assert.equal(secret,'unit-test');
   if(action==='status')return Response.json({centres:15,ready:true});
   if(action==='join'){
+    assert.equal(payload.password,undefined);
+    assert.equal(payload.proof.length,64);
     identity=actor;
     assert.equal(actor.length,64);
     assert.equal(payload.guard.length,64);
@@ -28,7 +30,7 @@ globalThis.fetch=async (url,options)=>{
 const send=async(action,cookie='',origin='https://test.invalid')=>{
   const headers={'content-type':'application/json',host:'test.invalid',origin,cookie};
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.value=JSON.parse(raw);}};
-  await serve({method:'POST',headers,body:{action,payload:{alias:'Iraia',code:'TST123'}}},res);
+  await serve({method:'POST',headers,body:{action,payload:{alias:'Iraia',code:'TST123',password:'test-password-only'}}},res);
   return res;
 };
 assert.equal((await send('me')).value,null);

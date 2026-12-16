@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import { madridDate } from '../data/activityRecords';
 
 export const EGUNERO_KEY = 'osahitz_egunero_v1:';
@@ -61,15 +62,15 @@ export function parseEguneroSession(raw: unknown, date: string): EguneroSession 
   };
 }
 export function loadEguneroSession(date = madridDate()): EguneroSession | null {
-  try{return parseEguneroSession(JSON.parse(localStorage.getItem(EGUNERO_KEY+date)||'null'),date);}catch{return null;}
+  try{return parseEguneroSession(JSON.parse(personal().getItem(EGUNERO_KEY+date)||'null'),date);}catch{return null;}
 }
 export function saveEguneroSession(session:EguneroSession): boolean {
-  try{localStorage.setItem(EGUNERO_KEY+session.date,JSON.stringify(session));return true;}catch{return false;}
+  try{personal().setItem(EGUNERO_KEY+session.date,JSON.stringify(session));return true;}catch{return false;}
 }
 export const totalEguneroScore = (s:EguneroSession) => s.scores.reduce((n,score)=>n+score,0);
 export function getEguneroStats(date = madridDate()): {streak:number;best:number;completed:number;dates:string[]} {
   try{
-    const finished = Object.keys(localStorage).filter(k=>k.startsWith(EGUNERO_KEY))
+    const finished = Object.keys(personal()).filter(k=>k.startsWith(EGUNERO_KEY))
       .map(k=>loadEguneroSession(k.slice(EGUNERO_KEY.length)))
       .filter((s):s is EguneroSession=>Boolean(s&&s.date<=date&&isFinished(s)));
     const days=new Set(finished.map(s=>s.date));

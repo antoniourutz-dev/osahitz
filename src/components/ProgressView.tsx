@@ -859,7 +859,7 @@ export function ProgressView({practiceCorpus,onPracticeResult,excluded,available
             </h2>
             <p className="text-xs text-[#51646F]">
               {eu
-                ? 'Konturik sortu gabe: deskargatu JSON fitxategi bat zure gailuz aldatzeko edo datuak babesteko.'
+                ? 'Zure aurrerapenaren babeskopia deskarga dezakezu.'
                 : 'Sin necesidad de crear cuenta: descarga un archivo JSON para conservar o mover tu progreso a otro dispositivo.'}
             </p>
           </div>

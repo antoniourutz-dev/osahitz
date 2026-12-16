@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 export interface GameDraft {
   gameId: string;
   answers: Record<string, string>;
@@ -43,7 +44,7 @@ export function pruneDraftsMap(
 function readAllDrafts(): Record<string, GameDraft> {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(DRAFTS_STORAGE_KEY);
+    const raw = personal().getItem(DRAFTS_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, GameDraft>) : {};
@@ -55,7 +56,7 @@ function readAllDrafts(): Record<string, GameDraft> {
 function writeAllDrafts(map: Record<string, GameDraft>): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(pruneDraftsMap(map)));
+    personal().setItem(DRAFTS_STORAGE_KEY, JSON.stringify(pruneDraftsMap(map)));
   } catch {
     throw new Error('No se pudo guardar la partida en curso. Comprueba el espacio y los permisos del navegador.');
   }
@@ -95,9 +96,9 @@ export function saveLastActivePlayGame<T>(game: T | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (!game) {
-      window.localStorage.removeItem(LAST_PLAY_GAME_KEY);
+      personal().removeItem(LAST_PLAY_GAME_KEY);
     } else {
-      window.localStorage.setItem(LAST_PLAY_GAME_KEY, JSON.stringify(game));
+      personal().setItem(LAST_PLAY_GAME_KEY, JSON.stringify(game));
     }
   } catch {
     throw new Error('No se pudo guardar la última partida en este navegador.');
@@ -107,7 +108,7 @@ export function saveLastActivePlayGame<T>(game: T | null): void {
 export function hasStoredLastPlayGame(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return Boolean(window.localStorage.getItem(LAST_PLAY_GAME_KEY));
+    return Boolean(personal().getItem(LAST_PLAY_GAME_KEY));
   } catch {
     return false;
   }

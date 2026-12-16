@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import {useMemo,useState} from 'react';
 import {dailySoup,matchSoup,type Soup,type SoupSource} from '../engines/dailySoup';
 
@@ -11,7 +12,7 @@ const storageKey='osahitz_soup_v1';
 function restore(day:string,board:Soup){
   const hits:Hits={};
   try{
-    const saved=JSON.parse(localStorage.getItem(storageKey)??'null');
+    const saved=JSON.parse(personal().getItem(storageKey)??'null');
     if(saved?.day===day)for(const word of board.words){
       const path=saved.hits?.[word];
       if(!Array.isArray(path))continue;
@@ -39,7 +40,7 @@ function Puzzle({day,board,eu}:{day:string;board:Soup;eu:boolean}){
     if(!match){setMiss(true);return;}
     const next={...hits,[match.word]:match.path};
     setHits(next);
-    try{localStorage.setItem(storageKey,JSON.stringify({day,hits:next}));}catch{/* Optional practice. */}
+    try{personal().setItem(storageKey,JSON.stringify({day,hits:next}));}catch{/* Optional practice. */}
   }
   return <details className="daily-soup rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3">
     <summary className="cursor-pointer font-bold">{t('Letra-zopa','Sopa de letras')} · {found}/{board.words.length}

@@ -1,3 +1,4 @@
+import {hydrate} from './storage/account';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -6,7 +7,14 @@ import './styles/experience.css';
 import './styles/osahitz.css';
 import './styles/centres.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+const root=createRoot(document.getElementById('root')!);
+const warning=document.createElement('div');
+warning.id='account-warning';warning.hidden=true;warning.setAttribute('role','alert');
+warning.textContent='Ezin izan da aurrerapena sinkronizatu. Egiaztatu konexioa.';
+document.body.prepend(warning);
+hydrate().then(()=>root.render(<App/>)).catch(()=>{
+  root.render(<main className="q-panel"><p>Ezin izan da kontua kargatu.</p><button className="q-primary" onClick={()=>location.reload()}>Saiatu berriro</button></main>);
+});
 
 if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

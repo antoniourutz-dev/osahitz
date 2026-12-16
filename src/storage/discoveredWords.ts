@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import type { CorpusSnapshot } from '../types/osasun';
 
 export interface DiscoveredWordRecord {
@@ -131,7 +132,7 @@ export function filterDiscoveredWords(
 export function loadDiscoveredWords(): DiscoveredWordRecord[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(DISCOVERED_WORDS_KEY);
+    const raw = personal().getItem(DISCOVERED_WORDS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -143,7 +144,7 @@ export function loadDiscoveredWords(): DiscoveredWordRecord[] {
 export function saveDiscoveredWords(words: DiscoveredWordRecord[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(DISCOVERED_WORDS_KEY, JSON.stringify(words));
+    personal().setItem(DISCOVERED_WORDS_KEY, JSON.stringify(words));
   } catch {
     throw new Error('No se pudo guardar el álbum de palabras en este navegador.');
   }

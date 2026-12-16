@@ -239,3 +239,8 @@
 @media screen and (max-width:360px) {
   .eg-road li,.round-path li,.eg-breakdown li>span {font-size:10px;letter-spacing:-.045em}
 }
+
+.league-view>.club-form {border:var(--os-line);border-radius:18px;background:var(--surface-card);padding:16px;gap:10px}
+.league-view>.club-form:not(:has(input)) {display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+.club-form input[type=password]{min-height:44px;font-size:16px}
+#account-warning {background:#fff1cf;color:#553b00;text-align:center;padding:10px}

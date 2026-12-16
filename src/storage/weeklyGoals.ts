@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import { getTodayIsoDate } from './playerProgress';
 import type { DiscoveredWordRecord } from './discoveredWords';
 import { BROAD_SPECIALTY_GROUPS, rootSpecialtyCode } from '../data/oposikAdapter';
@@ -26,7 +27,7 @@ const ALLOWED_TARGETS = new Set([2, 3, 5]);
 
 export function loadWeeklyGoal(storage?: Pick<Storage, 'getItem'>): WeeklyGoalConfig {
   try {
-    const source = storage || (typeof window !== 'undefined' ? window.localStorage : undefined);
+    const source = storage || (typeof window !== 'undefined' ? personal() : undefined);
     const raw = JSON.parse(source?.getItem(WEEKLY_GOAL_KEY) || 'null');
     const target = Number(raw?.targetDays);
     return { targetDays: ALLOWED_TARGETS.has(target) ? (target as 2 | 3 | 5) : 3 };
@@ -37,7 +38,7 @@ export function loadWeeklyGoal(storage?: Pick<Storage, 'getItem'>): WeeklyGoalCo
 
 export function saveWeeklyGoal(config: WeeklyGoalConfig, storage?: Pick<Storage, 'setItem'>): void {
   try {
-    const target = storage || (typeof window !== 'undefined' ? window.localStorage : undefined);
+    const target = storage || (typeof window !== 'undefined' ? personal() : undefined);
     target?.setItem(WEEKLY_GOAL_KEY, JSON.stringify({ targetDays: config.targetDays }));
   } catch {
     // Optional preference

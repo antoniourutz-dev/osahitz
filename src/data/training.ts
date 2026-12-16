@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import {filterEligibleEntries} from './oposikAdapter';
 import type {CorpusSnapshot,OsasunEntry} from '../types/osasun';
 import {addDaysIso} from '../storage/spacedRepetition';
@@ -18,7 +19,7 @@ export type Training={path:string;items:Record<string,{level:number;due:string;e
 export function loadTraining():Training{
   const fallback:Training={path:'general',items:{}};
   try{
-    const raw=JSON.parse(localStorage.getItem(key)||'null');
+    const raw=JSON.parse(personal().getItem(key)||'null');
     if(!raw?.items||typeof raw.items!=='object')return fallback;
     if(paths.some(p=>p.id===raw.path))fallback.path=raw.path;
     for(const [code,item] of Object.entries(raw.items) as [string,Training['items'][string]][]){
@@ -29,7 +30,7 @@ export function loadTraining():Training{
   return fallback;
 }
 export function saveTraining(plan:Training){
-  try{localStorage.setItem(key,JSON.stringify(plan));return true;}catch{return false;}
+  try{personal().setItem(key,JSON.stringify(plan));return true;}catch{return false;}
 }
 export function missedTerms(c:EguneroChallenge,s:EguneroSession){
   const codes:string[]=[];

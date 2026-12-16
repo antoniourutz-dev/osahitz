@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import { getTodayIsoDate } from './playerProgress';
 import type { DiscoveredWordRecord } from './discoveredWords';
 
@@ -26,7 +27,7 @@ export function addDaysIso(dateStr: string, days: number): string {
 export function loadSrsStore(): SrsStore {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(SRS_STORAGE_KEY);
+    const raw = personal().getItem(SRS_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -54,7 +55,7 @@ export function loadSrsStore(): SrsStore {
 export function saveSrsStore(store: SrsStore): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(SRS_STORAGE_KEY, JSON.stringify(store));
+    personal().setItem(SRS_STORAGE_KEY, JSON.stringify(store));
   } catch {
     // SRS state is additive; never disrupt core game progress if storage quota is tight.
   }

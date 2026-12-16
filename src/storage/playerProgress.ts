@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import { madridDate } from '../data/activityRecords';
 import { GAME_CATALOG } from '../i18n/translations';
 import type { DifficultyLevel, GameType, UILang } from '../types/osasun';
@@ -415,7 +416,7 @@ export function recordCompletedMarathon(
 export function loadPlayerProgress(): PlayerProgress {
   if (typeof window === 'undefined') return defaultPlayerProgress();
   try {
-    const raw = window.localStorage.getItem(PROGRESS_KEY);
+    const raw = personal().getItem(PROGRESS_KEY);
     if (!raw) return defaultPlayerProgress();
     const parsed = JSON.parse(raw) as Partial<PlayerProgress> & {soundEnabled?: boolean};
     // Drop the retired sound preference without resetting saved games.
@@ -443,7 +444,7 @@ export function loadPlayerProgress(): PlayerProgress {
 export function savePlayerProgress(progress: PlayerProgress): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    personal().setItem(PROGRESS_KEY, JSON.stringify(progress));
   } catch {
     throw new Error('No se pudo guardar el progreso en este navegador.');
   }

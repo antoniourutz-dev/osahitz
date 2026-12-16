@@ -1,3 +1,4 @@
+import {personal} from '../storage/account';
 import {lazy} from 'react';
 const Sheets=lazy(()=>import('./VisualPaper').then(m=>({default:m.Sheets})));
 const CrosswordPaper=lazy(()=>import('./VisualPaper').then(m=>({default:m.CrosswordPaper})));
@@ -212,13 +213,13 @@ function Crossword({cards,seed,eu,restart,reset}:{cards:VisualCard[];seed:string
  const [activeClue,setActiveClue]=useState('');
  const key='osahitz_crossword_recent_v1';
  const [recent]=useState<string[]>(()=>{
-   try{const data=JSON.parse(localStorage.getItem(key)||'[]');
+   try{const data=JSON.parse(personal().getItem(key)||'[]');
      return Array.isArray(data)?data.filter(w=>typeof w==='string').slice(0,20):[];}catch{return [];}
  });
  const board=useMemo(()=>freshCrossword(cards,seed,recent),[cards,seed,recent]);
  useEffect(()=>{
    if(!board)return;
-   try{localStorage.setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}
+   try{personal().setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}
  },[board,recent]);
  const canEdit=useStudio();
  const [answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);

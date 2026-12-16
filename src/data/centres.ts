@@ -5,7 +5,7 @@ import {leagueSubmission} from './league';
 import {loadEguneroSession,totalEguneroScore,type EguneroSession} from '../storage/egunero';
 import {madridDate} from './activityRecords';
 
-export type Member={canEdit?:boolean;alias:string;centre:string;today:string;score:number|null};
+export type Member={hasPassword?:boolean;canEdit?:boolean;alias:string;centre:string;today:string;score:number|null};
 export type Period='today'|'week'|'all';
 export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number};
 export type Standings={people:Row[];teams:Row[];from?:string;to?:string;cheers?:{alias:string;phrase:number;sent:string}[]};
@@ -23,12 +23,12 @@ async function readMember():Promise<Member|null>{
   }
   return club<Member|null>('me');
 }
-export async function join(raw:string,nick:string):Promise<Member>{
+export async function join(raw:string,nick:string,password?:string):Promise<Member>{
   const {code,alias}=normalizeJoin(raw,nick);
   if(demo){
     if(code!=='OZA000')throw Error('code');
     localStorage.setItem(localKey,JSON.stringify({alias,centre:'Salburua · Demo'}));
-  }else await club<Member>('join',{alias,code});
+  }else await club<Member>('join',{alias,code,password});
   const profile=await readMember();
   if(!profile)throw Error('cookies');
   window.dispatchEvent(new Event('osahitz-profile'));
