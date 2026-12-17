@@ -244,3 +244,16 @@
 .league-view>.club-form:not(:has(input)) {display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
 .club-form input[type=password]{min-height:44px;font-size:16px}
 #account-warning {background:#fff1cf;color:#553b00;text-align:center;padding:10px}
+
+.account-entry {min-height:100dvh;background:var(--surface-subtle);padding:clamp(12px,4vw,36px);display:grid;align-content:center;justify-items:center;gap:14px}
+.account-entry>header,.account-entry .centre-join {width:min(890px,100%);margin:0;min-width:0}
+.account-entry>header {display:flex;align-items:center;justify-content:space-between}
+.account-entry>header button {min-width:44px;min-height:44px;border-radius:12px;font-weight:700;color:var(--text-secondary)}
+.account-entry>header button[aria-pressed=true] {color:var(--os-lime);background:var(--os-ink)}
+.account-entry .club-form {align-content:center}
+@media (max-width:640px) {
+  .account-entry .centre-join {grid-template-columns:1fr;gap:0}
+  .account-entry .club-form {gap:10px;padding:18px}
+  .account-entry .club-intro {padding:16px}
+  .account-entry .club-intro h1 {font-size:21px}
+}

@@ -1156,7 +1156,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
 
-  const maxLetters = Math.max(6, Math.min(21, Math.floor(Number(config.wordCount) || 12)));
+  const maxLetters = 4;
   const rng = createSeededRng(config.seed);
 
   const validEntries = sortByDifficulty(
@@ -1176,18 +1176,19 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
   const slots: RoscoSlot[] = [];
   const usedCodes = new Set<string>();
 
-  for (const letter of BASQUE_ROSCO_ALPHABET) {
+  const unused = (entry:OsasunEntry) => !usedCodes.has(entry.code) && !slots.some(s=>s.answer===normalizeAnswer(entry.lemma_eu));
+  for (const letter of shuffleDeterministic(BASQUE_ROSCO_ALPHABET,rng)) {
     if (slots.length >= maxLetters) break;
 
     // Prefer "starts with letter", otherwise "contains letter" — NEVER force a letter with no candidate
     let match = validEntries.find(
-      (e) => !usedCodes.has(e.code) && normalizeAnswer(e.lemma_eu).startsWith(letter)
+      (e) => unused(e) && normalizeAnswer(e.lemma_eu).startsWith(letter)
     );
     let rule: 'starts' | 'contains' = 'starts';
 
     if (!match) {
       match = validEntries.find(
-        (e) => !usedCodes.has(e.code) && normalizeAnswer(e.lemma_eu).includes(letter)
+        (e) => unused(e) && normalizeAnswer(e.lemma_eu).includes(letter)
       );
       rule = 'contains';
     }
@@ -1207,7 +1208,7 @@ export function generateRoscoGame(corpus: CorpusSnapshot, config: GameConfig): G
     }
   }
 
-  if (slots.length < 5) {
+  if (slots.length !== maxLetters) {
     throw new Error('Ez dago nahikoa hitz egoki Osasun Erroska osatzeko. Zabaldu espezialitateak.');
   }
 

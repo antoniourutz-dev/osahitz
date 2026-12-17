@@ -5,7 +5,7 @@ process.env.OSAHITZ_CLUB_SECRET='unit-test';
 process.env.VITE_OPOSIK_SUPABASE_URL='https://mock.invalid';
 process.env.VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY='test';
 const {default:serve}=await import('../api/club.mjs');
-const member={alias:'Iraia',centre:'Centro ficticio',score:null};
+const member={hasPassword:true,alias:'Iraia',centre:'Centro ficticio',score:null};
 let identity;
 globalThis.fetch=async (url,options)=>{
   assert.equal(url,'https://mock.invalid/rest/v1/rpc/osahitz_club');
@@ -14,7 +14,8 @@ globalThis.fetch=async (url,options)=>{
   if(action==='status')return Response.json({centres:15,ready:true});
   if(action==='enter'){
     assert.equal(payload.password,undefined);
-    assert.equal(payload.proof,undefined);
+    assert.match(payload.proof,/^s2:[a-f0-9]{64}$/);
+    assert.equal(payload.legacyProof,undefined);
     identity=actor;
     assert.equal(actor.length,64);
     assert.equal(payload.guard.length,64);
@@ -27,16 +28,17 @@ globalThis.fetch=async (url,options)=>{
   if(action==='board')return Response.json({people:[],teams:[]});
   throw Error('unapproved route');
 };
-const send=async(action,cookie='',origin='https://test.invalid')=>{
+const send=async(action,cookie='',origin='https://test.invalid',password='Osahitz-test-123')=>{
   const headers={'content-type':'application/json',host:'test.invalid',origin,cookie};
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.value=JSON.parse(raw);}};
-  await serve({method:'POST',headers,body:{action,payload:{alias:'Iraia',code:'TST123',proof:'a'.repeat(64),confirm:true}}},res);
+  await serve({method:'POST',headers,body:{action,payload:{alias:'Iraia',code:'TST123',password,proof:'a'.repeat(64),legacyProof:'b'.repeat(64),confirm:true}}},res);
   return res;
 };
 assert.equal((await send('me')).value,null);
 assert.equal((await send('board')).value.error,'session');
 assert.equal((await send('publish')).statusCode,400);
 assert.equal((await send('enter','','https://other.invalid')).statusCode,403);
+assert.equal((await send('enter','',undefined,'bad')).value.error,'password');
 const joined=await send('enter');
 const cookie=joined.headers['Set-Cookie'];
 assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);

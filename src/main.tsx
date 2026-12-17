@@ -1,3 +1,4 @@
+import {me,demo} from './data/centres';
 import {hydrate} from './storage/account';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
@@ -12,7 +13,18 @@ const warning=document.createElement('div');
 warning.id='account-warning';warning.hidden=true;warning.setAttribute('role','alert');
 warning.textContent='Ezin izan da aurrerapena sinkronizatu. Egiaztatu konexioa.';
 document.body.prepend(warning);
-hydrate().then(()=>root.render(<App/>)).catch(()=>{
+async function boot(){
+  const member=await me();
+  if(!member||(!demo&&!member.hasPassword)){
+    const {AccountEntrance}=await import('./components/Centres');
+    root.render(<AccountEntrance member={member}/>);
+    return;
+  }
+  await hydrate(member);
+  root.render(<App/>);
+}
+root.render(<main role="status" className="q-panel">Osahitz · Saioa egiaztatzen…</main>);
+boot().catch(()=>{
   root.render(<main className="q-panel"><p>Ezin izan da kontua kargatu.</p><button className="q-primary" onClick={()=>location.reload()}>Saiatu berriro</button></main>);
 });
 
