@@ -3,8 +3,8 @@ import {flush,restart} from '../storage/account';
 import {useStudio} from './StudioAccess';
 import {isFinished} from '../storage/egunero';
 import {club} from '../data/clubApi';
-import {useEffect,useState,type ReactNode} from 'react';
-import {ArrowRight,Building2,Check,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
+import {useEffect,useId,useState,type ReactNode} from 'react';
+import {ArrowRight,Building2,Check,Eye,EyeOff,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
 import {demo,me,join,leaveDemo,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
 import {loadEguneroSession,type EguneroSession} from '../storage/egunero';
 import type {AppSection,UILang} from '../types/osasun';
@@ -14,7 +14,7 @@ function message(error:unknown,eu:boolean){
   const messages:Record<string,[string,string]>={
     setup:['Sortu pasahitza kontua ireki zenuen gailuan. Sarbidea galdu baduzu, jarri harremanetan zure zentroarekin.','Crea la contraseña desde la sesión original. Si la has perdido, contacta con tu centro.'],
     credentials:['Ezizena edo pasahitza ez da zuzena.','Apodo o contraseña incorrectos.'],
-    password:['Erabili 10 eta 128 karaktere artean.','Usa entre 10 y 128 caracteres.'],
+    password:['Erabili 6 eta 128 karaktere artean.','Usa entre 6 y 128 caracteres.'],
     mismatch:['Pasahitzak ez datoz bat.','Las contraseñas no coinciden.'],
     config:['Zentroen liga konfiguratu gabe dago.','Falta configurar la liga de centros.'],
     alias:['Erabili 2 eta 20 karaktere arteko ezizena.','Elige un apodo de 2 a 20 caracteres con letras, números, espacios o guiones.'],
@@ -78,7 +78,7 @@ function SignIn({eu}:{eu:boolean}){
     setProblem(null);
   }}>
     <h2 aria-live="polite">{mode==='new'?t('Sortu kontua','Crea tu cuenta'):t('Hasi saioa','Inicia sesión')}</h2>
-    {demo&&<div className="demo-code">{t('Proba lokala. Erabili probako datuak soilik.','Prueba local. Usa solo estos datos de prueba.')}<br/><b>OZA-000</b> · <b>Osahitz-demo</b></div>}
+    {demo&&<div className="demo-code">{t('Proba lokala. Erabili probako datuak soilik.','Prueba local. Usa solo estos datos de prueba.')}<br/><b>OZA-000</b> · <b>Osa123</b></div>}
     <label>{t('Zentroko kodea','Clave del centro')}
       <input disabled={pending} required name="centre" autoCapitalize="characters" maxLength={8} autoComplete="off" spellCheck={false} value={postcode}
         onChange={e=>setPostcode(e.target.value.toUpperCase())} placeholder="ABC-000"/></label>
@@ -129,10 +129,28 @@ export function SubmitDaily({session,eu,open}:{session:EguneroSession;eu:boolean
   </div>;
 }
 
+function PasswordInput({eu,login=false,repeat=false}:{eu:boolean;login?:boolean;repeat?:boolean}){
+  const [visible,show]=useState(false);
+  const id=useId();
+  const label=repeat?(eu?'Errepikatu pasahitza':'Repite la contraseña'):(eu?'Pasahitza':'Contraseña');
+  const toggle=visible?(eu?'Ezkutatu pasahitza':'Ocultar contraseña'):(eu?'Erakutsi pasahitza':'Mostrar contraseña');
+  const Icon=visible?EyeOff:Eye;
+  return <div className="club-password">
+    <label htmlFor={id}>{label}</label>
+    <div>
+      <input id={id} autoFocus={!repeat} required type={visible?'text':'password'} name={repeat?'repeat':'password'}
+        autoComplete={login?'current-password':'new-password'} autoCapitalize="none" autoCorrect="off"
+        spellCheck={false} minLength={6} maxLength={128}/>
+      <button type="button" aria-controls={id} aria-label={repeat?toggle+(eu?' (berrespena)':' (confirmación)'):toggle}
+        title={toggle} onClick={()=>show(v=>!v)}><Icon aria-hidden="true" size={20}/></button>
+    </div>
+  </div>;
+}
+
 function PassFields({login=false,eu}:{login?:boolean;eu:boolean}){
   return <>
-    <label>{eu?'Pasahitza':'Contraseña'}<input autoFocus required type="password" name="password" autoComplete={login?'current-password':'new-password'} minLength={10} maxLength={128}/></label>
-    {!login&&<><small>{eu?'10 karaktere gutxienez':'Mínimo 10 caracteres'}</small><label>{eu?'Errepikatu pasahitza':'Repite la contraseña'}<input required type="password" name="repeat" autoComplete="new-password" minLength={10} maxLength={128}/></label></>}
+    <PasswordInput eu={eu} login={login}/>
+    {!login&&<><small>{eu?'6 karaktere gutxienez':'Mínimo 6 caracteres'}</small><PasswordInput eu={eu} repeat/></>}
   </>;
 }
 function Access({player,eu}:{player:Member;eu:boolean}){

@@ -30,13 +30,13 @@ export async function join(raw:string,nick:string,confirm=false,password?:FormDa
   const {code,alias}=normalizeJoin(raw,nick);
   if(demo){
     if(code!=='OZA000')throw Error('code');
-    // Public previews allow only the displayed sample password. Never save a password here.
+    // Public previews allow the sample password and its previous value. Never save a password here.
     const demoAlias=localKey+':'+alias.toLowerCase();
     const previous=localStorage.getItem(demoAlias);
     if(!previous&&!confirm)throw Error('new');
     if(previous&&confirm)throw Error('taken');
     if(!password)throw Error('login');
-    if(password!=='Osahitz-demo')throw Error('credentials');
+    if(password!=='Osa123'&&password!=='Osahitz-demo')throw Error('credentials');
     localStorage.setItem(demoAlias,previous||alias);
     localStorage.setItem(localKey,JSON.stringify({alias:previous||alias,centre:'Salburua · Demo',hasPassword:true}));
   }else await club<Member>('enter',{alias,code,confirm,password});

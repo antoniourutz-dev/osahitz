@@ -22,6 +22,11 @@ globalThis.fetch=async (url,options)=>{
     return Response.json(member);
   }
   assert.equal(identity,actor);
+  if(action==='password'){
+    assert.equal(payload.password,undefined);
+    assert.match(payload.proof,/^s2:[a-f0-9]{64}$/);
+    return Response.json({saved:true});
+  }
   if(action==='me')return Response.json(member);
   if(action==='vault')return Response.json({game:{id:'test',wordle:{word:'EZTUL'},crossword:{entries:[]},pairs:{words:[],images:[]},rebus:{id:'003',image:'/juegos/003__private.jpeg',answer:'private'}},revision:0,progress:null,score:null});
   if(action==='receipt')return Response.json({error:'edition'});
@@ -38,11 +43,17 @@ assert.equal((await send('me')).value,null);
 assert.equal((await send('board')).value.error,'session');
 assert.equal((await send('publish')).statusCode,400);
 assert.equal((await send('enter','','https://other.invalid')).statusCode,403);
-assert.equal((await send('enter','',undefined,'bad')).value.error,'password');
+for(const invalid of ['12345','x'.repeat(129)]){
+  assert.equal((await send('enter','',undefined,invalid)).value.error,'password');
+}
+assert.ok((await send('enter','',undefined,'123456')).headers['Set-Cookie']);
+assert.ok((await send('enter','',undefined,'x'.repeat(128))).headers['Set-Cookie']);
 const joined=await send('enter');
 const cookie=joined.headers['Set-Cookie'];
 assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);
 assert.ok(!cookie.includes(identity));
+assert.equal((await send('password',cookie,undefined,'12345')).value.error,'password');
+assert.equal((await send('password',cookie,undefined,'123456')).value.saved,true);
 assert.deepEqual((await send('me',cookie.split(';')[0])).value,member);
 assert.deepEqual((await send('board',cookie.split(';')[0])).value.teams,[]);
 const board=(await send('daily',cookie.split(';')[0])).value;

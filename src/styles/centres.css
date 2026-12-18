@@ -257,3 +257,10 @@
   .account-entry .club-intro {padding:16px}
   .account-entry .club-intro h1 {font-size:21px}
 }
+
+.club-password {display:grid;min-width:0;gap:6px}
+.club-password>div {position:relative}
+.club-form .club-password input {padding-inline-end:50px}
+.club-password input::-ms-reveal {display:none}
+.club-password button {position:absolute;inset:0 2px 0 auto;width:46px;display:grid;place-items:center;cursor:pointer;color:var(--text-accent-strong);border-radius:12px}
+.club-password button:hover {background:var(--surface-accent-soft)}
