@@ -9,7 +9,10 @@ export type Member={hasPassword?:boolean;canEdit?:boolean;alias:string;centre:st
 export type Period='today'|'week'|'all';
 export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number};
 export type Standings={people:Row[];teams:Row[];from?:string;to?:string;cheers?:{alias:string;phrase:number;sent:string}[]};
-const localKey='osahitz-centres-demo-v3';
+const localKey='osahitz-centres-demo-v4';
+export function leaveDemo(){
+  if(demo)localStorage.removeItem(localKey);
+}
 let current:Promise<Member|null>|undefined;
 export function me():Promise<Member|null>{
   current??=readMember().finally(()=>{current=undefined;});
@@ -27,7 +30,15 @@ export async function join(raw:string,nick:string,confirm=false,password?:FormDa
   const {code,alias}=normalizeJoin(raw,nick);
   if(demo){
     if(code!=='OZA000')throw Error('code');
-    localStorage.setItem(localKey,JSON.stringify({alias,centre:'Salburua · Demo'}));
+    // Public previews allow the sample password and its previous value. Never save a password here.
+    const demoAlias=localKey+':'+alias.toLowerCase();
+    const previous=localStorage.getItem(demoAlias);
+    if(!previous&&!confirm)throw Error('new');
+    if(previous&&confirm)throw Error('taken');
+    if(!password)throw Error('login');
+    if(password!=='Osa123'&&password!=='Osahitz-demo')throw Error('credentials');
+    localStorage.setItem(demoAlias,previous||alias);
+    localStorage.setItem(localKey,JSON.stringify({alias:previous||alias,centre:'Salburua · Demo',hasPassword:true}));
   }else await club<Member>('enter',{alias,code,confirm,password});
   const profile=await readMember();
   if(!profile)throw Error('cookies');

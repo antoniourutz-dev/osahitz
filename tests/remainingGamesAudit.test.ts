@@ -82,3 +82,30 @@ test('connections distinguish visible lemmas, including entries with different c
     assert.equal(validateGame(game).valid, false);
   }
 });
+
+test('Four-word crosswords have exactly two entries per direction and four-letter wheels change with the seed',()=>{
+  const wheels=new Set<string>();
+  const build=(gameType:'osasun_roskoa'|'gurutzegrama',seed:string)=>generateGame(corpus,{
+    gameType,seed,title:'',selectedGroupIds:allGroupIds(),selectedSpecialtyCodes:[],
+    difficulty:'ertaina',clueLang:'eu',wordCount:gameType==='osasun_roskoa'?12:4,
+    includePhrases:false,excludedCodes:[],includedCodes:[],allowProvisionalSpecialties:true,
+  });
+  assert.ok(getGameMeta('gurutzegrama').countOptions.includes(4));
+  for(let n=0;n<40;n++){
+    const seed='FOUR-'+n;
+    const cross=build('gurutzegrama',seed);
+    assert.equal(cross.board.kind,'gurutzegrama');
+    assert.equal(cross.board.entries.length,4);
+    assert.equal(cross.board.entries.filter(e=>e.dir==='H').length,2);
+    assert.ok(validateGame(cross).valid);
+    const wheel=build('osasun_roskoa',seed);
+    assert.equal(wheel.board.kind,'osasun_roskoa');
+    assert.equal(wheel.board.slots.length,4);
+    assert.equal(new Set(wheel.board.slots.map(s=>s.answer)).size,4);
+    assert.equal(new Set(wheel.board.slots.map(s=>s.letter)).size,4);
+    assert.deepEqual(wheel.board,build('osasun_roskoa',seed).board);
+    assert.ok(validateGame(wheel).valid);
+    wheels.add(wheel.board.slots.map(s=>s.letter).join(''));
+  }
+  assert.ok(wheels.size>30);
+});

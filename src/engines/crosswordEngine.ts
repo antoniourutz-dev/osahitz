@@ -190,6 +190,7 @@ function constructCrossword(
               ? ['H']
               : [];
         for (const dir of dirs) {
+          if (target === 4 && placed.filter(entry => entry.dir === dir).length >= 2) continue;
           for (let i = 0; i < w.word.length; i++) {
             if (w.word[i] !== cell.letter) continue;
             const row = r - (dir === 'V' ? i : 0);

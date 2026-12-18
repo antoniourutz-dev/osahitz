@@ -300,9 +300,10 @@ export function PlayOnlineView({
           </div>
           {activePlayGame.gameType==='gurutzegrama'&&<fieldset className="space-y-2 min-w-0">
             <legend className="text-xs font-semibold text-[#51646F]">{lang==='eu'?'Hitz kopurua':'Número de palabras'}</legend>
-            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={lang==='eu'?'Hitz kopurua':'Número de palabras'}>
+            <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={lang==='eu'?'Hitz kopurua':'Número de palabras'}>
               {getGameMeta('gurutzegrama').countOptions.map(n=><button type="button" key={n} data-testid={'crossword-count-'+n} aria-pressed={draftWordCount===n} onClick={()=>setDraftWordCount(n)} className={'min-h-11 rounded-xl border text-sm font-bold tabular-nums cursor-pointer '+(draftWordCount===n?'border-[#0D7A82] bg-[#0D7A82] text-white':'border-[#D6DDE0] bg-white hover:bg-[#E6F5F6]')}>{n}</button>)}
             </div>
+            {draftWordCount===4&&<small>{lang==='eu'?'2 horizontal eta 2 bertikal':'2 horizontales y 2 verticales'}</small>}
           </fieldset>}
           <button type="button" data-testid="apply-play-options" onClick={()=>launchQuickPractice(activePlayGame.gameType,quickDifficulty,draftScope,activePlayGame.gameType==='gurutzegrama'?draftWordCount:undefined)} className="min-h-11 rounded-xl bg-[#0D7A82] text-white px-4 text-sm font-bold cursor-pointer">{lang==='eu'?'Aukera hauekin partida berria':'Nueva partida con estos ajustes'}</button>
           <p className="text-xs text-[#51646F]">{lang==='eu'?'Aldaketek partida berria sortuko dute.':'Aplicar estos ajustes crea una partida nueva.'}</p>

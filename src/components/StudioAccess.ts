@@ -1,5 +1,5 @@
 import {createContext,useContext,useEffect,useState} from 'react';
-import {me,type Member} from '../data/centres';
+import {me,demo,type Member} from '../data/centres';
 import type {AppSection} from '../types/osasun';
 
 const workshop:ReadonlySet<AppSection>=new Set(['generator','magazine','library','vocabulary','review','print']);
@@ -13,12 +13,16 @@ export function useClubProfile(){
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
     let sequence=0;
+    let alias:string|undefined;
     function disconnect(){sequence++;setOffline(true);}
     async function sync(){
       const id=++sequence;
       try{
         const profile=await me();
-        if(id===sequence){setPlayer(profile);setOffline(false);}
+        if(id===sequence){
+          if(!profile||(!demo&&!profile.hasPassword)||(alias&&alias!==profile.alias)){location.reload();return;}
+          alias=profile.alias;setPlayer(profile);setOffline(false);
+        }
       }catch{if(id===sequence)disconnect();}
     }
     const resume=()=>{if(document.visibilityState==='visible')void sync();};

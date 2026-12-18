@@ -41,11 +41,14 @@ export default async function handle(req,res){
     const session=(action==='enter')?randomBytes(32).toString('hex'):active;
     const actor=hash(session);
     delete payload.proof;
+    delete payload.legacyProof;
+    if(action==='enter'&&payload.confirm===true&&payload.password===undefined)return reply({error:'password'},400);
     if(action==='password'||(action==='enter'&&payload.password!==undefined)){
       const {password,alias}=payload;
-      if(typeof password!=='string'||password.length<10||password.length>128||typeof alias!=='string'||alias.length>40)return reply({error:'password'},400);
+      if(typeof password!=='string'||password.length<6||password.length>128||typeof alias!=='string'||alias.length>40)return reply({error:'password'},400);
       const salt=createHmac('sha256',secret).update('account:'+alias.normalize('NFKC').trim().replace(/ +/g,' ').toLowerCase()).digest();
-      payload.proof=(await derive(password,salt,32)).toString('hex');
+      payload.proof='s2:'+(await derive(password,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024})).toString('hex');
+      if(action==='enter'&&!payload.confirm)payload.legacyProof=(await derive(password,salt,32)).toString('hex');
       delete payload.password;
     }
     if(action==='enter'){
@@ -56,6 +59,7 @@ export default async function handle(req,res){
     const result=await rpc(action,actor,payload);
     if(action==='logout'&&result?.saved)res.setHeader('Set-Cookie',cookie+'=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax');
     if(action==='enter'&&result?.alias){
+      if(!result.hasPassword||!payload.proof)return reply({error:'upgrade'},409);
       res.setHeader('Set-Cookie',cookie+'='+session+'; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax');
     }
     reply(result);

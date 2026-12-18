@@ -298,7 +298,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     phase: 1,
     mood: 'letters',
     defaultCount: 10,
-    countOptions: [8, 10, 12, 15],
+    countOptions: [4, 8, 10, 12, 15],
     supportsPhrases: true,
     accentHex: '#0D7A82',
     softBgHex: '#E6F5F6',
@@ -496,16 +496,16 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
     number: '11',
     name_eu: 'Osasun Erroska',
     name_es: 'El Rosco',
-    tagline_eu: 'Biratu gurpila letroz letra eta osatu erroska osoa berdez!',
-    tagline_es: '¡Gira la rueda letra por letra y enciende todo el rosco en verde!',
+    tagline_eu: 'Lau letra ausaz, lau osasun-hitz. Asmatuko dituzu?',
+    tagline_es: 'Cuatro letras al azar. Adivina los cuatro términos sanitarios.',
     skill: 'recall',
     didacticGoal_eu: 'Indartu hiztegiaren berreskurapen azkarra hasierako letraren arabera.',
     didacticGoal_es: 'Entrena la recuperación ágil de vocabulario sanitario a partir de la inicial.',
-    estimatedMin: 5,
+    estimatedMin: 2,
     phase: 3,
     mood: 'speed',
-    defaultCount: 12,
-    countOptions: [8, 12, 16],
+    defaultCount: 4,
+    countOptions: [4],
     supportsPhrases: false,
     accentHex: '#DB2777',
     softBgHex: '#FCE7F3',
@@ -549,8 +549,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
 
 /** Temporarily withdrawn games remain readable in legacy files, but are never offered. */
 export const GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze(ALL_GAME_CATALOG
-  .filter(game => !['hitz_multzoak','osasun_espedientea','aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
-  .sort((a,b)=>a.id==='hitz_korapiloak'?1:b.id==='hitz_korapiloak'?-1:0)
+  .filter(game => !['hitz_korapiloak','hitzkodea','hitzeraikuntza','hitz_multzoak','osasun_espedientea','aditz_zirkuitua', 'hitzsudokua', 'hitzlabirintoa', 'hexahitz', 'osasunmetro', 'hitzizarrak'].includes(game.id))
   .map((game, index) => ({ ...game, number: String(index + 1).padStart(2, '0') })));
 /** Extra layouts remain available for the print studio, not the online carousel. */
 export const PRINT_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
