@@ -12,6 +12,7 @@ import {SectionHeading} from './ui/SectionHeading';
 
 function message(error:unknown,eu:boolean){
   const messages:Record<string,[string,string]>={
+    activationInvalid:['Behin-behineko kodea ez da zuzena edo iraungi egin da.','La clave temporal es incorrecta o ha caducado.'],
     setup:['Sortu pasahitza kontua ireki zenuen gailuan. Sarbidea galdu baduzu, jarri harremanetan zure zentroarekin.','Crea la contraseña desde la sesión original. Si la has perdido, contacta con tu centro.'],
     credentials:['Ezizena edo pasahitza ez da zuzena.','Apodo o contraseña incorrectos.'],
     password:['Pasahitzak 6 karaktere izan behar ditu.','La nueva contraseña debe tener 6 caracteres.'],
@@ -57,10 +58,34 @@ export function AccountEntrance({member}:{member:Member|null}){
 function SignIn({eu}:{eu:boolean}){
   const [mode,choose]=useState<'enter'|'new'|'login'>('login');
   const [postcode,setPostcode]=useState('');
+  // Keep the temporary code in memory only, never in cookies or local storage.
+  const [activation,setActivation]=useState<{alias:string;code:string}|null>(null);
   const [problem,setProblem]=useState<unknown>();
   const [pending,setPending]=useState(false);
   const t=(a:string,b:string)=>eu?a:b;
-  return <form className="club-form" onSubmit={async e=>{
+  if(activation)return <form key="change" className="club-form" onSubmit={async e=>{
+    e.preventDefault();if(pending)return;
+    const fields=new FormData(e.currentTarget);
+    setPending(true);setProblem(null);
+    try{
+      const password=fields.get('password');
+      if(password!==fields.get('repeat'))throw Error('mismatch');
+      await join('',activation.alias,false,password,activation.code);
+      setActivation(null);restart();
+    }catch(err){
+      if(err instanceof Error&&['activationInvalid','credentials','setup'].includes(err.message))setActivation(null);
+      setProblem(err);
+    }finally{setPending(false);}
+  }}>
+    <h2>{t('Sortu zure pasahitza','Crea tu contraseña personal')}</h2>
+    <p><strong>{activation.alias}</strong> · {t('Jarraitzeko, aukeratu 6 karaktereko pasahitz bat. Behin-behineko kodeak ez du berriro balioko.','Elige 6 caracteres para continuar. Al guardar, la clave temporal dejará de funcionar.')}</p>
+    <input type="hidden" name="alias" autoComplete="username" value={activation.alias}/>
+    <PassFields eu={eu}/>
+    {!!problem&&<p role="alert">{message(problem,eu)}</p>}
+    <button className="q-primary" disabled={pending}>{pending?'…':t('Gorde eta sartu','Guardar y entrar')}</button>
+    <button className="q-link" type="button" disabled={pending} onClick={()=>{setActivation(null);setProblem(null);}}>{t('Atzera','Volver')}</button>
+  </form>;
+  return <form key="signin" className="club-form" onSubmit={async e=>{
     e.preventDefault();if(pending)return;
     const fields=new FormData(e.currentTarget);
     setPending(true);setProblem(null);
@@ -70,7 +95,9 @@ function SignIn({eu}:{eu:boolean}){
       await join(mode==='login'?'':postcode,String(fields.get('alias')),mode==='new',password);
       restart();
     }catch(err){
-      if(err instanceof Error&&err.message==='new')choose('new');
+      if(err instanceof Error&&err.message==='changeRequired'&&mode==='login'){
+        setActivation({alias:String(fields.get('alias')),code:String(fields.get('password'))});
+      }else if(err instanceof Error&&err.message==='new')choose('new');
       else setProblem(err);
     }finally{setPending(false);}
   }} onChange={e=>{
@@ -87,6 +114,7 @@ function SignIn({eu}:{eu:boolean}){
         onChange={e=>setPostcode(e.target.value.toUpperCase())} placeholder="ABC-000"/></label>}
     <label key="alias">{t('Ezizena','Apodo')}
       <input disabled={pending} required name="alias" minLength={2} maxLength={20} autoComplete="username" placeholder={t('Adibidez, Lur','Por ejemplo, Lur')}/></label>
+    {mode==='login'&&<small>{t('Behin-behineko kodea baduzu, idatzi pasahitzaren eremuan.','Si tienes una clave temporal, introdúcela en el campo de contraseña.')}</small>}
     {mode==='new'&&<small role="status">{t('Ezizena libre dago. Zure ezizena eta zentroa sailkapenean agertuko dira. Ez erabili pazienteen daturik.','Apodo disponible. Tu apodo y centro aparecerán en la clasificación. Evita datos de pacientes.')}</small>}
     {mode!=='enter'&&<PassFields key={mode} login={mode==='login'} eu={eu}/>}
     {!!problem&&<p role="alert">{message(problem,eu)}</p>}
