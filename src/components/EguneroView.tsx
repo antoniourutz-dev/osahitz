@@ -245,11 +245,17 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       session.scores.length===1?[challenge.rebus.image]:session.scores.length===2?challenge.pairs.images.map(c=>c.src):[];
     for(const src of sources){const img=new Image();img.fetchPriority='low';img.src=src;}
   },[challenge,session?.scores.length]);
-  const active=session ? session.scores.length-(session.reviewing?1:0) : 0;
+  const active=outcome?.index??(session ? session.scores.length-(session.reviewing?1:0) : 0);
   const complete=Boolean(session&&session.date===date&&isFinished(session)&&(!session.reviewing||failure));
-  const reviewing=Boolean(session?.reviewing&&challenge);
+  const reviewing=Boolean(outcome||(session?.reviewing&&challenge));
   useEffect(()=>{
     setSkipRequested(false);
+    if(outcome){
+      const feedback=document.querySelector<HTMLElement>('[data-testid="daily-feedback"]');
+      feedback?.focus({preventScroll:true});
+      feedback?.scrollIntoView({block:'nearest',behavior:'instant'});
+      return;
+    }
     // Bring the new step into view after the previous step's action disappears.
     heading.current?.focus({preventScroll:true});
     if(heading.current)window.scrollTo({top:0,behavior:'instant'});
@@ -347,6 +353,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   </header>;
   const saveIssue=!saving&&<p role="alert" className="text-sm text-[#B45309]">{t('Ezin izan da partida nabigatzaile honetan gorde.','No se pudo guardar la partida en este navegador.')}</p>;
 
+  let feedback=null;
   if(outcome){
     const {index,points,skipped,solution}=outcome;
     const mistakes=challenge&&session?corrections(challenge,session).filter(c=>c.round===index):[];
@@ -354,29 +361,27 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     const kind=skipped?'skip':!points?'miss':partial?'partial':'hit';
     const label=skipped?t('Proba saltatuta','Prueba omitida'):!points?t('Ez da zuzena','Respuesta incorrecta'):
       partial?t('Zati bat zuzen','Acierto parcial'):t('Asmatu duzu!','¡Has acertado!');
-    const items=index===1?2:index===3||index===4?3:0;
+    const showMistake=index===0||index===2;
     const Symbol=skipped?ArrowRight:!points?X:partial?Puzzle:Check;
-    return <div className="daily-pause" data-testid="daily-feedback" data-kind={kind}>
-      <section role="status" aria-atomic="true">
-        <Symbol aria-hidden="true" size={40}/>
-        <h1 ref={heading} tabIndex={-1}>{label}</h1>
-        {solution&&!mistakes.length&&<strong lang="eu">{solution}</strong>}
-        {mistakes.length>0&&<ul className="daily-errors">{mistakes.map((item,i)=><li key={i}>
+    feedback=<div className="daily-inline" tabIndex={-1} data-testid="daily-feedback" data-kind={kind}>
+      <div role="status" aria-atomic="true">
+        <div className="daily-verdict"><Symbol aria-hidden="true" size={19}/><b>{label}</b>
+          <span>{points} / 20 {t('puntu','puntos')}</span></div>
+        {index===0&&solution&&!mistakes.length&&<strong lang="eu">{solution}</strong>}
+        {showMistake&&mistakes.length>0&&<ul className="daily-errors">{mistakes.map((item,i)=><li key={i}>
           {item.clue&&<p>{item.clue}</p>}
           <span>{t('Zure erantzuna','Tu respuesta')} · {item.attempt}</span>
           <b>{t('Erantzun zuzena','Respuesta correcta')} · {item.answer}</b>
         </li>)}</ul>}
-        {!!items&&!skipped&&<strong>{Math.round(items*points/20)} / {items} {t('zuzen','correctas')}</strong>}
-        <p>{roundLabels()[index]} · <b>{points} / 20 {t('puntu','puntos')}</b></p>
+      </div>
         <button type="button" className="daily-continue" data-testid="daily-continue" disabled={checking} onClick={continueDaily}>
           {checking?'…':index===4?t('Sailkapena ikusi','Ver clasificación'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}
           <ArrowRight size={18}/>
         </button>
         {notice&&<p role="alert">{notice}</p>}
-      </section>
     </div>;
   }
-  if(complete&&session){
+  if(!outcome&&complete&&session){
     const score=totalEguneroScore(session),stats=getEguneroStats(date);
     const names=roundLabels(session),max=roundLimit(session);
     const {accuracy,speed}=timedScore(session.scores,session.elapsedSeconds);
@@ -469,6 +474,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     </section></div>;
   }
 
+  const puzzleSession=outcome?{...session,reviewing:true}:session;
   const Icon=rounds[active].icon;
   const cross=challenge.crossword;
   const incomplete=cross.entries.find(e=>session.crossword[e.card.id]?.length!==e.word.length);
@@ -514,8 +520,8 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         </li>;
       })}
     </ol>
-    {checking&&<p role="status" className="text-sm text-center">Egiaztatzen…</p>}
-    <section key={active} aria-busy={checking} inert={checking} className={panel} data-testid={'egunero-round-'+active}>
+    {checking&&!outcome&&<p role="status" className="text-sm text-center">Egiaztatzen…</p>}
+    <section key={active} aria-busy={checking} inert={checking&&!outcome} className={panel} data-testid={'egunero-round-'+active}>
       <header className="flex items-center gap-3"><div className="game-mark" data-skill={['recall','recall','recall','recognition','recognition'][active]}><Icon size={23}/></div><div className="min-w-0"><p className="text-xs font-bold text-[var(--text-secondary)]">{t('Proba','Prueba')} {active+1}/5 · 20 {t('puntu','puntos')}</p><h1 ref={heading} tabIndex={-1} className="font-display text-xl sm:text-2xl font-extrabold">{eu?rounds[active].eu:rounds[active].es}</h1></div></header>
 
       {active===0&&<>
@@ -538,7 +544,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
                 commit(latest,prev);
               }} setNotice={setNotice}/>
           </div>
-          {notice&&<p role="status" className="eg-word-notice">{notice}</p>}
+          {!outcome&&notice&&<p role="status" className="eg-word-notice">{notice}</p>}
           {!reviewing&&<details className="wordle-help text-xs">
             <summary>{t('Nola jokatu eta teklatua','Cómo jugar y teclado')}</summary>
             <p>{t('Asmatu bost letrako osasun-hitza bost saiakeratan.','Adivina el término sanitario de cinco letras en cinco intentos.')}</p>
@@ -546,7 +552,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
             <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
           </details>}
         </form>
-        {reviewing&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p></div>}
+        {reviewing&&!outcome&&<div className="rounded-xl bg-[var(--surface-accent-soft)] p-3"><p className="font-bold text-lg" lang="eu">{challenge.wordle.clue.original} · <span lang="es" className="font-normal text-sm">{challenge.wordle.clue.translation_es}</span></p><p lang="eu" className="text-sm mt-1">{challenge.wordle.clue.definition_eu}</p></div>}
       </>}
 
       {active===1&&<>
@@ -603,8 +609,8 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         <p className="text-[10px] text-[var(--text-secondary)]"><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · Osahitzek egokitutako irudiak</p>
       </>}
 
-      {active===2&&<DailyRebus verify={online?verify:undefined} {...{challenge,session,commit,finish}}/>}
-      {active===4&&<DailySoup {...{eu,challenge,session,commit,finish}}/>}
+      {active===2&&<DailyRebus verify={online?verify:undefined} {...{challenge,session:puzzleSession,commit,finish}}/>}
+      {active===4&&<DailySoup {...{eu,challenge,session:puzzleSession,commit,finish}}/>}
 
       {active===3&&<>
         <p className="text-sm">{reviewing?t('Berrikusi hitzak eta haien esanahia.','Comprueba cada palabra y su significado.'):t('Aukeratu irudi bat eta dagokion hitza.','Selecciona una imagen y su palabra correspondiente.')}</p>
@@ -632,11 +638,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         <p className="text-[10px] text-[var(--text-secondary)]">Health Icons · CC0 1.0</p>
       </>}
 
-      {skipRequested?<div className="flex items-center justify-between gap-2 flex-wrap">
+      {feedback??(skipRequested?<div className="flex items-center justify-between gap-2 flex-wrap">
         <button type="button" className={secondary} onClick={()=>setSkipRequested(false)}>{t('Jokatzen jarraitu','Seguir jugando')}</button>
         <button type="button" className={primary} onClick={()=>finish(0,{skipped:[...(session.skipped||[]),active]})}>{t('Bai, saltatu (0 puntu)','Sí, omitir (0 puntos)')}</button>
-      </div>:<button type="button" data-testid="egunero-skip" className="flex items-center justify-center gap-1.5 w-full min-h-11 text-xs font-bold text-[var(--text-secondary)] hover:underline" onClick={()=>setSkipRequested(true)}><X size={14}/>{t('Proba saltatu (0 puntu)','Omitir prueba (0 puntos)')}</button>}
-      {active!==0&&notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
+      </div>:<button type="button" data-testid="egunero-skip" className="flex items-center justify-center gap-1.5 w-full min-h-11 text-xs font-bold text-[var(--text-secondary)] hover:underline" onClick={()=>setSkipRequested(true)}><X size={14}/>{t('Proba saltatu (0 puntu)','Omitir prueba (0 puntos)')}</button>)}
+      {!outcome&&active!==0&&notice&&<p role="status" className="text-sm">{notice}</p>}{saveIssue}
     </section>
   </div>;
 }

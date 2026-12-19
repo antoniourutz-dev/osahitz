@@ -291,26 +291,24 @@
 .daily-review li[data-answer] {padding:12px;margin:6px 0;border-radius:12px;background:var(--surface-subtle);font-size:14px}
 .daily-review li[data-answer] strong {display:block;color:var(--text-accent)}
 
-.daily-pause {min-height:64svh;display:grid;place-items:center;--feedback:#dbfb92}
-.daily-pause[data-kind=miss] {--feedback:#ffb49a}
-.daily-pause[data-kind=partial] {--feedback:#ffd782}
-.daily-pause[data-kind=skip] {--feedback:#d5e7ee}
-.daily-pause section {background:#08383e;color:white;text-align:center;border-radius:24px;padding:28px 20px;display:grid;justify-items:center;gap:10px;width:min(100%,420px);box-shadow:var(--os-elevation);overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
-.daily-pause section>svg {background:var(--feedback);color:#08383e;padding:10px;height:58px;width:58px;border-radius:50%}
-.daily-pause h1 {font-size:clamp(23px,6vw,32px);font-weight:800;line-height:1.2}
-.daily-pause strong,.daily-pause b {color:var(--feedback);font-size:20px}
-.daily-errors {display:grid;gap:6px;width:100%;text-align:left}
-.daily-errors li {background:#ffffff12;padding:9px 12px;border-radius:12px;font-size:14px}
+.daily-inline {display:grid;gap:8px;outline:none;scroll-margin-block:12px;--verdict:#075e50;--wash:#e5f6ef}
+.daily-inline[data-kind=miss] {--verdict:#922d18;--wash:#fff0eb}
+.daily-inline[data-kind=partial] {--verdict:#784409;--wash:#fff4db}
+.daily-inline[data-kind=skip] {--verdict:#344e62;--wash:#ecf2f6}
+.daily-inline>[role=status] {color:var(--verdict);background:var(--wash);padding:10px 12px;border-radius:12px;overflow-wrap:anywhere}
+.daily-verdict {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
+.daily-verdict span {margin-inline-start:auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.daily-errors li {margin-top:5px;font-size:14px}
 .daily-errors span,.daily-errors b {display:block}
-.daily-errors span {color:#dae8e7}
-.daily-errors li b {font-size:15px;color:#dcfc8b}
+.club-time {font-size:14px;font-weight:600;white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+@media(max-width:480px){.club-time{display:block;text-align:right;font-size:13px}.club-personal .club-time{display:inline}.daily-verdict{font-size:14px}}
 .daily-continue {display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:#dcfc8b;color:#08383e;border-radius:14px;min-height:48px;width:100%;font-weight:750;padding:10px}
 .daily-continue:disabled {opacity:.7}
-@media (max-height:680px){.daily-pause section {padding:14px;gap:6px}.daily-pause section>svg {width:40px;height:40px;padding:6px}}
+
 [data-testid=egunero-board] .eg-mast [data-testid=practice-only] {color:#ddfb91;line-height:1.2}
 @media screen and (max-width:767px) {
-  .arcade-backdrop:has(:is([data-testid=egunero-board],.daily-pause)) {padding-bottom:env(safe-area-inset-bottom,0px);min-height:100dvh}
-  .arcade-backdrop:has(:is([data-testid=egunero-board],.daily-pause))>:is(.app-top-header,.phone-bottom-navigation,footer) {display:none}
+  .arcade-backdrop:has([data-testid=egunero-board]) {padding-bottom:env(safe-area-inset-bottom,0px);min-height:100dvh}
+  .arcade-backdrop:has([data-testid=egunero-board])>:is(.app-top-header,.phone-bottom-navigation,footer) {display:none}
   #main-content:has([data-testid=egunero-board]) {padding:max(2px,env(safe-area-inset-top)) 7px 0}
   #main-content [data-testid=egunero-board] {padding-bottom:0;gap:4px;grid-template-columns:auto minmax(0,1fr)}
   #main-content [data-testid=egunero-board] .daily-tools {justify-content:start}
@@ -382,4 +380,15 @@
     grid-template-rows:repeat(6,minmax(0,1fr));
   }
   #main-content .daily-soup .soup-grid button {min-width:0;min-height:0;width:100%;height:100%;aspect-ratio:auto}
+}
+
+/* Keep focus inside the existing rounded field edge. */
+#main-content :is(input:not([type=checkbox],[type=radio]),select,textarea):focus,
+:is(.club-form,.club-controls,.daily-rebus) :is(input,select):focus {
+  outline:none;
+  border-color:var(--focus-ring);
+  box-shadow:inset 0 0 0 1px var(--focus-ring);
+}
+@media (forced-colors:active){
+  #main-content :is(input,select,textarea):focus-visible {outline:2px solid Highlight;outline-offset:-3px}
 }
