@@ -22,20 +22,22 @@ test('learning categories contain each public game exactly once',()=>{
   assert.deepEqual(LEARNING_GROUPS[0].games.slice(0,2),['gurutzegrama','hitz_ezkutua']);
   for(const id of ids)assert.ok(getGameMeta(id).countOptions.includes(quickGameCount(id)),id);
 });
-test('home features daily challenge and crossword, not all games or an unavailable consultation',()=>{
+test('home features daily challenge and crossword, and the built-in stories without remote content',()=>{
   const html=renderToStaticMarkup(createElement(HomeView,props));
   assert.match(html,/data-testid="daily-start"/);
   assert.match(html,/data-testid="featured-gurutzegrama"/);
   assert.match(html,/data-testid="open-catalog"/);
-  assert.doesNotMatch(html,/featured-kontsulta|featured-hitz_loturak|player-passport/);
+  assert.match(html,/featured-kontsulta/);
+  assert.doesNotMatch(html,/featured-hitz_loturak|player-passport/);
+  assert.equal(quickGameCount('gurutzegrama'),4);
   const available=renderToStaticMarkup(createElement(HomeView,{...props,corpus:activityFixture()}));
   assert.match(available,/data-testid="featured-kontsulta"/);
 });
-test('catalog retains all games grouped and marks unpublished Kontsulta unavailable',()=>{
+test('catalog keeps built-in Kontsulta available when dictionary scenarios are missing',()=>{
   const html=renderToStaticMarkup(createElement(GameCatalogView,{lang:'es',corpus,onBack:noop,onStartPlay:noop,onSurprise:noop,onMarathon:noop}));
   for(const game of GAME_CATALOG)assert.match(html,new RegExp('data-testid="catalog-'+game.id+'"'));
-  assert.match(html,/Pendiente de contenido publicado/);
-  assert.match(html,/data-testid="catalog-kontsulta" disabled/);
+  assert.match(html,/36 situaciones/);
+  assert.doesNotMatch(html,/data-testid="catalog-kontsulta" disabled/);
 });
 test('daily status and resume do not reset a finished challenge or a regular saved draft',()=>{
   const date='2026-12-06';

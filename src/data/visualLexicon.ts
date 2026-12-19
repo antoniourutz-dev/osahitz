@@ -145,6 +145,8 @@ function construct(cards:VisualCard[],seed:string,target:number):Place[]{
   add(placed[0]);
   const remaining=unique.slice(1);
   while(placed.length<target){
+    const horizontal=placed.filter(p=>p.dir==='H').length;
+    const vertical=placed.length-horizontal;
     let best:Place|null=null,bestScore=-Infinity;
     for(const x of remaining){
       for(const [k,cell] of cells){
@@ -153,6 +155,7 @@ function construct(cards:VisualCard[],seed:string,target:number):Place[]{
           if(x.word[i]!==cell.letter)continue;
           for(const dir of ['H','V'] as const){
             if(cell.dirs.has(dir))continue;
+            if(target===4&&(dir==='H'?horizontal:vertical)>=2)continue;
             const p:Place={...x,row:r-(dir==='V'?i:0),col:c-(dir==='H'?i:0),dir};
             const before=at(p,-1),after=at(p,p.word.length);
             if(cells.has(key(before.r,before.c))||cells.has(key(after.r,after.c)))continue;
@@ -178,10 +181,10 @@ function construct(cards:VisualCard[],seed:string,target:number):Place[]{
   }
   return placed;
 }
-export function buildVisualCrossword(cards:readonly VisualCard[],seed:string,target=5):VisualCrossword|null{
+export function buildVisualCrossword(cards:readonly VisualCard[],seed:string,target=4):VisualCrossword|null{
   let best:Place[]=[];
   for(let n=0;n<16;n++){const result=construct([...cards],seed+':'+n,target);if(result.length>best.length)best=result;if(best.length>=target)break;}
-  if(best.length<Math.min(4,Math.max(2,target)))return null;
+  if(best.length<Math.min(4,Math.max(2,target)) || (target===5&&best.length!==5))return null;
   const minR=Math.min(...best.map(p=>p.row)),minC=Math.min(...best.map(p=>p.col));
   const entries=best.map(p=>({...p,row:p.row-minR,col:p.col-minC,number:0})).sort((a,b)=>a.row-b.row||a.col-b.col);
   let num=0,last='';for(const e of entries){const k=key(e.row,e.col);if(k!==last){num++;last=k;}e.number=num;}
@@ -204,7 +207,7 @@ export const newVisualSeed=()=>Date.now().toString(36)+'-'+Math.random().toStrin
 
 /** Recent words are ordered newest first. Relax the oldest exclusions only if
  * a small category cannot give us enough intersecting words. */
-export function freshCrossword(cards:readonly VisualCard[],seed:string,recent:string[],target=5){
+export function freshCrossword(cards:readonly VisualCard[],seed:string,recent:string[],target=4){
   const words=[...new Set(recent)];
   const eligible=cards.filter(c=>{const n=visualGridWord(c.eu).length;return n>=4&&n<=12;});
   let best:VisualCrossword|null=null;

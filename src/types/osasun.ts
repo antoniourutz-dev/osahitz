@@ -614,6 +614,7 @@ export interface OposikConnectionConfig {
 }
 
 export type AppSection =
+  | 'kontsulta'
   | 'word' | 'soup' | 'rebus' | 'league'
   | 'home'
   | 'daily'

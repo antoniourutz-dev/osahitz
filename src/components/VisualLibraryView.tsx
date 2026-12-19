@@ -50,6 +50,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const [source,setSource]=useState<VisualSource>(initialMode==='crossword'?'servier':'mixed');
  const [identifyMethod,setIdentifyMethod]=useState<IdentifyMethod>('write');
  const [seed,setSeed]=useState(newVisualSeed);
+ const [crosswordSize,setCrosswordSize]=useState(4);
  const [galleryPractice,setGalleryPractice]=useState<VisualCard[]>([]);
  const allCards=useMemo(()=>visualCards(corpus,'all'),[corpus]);
  // The offline sample vocabulary has its own entry codes. Only link to a real match.
@@ -130,7 +131,15 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    </div>}
    {mode==='identify'&&(pool.length?<Identify key={gameKey+':'+identifyMethod} method={identifyMethod} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
-   {mode==='crossword'&&<Crossword key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>}
+   {mode==='crossword'&&<>
+     <div role="group" aria-label={eu?'Hitz kopurua':'Número de palabras'} className="no-print flex gap-2 flex-wrap items-center">
+       {[4,5].map(n=><button type="button" key={n} aria-pressed={crosswordSize===n} className={crosswordSize===n?primary:secondary}
+         onClick={()=>{if(n!==crosswordSize){setCrosswordSize(n);setSeed(newVisualSeed());}}}>
+         {n} {eu?'hitz':'palabras'}</button>)}
+       {crosswordSize===4&&<span className="text-sm font-bold">{eu?'2 horizontalean · 2 bertikalean':'2 horizontales · 2 verticales'}</span>}
+     </div>
+     <Crossword key={gameKey+':'+crosswordSize} size={crosswordSize} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>
+   </>}
    {canEdit&&mode==='sheets'&&(pool.length?<Sheets key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    <p className="no-print text-xs leading-relaxed text-[#51646F]">{eu?'Irudiak:':'Imágenes:'} <a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons</a> · CC0 1.0. {allCards.some(isServier)&&<><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. </>}{allCards.some(isServierDrive)&&(eu?'SMART PowerPointetik bereizitako, rasterizatutako eta tamainaz egokitutako irudiak ere badira. ':'Incluye figuras aisladas, rasterizadas y redimensionadas de los PowerPoint SMART. ')}{allCards.some(isAnnotatedVisual)&&(eu?'OsaHitzek geziak eta inguruak gehitu ditu hautatutako irudi anatomikoetan. ':'OsaHitz ha añadido flechas y contornos a determinadas figuras anatómicas. ')}{eu?'Hitzak: OsaHitz. Hiztegia ikasteko irudiak dira, ez diagnostikoak egiteko edo prozedura klinikoak jarraitzeko.':'Vocabulario: OsaHitz. Ilustraciones para aprender vocabulario, no para realizar diagnósticos ni seguir procedimientos clínicos.'}</p>
  </div>;
@@ -208,7 +217,7 @@ export function CrosswordGrid({board,answers={},solution=false,print=false}:{boa
  const cells=crosswordCells(board,answers,solution);
  return <div className={print?'visual-print-grid':'board-scroll-region overflow-x-auto max-w-full'}><div className={'grid gap-px mx-auto w-fit '+(print?'visual-grid-paper':'')} style={{gridTemplateColumns:'repeat('+board.cols+', minmax(0, '+(print?'6.5mm':'28px')+'))'}}>{Array.from({length:board.rows*board.cols},(_,i)=>{const r=Math.floor(i/board.cols),c=i%board.cols,cell=cells.get(r+','+c);return <div key={i} className={'relative aspect-square flex items-center justify-center text-xs sm:text-sm font-bold '+(cell?'border border-[#51646F] '+(cell.conflict?'bg-[#FFF0ED]':'bg-white'):'bg-transparent')} aria-hidden={!cell}>{cell&&<>{cell.number&&<span className="absolute top-0 left-0.5 text-[8px] leading-none font-normal">{cell.number}</span>}<span>{cell.conflict?'!':cell.letter}</span></>}</div>})}</div></div>;
 }
-function Crossword({cards,seed,eu,restart,reset}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;reset:()=>void}){
+function Crossword({cards,seed,eu,restart,reset,size}:{size:number;cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;reset:()=>void}){
  const phone=usePhoneLayout();
  const [activeClue,setActiveClue]=useState('');
  const key='osahitz_crossword_recent_v1';
@@ -216,7 +225,7 @@ function Crossword({cards,seed,eu,restart,reset}:{cards:VisualCard[];seed:string
    try{const data=JSON.parse(personal().getItem(key)||'[]');
      return Array.isArray(data)?data.filter(w=>typeof w==='string').slice(0,20):[];}catch{return [];}
  });
- const board=useMemo(()=>freshCrossword(cards,seed,recent),[cards,seed,recent]);
+ const board=useMemo(()=>freshCrossword(cards,seed,recent,size),[cards,seed,recent,size]);
  useEffect(()=>{
    if(!board)return;
    try{personal().setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}

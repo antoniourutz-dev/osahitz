@@ -36,14 +36,10 @@ function message(error:unknown,eu:boolean){
 type Nav=(target:AppSection)=>void;
 type Props={lang:UILang;section:AppSection;go:Nav;children:ReactNode};
 export function AccountEntrance({member}:{member:Member|null}){
-  const [eu,setEu]=useState(true);
-  return <section className="account-entry" lang={eu?'eu':'es'}>
+  const eu=true;
+  return <section className="account-entry" lang="eu">
     <header>
       <span aria-label="Osahitz" role="img"><OsahitzLogo/></span>
-      <div role="group" aria-label="Hizkuntza / Idioma">
-        <button type="button" aria-pressed={eu} onClick={()=>setEu(true)}>EU</button>
-        <button type="button" aria-pressed={!eu} onClick={()=>setEu(false)}>ES</button>
-      </div>
     </header>
     <section className="centre-join">
       <div className="club-intro">

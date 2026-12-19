@@ -177,6 +177,8 @@ function constructCrossword(
       dir: 'H' | 'V';
       score: number;
     };
+    const horizontal = placed.filter(w => w.dir === 'H').length;
+    const vertical = placed.length - horizontal;
     let best: PlacementPick | null = null;
     for (const w of items) {
       if (used.has(w.word)) continue;
@@ -190,6 +192,8 @@ function constructCrossword(
               ? ['H']
               : [];
         for (const dir of dirs) {
+          // A connected four-word board can otherwise become a 1 + 3 comb.
+          if (target === 4 && (dir === 'H' ? horizontal : vertical) >= 2) continue;
           for (let i = 0; i < w.word.length; i++) {
             if (w.word[i] !== cell.letter) continue;
             const row = r - (dir === 'V' ? i : 0);
@@ -197,7 +201,9 @@ function constructCrossword(
             const overlaps = check(w.word, row, col, dir, true);
             if (overlaps < 1) continue;
             const proximity = Math.abs(row - size / 2) + Math.abs(col - size / 2);
-            const score = overlaps * 90 - proximity * 0.8 + random() * 12;
+            const compact = target === 4 ? Math.abs(row + (dir === 'V' ? w.word.length / 2 : 0) - size / 2)
+              + Math.abs(col + (dir === 'H' ? w.word.length / 2 : 0) - size / 2) : 0;
+            const score = overlaps * 90 - proximity * 0.8 + random() * 12 - compact * 2;
             if (!picked || score > picked.score) picked = { w, row, col, dir, score };
           }
         }
@@ -299,7 +305,7 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
     allowProvisionalSpecialties: config.allowProvisionalSpecialties,
   });
 
-  const target = Math.max(4, Math.min(18, Math.floor(Number(config.wordCount) || 10)));
+  const target = Math.max(4, Math.min(18, Math.floor(Number(config.wordCount) || 4)));
   const size =
     config.difficulty === 'oinarrizkoa' ? 17 : config.difficulty === 'aurreratua' ? 23 : 21;
 
@@ -326,7 +332,7 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
   const difficultyRank=(w:CrosswordCandidate)=>config.difficulty==='aurreratua'?-w.word.length:Math.abs(w.word.length-(config.difficulty==='oinarrizkoa'?6:8));
   let best:Trial|null=null;
   for (let attempt = 0; attempt < 24; attempt++) {
-    const ordered=attempt===0?candidates:shuffleDeterministic(candidates,rng).sort((a,b)=>difficultyRank(a)-difficultyRank(b));
+    const ordered=target===4&&attempt>3?shuffleDeterministic(candidates,rng):attempt===0?candidates:shuffleDeterministic(candidates,rng).sort((a,b)=>difficultyRank(a)-difficultyRank(b));
     const trial=constructCrossword(ordered.slice(0,Math.min(100,ordered.length)),target,size,rng);
     if(!best||trial.placed.length>best.placed.length||(trial.placed.length===best.placed.length&&quality(trial)>quality(best)))best=trial;
     if(best.placed.length===target&&attempt>=2)break;

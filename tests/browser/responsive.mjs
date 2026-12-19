@@ -178,10 +178,10 @@ async function testApp(page,label){
   await page.waitForFunction(()=>document.querySelector('#crossword-active-input')?.value==='A');
   assert.equal(await field.inputValue(),'A',label+' resume draft');
   await page.getByTestId('play-options-toggle').click();
-  assert.equal(await page.getByTestId('crossword-count-8').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByTestId('crossword-count-4').getAttribute('aria-pressed'),'true');
   await page.getByTestId('crossword-count-10').click();
   assert.equal(await page.getByTestId('crossword-count-10').getAttribute('aria-pressed'),'true');
-  assert.match(await page.getByTestId('crossword-active-count').innerText(),/8 palabras/);
+  assert.match(await page.getByTestId('crossword-active-count').innerText(),/4 palabras/);
   await page.getByTestId('apply-play-options').click();
   await page.getByTestId('crossword-active-count').filter({hasText:'10 palabras'}).waitFor();
   await checkPage(page,label+' ten-word crossword');
