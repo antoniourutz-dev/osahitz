@@ -455,7 +455,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       </>}
 
       {active===2&&<DailyRebus verify={online?verify:undefined} {...{challenge,session,commit,finish}}/>}
-      {active===4&&<DailySoup {...{challenge,session,commit,finish}}/>}
+      {active===4&&<DailySoup {...{eu,challenge,session,commit,finish}}/>}
 
       {active===3&&<>
         <p className="text-sm">{reviewing?t('Berrikusi hitzak eta haien esanahia.','Comprueba cada palabra y su significado.'):t('Aukeratu irudi bat eta dagokion hitza.','Selecciona una imagen y su palabra correspondiente.')}</p>

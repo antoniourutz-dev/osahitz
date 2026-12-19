@@ -1,6 +1,6 @@
 import {VocabularyReview} from './VocabularyReview';
 import {ConversationPractice,TurnTranslation} from './ConversationPractice';
-import {areas, topics, topicOf, initialFilters, matchingCards, type Filters} from '../data/kontsultaFilters';
+import {healthCentre, areas, topics, topicOf, initialFilters, matchingCards, type Filters} from '../data/kontsultaFilters';
 import { affectedCodes } from '../storage/reviewEvidence';
 import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout, useKeyboardOpen } from '../utils/deviceLayout';
@@ -631,6 +631,9 @@ function StandardGameBoard({
   };
 
   // Momentum bar ratio
+  // One grade per answer change, shared by the selector, summary and current card.
+  // Grading each card separately would scan the entire bank for every option.
+  const consultationResults=useMemo(()=>game.gameType==='kontsulta'?gradeGame(game,answers).itemResults:{},[game,answers]);
   const progressRatio = useMemo(() => getAnswerProgress(game, answers), [game, answers]);
 
   // Crossword helpers
@@ -727,7 +730,7 @@ function StandardGameBoard({
 
   const controls=(
           <div className="game-actions flex flex-wrap items-center gap-2" data-dock={phone?'bottom':'top'}>
-            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')))) && <button
+            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>consultationResults[c.id]==='correct'))) && <button
               type="button"
               data-action="check" onClick={handleCheck}
               className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
@@ -3206,11 +3209,13 @@ function StandardGameBoard({
               {values.sort((a,b)=>name(a).localeCompare(name(b),lang)).map(v=><option key={v} value={v} disabled={!count(v)}>{name(v)} ({count(v)})</option>)}
             </select></label>;
         };
-        const selected=Boolean(filters.area||filters.topic||filters.state);
+        const selected=Object.values(filters).some(Boolean);
+        const levels=[...new Set(board.cards.map(c=>c.level))];
+        const centreCount=board.cards.filter(c=>healthCentre(c.scenarioCode)).length;
         const index=consultationSummary?cards.length:cards.findIndex(c=>c.id===visibleId);
-        const correctCount=cards.filter(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')).length;
+        const correctCount=cards.filter(c=>consultationResults[c.id]==='correct').length;
         const answeredCount=cards.filter(c=>Boolean(answers[c.id])).length;
-        const status=(id:string)=>isSingleItemCorrect(game,id,answers[id]||'')?(lang==='eu'?'Zuzena':'Correcta'):answers[id]?(lang==='eu'?'Berrikusteko':'Por revisar'):(lang==='eu'?'Erantzun gabe':'Sin responder');
+        const status=(id:string)=>consultationResults[id]==='correct'?(lang==='eu'?'Zuzena':'Correcta'):answers[id]?(lang==='eu'?'Berrikusteko':'Por revisar'):(lang==='eu'?'Erantzun gabe':'Sin responder');
         const summaryLabel=lang==='eu'?'Laburpena':'Resumen';
         const navigate=(id:string)=>{
           setActiveTaskId(id);
@@ -3225,16 +3230,25 @@ function StandardGameBoard({
             <span aria-hidden="true" className="w-7 h-7 rounded-full bg-[#FEF3C7] border border-[#E5C77B] text-[#92400E] text-xs font-extrabold inline-flex items-center justify-center shrink-0">P</span>
           );
         return <div tabIndex={-1} className="consultation-workspace space-y-3">
+          {centreCount>0&&<div className="flex flex-wrap gap-2" role="group" aria-label={eu?'Ariketa bilduma':'Colección de ejercicios'}>
+            {['','centre'].map(value=><button type="button" key={value} aria-pressed={filters.collection===value}
+              onClick={()=>change({...initialFilters,collection:value})}
+              className={'min-h-11 rounded-xl border px-3 text-sm font-bold '+(filters.collection===value?'bg-[#095C63] text-white border-[#095C63]':'bg-white text-[#095C63] border-[#BCDDE0]')}>
+              {value?(eu?'Osasun-zentroko egunerokoa':'El día a día en el centro de salud'):(eu?'Ariketa guztiak':'Todos los ejercicios')} · {value?centreCount:board.cards.length}
+            </button>)}
+          </div>}
           <details className="rounded-xl border border-[#BCDDE0] bg-[#F4FAFA] px-3" data-testid="kontsulta-filters">
             <summary className="min-h-11 py-3 cursor-pointer text-sm font-bold text-[#095C63]">
               {eu?'Iragazkiak':'Filtros'} · {cards.length}/{board.cards.length}
               {filters.area&&' · '+(areas[filters.area]?.[eu?0:1]||filters.area)}
               {filters.topic&&' · '+topics[filters.topic][eu?0:1]}
+              {filters.level&&' · '+filters.level}
               {filters.state&&' · '+stateLabels[filters.state][eu?0:1]}
             </summary>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {field('area',eu?'Arloa':'Ámbito',areaCodes,areas)}
               {field('topic',eu?'Egoera mota':'Tipo de situación',topicCodes,topics)}
+              {levels.length>1&&field('level',eu?'Maila orientagarria':'Nivel orientativo',levels,{})}
               {field('state',eu?'Egoera':'Estado',Object.keys(stateLabels),stateLabels)}
             </div>
             <div className="flex flex-wrap justify-between gap-2 text-sm font-bold text-[#095C63]">
@@ -3271,17 +3285,17 @@ function StandardGameBoard({
             <div className="grid gap-2 sm:grid-cols-2">{cards.map((c,i)=><button type="button" key={c.id} onClick={()=>navigate(c.id)} className="text-left rounded-lg border border-[#DCE2E5] p-2 min-h-11 hover:border-[#0D7A82]"><strong>{i+1}. {lang==='eu'?c.title_eu:c.title_es}</strong><span className="block text-xs text-[#51646F]">{status(c.id)}</span></button>)}</div>
           </section>:cards.filter(c=>c.id===visibleId).map(card=>{
           const idx=index;
-          const correct=isSingleItemCorrect(game,card.id,answers[card.id]||'');
+          const correct=consultationResults[card.id]==='correct';
           return <section key={card.id} data-testid="kontsulta-card" className={'rounded-2xl border-2 bg-white p-4 sm:p-5 space-y-3 '+(correct?'border-[#15805E]':'border-[#DCE2E5]')}>
             <header className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#0D7A82]">{idx+1}/{cards.length} · {lang==='eu'?'Komunikazio-egoera':'Situación comunicativa'}</p>
+                <p className="text-xs font-bold text-[#0D7A82]">{idx+1}/{cards.length} · {card.level} · {areas[card.sourceCode]?.[eu?0:1]||(eu?'Komunikazio-egoera':'Situación comunicativa')}</p>
                 <span className="rounded-full bg-[#FBF7F0] border border-[#E2D9C8] px-2.5 py-0.5 text-[10px] font-semibold text-[#51646F]">{lang==='eu'?'Hizkuntza-ariketa (ez diagnostikoa)':'Práctica lingüística (no diagnóstico)'}</span>
               </div>
               <h3 className="font-display text-lg font-extrabold text-[#1B2A32]">{lang==='eu'?card.title_eu:card.title_es}</h3>
               <p className="text-sm text-[#51646F]">{lang==='eu'?card.context_eu:card.context_es}</p>
             </header>
-            {card.turns.length>1&&<details className="consultation-history space-y-2" open={!phone}><summary className="text-xs font-semibold cursor-pointer">{lang==='eu'?'Elkarrizketa osoa':'Conversación completa'}</summary><div className="space-y-2 pt-2">{card.turns.slice(0,-1).map(turn=><div key={turn.id} className={'flex items-start gap-2.5 max-w-[95%] '+(turn.role==='professional'?'ml-auto flex-row-reverse':'')}>
+            {card.turns.length>1&&<details className="consultation-history space-y-2" open={!phone||healthCentre(card.scenarioCode)}><summary className="text-xs font-semibold cursor-pointer">{lang==='eu'?'Elkarrizketa osoa':'Conversación completa'}</summary><div className="space-y-2 pt-2">{card.turns.slice(0,-1).map(turn=><div key={turn.id} className={'flex items-start gap-2.5 max-w-[95%] '+(turn.role==='professional'?'ml-auto flex-row-reverse':'')}>
               {renderSpeakerBadge(turn.role)}
               <div className={'p-3 rounded-2xl border text-sm '+(turn.role==='professional'?'bg-[#E6F5F6] border-[#BCDDE0]':'bg-[#FBF7F0] border-[#E2D9C8]')}><p className="text-[11px] font-bold text-[#51646F] mb-0.5">{lang==='eu'?turn.speaker_eu:turn.speaker_es}</p><p lang="eu">{turn.text_eu}</p></div>
             </div>)}</div></details>}

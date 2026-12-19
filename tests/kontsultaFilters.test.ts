@@ -20,3 +20,13 @@ test('Kontsulta: combining area, situation and status preserves responses and or
   assert.deepEqual(matchingCards(cards,initialFilters,answers),cards);
   assert.deepEqual(answers,{'0':'Bai','1':'Ez'});
 });
+
+test('Centre conversations combine with level, subject, area and progress filters',()=>{
+  const centre={...cards[0],id:'3',scenarioCode:'OSAHITZ-K3-meds-001',level:'B2'};
+  const all=[...cards,centre];
+  const filters={...initialFilters,collection:'centre',level:'B2',area:centre.sourceCode,topic:'meds',state:'pending'};
+  assert.deepEqual(matchingCards(all,filters,answers),[centre]);
+  assert.deepEqual(matchingCards(all,{...filters,level:'A2'},answers),[]);
+  assert.deepEqual(matchingCards(all,filters,{...answers,'3':'Bai'}),[]);
+  assert.deepEqual(matchingCards(all,initialFilters,answers),all);
+});

@@ -10,8 +10,8 @@ import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { StudentDictionaryView } from '../src/components/StudentDictionaryView';
 
 test('withdrawn game is absent from catalog, daily rotation and every marathon seed', () => {
-  assert.equal(GAME_CATALOG.length, 8);
-  for(const id of ['osasun_espedientea','hitz_multzoak'] as const){
+  assert.equal(GAME_CATALOG.length, 5);
+  for(const id of ['osasun_espedientea','hitz_multzoak','hitz_korapiloak','hitzkodea','hitzeraikuntza'] as const){
     assert.equal(isAvailableGame(id),false);
     assert.ok(!PRINT_GAME_CATALOG.some(g=>g.id===id));
   }

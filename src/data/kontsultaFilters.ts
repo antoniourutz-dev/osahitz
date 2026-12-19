@@ -115,18 +115,23 @@ export const topics: Record<string,string[]> = {
   habits:['Ohiturak eta egunerokoa','Hábitos y rutinas'],
   place:['Kokapena eta orientazioa','Ubicación y orientación'],
   tests:['Probak eta baimena','Pruebas y consentimiento'],
+  meds:['Botikak eta errezetak','Medicación y recetas'],
+  care:['Zainketak eta jarraipena','Cuidados y seguimiento'],
   other:['Bestelakoak','Otros'],
 };
 export function topicOf(code:string){
-  const key=originalTopics[code] ?? /^OSAHITZ-K2-([a-z]+)-/.exec(code)?.[1];
+  const key=originalTopics[code] ?? /^OSAHITZ-K[23]-([a-z]+)-/.exec(code)?.[1];
   return key && topics[key] ? key : 'other';
 }
 
-export type Filters = {area:string;topic:string;state:string};
-export const initialFilters:Filters={area:'',topic:'',state:''};
-type Card={id:string;scenarioCode:string;sourceCode:string;answer:string};
+export const healthCentre=(code:string)=>code.startsWith('OSAHITZ-K3-');
+export type Filters = {area:string;topic:string;state:string;level?:string;collection?:string};
+export const initialFilters:Filters={area:'',topic:'',state:'',level:'',collection:''};
+type Card={id:string;scenarioCode:string;sourceCode:string;answer:string;level?:string};
 export function matchingCards<T extends Card>(cards:T[],filters:Filters,answers:Record<string,string>) {
   return cards.filter(card=>{
+    if(filters.collection==='centre'&&!healthCentre(card.scenarioCode))return false;
+    if(filters.level&&filters.level!==card.level)return false;
     if(filters.area && filters.area!==card.sourceCode)return false;
     if(filters.topic && filters.topic!==topicOf(card.scenarioCode))return false;
     const value=answers[card.id];

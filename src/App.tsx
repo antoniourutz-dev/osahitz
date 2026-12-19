@@ -983,6 +983,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   useEffect(() => {
     if (corpusLoading || incomingChallenge || !pendingRouteGameRef.current) return;
+    // The core vocabulary arrives before the published conversations.
+    if (pendingRouteGameRef.current==='kontsulta' && corpusRefreshing) return;
     const targetGame = pendingRouteGameRef.current;
     pendingRouteGameRef.current = null;
     if (targetGame === 'hitz_ezkutua') {
@@ -992,7 +994,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
     // Runs once when corpus finishes loading for deep-linked game URLs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [corpusLoading, incomingChallenge]);
+  }, [corpusLoading, corpusRefreshing, incomingChallenge]);
 
   useEffect(() => {
     if (incomingChallenge) return;

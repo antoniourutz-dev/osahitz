@@ -1,5 +1,5 @@
 import {isFinished} from '../storage/egunero';
-import {club,normalizeJoin,demo,startOfWeekEnding} from './clubApi';
+import {club,normalizeAlias,normalizeJoin,demo,startOfWeekEnding} from './clubApi';
 export {demo} from './clubApi';
 import {leagueSubmission} from './league';
 import {loadEguneroSession,totalEguneroScore,type EguneroSession} from '../storage/egunero';
@@ -9,7 +9,10 @@ export type Member={hasPassword?:boolean;canEdit?:boolean;alias:string;centre:st
 export type Period='today'|'week'|'all';
 export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number};
 export type Standings={people:Row[];teams:Row[];from?:string;to?:string;cheers?:{alias:string;phrase:number;sent:string}[]};
-const localKey='osahitz-centres-demo-v3';
+const localKey='osahitz-centres-demo-v4';
+export function leaveDemo(){
+  if(demo)localStorage.removeItem(localKey);
+}
 let current:Promise<Member|null>|undefined;
 export function me():Promise<Member|null>{
   current??=readMember().finally(()=>{current=undefined;});
@@ -24,10 +27,20 @@ async function readMember():Promise<Member|null>{
   return club<Member|null>('me');
 }
 export async function join(raw:string,nick:string,confirm=false,password?:FormDataEntryValue|null):Promise<Member>{
-  const {code,alias}=normalizeJoin(raw,nick);
+  const login=!raw&&!confirm&&typeof password==='string';
+  const {code,alias}=login?{code:undefined,alias:normalizeAlias(nick)}:normalizeJoin(raw,nick);
   if(demo){
-    if(code!=='OZA000')throw Error('code');
-    localStorage.setItem(localKey,JSON.stringify({alias,centre:'Salburua · Demo'}));
+    if(!login&&code!=='OZA000')throw Error('code');
+    // Public previews allow the sample password and its previous value. Never save a password here.
+    const demoAlias=localKey+':'+alias.toLowerCase();
+    const previous=localStorage.getItem(demoAlias);
+    if(login&&!previous)throw Error('credentials');
+    if(!login&&previous)throw Error('taken');
+    if(!previous&&!confirm)throw Error('new');
+    if(!password)throw Error('login');
+    if(password!=='Osa123'&&password!=='Osahitz-demo')throw Error('credentials');
+    localStorage.setItem(demoAlias,previous||alias);
+    localStorage.setItem(localKey,JSON.stringify({alias:previous||alias,centre:'Salburua · Demo',hasPassword:true}));
   }else await club<Member>('enter',{alias,code,confirm,password});
   const profile=await readMember();
   if(!profile)throw Error('cookies');

@@ -1,19 +1,20 @@
+import {OsahitzLogo} from './OsahitzLogo';
 import {flush,restart} from '../storage/account';
 import {useStudio} from './StudioAccess';
 import {isFinished} from '../storage/egunero';
 import {club} from '../data/clubApi';
-import {useEffect,useState,type ReactNode} from 'react';
-import {ArrowRight,Building2,Check,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
-import {demo,me,join,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
+import {useEffect,useId,useState,type ReactNode} from 'react';
+import {ArrowRight,Building2,Check,Eye,EyeOff,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
+import {demo,me,join,leaveDemo,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
 import {loadEguneroSession,type EguneroSession} from '../storage/egunero';
 import type {AppSection,UILang} from '../types/osasun';
 import {SectionHeading} from './ui/SectionHeading';
 
 function message(error:unknown,eu:boolean){
   const messages:Record<string,[string,string]>={
-    setup:['Sakatu zure ezizena saioa irekita duzun gailuan eta sortu pasahitza.','Pulsa tu apodo en el dispositivo donde tienes la sesión abierta y crea la contraseña.'],
+    setup:['Sortu pasahitza kontua ireki zenuen gailuan. Sarbidea galdu baduzu, jarri harremanetan zure zentroarekin.','Crea la contraseña desde la sesión original. Si la has perdido, contacta con tu centro.'],
     credentials:['Ezizena edo pasahitza ez da zuzena.','Apodo o contraseña incorrectos.'],
-    password:['Erabili 10 karaktere gutxienez.','Usa al menos 10 caracteres.'],
+    password:['Pasahitzak 6 karaktere izan behar ditu.','La nueva contraseña debe tener 6 caracteres.'],
     mismatch:['Pasahitzak ez datoz bat.','Las contraseñas no coinciden.'],
     config:['Zentroen liga konfiguratu gabe dago.','Falta configurar la liga de centros.'],
     alias:['Erabili 2 eta 20 karaktere arteko ezizena.','Elige un apodo de 2 a 20 caracteres con letras, números, espacios o guiones.'],
@@ -31,14 +32,72 @@ function message(error:unknown,eu:boolean){
 }
 type Nav=(target:AppSection)=>void;
 type Props={lang:UILang;section:AppSection;go:Nav;children:ReactNode};
-export function CentreGate({section,go,lang,children}:Props){
-  const eu=lang==='eu';
-  const [mode,choose]=useState<'enter'|'new'|'admin'>('enter');
-  const [postcode,setPostcode]=useState('');
+export function AccountEntrance({member}:{member:Member|null}){
+  const [eu,setEu]=useState(true);
+  return <section className="account-entry" lang={eu?'eu':'es'}>
+    <header>
+      <span aria-label="Osahitz" role="img"><OsahitzLogo/></span>
+      <div role="group" aria-label="Hizkuntza / Idioma">
+        <button type="button" aria-pressed={eu} onClick={()=>setEu(true)}>EU</button>
+        <button type="button" aria-pressed={!eu} onClick={()=>setEu(false)}>ES</button>
+      </div>
+    </header>
+    <section className="centre-join">
+      <div className="club-intro">
+        <span className="club-emblem"><Building2 size={34}/></span>
+        <p>{eu?'OSASUN-ARLOKO EUSKARA':'EUSKERA SANITARIO'}</p>
+        <h1>{eu?'Jokatu zure taldearekin':'Juega con tu equipo'}</h1>
+        <p>{eu?'Jarraitu eguneroko erronka mugikorrean edo ordenagailuan.':'Continúa el reto diario desde el móvil o el ordenador.'}</p>
+      </div>
+      {member?<Access player={member} eu={eu}/>:<SignIn eu={eu}/>}
+    </section>
+  </section>;
+}
 
-  const [player,setPlayer]=useState<Member|null>();
+function SignIn({eu}:{eu:boolean}){
+  const [mode,choose]=useState<'enter'|'new'|'login'>('login');
+  const [postcode,setPostcode]=useState('');
   const [problem,setProblem]=useState<unknown>();
   const [pending,setPending]=useState(false);
+  const t=(a:string,b:string)=>eu?a:b;
+  return <form className="club-form" onSubmit={async e=>{
+    e.preventDefault();if(pending)return;
+    const fields=new FormData(e.currentTarget);
+    setPending(true);setProblem(null);
+    try{
+      const password=mode==='enter'?undefined:fields.get('password');
+      if(mode==='new'&&password!==fields.get('repeat'))throw Error('mismatch');
+      await join(mode==='login'?'':postcode,String(fields.get('alias')),mode==='new',password);
+      restart();
+    }catch(err){
+      if(err instanceof Error&&err.message==='new')choose('new');
+      else setProblem(err);
+    }finally{setPending(false);}
+  }} onChange={e=>{
+    if(mode==='new'&&e.target instanceof HTMLInputElement&&['alias','centre'].includes(e.target.name))choose('enter');
+    setProblem(null);
+  }}>
+    <div className="account-tabs" role="group" aria-label={t('Sarbidea','Acceso')}>
+      <button type="button" disabled={pending} aria-pressed={mode==='login'} onClick={()=>{choose('login');setProblem(null);}}>{t('Hasi saioa','Entrar')}</button>
+      <button type="button" disabled={pending} aria-pressed={mode!=='login'} onClick={()=>{choose('enter');setProblem(null);}}>{t('Kontu berria','Crear cuenta')}</button>
+    </div>
+    {demo&&<div className="demo-code">{t('Proba lokala. Erabili probako datuak soilik.','Prueba local. Usa solo estos datos de prueba.')}<br/><b>OZA-000</b> · <b>Osa123</b></div>}
+    {mode!=='login'&&<label>{t('Zentroko kodea','Clave del centro')}
+      <input disabled={pending} required name="centre" autoCapitalize="characters" maxLength={8} autoComplete="off" spellCheck={false} value={postcode}
+        onChange={e=>setPostcode(e.target.value.toUpperCase())} placeholder="ABC-000"/></label>}
+    <label key="alias">{t('Ezizena','Apodo')}
+      <input disabled={pending} required name="alias" minLength={2} maxLength={20} autoComplete="username" placeholder={t('Adibidez, Lur','Por ejemplo, Lur')}/></label>
+    {mode==='new'&&<small role="status">{t('Ezizena libre dago. Zure ezizena eta zentroa sailkapenean agertuko dira. Ez erabili pazienteen daturik.','Apodo disponible. Tu apodo y centro aparecerán en la clasificación. Evita datos de pacientes.')}</small>}
+    {mode!=='enter'&&<PassFields key={mode} login={mode==='login'} eu={eu}/>}
+    {!!problem&&<p role="alert">{message(problem,eu)}</p>}
+    <button className="q-primary" disabled={pending}>{pending?'…':mode==='new'?t('Sortu kontua','Crear cuenta'):mode==='login'?t('Sartu','Iniciar sesión'):t('Jarraitu','Continuar')} <ArrowRight size={17}/></button>
+  </form>;
+}
+
+export function CentreGate({section,go,lang,children}:Props){
+  const eu=lang==='eu';
+  const [player,setPlayer]=useState<Member|null>();
+  const [problem,setProblem]=useState<unknown>();
   const [retry,reload]=useState(0);
   useEffect(()=>{
     let live=true;
@@ -48,47 +107,7 @@ export function CentreGate({section,go,lang,children}:Props){
   if(player===undefined)return <div role="status" className="q-panel">{problem?
     <><p>{message(problem,eu)}</p><button className="q-link" onClick={()=>{setProblem(null);reload(retry+1);}}>{eu?'Saiatu berriro':'Reintentar'}</button></>:
     eu?'Zentroa bilatzen…':'Consultando tu centro…'}</div>;
-  if(!player)return <section className="centre-join">
-    <div className="club-intro">
-      <span className="club-emblem"><Trophy size={38}/></span>
-      <p>OSAHITZ · VITORIA-GASTEIZ</p>
-      <h1>{eu?'Zure zentroarekin jokatu':'Juega con tu centro'}</h1>
-      <p>{eu?'Bost proba egunean. Entrenatu nahi adina aldiz.':'Cinco pruebas al día. Entrena tantas veces como quieras.'}</p>
-    </div>
-    <form className="club-form" onSubmit={async e=>{
-      e.preventDefault();if(pending)return;
-      const fields=new FormData(e.currentTarget);
-      setPending(true);setProblem(null);
-      try{
-        const profile=await join(postcode,String(fields.get('alias')),mode==='new',mode==='admin'?fields.get('password'):undefined);
-        if(demo){setPlayer(profile);return;}
-        restart();
-      }catch(err){
-        if(err instanceof Error&&(err.message==='new'||err.message==='admin'))choose(err.message);
-        else setProblem(err);
-      }finally{setPending(false);}
-    }} onChange={e=>{
-      if(e.target instanceof HTMLInputElement&&e.target.name!=='password')choose('enter');
-      setProblem(null);
-    }}>
-      <h2>Hasi saioa</h2>
-      {demo&&<div className="demo-code">{eu?'Tokiko proba. Adibidea':'Prueba local. Ejemplo'} <b>OZA-000</b></div>}
-      <label>{eu?'Zentroko kodea':'Código del centro'}
-        <input disabled={pending} required name="centre" autoCapitalize="characters" maxLength={8} autoComplete="off" spellCheck={false} value={postcode}
-          onChange={e=>{setPostcode(e.target.value.toUpperCase());setProblem(null);}} placeholder="ABC-000"/></label>
-      <small>{eu?'Zure zentroko hiru letrak eta hiru zenbakiak.':'Las tres letras y las tres cifras que te ha dado tu centro.'}</small>
-      <label>{eu?'Ezizena':'Apodo'}
-        <input disabled={pending} required name="alias" minLength={2} maxLength={20} autoComplete="username" placeholder={eu?'Adibidez, Lur':'Por ejemplo, Lur'}/></label>
-      {mode==='admin'&&<PassFields login/>}
-      {mode==='new'&&<div role="status">
-        <p>Ezizen hau libre dago. Kontua sortu nahi duzu?</p>
-        <small>Zure ezizena eta zentroa sailkapenean agertuko dira. Ez erabili benetako izenik edo pazienteen daturik.</small>
-      </div>}
-      {!!problem&&<p role="alert">{message(problem,eu)}</p>}
-      <button className="q-primary" disabled={pending}>{pending?'…':mode==='new'?'Sortu kontua':'Sartu'} <ArrowRight size={17}/></button>
-      <button type="button" className="q-link" onClick={()=>go('home')}>{eu?'Hasierara itzuli':'Volver a inicio'}</button>
-    </form>
-  </section>;
+  if(!player||(!demo&&!player.hasPassword))return <AccountEntrance member={player}/>;
   if(section==='league')return <League player={player} eu={eu} go={go}/>;
   if(section==='daily'&&player.score!==null&&!isFinished(loadEguneroSession(player.today))){
     return <section className="q-panel"><h1>{eu?'Gaurko erronka eginda':'Ya has completado el reto de hoy'}</h1>
@@ -113,15 +132,33 @@ export function SubmitDaily({session,eu,open}:{session:EguneroSession;eu:boolean
   </div>;
 }
 
-function PassFields({login=false}:{login?:boolean}){
+function PasswordInput({eu,login=false,repeat=false}:{eu:boolean;login?:boolean;repeat?:boolean}){
+  const [visible,show]=useState(false);
+  const id=useId();
+  const label=repeat?(eu?'Errepikatu pasahitza':'Repite la contraseña'):(eu?'Pasahitza':'Contraseña');
+  const toggle=visible?(eu?'Ezkutatu pasahitza':'Ocultar contraseña'):(eu?'Erakutsi pasahitza':'Mostrar contraseña');
+  const Icon=visible?EyeOff:Eye;
+  return <div className="club-password">
+    <label htmlFor={id}>{label}</label>
+    <div>
+      <input id={id} autoFocus={!repeat&&!login} required type={visible?'text':'password'} name={repeat?'repeat':'password'}
+        autoComplete={login?'current-password':'new-password'} autoCapitalize="none" autoCorrect="off"
+        spellCheck={false} minLength={6} maxLength={login?128:6}/>
+      <button type="button" aria-controls={id} aria-label={repeat?toggle+(eu?' (berrespena)':' (confirmación)'):toggle}
+        title={toggle} onClick={()=>show(v=>!v)}><Icon aria-hidden="true" size={20}/></button>
+    </div>
+  </div>;
+}
+
+function PassFields({login=false,eu}:{login?:boolean;eu:boolean}){
   return <>
-    <label>Pasahitza<input required type="password" name="password" autoComplete={login?'current-password':'new-password'} minLength={10} maxLength={128}/></label>
-    {!login&&<><small>10 karaktere gutxienez</small><label>Errepikatu pasahitza<input required type="password" name="repeat" autoComplete="new-password" minLength={10} maxLength={128}/></label></>}
+    <PasswordInput eu={eu} login={login}/>
+    {!login&&<><small>{eu?'6 karaktere':'6 caracteres'}</small><PasswordInput eu={eu} repeat/></>}
   </>;
 }
-function Access({player}:{player:Member}){
+function Access({player,eu}:{player:Member;eu:boolean}){
   const [busy,wait]=useState(false),[error,fail]=useState<unknown>();
-  const ready=!player.canEdit||player.hasPassword;
+  const ready=player.hasPassword;
   return <form className="club-form" onSubmit={async e=>{
     e.preventDefault();if(busy)return;
     const fields=new FormData(e.currentTarget);
@@ -129,7 +166,8 @@ function Access({player}:{player:Member}){
     try{
       await flush();
       if(ready){
-        await club('logout');
+        if(demo)leaveDemo();
+        else await club('logout');
       }else{
         const password=fields.get('password');
         if(password!==fields.get('repeat'))throw Error('mismatch');
@@ -138,13 +176,14 @@ function Access({player}:{player:Member}){
       restart();
     }catch(err){fail(err);wait(false);}
   }}>
-    {ready?<p>Beste gailu batean sartzeko, erabili {player.canEdit?'zentroko kodea, ezizena eta pasahitza':'zentroko kodea eta ezizena'}.</p>:<>
-      <h2>Erabili kontua edozein gailutan</h2>
-      <p>Sortu pasahitza behin. Zure ezizena, zentroa eta puntuak mantenduko dituzu.</p>
-      <PassFields/>
+    {ready?demo?null:<p>{eu?'Beste gailu batean sartzeko, erabili ezizena eta pasahitza.':'En otro dispositivo usa tu apodo y tu contraseña.'}</p>:<>
+      <h2>{eu?'Sortu pasahitza':'Crea tu contraseña'}</h2>
+      <p><strong>{player.alias}</strong> · {player.centre}</p>
+      <p>{eu?'Zure kontua eta puntuak mantenduko dituzu.':'Conservarás tu cuenta y tus puntos.'}</p>
+      <PassFields eu={eu}/>
     </>}
-    {!!error&&<p role="alert">{message(error,true)}</p>}
-    <button className={ready?'q-link':'q-primary'} disabled={busy}>{busy?'…':ready?'Itxi saioa gailu honetan':'Gorde pasahitza'}</button>
+    {!!error&&<p role="alert">{message(error,eu)}</p>}
+    <button className={ready?'q-link':'q-primary'} disabled={busy}>{busy?'…':ready?(eu?'Itxi saioa gailu honetan':'Salir en este dispositivo'):(eu?'Gorde pasahitza':'Guardar contraseña')}</button>
   </form>;
 }
 function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
@@ -187,7 +226,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
       <button className="q-primary" onClick={()=>go(finished?'catalog':'daily')}>{finished?t('Praktikatu','Practicar'):t('Eguneko erronka','Jugar el reto')} <ArrowRight size={16}/></button>
     </div>
     {demo&&<p className="demo-code">{t('Proba lokala. Nabigatzaile honetako emaitzak bakarrik.','Prueba local. Solo se muestran resultados de este navegador.')}</p>}
-    {!demo&&<Access player={player}/>}
+    <Access player={player} eu={eu}/>
     <section className="club-board">
       <div className="club-controls">
         <nav className="section-switch" aria-label={t('Sailkapenak','Clasificaciones')}>

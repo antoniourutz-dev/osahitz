@@ -1,19 +1,19 @@
 import {club,demo} from './clubApi';
-import {dailySoup,type SoupSource} from '../engines/dailySoup';
+import {dailySoup,isSoupWord,type SoupSource} from '../engines/dailySoup';
 import {filterEligibleEntries} from './oposikAdapter';
 import {practiceEligible} from './training';
 import type {CorpusSnapshot} from '../types/osasun';
 
-export function quickTerms(corpus:CorpusSnapshot,excludedCodes:string[],wide=false){
+export function quickTerms(corpus:CorpusSnapshot,excludedCodes:string[],wide=false,soup=false){
   const seen=new Set<string>();
   return filterEligibleEntries(corpus,{excludedCodes,allowProvisionalSpecialties:false}).entries.filter(e=>{
     const word=e.lemma_eu.trim().normalize('NFC').toUpperCase();
-    if(!practiceEligible(e)||(!wide&&!/^[A-ZÑ]{3,6}$/.test(word))||seen.has(word)||/^(sigla|acronimo|acrónimo|abreviatura)$/i.test(e.entry_type||''))return false;
+    if(!practiceEligible(e)||(soup&&!isSoupWord(e.lemma_eu,e.entry_type))||(!wide&&!/^[A-ZÑ]{3,6}$/.test(word))||seen.has(word)||/^(sigla|acronimo|acrónimo|abreviatura)$/i.test(e.entry_type||''))return false;
     seen.add(word);return true;
   });
 }
-export function miniSoup(seed:string,terms:SoupSource['terms']){
-  const board=dailySoup(seed,{terms:terms.filter(t=>/^[A-ZÑ]{3,6}$/.test(t.eu.trim().toUpperCase()))},3);
+export function miniSoup(seed:string,terms:SoupSource['terms'],diagonals=true){
+  const board=dailySoup(seed,{terms:terms.filter(t=>/^[A-ZÑ]{3,6}$/.test(t.eu.trim().toUpperCase()))},3,diagonals);
   return board?.words.length===3?board:null;
 }
 export type Riddle={
@@ -52,13 +52,17 @@ export function imageRiddles(objects:ImageObject[],root:string):Riddle[]{
   }
   return [...cards.values()].sort((a,b)=>Number(a.id)-Number(b.id));
 }
-export async function fetchRiddles(signal:AbortSignal){
+export function pickRiddle(cards:Riddle[],previous?:string){
+  const pool=cards.length>1?cards.filter(c=>c.id!==previous):cards;
+  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+}
+export async function fetchRiddles(signal:AbortSignal,previous?:string){
   const root=riddleRoot();
   if(demo||root==='/jeroglificos'){
     const {default:examples}=await import('./jeroglificos.json');
     return parseRiddles(examples,'/jeroglificos');
   }
-  return club<Riddle[]>('riddles',{},signal);
+  return club<Riddle[]>('riddles',{previous},signal);
 }
 
 export function mergeRiddles(images:Riddle[],examples:Riddle[]){

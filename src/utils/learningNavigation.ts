@@ -4,8 +4,8 @@ import { gameDraftKey } from '../storage/gameDraftLight';
 import { getGameMeta, isAvailableGame } from '../i18n/translations';
 
 export const LEARNING_GROUPS: readonly {id:string;title_eu:string;title_es:string;description_eu:string;description_es:string;games:readonly GameType[]}[] = [
-  {id:'words',title_eu:'Hitzak',title_es:'Vocabulario',description_eu:'Ikasi eta gogoratu osasun-hitzak.',description_es:'Aprende y recuerda términos sanitarios.',games:['gurutzegrama','hitz_ezkutua','hitz_korapiloak','osasun_roskoa','hitzkodea']},
-  {id:'links',title_eu:'Hitz-loturak',title_es:'Asociaciones',description_eu:'Lotu esanahiak eta eraiki esamoldeak.',description_es:'Relaciona significados y construye expresiones.',games:['hitz_loturak','hitzeraikuntza']},
+  {id:'words',title_eu:'Hitzak',title_es:'Vocabulario',description_eu:'Ikasi eta gogoratu osasun-hitzak.',description_es:'Aprende y recuerda términos sanitarios.',games:['gurutzegrama','hitz_ezkutua','osasun_roskoa']},
+  {id:'links',title_eu:'Hitz-loturak',title_es:'Asociaciones',description_eu:'Lotu esanahiak eta eraiki esamoldeak.',description_es:'Relaciona significados y construye expresiones.',games:['hitz_loturak']},
   {id:'work',title_eu:'Euskara lanean',title_es:'Euskera profesional',description_eu:'Landu osasun-arloko komunikazioa.',description_es:'Practica el lenguaje de la atención sanitaria.',games:['kontsulta']},
 ];
 /** Small rounds by default, while the print studio keeps all its existing options. */
@@ -14,7 +14,7 @@ export function quickGameCount(type:GameType, consultations?:CorpusSnapshot["con
   if(type==='hitz_loturak')return 4;
   if(type==='kontsulta')return consultations?.reduce((n,s)=>n+s.tasks.length,0) || getGameMeta(type).defaultCount;
   if(type==='hitzeraikuntza')return 4;
-  if(type==='osasun_roskoa')return 8;
+  if(type==='osasun_roskoa')return 4;
   if(type==='hitzkodea')return 5;
   return getGameMeta(type).defaultCount;
 }

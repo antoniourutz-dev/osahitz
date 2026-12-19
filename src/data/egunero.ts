@@ -56,7 +56,7 @@ export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],private
   for(const card of [...crossword.entries.map(e=>e.card),...pairs.images]){
     for(const answer of card.accepted)reserved.add(visualGridWord(answer));
   }
-  const terms=quickTerms({...corpus,entries:[...corpus.entries].sort((a,b)=>a.code.localeCompare(b.code))},[])
+  const terms=quickTerms({...corpus,entries:[...corpus.entries].sort((a,b)=>a.code.localeCompare(b.code))},[],false,true)
     .filter(e=>!reserved.has(visualGridWord(e.lemma_eu)))
     .map(e=>({code:e.code,eu:e.lemma_eu.trim(),es:e.meaning_es}));
   const board=miniSoup(seed,terms);

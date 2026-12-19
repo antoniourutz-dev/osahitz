@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {primaryCare} from './primaryCare.mjs';
 import { eguneroIntegration } from './egunero.mjs';
 import {readFile} from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -269,12 +270,11 @@ async function testApp(page,label){
   }
 }
 async function harreraIntegration(page,label){
-  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v3',JSON.stringify({alias:'Lur',centre:'Salburua'})));
+  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v4',JSON.stringify({alias:'Lur',centre:'Salburua'})));
   await page.goto(base+'/tests/browser/harrera.html');
   await page.getByTestId('learning-home').waitFor();
   await page.waitForFunction(()=>document.getElementById('main-content')?.getAttribute('aria-busy')!=='true');
-  await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
-  await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
+  await page.getByRole('button',{name:'Hiztegia',exact:true}).filter({visible:true}).first().click();
   const search=page.locator('#lexiko-query');
   await search.fill('"integrazio-proba 01"');
   const card=page.locator('[data-entry-code="TEST-HARRERA-01"]');
@@ -290,8 +290,8 @@ async function harreraIntegration(page,label){
   await checkPage(page,label+' enriched dictionary');
   await card.getByTestId('dictionary-kontsulta').click();
   await page.getByTestId('interactive-game-board').waitFor();
-  await page.getByRole('heading',{name:'Caso sintético 01',exact:true}).waitFor();
-  assert.equal(await page.getByRole('heading',{name:'Caso sintético 02',exact:true}).count(),0);
+  await page.getByRole('heading',{name:'Proba 1',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Proba 2',exact:true}).count(),0);
   assert.equal(await page.getByText('NO PUBLICAR ESCENARIO',{exact:true}).count(),0);
   await checkPage(page,label+' linked Kontsulta');
   await page.getByTestId('dictionary-return').click();
@@ -412,6 +412,12 @@ try{
   let ready=false;
   for(let i=0;i<60;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await sleep(500);}
   assert.ok(ready,'Vite did not start');
+  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
+    const browser=await engine.launch({headless:true});
+    try{
+      for(const size of [sizes[0],sizes[7]])await primaryCare(browser,base,size,checkPage,name+' '+size.width);
+    }finally{await browser.close();}
+  }
   for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7],sizes[8]]]]){
     const browser=await engine.launch({headless:true});
     try{
