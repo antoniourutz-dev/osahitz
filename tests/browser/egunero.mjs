@@ -33,8 +33,6 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await checkPage(page,label+' Egunero Wordle restored');
   await input.fill(expected.word);
   await page.getByRole('button',{name:'Bidali',exact:true}).click();
-  await page.getByText('+17/20',{exact:true}).waitFor();
-  await page.getByTestId('egunero-next').click();
 
   const fields=page.getByTestId('egunero-cross-answer');
   await fields.first().waitFor();
@@ -46,8 +44,6 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await fields.last().fill(expected.crossword[1]);
   await checkPage(page,label+' Egunero crossword');
   await page.getByRole('button',{name:'Egiaztatu',exact:true}).click();
-  await page.getByText('+20/20',{exact:true}).waitFor();
-  await page.getByTestId('egunero-next').click();
 
   await page.getByTestId('egunero-round-2').waitFor();
   await page.locator('.puzzle-zoom').click();
@@ -58,8 +54,6 @@ export async function eguneroIntegration(page,label,base,checkPage){
   assert.equal(await page.getByTestId('daily-rebus-input').inputValue(),expected.rebus);
   await checkPage(page,label+' Egunero rebus');
   await page.getByRole('button',{name:'Egiaztatu',exact:true}).click();
-  await page.getByText('+20/20',{exact:true}).waitFor();
-  await page.getByTestId('egunero-next').click();
 
   await page.getByTestId('egunero-round-3').waitFor();
   await checkPage(page,label+' Egunero pairs');
@@ -68,22 +62,31 @@ export async function eguneroIntegration(page,label,base,checkPage){
     await page.getByTestId('egunero-pair-word').nth(expected.pairs[i]).click();
   }
   await page.getByRole('button',{name:'Egiaztatu · 3/3',exact:true}).click();
-  await page.getByText('+20/20',{exact:true}).waitFor();
-  await page.getByTestId('egunero-next').click();
   await page.getByTestId('egunero-round-4').waitFor();
   await checkPage(page,label+' Egunero soup');
   for(const [a,b] of expected.paths){
     await page.locator('[data-cell="'+b+'"]').click();
     await page.locator('[data-cell="'+a+'"]').click();
   }
-  await page.getByText('+20/20',{exact:true}).waitFor();
-  await page.getByTestId('egunero-next').click();
   await page.getByTestId('egunero-result').waitFor();
   assert.equal(await page.getByTestId('egunero-total').innerText(),'97');
+  await page.getByTestId('daily-standings').getByText('Lur').waitFor();
+  assert.match(await page.getByTestId('egunero-time').innerText(),/^\d+:\d\d$/);
+  const elapsed=await page.getByTestId('egunero-time').innerText();
+  assert.equal(await page.locator('#daily-review').isVisible(),false);
+  await page.getByRole('button',{name:'Zentroak',exact:true}).click();
+  await page.getByTestId('daily-standings').getByText('Salburua').waitFor();
+  await page.getByRole('button',{name:'Nire zentroa',exact:true}).click();
+  await page.getByTestId('daily-standings').getByText('Lur').waitFor();
   await checkPage(page,label+' Egunero result');
+  await page.getByTestId('egunero-review').click();
+  await page.locator('#daily-review [data-answer]').first().waitFor();
+  await checkPage(page,label+' Egunero corrections');
   await page.reload();
   await page.getByTestId('egunero-result').waitFor();
   assert.equal(await page.getByTestId('egunero-total').innerText(),'97');
+  assert.equal(await page.getByTestId('egunero-time').innerText(),elapsed);
+  assert.equal(await page.locator('#daily-review').isVisible(),false);
   await page.getByRole('button',{name:'Hasierara itzuli',exact:true}).click();
   await page.getByTestId('egunero-start').waitFor();
   assert.match(await page.getByTestId('egunero-start').innerText(),/Emaitza ikusi/);

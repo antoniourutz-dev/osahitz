@@ -6,7 +6,7 @@ import {club} from '../data/clubApi';
 import {useEffect,useId,useState,type ReactNode} from 'react';
 import {ArrowRight,Building2,Check,Eye,EyeOff,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
 import {demo,me,join,leaveDemo,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
-import {loadEguneroSession,type EguneroSession} from '../storage/egunero';
+import {loadEguneroSession} from '../storage/egunero';
 import type {AppSection,UILang} from '../types/osasun';
 import {SectionHeading} from './ui/SectionHeading';
 
@@ -144,20 +144,48 @@ export function CentreGate({section,go,lang,children}:Props){
   return <>{children}</>;
 }
 
-export function SubmitDaily({session,eu,open}:{session:EguneroSession;eu:boolean;open:()=>void}){
-  const [score,setScore]=useState<number|null>(null);
-  const [error,fail]=useState<unknown>();
-  const [attempt,again]=useState(0);
+// The last checkpoint already committed the result before the browser got it.
+// Request today's table once, then switch between the three rankings locally.
+export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
+  const [scores,setScores]=useState<Standings>();
+  const [mode,show]=useState<'all'|'mine'|'teams'>('all');
+  const [failed,fail]=useState(false);
+  const [retry,reload]=useState(0);
+  const t=(a:string,b:string)=>eu?a:b;
   useEffect(()=>{
     let live=true;
-    submitResult(session).then(n=>{if(live)setScore(n);}).catch(e=>{if(live)fail(e);});
+    async function read(){
+      if(!demo)return club<Standings>('board',{period:'today'});
+      const who=await me();
+      if(!who)throw Error('session');
+      return standings(who,'today');
+    }
+    void read().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)fail(true);});
     return ()=>{live=false;};
-  },[session,attempt]);
-  return <div className="daily-link"><p role="status">{error?message(error,eu):score===null?(eu?'Gordetzen…':'Guardando…'):
-    (demo?(eu?'Tokiko proba':'Prueba local'):(eu?'Ligako emaitza':'Resultado en la liga'))+' · '+score+'/100'}</p>
-    {!!error&&<button type="button" className="q-link" onClick={()=>{fail(null);again(attempt+1);}}>{eu?'Berriz bidali':'Reintentar envío'}</button>}
-    <button className="q-primary" onClick={open}><Trophy size={18}/>{eu?'Sailkapena ikusi':'Ver clasificación'}</button>
-  </div>;
+  },[retry]);
+  const rows=!scores?[]:mode==='teams'?scores.teams:mode==='mine'?scores.people.filter(p=>p.local):scores.people;
+  const mine=rows.find(p=>p.mine);
+  const position=(row:typeof rows[number])=>mode==='mine'?row.local_position:row.position;
+  const visible=rows.slice(0,3);
+  if(mine&&!visible.includes(mine))visible.push(mine);
+  return <section className="daily-table" data-testid="daily-standings">
+    <nav aria-label={t('Sailkapenak','Clasificaciones')}>
+      {([['all',t('Orokorra','General')],['mine',t('Nire zentroa','Mi centro')],['teams',t('Zentroak','Centros')]] as const).map(([id,label])=>
+        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>show(id)}>{label}</button>)}
+    </nav>
+    {failed?<div role="alert">{t('Ezin izan da sailkapena kargatu.','No se pudo cargar la clasificación.')}
+      <button className="q-link" onClick={()=>{fail(false);reload(n=>n+1);}}>{t('Saiatu berriro','Reintentar')}</button></div>
+      :!scores?<p role="status">{t('Sailkapena kargatzen…','Cargando clasificación…')}</p>
+      :!rows.length?<p>{t('Oraindik ez dago emaitzarik.','Todavía no hay resultados.')}</p>
+      :<ol className="club-rows" aria-live="polite">{visible.map((row,i)=>
+        <li key={i} data-me={row.mine} data-rank={position(row)}>
+          <b>{position(row)}</b>
+          <div><strong>{row.alias??row.centre} {row.mine&&<Check size={16} aria-label={t('Zu','Tú')}/>}</strong>
+            {mode!=='teams'&&<p>{row.centre}</p>}</div>
+          <strong>{row.points.toLocaleString(eu?'eu-ES':'es-ES')} <small>pts</small></strong>
+        </li>)}</ol>}
+    <button type="button" className="q-link" onClick={open}>{t('Liga osoa ikusi','Ver la liga completa')} <ArrowRight size={16}/></button>
+  </section>;
 }
 
 function PasswordInput({eu,login=false,repeat=false}:{eu:boolean;login?:boolean;repeat?:boolean}){

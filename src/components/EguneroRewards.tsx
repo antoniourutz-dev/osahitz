@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Download,LockKeyhole} from 'lucide-react';
 import type {UILang} from '../types/osasun';
-import {roundLabels,roundLimit,totalEguneroScore,type EguneroSession} from '../storage/egunero';
+import {roundLabels,roundLimit,timeLabel,totalEguneroScore,type EguneroSession} from '../storage/egunero';
 
 type Stats={completed:number;best:number};
 export function stamps({completed,best}:Stats){
@@ -45,6 +45,7 @@ export function ResultImage({session,lang,streak}:{session:EguneroSession;lang:U
       ctx.lineTo(804,282);ctx.lineTo(854,165);ctx.lineTo(890,195);ctx.lineTo(1080,195);ctx.stroke();
       label(eu?'Eguneko erronka · Egunero':'Reto diario · Egunero',72,344,52);
       label(String(totalEguneroScore(session)),56,611,258,lime);label('/ 100',565,608,74);
+      if(session.elapsedSeconds!==undefined)label(timeLabel(session.elapsedSeconds),785,608,52,lime);
       session.scores.forEach((v,i)=>{
         const step=950/session.scores.length,x=72+i*step;
         ctx.fillStyle=v===roundLimit(session)?lime:v?'#ffbf95':'#d5e5e3';ctx.fillRect(x,705,step-12,150);
