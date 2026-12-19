@@ -36,6 +36,12 @@ export async function primaryCare(browser,base,size,checkPage,label){
     await page.getByTestId('quick-rebus').getByRole('button',{name:'Berria',exact:true}).click();
     await page.waitForFunction(src=>{const img=document.querySelector('.riddle-panel .puzzle-zoom img');return img&&img.getAttribute('src')!==src;},first,{timeout:10000});
     console.log('PASS ACCESS '+label+' registration + logout + login + random riddle');
+    await page.goto(base+'/?section=play&game=osasun_roskoa');
+    const slots=page.locator('.rosco-wheel button');
+    await slots.first().waitFor();
+    assert.equal(await slots.count(),4);
+    assert.equal(new Set(await slots.allTextContents()).size,4);
+    await checkPage(page,label+' four-letter rosco');
     const fixture=base+'/tests/browser/harrera.html?centreCases&section=';
     await page.goto(fixture+'soup');
     await page.locator('.soup-grid').waitFor();

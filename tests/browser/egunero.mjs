@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 /** Full route + UI integration, synthetic published fixture, no live mutations. */
 export async function eguneroIntegration(page,label,base,checkPage){
-  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v3',JSON.stringify({alias:'Lur',centre:'Salburua'})));
+  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v4',JSON.stringify({alias:'Lur',centre:'Salburua'})));
   await page.addInitScript(()=>localStorage.setItem('osahitz_ui_lang','es'));
   await page.goto(base+'/tests/browser/egunero.html');
   await page.getByTestId('egunero-start').waitFor();
