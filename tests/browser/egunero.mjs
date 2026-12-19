@@ -38,6 +38,14 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await fields.first().waitFor();
   assert.equal(await fields.count(),2);
   await fields.first().fill(expected.crossword[0]);
+  // Use only the synthetic local fixture. Resume a six-minute run on desktop.
+  const slow=page.viewportSize().width>1000;
+  if(slow)await page.evaluate(()=>{
+    const key=Object.keys(localStorage).find(k=>k.startsWith('osahitz_egunero_v1:'));
+    const game=JSON.parse(localStorage.getItem(key));
+    if(!game.startedAt)throw Error('Missing start time');
+    localStorage.setItem(key,JSON.stringify({...game,startedAt:Date.now()-350000}));
+  });
   await page.reload();
   await fields.first().waitFor();
   assert.equal(await fields.first().inputValue(),expected.crossword[0]);
@@ -69,10 +77,12 @@ export async function eguneroIntegration(page,label,base,checkPage){
     await page.locator('[data-cell="'+a+'"]').click();
   }
   await page.getByTestId('egunero-result').waitFor();
-  assert.equal(await page.getByTestId('egunero-total').innerText(),'97');
+  assert.equal(await page.getByTestId('egunero-total').innerText(),slow?'92':'97');
   await page.getByTestId('daily-standings').getByText('Lur').waitFor();
   assert.match(await page.getByTestId('egunero-time').innerText(),/^\d+:\d\d$/);
   const elapsed=await page.getByTestId('egunero-time').innerText();
+  assert.ok((await page.getByTestId('egunero-weights').innerText()).includes(slow?'5/10':'10/10'));
+  assert.ok((await page.getByTestId('daily-standings').locator('li').first().innerText()).includes(slow?'92':'97'));
   assert.equal(await page.locator('#daily-review').isVisible(),false);
   await page.getByRole('button',{name:'Zentroak',exact:true}).click();
   await page.getByTestId('daily-standings').getByText('Salburua').waitFor();
@@ -84,7 +94,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await checkPage(page,label+' Egunero corrections');
   await page.reload();
   await page.getByTestId('egunero-result').waitFor();
-  assert.equal(await page.getByTestId('egunero-total').innerText(),'97');
+  assert.equal(await page.getByTestId('egunero-total').innerText(),slow?'92':'97');
   assert.equal(await page.getByTestId('egunero-time').innerText(),elapsed);
   assert.equal(await page.locator('#daily-review').isVisible(),false);
   await page.getByRole('button',{name:'Hasierara itzuli',exact:true}).click();
@@ -92,5 +102,5 @@ export async function eguneroIntegration(page,label,base,checkPage){
   assert.match(await page.getByTestId('egunero-start').innerText(),/Emaitza ikusi/);
   await page.getByTestId('egunero-start').click();
   await page.getByTestId('egunero-result').waitFor();
-  assert.equal(await page.getByTestId('egunero-total').innerText(),'97');
+  assert.equal(await page.getByTestId('egunero-total').innerText(),slow?'92':'97');
 }

@@ -9,7 +9,7 @@ import {Collection,ResultImage} from './EguneroRewards';
 import {Maximize2,Minimize2} from 'lucide-react';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, CalendarCheck2, Check, Puzzle, Search, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
+import { ArrowLeft, CalendarCheck2, Check, Puzzle, Search, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
 import { createEguneroChallenge, dailyEvidence, type DailyEvidence, type EguneroChallenge } from '../data/egunero';
@@ -57,6 +57,15 @@ function corrections(c:EguneroChallenge,s:EguneroSession){
     if(!s.soup[word]||s.skipped?.includes(4))add(4,undefined,word,c.soup.terms[i].es);
   }
   return list;
+}
+function withRecap(challenge:EguneroChallenge,next:EguneroSession):EguneroSession{
+  const {rebus,wordle,crossword,pairs,soup}=challenge;
+  return {...next,recap:{
+    missed:missedTerms(challenge,next),corrections:corrections(challenge,next),
+    prompt:rebus.hint_eu, answer:rebus.answer,
+    terms:[{code:wordle.clue.sourceCode,eu:wordle.clue.original,es:wordle.clue.translation_es},
+      ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es})),...soup.terms],
+  }};
 }
 const rounds = [
   { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: SpellCheck },
@@ -123,7 +132,12 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     // A finished result remains available, even if today's source connection
     // is down. Active rounds always use the current published corpus.
     const saved=loadEguneroSession(date);
-    if(isFinished(saved)&&!saved.reviewing){setSession(saved);return;}
+    if(isFinished(saved)&&!saved.reviewing){
+      setSession(saved);
+      // The last checkpoint survives even when the previous device closed
+      // before its optional review was synced. Rebuild that review on demand.
+      if(!online||saved.version===1||saved.recap?.corrections||!reviewOpen)return;
+    }
     const controller=new AbortController();
     const timeout=window.setTimeout(()=>controller.abort(),30000);
     let cancelled=false;
@@ -142,7 +156,14 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         if(!next?.soup||!next.rebus||next.date!==date)throw Error('edition');
         if(cancelled||next.date!==date)return;
         const previous=loadEguneroSession(date);
-        if(isFinished(previous)&&!previous.reviewing){setSession(previous);return;}
+        if(isFinished(previous)&&!previous.reviewing){
+          if(online&&previous.version===2&&previous.challengeId===next.id&&!previous.recap?.corrections&&
+              (next as VerifiedGame).progress?.scores.length===EGUNERO_ROUNDS){
+            const recovered=withRecap(next,previous);
+            setSession(recovered);setSaving(saveEguneroSession(recovered));
+          }
+          return;
+        }
         setChallenge(next);
         const compatible=previous?.challengeId===next.id;
         if(previous&&!compatible){
@@ -150,8 +171,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           if(isFinished(previous)){const result={...previous,reviewing:false};setSession(result);setSaving(saveEguneroSession(result));return;}
           setNotice(t('Gaurko edukia eguneratu da. Erronka berriro hasi behar da.','El contenido de hoy se ha actualizado. Hay que volver a empezar el reto.'));
         }
-        const current=online?restore(next as VerifiedGame,previous):compatible?{...previous,reviewing:false}:
+        let current=online?restore(next as VerifiedGame,previous):compatible?{...previous,reviewing:false}:
           {...newEguneroSession(date,next.id),startedAt:Date.now()};
+        if(isFinished(current)&&!current.recap)current=withRecap(next,current);
         setSession(current);
         if(current&&(!compatible||JSON.stringify(parseEguneroSession(current,date))!==JSON.stringify(previous)))setSaving(saveEguneroSession(current));
       }catch{
@@ -160,7 +182,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     };
     void prepare();
     return ()=>{cancelled=true;window.clearTimeout(timeout);controller.abort();};
-  },[source, waiting, date, retry]);
+  },[source, waiting, date, retry,reviewOpen]);
 
   useEffect(()=>{
     const sync=(event:StorageEvent)=>{
@@ -189,16 +211,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     }
     const finishing=challenge && next.scores.length===EGUNERO_ROUNDS && session?.scores.length===EGUNERO_ROUNDS-1;
     if(finishing && challenge){
-      const {rebus,wordle,crossword,pairs,soup}=challenge;
       if(!online&&next.startedAt!==undefined){
         const elapsedSeconds=Math.max(0,Math.floor((Date.now()-next.startedAt)/1000));
         next={...next,startedAt:undefined,elapsedSeconds,finalScore:timedScore(next.scores,elapsedSeconds).total};
       }
-      next={...next,recap:{missed:missedTerms(challenge,next),corrections:corrections(challenge,next),
-        prompt:rebus.hint_eu, answer:rebus.answer,
-        terms:[{code:wordle.clue.sourceCode,eu:wordle.clue.original,es:wordle.clue.translation_es},
-          ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es})),...soup.terms],
-      }};
+      next=withRecap(challenge,next);
     }
     setSession(next);
     const saved=saveEguneroSession(next);
@@ -309,6 +326,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       <div id="daily-review" hidden={!reviewOpen}>{reviewOpen&&<div className="daily-review">
       {elapsed&&<p className="text-sm">{t('Probetako puntuek 90 puntu balio dute gehienez. Lortutako puntuen arabera, beste 10 puntu lor ditzakezu azkartasunagatik. Lehen bi minutuetan sari osoa lortuko duzu. Hortik aurrera, gutxituz joango da 10. minutura arte.',
         'Las pruebas valen hasta 90 puntos. La rapidez suma hasta 10 más en proporción a los aciertos. El bonus se mantiene los dos primeros minutos y baja hasta cero a los diez minutos.')}</p>}
+      {online&&session.version===2&&!session.recap?.corrections&&
+        (failure?<button className={secondary} type="button" onClick={()=>setRetry(n=>n+1)}>{t('Kargatu erantzunak berriro','Volver a cargar respuestas')}</button>:
+          <p role="status">{t('Erantzunak kargatzen…','Cargando respuestas…')}</p>)}
       {session.recap?.corrections&&<section>
         <h2 className="font-bold">{session.recap.corrections.length?t('Akatsak, pistak eta saiakerak','Errores, pistas e intentos'):t('Dena zuzen!','¡Todo correcto!')}</h2>
         <ul>{session.recap.corrections.map((item,i)=><li data-answer key={i}>
@@ -317,6 +337,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           <strong>{t('Erantzun zuzena','Respuesta correcta')} · {item.answer}</strong>
         </li>)}</ul>
       </section>}
+      {elapsed&&<h3 className="font-bold">{t('Probetako puntuak denbora kontuan hartu aurretik','Puntos por prueba antes de aplicar el tiempo')} · {session.scores.reduce((a,b)=>a+b,0)}/100</h3>}
       <ol className="eg-breakdown" aria-label={t('Probetako puntuak','Puntos por prueba')}>
         {names.map((name,i)=><li key={name}>
           <span>{name}</span>

@@ -148,6 +148,7 @@ export function CentreGate({section,go,lang,children}:Props){
 // Request today's table once, then switch between the three rankings locally.
 export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
   const [scores,setScores]=useState<Standings>();
+  const [expanded,expand]=useState(false);
   const [mode,show]=useState<'all'|'mine'|'teams'>('all');
   const [failed,fail]=useState(false);
   const [retry,reload]=useState(0);
@@ -166,12 +167,12 @@ export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
   const rows=!scores?[]:mode==='teams'?scores.teams:mode==='mine'?scores.people.filter(p=>p.local):scores.people;
   const mine=rows.find(p=>p.mine);
   const position=(row:typeof rows[number])=>mode==='mine'?row.local_position:row.position;
-  const visible=rows.slice(0,3);
+  const visible=expanded?rows.slice():rows.slice(0,3);
   if(mine&&!visible.includes(mine))visible.push(mine);
   return <section className="daily-table" data-testid="daily-standings">
     <nav aria-label={t('Sailkapenak','Clasificaciones')}>
       {([['all',t('Orokorra','General')],['mine',t('Nire zentroa','Mi centro')],['teams',t('Zentroak','Centros')]] as const).map(([id,label])=>
-        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>show(id)}>{label}</button>)}
+        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>{show(id);expand(false);}}>{label}</button>)}
     </nav>
     {failed?<div role="alert">{t('Ezin izan da sailkapena kargatu.','No se pudo cargar la clasificación.')}
       <button className="q-link" onClick={()=>{fail(false);reload(n=>n+1);}}>{t('Saiatu berriro','Reintentar')}</button></div>
@@ -184,6 +185,9 @@ export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
             {mode!=='teams'&&<p>{row.centre}</p>}</div>
           <strong>{row.points.toLocaleString(eu?'eu-ES':'es-ES')} <small>pts</small></strong>
         </li>)}</ol>}
+    {rows.length>3&&(expanded||visible.length<rows.length)&&<button type="button" className="q-link" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
+      {expanded?t('Gutxiago ikusi','Ver menos'):t('Denak ikusi','Ver todos')+' ('+rows.length+')'}
+    </button>}
     <button type="button" className="q-link" onClick={open}>{t('Liga osoa ikusi','Ver la liga completa')} <ArrowRight size={16}/></button>
   </section>;
 }
