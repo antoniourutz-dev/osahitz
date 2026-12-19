@@ -948,7 +948,7 @@ html[data-theme="dark"] .osahitz-game-card:hover:not(:disabled) {
 .eg-takeaway blockquote {background:var(--surface-card);font-weight:700;padding:12px;border-radius:14px 14px 2px 14px}
 .eg-feedback {scroll-margin-bottom:100px}
 [data-testid=egunero-board] label:has(input[type=radio]) {cursor:pointer;font-size:16px;line-height:1.4}
-[data-testid=egunero-board] label:focus-within {outline:2px solid var(--text-accent)}
+/* Focus belongs to the field, not its surrounding label. */
 [data-testid=egunero-board] button:not(:disabled):hover {filter:brightness(.94)}
 [data-testid=egunero-board] button {touch-action:manipulation}
 [data-testid=egunero-board] input {scroll-margin-block:110px}

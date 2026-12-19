@@ -7,7 +7,7 @@ import {madridDate} from './activityRecords';
 
 export type Member={testPlayer?:boolean;hasPassword?:boolean;canEdit?:boolean;alias:string;centre:string;today:string;score:number|null};
 export type Period='today'|'week'|'all';
-export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number};
+export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number;elapsedSeconds?:number|null};
 export type Standings={people:Row[];teams:Row[];from?:string;to?:string;cheers?:{alias:string;phrase:number;sent:string}[]};
 const localKey='osahitz-centres-demo-v4';
 export function leaveDemo(){
@@ -66,5 +66,5 @@ export async function standings(who:Member,period:Period):Promise<Standings>{
     .filter((s):s is EguneroSession=>!!s&&s.date>=since&&s.date<=madridDate()&&isFinished(s));
   if(!sessions.length)return {people:[],teams:[]};
   const row={centre:who.centre,position:1,mine:true,points:sessions.reduce((total,s)=>total+totalEguneroScore(s),0)};
-  return {people:[{...row,alias:who.alias,local:true,local_position:1,days:sessions.length}],teams:[{...row,members:1}]};
+  return {people:[{...row,elapsedSeconds:period==='today'?sessions[0].elapsedSeconds:undefined,alias:who.alias,local:true,local_position:1,days:sessions.length}],teams:[{...row,members:1}]};
 }

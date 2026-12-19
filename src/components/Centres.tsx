@@ -1,7 +1,7 @@
 import {OsahitzLogo} from './OsahitzLogo';
 import {flush,restart} from '../storage/account';
 import {useStudio} from './StudioAccess';
-import {isFinished} from '../storage/egunero';
+import {isFinished,timeLabel} from '../storage/egunero';
 import {club,normalizeJoin} from '../data/clubApi';
 import {useEffect,useId,useState,type ReactNode} from 'react';
 import {ArrowRight,Building2,Check,Eye,EyeOff,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
@@ -151,6 +151,11 @@ export function CentreGate({section,go,lang,children}:Props){
 
 // The last checkpoint already committed the result before the browser got it.
 // Request today's table once, then switch between the three rankings locally.
+function PlayerTime({seconds}:{seconds?:number|null}){
+  if(typeof seconds!=='number'||!Number.isFinite(seconds)||seconds<0)return null;
+  return <time className="club-time" dateTime={'PT'+seconds+'S'}> ({timeLabel(seconds)})</time>;
+}
+
 export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
   const [scores,setScores]=useState<Standings>();
   const [expanded,expand]=useState(false);
@@ -188,7 +193,7 @@ export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
           <b>{position(row)}</b>
           <div><strong>{row.alias??row.centre} {row.mine&&<Check size={16} aria-label={t('Zu','Tú')}/>}</strong>
             {mode!=='teams'&&<p>{row.centre}</p>}</div>
-          <strong>{row.points.toLocaleString(eu?'eu-ES':'es-ES')} <small>pts</small></strong>
+          <strong>{row.points.toLocaleString(eu?'eu-ES':'es-ES')} <small>pts</small>{mode!=='teams'&&<PlayerTime seconds={row.elapsedSeconds}/>}</strong>
         </li>)}</ol>}
     {rows.length>3&&(expanded||visible.length<rows.length)&&<button type="button" className="q-link" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
       {expanded?t('Gutxiago ikusi','Ver menos'):t('Denak ikusi','Ver todos')+' ('+rows.length+')'}
@@ -308,7 +313,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
       {data?.from&&period==='week'&&<small className="club-range">{t('Gaur barne','Hoy incluido')} · {[data.from,data.to].map(d=>d?.slice(5).split('-').reverse().join('/')).join(' – ')}</small>}
       <p>{mode==='teams'?t('Parte hartu duten lankideen puntuen batezbestekoa.','Media de puntos por participante activo durante el periodo.'):
         t('Eguneko lehen emaitza bakarrik. Gehienez 100 puntu egunean.','Solo cuenta el primer resultado del reto. Máximo de 100 puntos al día.')}</p>
-      {data&&mode!=='teams'&&mine&&<b className="club-personal">{t('Zure postua','Tu puesto')} · {position(mine)} / {rows.length} · {format(mine.points)} pts</b>}
+      {data&&mode!=='teams'&&mine&&<b className="club-personal">{t('Zure postua','Tu puesto')} · {position(mine)} / {rows.length} · {format(mine.points)} pts{period==='today'&&<PlayerTime seconds={mine.elapsedSeconds}/>}</b>}
       {!!syncIssue&&<p role="alert">{message(syncIssue,eu)}</p>}
       {error?<p role="alert">{message(error,eu)}</p>:!data?<p role="status">…</p>:!rows.length?
         <div className="club-empty"><Trophy size={36}/><h2>{t('Oraindik ez dago emaitzarik','Todavía no hay resultados')}</h2>
@@ -317,7 +322,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
           <b>{position(r)}</b><div><strong>{r.alias??r.centre} {r.mine&&<Check size={16} aria-label={t('Zu','Tú')}/>}</strong>
           {data?.from&&period==='week'&&<small className="club-range">{t('Gaur barne','Hoy incluido')} · {[data.from,data.to].map(d=>d?.slice(5).split('-').reverse().join('/')).join(' – ')}</small>}
       <p>{mode==='teams'?r.members+' '+t('parte-hartzaile',r.members===1?'participante':'participantes'):r.centre}</p></div>
-          <strong>{format(r.points)} <small>pts</small></strong></li>)}</ol>}
+          <strong>{format(r.points)} <small>pts</small>{period==='today'&&mode!=='teams'&&<PlayerTime seconds={r.elapsedSeconds}/>}</strong></li>)}</ol>}
     </section>
     {data&&!demo&&!player.testPlayer&&<ClubCheers eu={eu} items={data.cheers||[]} centre={player.centre} refresh={()=>reload(v=>v+1)}/>}
   </div>;
