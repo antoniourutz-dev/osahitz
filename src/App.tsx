@@ -133,9 +133,10 @@ const INITIAL_PRINT_SETTINGS: PrintSettings = {
 const loadEnginesRegistry = () => import('./engines/registry');
 const QuickGames=lazy(()=>import('./components/QuickGames').then(m=>({default:m.QuickGames})));
 const PlayerBadge=lazy(()=>import('./components/Centres').then(m=>({default:m.PlayerBadge})));
+const KontsultaView=lazy(()=>import('./kontsulta/KontsultaView'));
 const CentreGate=lazy(()=>import('./components/Centres').then(m=>({default:m.CentreGate})));
 function Portal({section,go,lang,children}:{section:AppSection;go:(section:AppSection)=>void;lang:UILang;children:import('react').ReactNode}){
-  if(!['play','daily','word','soup','rebus','league','visual'].includes(section))return <>{children}</>;
+  if(!['kontsulta','play','daily','word','soup','rebus','league','visual'].includes(section))return <>{children}</>;
   return <CentreGate key={section} section={section} lang={lang} go={go}>{children}</CentreGate>;
 }
 const loadWordleEngine = () => import('./engines/newGames');
@@ -156,6 +157,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   );
   const lang:UILang='eu';
   const {player,offline,canEdit}=useClubProfile();
+  const conversationSession=useMemo(()=>({}),[player?.alias]);
   const [requestedSection, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
   const section=!canEdit&&isWorkshop(requestedSection)?'home':requestedSection;
   useEffect(()=>{if(section!==requestedSection)setSection(section);},[section,requestedSection]);
@@ -434,7 +436,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   useEffect(() => {
     document.documentElement.lang = lang;
     const titles:Partial<Record<AppSection,string>>={
-      daily:'Eguneko erronka',catalog:'Jokoak',dictionary:'Hiztegia',visual:'Iruditegia',
+      kontsulta:'Kontsulta',daily:'Eguneko erronka',catalog:'Jokoak',dictionary:'Hiztegia',visual:'Iruditegia',
       progress:'Aurrerapena',league:'Zentroen liga',soup:'Letra-zopa',rebus:'Hieroglifoak',
       word:'Hitz ezkutua',play:'Jolastu',generator:'Tailerra',
     };
@@ -854,8 +856,14 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     openVisual('dictionary','dictionary',lemma);
   };
 
-  const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string, count?: number) => {
+  const startPlayFor = async (type: GameType, scopes?: string[], relatedEntryCode?: string, count?: number, fromArchive=false) => {
     if(!isAvailableGame(type))return;
+    if (type === 'kontsulta' && !relatedEntryCode && !fromArchive) {
+      setApplicationError(null);
+      setMarathonRun(null);
+      navigateSection('kontsulta');
+      return;
+    }
     if (type === 'hitz_ezkutua') { void startFreeWord(); return; }
     setApplicationError(null);
     if(corpusLoading)return;
@@ -896,7 +904,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const startFreeWord = () => navigateSection('word');
 
   const startSurpriseGame = () => {
-    const available = GAME_CATALOG.filter(g=>g.id !== 'kontsulta' || Boolean(corpus.consultations?.length));
+    const available = GAME_CATALOG;
     const extra=Math.floor(Math.random()*(available.length+2));
     if(extra>=available.length){navigateSection(extra===available.length?'soup':'rebus');return;}
     const pick = available[extra];
@@ -983,14 +991,14 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   useEffect(() => {
     if (corpusLoading || incomingChallenge || !pendingRouteGameRef.current) return;
-    // The core vocabulary arrives before the published conversations.
+    // Keep existing play links to the dictionary exercise working alongside the story route.
     if (pendingRouteGameRef.current==='kontsulta' && corpusRefreshing) return;
     const targetGame = pendingRouteGameRef.current;
     pendingRouteGameRef.current = null;
     if (targetGame === 'hitz_ezkutua') {
       void startFreeWord();
     } else {
-      startPlayFor(targetGame);
+      startPlayFor(targetGame,undefined,undefined,undefined,targetGame==='kontsulta' && !!corpus.consultations?.length);
     }
     // Runs once when corpus finishes loading for deep-linked game URLs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1114,7 +1122,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 const Icon=navIcons[id as keyof typeof navIcons];
                 return (
                   <button
@@ -1147,7 +1155,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
@@ -1207,7 +1215,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       </dialog>
       {/* Main Content Canvas */}
       <main
-        id="main-content" data-page={section} data-studio={isStudioSection||undefined} tabIndex={-1} aria-busy={corpusLoading}
+        id="main-content" data-page={section} data-studio={isStudioSection||undefined} tabIndex={-1} aria-busy={section!=='kontsulta'&&corpusLoading}
         className={`responsive-shell flex-1 min-w-0 max-w-[1360px] w-full mx-auto px-3 sm:px-8 ${
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
@@ -1269,6 +1277,9 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             }
           >
         <Portal section={section} go={navigateSection} lang={lang}>
+        {section==='kontsulta'&&<KontsultaView session={conversationSession} onBack={()=>navigateSection('catalog')}
+          onClassic={!corpusLoading && corpus.consultations?.some(s=>s.tasks.length && !s.entry_codes.some(c=>globalExcludedCodes.includes(c)))
+            ? ()=>{void startPlayFor('kontsulta',['all'],undefined,undefined,true);} : undefined}/>}
         {(section==='soup'||section==='rebus'||section==='word')&&(!corpusLoading||section==='rebus'?
           <QuickGames key={section} lang={lang} kind={section} corpus={corpus} excluded={globalExcludedCodes}
             onBack={()=>navigateSection('catalog')} onPractice={recordRecall}
@@ -1572,7 +1583,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
+          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>

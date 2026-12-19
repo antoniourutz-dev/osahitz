@@ -70,9 +70,6 @@ export function HomeView({
   const daily = useEguneroHistory();
   const day = daily.date;
   const completed=isFinished(daily.current);
-  const consultationCount = corpus.consultations?.reduce((total, scenario) =>
-    scenario.entry_codes.some(code => excludedCodes.includes(code)) ? total : total + scenario.tasks.length, 0) ?? 0;
-  const hasConsultation = consultationCount > 0;
   const dailyMeta = getGameMeta('hitz_ezkutua');
   const rank = getPlayerRank(progress.totalPoints);
   const isReturningUser = progress.totalSolved > 0 || daily.completed > 0 || Boolean(progress.playedDates?.length);
@@ -99,11 +96,10 @@ export function HomeView({
   const active = weeklyActiveDays ?? week.activeDays;
   const labels = eu ? ['Al','As','Az','Og','Or','Lr','Ig'] : ['L','M','X','J','V','S','D'];
   const hasReview = dueReviewCount > 0 && !!onStartSpacedReview;
-  const practice: GameType[] = [...(hasConsultation || loading ? ['kontsulta' as const] : []),
-    'gurutzegrama', 'hitz_ezkutua'];
+  const practice: GameType[] = ['kontsulta','gurutzegrama','hitz_ezkutua'];
   const goals: Partial<Record<GameType, string>> = {
-    kontsulta: eu ? 'Nola erantzungo zenioke pazienteari?' : 'Elige qué decirle al paciente y ensáyalo.',
-    gurutzegrama: eu ? `Lotu ${quickGameCount('gurutzegrama')} hitz definizioekin.` : `Resuelve ${quickGameCount('gurutzegrama')} definiciones cruzando letras.`,
+    kontsulta: eu ? 'Hiru zeregin labur edo elkarrizketa bat lankidearekin.' : 'Resuelve un turno breve o practica con un compañero.',
+    gurutzegrama: eu ? `${quickGameCount('gurutzegrama')} hitz · 2 horizontalean eta 2 bertikalean.` : `${quickGameCount('gurutzegrama')} palabras · 2 horizontales y 2 verticales.`,
     hitz_ezkutua: eu ? 'Asmatu bost letrako hitza.' : 'Adivina una palabra en seis intentos.',
     hitz_korapiloak: eu ? 'Erabili eremu bakoitzeko letrak eta definizioak.' : 'Usa las letras de cada zona y su definición.',
   };
@@ -174,16 +170,16 @@ export function HomeView({
         const solo=type==='hitz_ezkutua';
         const meta=solo?dailyMeta:getGameMeta(type);
         const label=solo&&dailyLoading?(eu?'Kargatzen…':'Cargando…')
-          :type==='kontsulta'?(eu?'Hasi elkarrizketa':'Iniciar conversación'):(eu?'Jokatu':'Jugar');
+          :type==='kontsulta'?(eu?'Hasi txanda':'Empezar turno'):(eu?'Jokatu':'Jugar');
         return <button type="button" key={type} data-testid={solo?'daily-start':'featured-'+type}
-          disabled={loading} onClick={solo?onStartDailyChallenge:()=>onStartPlay(type)}>
+          disabled={loading&&type!=='kontsulta'} onClick={solo?onStartDailyChallenge:()=>onStartPlay(type)}>
           <span className="game-art" data-testid={solo?'daily-feature':type==='gurutzegrama'&&!isReturningUser?'home-quick-starter':undefined}>
             {solo?<span data-testid="daily-wordle-minigrid" data-has-real-marks="false" className="word-mini" aria-hidden="true">
               {Array.from({length:30},(_,i)=><span key={i}/>)}
             </span>:<GameThumbnail kind={type} className="w-full h-full"/>}
           </span>
           <span className="game-describe">
-            <span className="estimate"><Clock3 size={13}/>{meta.estimatedMin} min {type==='kontsulta'&&hasConsultation&&` · ${consultationCount} ${eu?'egoera':consultationCount===1?'situación':'situaciones'}`}</span>
+            <span className="estimate"><Clock3 size={13}/>{meta.estimatedMin} min {type==='kontsulta'&&(eu?' · 36 egoera':' · 36 situaciones')}</span>
             <strong className="font-display">{eu?meta.name_eu:meta.name_es}</strong>
             <span>{goals[type]}</span><b>{label}<ArrowRight size={15}/></b>
           </span>

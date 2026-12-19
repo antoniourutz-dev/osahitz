@@ -53,10 +53,9 @@ export function GameCatalogView({
 
   const renderGameCard = (type: GameType) => {
     const meta = getGameMeta(type);
-    const unavailable = type === 'kontsulta' && !corpus.consultations?.length;
     const solvedCount = progress?.solvedByType?.[type] || 0;
     const isDaily = type === 'hitz_ezkutua';
-    const disabled = loading || unavailable;
+    const disabled = loading && type!=='kontsulta';
 
     return (
       <button
@@ -94,25 +93,19 @@ export function GameCatalogView({
           </div>
           <span className="catalog-time"><Clock3 size={13}/>~{meta.estimatedMin} min {solvedCount>0&&<><CheckCircle2 size={13}/>{solvedCount}</>}</span>
           <p className="catalog-objective text-xs text-[#51646F] leading-relaxed">
-            {unavailable
-              ? eu
-                ? 'Edukiak argitaratzeko zain'
-                : 'Pendiente de contenido publicado'
-              : eu
-                ? meta.didacticGoal_eu
-                : meta.didacticGoal_es}
+            {eu ? meta.didacticGoal_eu : meta.didacticGoal_es}
           </p>
         </div>
 
         <div className="catalog-foot pt-2 border-t border-[#EFE6D6] flex items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[#51646F]">
-            {isDaily
-              ? eu ? 'Joko librea' : 'Práctica libre'
-              : solvedCount > 0
-                ? eu ? `${solvedCount} partida eginda` : `${solvedCount} partidas`
-                : eu ? 'Maila moldagarria' : 'Dificultad adaptable'}
+            {solvedCount>0
+              ? eu ? `${solvedCount} partida eginda` : `${solvedCount} partidas`
+              : type==='kontsulta' ? (eu?'Bakarka edo binaka':'Solo o en pareja')
+              : type==='gurutzegrama' ? (eu?'4 · 8 · 10 · 12 · 15 hitz':'4 · 8 · 10 · 12 · 15 palabras')
+              : isDaily ? (eu?'Joko librea':'Práctica libre')
+              : eu ? 'Maila moldagarria' : 'Dificultad adaptable'}
           </span>
-          {!unavailable && (
             <span
               className="inline-flex items-center gap-1 font-extrabold"
               style={{ color: meta.accentHex }}
@@ -120,13 +113,12 @@ export function GameCatalogView({
               {eu ? 'Jokatu' : 'Jugar'}
               <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
-          )}
         </div>
       </button>
     );
   };
 
-  const normalize=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+  const normalize=(text:string)=>text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
   const search=normalize(query.trim());
   const quick=extras.filter(g=>(skillFilter==='all'||g.skill===skillFilter)&&(!search||normalize([g.name_eu,g.name_es,g.tagline_eu,g.tagline_es].join(' ')).includes(search)));
   const quickCards=quick.map(g=><button key={g.id} type="button" onClick={()=>onExtra?.(g.id)} data-testid={'catalog-'+g.id} data-game={g.id} data-skill={g.skill}
@@ -142,7 +134,9 @@ export function GameCatalogView({
       <span>{eu?'Joko librea':'Práctica libre'}</span><b className="inline-flex items-center gap-1">{eu?'Jokatu':'Jugar'}<ArrowRight size={14}/></b>
     </div></button>);
   const filtered=GAME_CATALOG.filter(g=>
-    (!search||normalize([g.name_eu,g.name_es,g.tagline_eu,g.tagline_es,g.didacticGoal_eu,g.didacticGoal_es].join(' ')).includes(search))&&
+    (!search||normalize([g.name_eu,g.name_es,g.tagline_eu,g.tagline_es,g.didacticGoal_eu,g.didacticGoal_es,
+      g.id==='kontsulta'?'harrera erizaintza medikuntza pazientea telefonoa fisioterapia recepción enfermería consulta médico citas binaka lankideak':'',
+      g.id==='gurutzegrama'?'mini 2+2 4 hitz 4 palabras':''].join(' ')).includes(search))&&
     (skillFilter==='all'||g.skill===skillFilter)&&(!short||g.estimatedMin<=5)
   );
   const matchCount=filtered.length+quick.length;

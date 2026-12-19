@@ -49,7 +49,7 @@ test('scope, exclusions and editorial boundary survive generation and small-scop
 
 test('validation rejects region, geometry, lexicon, answer and uniqueness tampering',()=>{
   const original=generateGame(corpus,config);
-  const edits:((b:Board)=>void)[]=[b=>b.regions[0].letters+='A',b=>b.regions[0].cells.push(b.regions[0].cells[0]),b=>b.slots.pop(),b=>b.lexicon=[],b=>b.cells[0].r=999,b=>b.givens['900,900']='A',b=>b.uniqueSolutionVerified=false,b=>b.cells[0].letter='Z'];
+  const edits:((b:Board)=>void)[]=[b=>b.regions[0].letters+='A',b=>b.regions[0].cells.push(b.regions[0].cells[0]),b=>b.slots.pop(),b=>b.lexicon=[],b=>b.cells[0].r=999,b=>b.givens['900,900']='A',b=>b.uniqueSolutionVerified=false,b=>b.cells[0].letter=b.cells[0].letter==='Z'?'A':'Z'];
   for(const edit of edits){const game=structuredClone(original);edit(game.board as Board);assert.equal(validateGame(game).valid,false);}
   const game=structuredClone(original);game.solutions={};assert.equal(validateGame(game).valid,false);
 });

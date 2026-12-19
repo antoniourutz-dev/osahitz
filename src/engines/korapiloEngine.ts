@@ -71,7 +71,7 @@ export function generateKorapilo(corpus: CorpusSnapshot, config: GameConfig): Ga
   let base:GameInstance|undefined;
   let reduced=false;
   for(const n of [...new Set([Math.min(wanted,entries.length),4])]){
-    try {base=generateCrosswordGame({...corpus,entries}, {...config,gameType:'gurutzegrama',wordCount:n,includePhrases:false,includeDrafts:false,clueLang:'eu'});reduced=n<wanted;break;}catch{/* bounded fallback retains the selected scope */}
+    try {base=generateCrosswordGame({...corpus,entries}, {...config,gameType:'gurutzegrama',wordCount:n,includePhrases:false,includeDrafts:false,clueLang:'eu'},'korapilo');reduced=n<wanted;break;}catch{/* bounded fallback retains the selected scope */}
   }
   if(!base||base.board.kind!=='gurutzegrama')throw Error('Ezin izan da taula segururik sortu. Aukeratu beste arlo bat.');
   const crossword=base.board;
