@@ -2,7 +2,7 @@ import {OsahitzLogo} from './OsahitzLogo';
 import {flush,restart} from '../storage/account';
 import {useStudio} from './StudioAccess';
 import {isFinished} from '../storage/egunero';
-import {club} from '../data/clubApi';
+import {club,normalizeJoin} from '../data/clubApi';
 import {useEffect,useId,useState,type ReactNode} from 'react';
 import {ArrowRight,Building2,Check,Eye,EyeOff,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
 import {demo,me,join,leaveDemo,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
@@ -12,6 +12,8 @@ import {SectionHeading} from './ui/SectionHeading';
 
 function message(error:unknown,eu:boolean){
   const messages:Record<string,[string,string]>={
+    same:['Aukeratu beste pasahitz bat.','Elige una contraseña distinta de la anterior.'],
+    stale:['Eskaera ez dago indarrean. Eguneratu zerrenda.','Solicitud no disponible. Actualiza la lista.'],
     activationInvalid:['Behin-behineko kodea ez da zuzena edo iraungi egin da.','La clave temporal es incorrecta o ha caducado.'],
     setup:['Sortu pasahitza kontua ireki zenuen gailuan. Sarbidea galdu baduzu, jarri harremanetan zure zentroarekin.','Crea la contraseña desde la sesión original. Si la has perdido, contacta con tu centro.'],
     credentials:['Ezizena edo pasahitza ez da zuzena.','Apodo o contraseña incorrectos.'],
@@ -63,6 +65,8 @@ function SignIn({eu}:{eu:boolean}){
   const [problem,setProblem]=useState<unknown>();
   const [pending,setPending]=useState(false);
   const t=(a:string,b:string)=>eu?a:b;
+  const [forgot,setForgot]=useState(false);
+  if(forgot)return <Forgot eu={eu} back={()=>{setForgot(false);setProblem(null);}}/>;
   if(activation)return <form key="change" className="club-form" onSubmit={async e=>{
     e.preventDefault();if(pending)return;
     const fields=new FormData(e.currentTarget);
@@ -119,6 +123,7 @@ function SignIn({eu}:{eu:boolean}){
     {mode!=='enter'&&<PassFields key={mode} login={mode==='login'} eu={eu}/>}
     {!!problem&&<p role="alert">{message(problem,eu)}</p>}
     <button className="q-primary" disabled={pending}>{pending?'…':mode==='new'?t('Sortu kontua','Crear cuenta'):mode==='login'?t('Sartu','Iniciar sesión'):t('Jarraitu','Continuar')} <ArrowRight size={17}/></button>
+    {mode==='login'&&!demo&&<button type="button" disabled={pending} className="q-link" onClick={()=>setForgot(true)}>{t('Pasahitza ahaztu duzu?','¿Has olvidado tu contraseña?')}</button>}
   </form>;
 }
 
@@ -286,6 +291,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
       <button className="q-primary" onClick={()=>go(finished?'catalog':'daily')}>{finished?t('Praktikatu','Practicar'):t('Eguneko erronka','Jugar el reto')} <ArrowRight size={16}/></button>
     </div>
     {demo&&<p className="demo-code">{t('Proba lokala. Nabigatzaile honetako emaitzak bakarrik.','Prueba local. Solo se muestran resultados de este navegador.')}</p>}
+    {!demo&&player.hasPassword&&<Security player={player} eu={eu}/>}
     <Access player={player} eu={eu}/>
     <section className="club-board">
       <div className="club-controls">
@@ -357,5 +363,124 @@ function ClubCheers({eu,items,centre,refresh}:{eu:boolean;items:NonNullable<Stan
     {error&&<p role="alert">{error}</p>}
     {items.map(row=><div key={row.alias} className="cheer-line"><b>{row.alias}</b> <span lang="eu">{cheers[row.phrase][0]}</span>
       {!eu&&<small>{cheers[row.phrase][1]}</small>}</div>)}
+  </section>;
+}
+
+function Forgot({eu,back}:{eu:boolean;back:()=>void}){
+  const [busy,wait]=useState(false),[done,sent]=useState(false),[error,warn]=useState('');
+  const t=(a:string,b:string)=>eu?a:b;
+  return <form className="club-form" onSubmit={async e=>{
+    e.preventDefault();if(busy||done)return;
+    const f=new FormData(e.currentTarget);
+    wait(true);warn('');
+    try{
+      await club('recover',normalizeJoin(String(f.get('centre')),String(f.get('alias'))));
+      sent(true);
+    }catch(err){warn(message(err,eu));}finally{wait(false);}
+  }}>
+    <h2>{t('Pasahitza berreskuratu','Recuperar contraseña')}</h2>
+    {done?<p role="status">{t('Datuak zuzenak badira, administratzaileak eskaera ikusiko du. Jarri harekin harremanetan zure nortasuna egiaztatzeko. Idatzi 24 orduko kodea pasahitzaren eremuan.','Si los datos coinciden, el administrador verá tu solicitud. Contacta con él para confirmar tu identidad. Introduce el código que te entregue como contraseña en las próximas 24 horas.')}</p>:<>
+      <label>{t('Ezizena','Apodo')}<input required name="alias" autoComplete="username" minLength={2} maxLength={20}/></label>
+      <label>{t('Zentroaren kodea','Clave del centro')}<input required name="centre" autoComplete="off" maxLength={8} autoCapitalize="characters"/></label>
+      {error&&<p role="alert">{error}</p>}
+      <button className="q-primary" disabled={busy}>{busy?'…':t('Bidali eskaera','Enviar solicitud')}</button>
+    </>}
+    <button className="q-link" type="button" disabled={busy} onClick={back}>{t('Itzuli saioa hasteko','Volver al inicio de sesión')}</button>
+  </form>;
+}
+
+function Security({player,eu}:{player:Member;eu:boolean}){
+  const [busy,wait]=useState(false),[done,saved]=useState(false),[error,warn]=useState('');
+  const t=(a:string,b:string)=>eu?a:b;
+  return <>
+    {player.canEdit&&<Requests eu={eu}/>}
+    <details className="club-board" onToggle={e=>{if(!e.currentTarget.open){e.currentTarget.querySelector('form')?.reset();saved(false);warn('');}}}>
+      <summary style={{cursor:'pointer',fontWeight:700}}>{t('Aldatu pasahitza','Cambiar contraseña')}</summary>
+      <form className="club-form" onChange={()=>saved(false)} onSubmit={async e=>{
+        e.preventDefault();if(busy)return;
+        const form=e.currentTarget,f=new FormData(form);
+        wait(true);warn('');saved(false);
+        try{
+          if(f.get('password')!==f.get('repeat'))throw Error('mismatch');
+          const result=await club<{saved:boolean}>('change',{alias:player.alias,current:f.get('current'),password:f.get('password')});
+          if(!result?.saved)throw Error('session');
+          form.reset();saved(true);
+        }catch(err){warn(message(err,eu));}finally{wait(false);}
+      }}>
+        <input type="hidden" name="alias" value={player.alias} autoComplete="username"/>
+        <label>{t('Oraingo pasahitza','Contraseña actual')}<input name="current" type="password" autoComplete="current-password" required minLength={6} maxLength={128}/></label>
+        <p>{t('Pasahitz berria · 6 karaktere. Beste gailuetako saioak itxiko dira.','Nueva contraseña de 6 caracteres. Se cerrarán las sesiones de los demás dispositivos.')}</p>
+        <PassFields eu={eu}/>
+        {error&&<p role="alert">{error}</p>}
+        {done&&<p role="status">{t('Pasahitza aldatu da.','Contraseña actualizada.')}</p>}
+        <button className="q-primary" disabled={busy}>{busy?'…':t('Gorde pasahitza','Guardar contraseña')}</button>
+      </form>
+    </details>
+  </>;
+}
+
+type RecoveryPlayer={alias:string;centre:string;ticket:string|null;requested:string|null;expires:string|null};
+type RequestList={centres:string[];players:RecoveryPlayer[]};
+function Requests({eu}:{eu:boolean}){
+  const [data,setData]=useState<RequestList>(),[centre,filter]=useState('');
+  const [busy,wait]=useState(false),[error,warn]=useState(''),[open,show]=useState(false);
+  const [issued,setIssued]=useState<{alias:string;code:string}|null>(null);
+  const t=(a:string,b:string)=>eu?a:b;
+  async function run(action:'requests'|'dismiss'|'issue',row?:RecoveryPlayer){
+    if(busy)return;
+    if(row&&!window.confirm(row.alias+' · '+row.centre+'\n'+(action==='issue'?
+      t('Nortasuna egiaztatu duzu? Sortu behin erabiltzeko kodea?','¿Has comprobado su identidad? ¿Generar un código de un solo uso?'):
+      t('Eskaera eta kodea baliogabetu?','¿Anular la solicitud y cualquier código emitido?'))))return;
+    wait(true);warn('');
+    try{
+      if(row){
+        const result=await club<{code?:string;saved?:boolean}>(action,{ticket:row.ticket});
+        if(result?.code)setIssued({alias:row.alias,code:result.code});
+        else if(!result?.saved)throw Error('session');
+      }
+      const list=await club<RequestList>('requests');
+      if(!list?.players)throw Error('session');
+      setData(list);
+    }catch(err){warn(message(err,eu));}finally{wait(false);}
+  }
+  useEffect(()=>{void run('requests');},[]);
+  useEffect(()=>{
+    if(!issued)return;
+    const timer=setTimeout(()=>setIssued(null),120000);
+    return ()=>clearTimeout(timer);
+  },[issued]);
+  const rows=data?.players.filter(p=>!centre||p.centre===centre)??[];
+  const pending=rows.filter(p=>p.ticket);
+  return <section className="club-board">
+    <button className="q-link" aria-expanded={open} disabled={busy} onClick={()=>{
+      if(!open)void run('requests');else setIssued(null);
+      show(!open);
+    }}>{t('Administrazioa · Pasahitzak','Administración · Contraseñas')} {data&&'('+data.players.filter(p=>p.ticket&&!p.expires).length+')'} {open?'−':'+'}</button>
+    {error&&<p role="alert">{error}</p>}
+    {open&&<>
+      {issued&&<div role="status" style={{padding:14,background:'#e4f6ed',borderRadius:14,color:'#073d40'}}>
+        <strong>{issued.alias} · 24 h</strong>
+        <p style={{fontSize:'1.2rem',fontFamily:'monospace',userSelect:'all',overflowWrap:'anywhere'}}>{issued.code}</p>
+        <p>{t('Eman kodea pribatuan. Bi minutu barru ezkutatuko da.','Entrégalo en privado. Solo se muestra una vez y se ocultará en dos minutos.')}</p>
+        <button className="q-link" onClick={()=>setIssued(null)}>{t('Ezkutatu','Ocultar')}</button>
+      </div>}
+      <div className="club-controls">
+        <select style={{maxWidth:'100%'}} value={centre} aria-label={t('Zentroa','Centro')} onChange={e=>filter(e.target.value)}>
+          <option value="">{t('Zentro guztiak','Todos los centros')}</option>
+          {data?.centres.map(c=><option key={c}>{c}</option>)}
+        </select>
+        <button className="q-link" disabled={busy} onClick={()=>run('requests')}>{busy?'…':t('Eguneratu','Actualizar solicitudes')}</button>
+      </div>
+      {!busy&&data&&!pending.length&&<p>{t('Ez dago eskaerarik.','Sin solicitudes.')}</p>}
+      {pending.map(row=><article key={row.ticket} style={{paddingBlock:12,borderTop:'1px solid #dae4df'}}>
+        <strong>{row.alias} · {row.centre}</strong>
+        <p>{row.expires?t('Kodea iraungiko da','El código caduca el'):t('Eskaera','Solicitud')} {new Date(row.expires||row.requested||'').toLocaleString(eu?'eu-ES':'es-ES')}</p>
+        {!row.expires&&<button className="q-primary" disabled={busy||!!issued} onClick={()=>run('issue',row)}>{t('Sortu kodea','Generar código')}</button>}
+        <button className="q-link" disabled={busy||!!issued} onClick={()=>run('dismiss',row)}>{row.expires?t('Baliogabetu kodea','Revocar código'):t('Baztertu','Descartar')}</button>
+      </article>)}
+      <details><summary>{t('Jokalariak','Jugadores')} ({rows.length})</summary>
+        {rows.map(p=><p key={p.alias}><strong>{p.alias}</strong> · {p.centre}</p>)}
+      </details>
+    </>}
   </section>;
 }
