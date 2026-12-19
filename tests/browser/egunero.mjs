@@ -2,6 +2,18 @@ import assert from 'node:assert/strict';
 
 /** Full route + UI integration, synthetic published fixture, no live mutations. */
 export async function eguneroIntegration(page,label,base,checkPage){
+  const measure=async()=>{
+    if(page.viewportSize().width>600)return;
+    const metrics=await page.evaluate(()=>{
+      const board=document.querySelector('[data-testid=egunero-board]');
+      const section=board.querySelector(':scope > section');
+      const h=el=>Math.ceil(el.getBoundingClientRect().height);
+      return {step:board.dataset.step,height:innerHeight,doc:document.documentElement.scrollHeight,bottom:Math.ceil(section.getBoundingClientRect().bottom+scrollY),
+        top:Math.ceil(section.getBoundingClientRect().top+scrollY),
+        sizes:[...section.children].map(c=>c.tagName+'='+h(c)),form:[...section.querySelectorAll('form>*,.wordle-workspace>*,.daily-soup>*')].map(c=>c.className.slice(0,12)+'='+h(c))};
+    });
+    console.log('DAILY_SIZE',label,JSON.stringify(metrics));
+  };
   await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v4',JSON.stringify({alias:'Lur',centre:'Salburua'})));
   await page.addInitScript(()=>localStorage.setItem('osahitz_ui_lang','es'));
   await page.goto(base+'/tests/browser/egunero.html');
@@ -31,6 +43,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByTestId('egunero-round-0').waitFor();
   await page.getByLabel(/A · /).first().waitFor();
   await checkPage(page,label+' Egunero Wordle restored');
+  await measure();
   await input.fill(expected.word);
   await page.getByRole('button',{name:'Bidali',exact:true}).click();
 
@@ -51,6 +64,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   assert.equal(await fields.first().inputValue(),expected.crossword[0]);
   await fields.last().fill(expected.crossword[1]);
   await checkPage(page,label+' Egunero crossword');
+  await measure();
   await page.getByRole('button',{name:'Egiaztatu',exact:true}).click();
 
   await page.getByTestId('egunero-round-2').waitFor();
@@ -61,10 +75,12 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByTestId('daily-rebus-input').waitFor();
   assert.equal(await page.getByTestId('daily-rebus-input').inputValue(),expected.rebus);
   await checkPage(page,label+' Egunero rebus');
+  await measure();
   await page.getByRole('button',{name:'Egiaztatu',exact:true}).click();
 
   await page.getByTestId('egunero-round-3').waitFor();
   await checkPage(page,label+' Egunero pairs');
+  await measure();
   for(let i=0;i<expected.pairs.length;i++){
     await page.getByTestId('egunero-pair-image').nth(i).click();
     await page.getByTestId('egunero-pair-word').nth(expected.pairs[i]).click();
@@ -72,6 +88,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByRole('button',{name:'Egiaztatu · 3/3',exact:true}).click();
   await page.getByTestId('egunero-round-4').waitFor();
   await checkPage(page,label+' Egunero soup');
+  await measure();
   for(const [a,b] of expected.paths){
     await page.locator('[data-cell="'+b+'"]').click();
     await page.locator('[data-cell="'+a+'"]').click();
