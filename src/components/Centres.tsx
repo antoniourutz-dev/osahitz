@@ -111,9 +111,9 @@ function SignIn({eu}:{eu:boolean}){
     {demo&&<div className="demo-code">{t('Proba lokala. Erabili probako datuak soilik.','Prueba local. Usa solo estos datos de prueba.')}<br/><b>OZA-000</b> · <b>Osa123</b></div>}
     {mode!=='login'&&<label>{t('Zentroko kodea','Clave del centro')}
       <input disabled={pending} required name="centre" autoCapitalize="characters" maxLength={8} autoComplete="off" spellCheck={false} value={postcode}
-        onChange={e=>setPostcode(e.target.value.toUpperCase())} placeholder="ABC-000"/></label>}
+        onChange={e=>setPostcode(e.target.value.toUpperCase().replace(/\s/g,''))} placeholder="ABC-000"/></label>}
     <label key="alias">{t('Ezizena','Apodo')}
-      <input disabled={pending} required name="alias" minLength={2} maxLength={20} autoComplete="username" placeholder={t('Adibidez, Lur','Por ejemplo, Lur')}/></label>
+      <input disabled={pending} required name="alias" autoCapitalize="none" spellCheck={false} autoCorrect="off" minLength={2} maxLength={20} autoComplete="username" placeholder={t('Adibidez, Lur','Por ejemplo, Lur')}/></label>
     {mode==='login'&&<small>{t('Behin-behineko kodea baduzu, idatzi pasahitzaren eremuan.','Si tienes una clave temporal, introdúcela en el campo de contraseña.')}</small>}
     {mode==='new'&&<small role="status">{t('Ezizena libre dago. Zure ezizena eta zentroa sailkapenean agertuko dira. Ez erabili pazienteen daturik.','Apodo disponible. Tu apodo y centro aparecerán en la clasificación. Evita datos de pacientes.')}</small>}
     {mode!=='enter'&&<PassFields key={mode} login={mode==='login'} eu={eu}/>}

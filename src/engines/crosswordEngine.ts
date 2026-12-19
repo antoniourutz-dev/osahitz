@@ -114,7 +114,8 @@ function constructCrossword(
   items: CrosswordCandidate[],
   target: number,
   size: number,
-  random: () => number
+  random: () => number,
+  balancedMini: boolean
 ): { placed: PlacedWord[]; cells: Map<string, PlacedCell> } {
   const cells = new Map<string, PlacedCell>();
   const placed: PlacedWord[] = [];
@@ -193,7 +194,7 @@ function constructCrossword(
               : [];
         for (const dir of dirs) {
           // A connected four-word board can otherwise become a 1 + 3 comb.
-          if (target === 4 && (dir === 'H' ? horizontal : vertical) >= 2) continue;
+          if (balancedMini && (dir === 'H' ? horizontal : vertical) >= 2) continue;
           for (let i = 0; i < w.word.length; i++) {
             if (w.word[i] !== cell.letter) continue;
             const row = r - (dir === 'V' ? i : 0);
@@ -201,7 +202,7 @@ function constructCrossword(
             const overlaps = check(w.word, row, col, dir, true);
             if (overlaps < 1) continue;
             const proximity = Math.abs(row - size / 2) + Math.abs(col - size / 2);
-            const compact = target === 4 ? Math.abs(row + (dir === 'V' ? w.word.length / 2 : 0) - size / 2)
+            const compact = balancedMini ? Math.abs(row + (dir === 'V' ? w.word.length / 2 : 0) - size / 2)
               + Math.abs(col + (dir === 'H' ? w.word.length / 2 : 0) - size / 2) : 0;
             const score = overlaps * 90 - proximity * 0.8 + random() * 12 - compact * 2;
             if (!picked || score > picked.score) picked = { w, row, col, dir, score };
@@ -294,7 +295,7 @@ export function validateCrosswordBoard(board: CrosswordBoard, clueLang: ClueLang
   return matrix;
 }
 
-export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig): GameInstance {
+export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig, layout: 'crossword'|'korapilo'='crossword'): GameInstance {
   const { entries: eligibleEntries, provisionalCodes } = filterEligibleEntries(corpus, {
     selectedGroupIds: config.selectedGroupIds,
     selectedSpecialtyCodes: config.selectedSpecialtyCodes,
@@ -306,6 +307,8 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
   });
 
   const target = Math.max(4, Math.min(18, Math.floor(Number(config.wordCount) || 4)));
+  // The legacy letter-bag puzzle uses this routine only to build its region skeleton.
+  const balancedMini = target===4 && layout==='crossword';
   const size =
     config.difficulty === 'oinarrizkoa' ? 17 : config.difficulty === 'aurreratua' ? 23 : 21;
 
@@ -332,8 +335,8 @@ export function generateCrosswordGame(corpus: CorpusSnapshot, config: GameConfig
   const difficultyRank=(w:CrosswordCandidate)=>config.difficulty==='aurreratua'?-w.word.length:Math.abs(w.word.length-(config.difficulty==='oinarrizkoa'?6:8));
   let best:Trial|null=null;
   for (let attempt = 0; attempt < 24; attempt++) {
-    const ordered=target===4&&attempt>3?shuffleDeterministic(candidates,rng):attempt===0?candidates:shuffleDeterministic(candidates,rng).sort((a,b)=>difficultyRank(a)-difficultyRank(b));
-    const trial=constructCrossword(ordered.slice(0,Math.min(100,ordered.length)),target,size,rng);
+    const ordered=balancedMini&&attempt>3?shuffleDeterministic(candidates,rng):attempt===0?candidates:shuffleDeterministic(candidates,rng).sort((a,b)=>difficultyRank(a)-difficultyRank(b));
+    const trial=constructCrossword(ordered.slice(0,Math.min(100,ordered.length)),target,size,rng,balancedMini);
     if(!best||trial.placed.length>best.placed.length||(trial.placed.length===best.placed.length&&quality(trial)>quality(best)))best=trial;
     if(best.placed.length===target&&attempt>=2)break;
   }

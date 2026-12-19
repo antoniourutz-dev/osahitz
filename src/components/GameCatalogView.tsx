@@ -99,11 +99,12 @@ export function GameCatalogView({
 
         <div className="catalog-foot pt-2 border-t border-[#EFE6D6] flex items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[#51646F]">
-            {type==='kontsulta' ? (eu?'Bakarka edo binaka':'Solo o en pareja') : type==='gurutzegrama' ? (eu?'4 · 8 · 10 · 12 · 15 hitz':'4 · 8 · 10 · 12 · 15 palabras') : isDaily
-              ? eu ? 'Joko librea' : 'Práctica libre'
-              : solvedCount > 0
-                ? eu ? `${solvedCount} partida eginda` : `${solvedCount} partidas`
-                : eu ? 'Maila moldagarria' : 'Dificultad adaptable'}
+            {solvedCount>0
+              ? eu ? `${solvedCount} partida eginda` : `${solvedCount} partidas`
+              : type==='kontsulta' ? (eu?'Bakarka edo binaka':'Solo o en pareja')
+              : type==='gurutzegrama' ? (eu?'4 · 8 · 10 · 12 · 15 hitz':'4 · 8 · 10 · 12 · 15 palabras')
+              : isDaily ? (eu?'Joko librea':'Práctica libre')
+              : eu ? 'Maila moldagarria' : 'Dificultad adaptable'}
           </span>
             <span
               className="inline-flex items-center gap-1 font-extrabold"

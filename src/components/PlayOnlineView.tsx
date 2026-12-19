@@ -271,7 +271,7 @@ export function PlayOnlineView({
           <div className="min-w-0">
             <h1 className="font-display">{lang==='eu'?activeMeta.name_eu:activeMeta.name_es}</h1>
             {customTitle&&<p className="play-context">{customTitle}</p>}
-            {phoneLayout&&!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&
+            {phoneLayout&&!['hitz_korapiloak','hitz_ezkutua','kontsulta'].includes(activePlayGame.gameType)&&
               <p className="play-level">{t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}</p>}
           </div>
         </div>}
@@ -535,10 +535,13 @@ export function PlayOnlineView({
           ) : (
             <div className="tile-card responsive-board play-surface">
               <div className="play-game-content p-2 sm:p-3 space-y-3">
-                {!phoneLayout&&!['hitz_korapiloak','hitz_ezkutua'].includes(activePlayGame.gameType)&&
+                {!phoneLayout&&!['hitz_korapiloak','hitz_ezkutua','kontsulta'].includes(activePlayGame.gameType)&&
                   <div className="play-goal">
                     <strong>{t.difficulty[activePlayGame.difficulty]}{activePlayGame.board.kind==='gurutzegrama'&&<span data-testid="crossword-active-count"> · {crosswordCount} {lang==='eu'?'hitz':'palabras'}</span>}</strong>
-                    <span>{lang==='eu'?activeMeta.didacticGoal_eu:activeMeta.didacticGoal_es}</span>
+                    <span>{activePlayGame.board.kind==='gurutzegrama'
+                      ? (lang==='eu'?'Horizontalak':'Horizontales')+' '+activePlayGame.board.entries.filter(e=>e.dir==='H').length+
+                        ' · '+(lang==='eu'?'Bertikalak':'Verticales')+' '+activePlayGame.board.entries.filter(e=>e.dir==='V').length
+                      : lang==='eu'?activeMeta.didacticGoal_eu:activeMeta.didacticGoal_es}</span>
                   </div>}
                 <GameBoardInteractive
                   game={activePlayGame}

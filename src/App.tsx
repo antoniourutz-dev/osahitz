@@ -991,12 +991,14 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   useEffect(() => {
     if (corpusLoading || incomingChallenge || !pendingRouteGameRef.current) return;
+    // Keep existing play links to the dictionary exercise working alongside the story route.
+    if (pendingRouteGameRef.current==='kontsulta' && corpusRefreshing) return;
     const targetGame = pendingRouteGameRef.current;
     pendingRouteGameRef.current = null;
     if (targetGame === 'hitz_ezkutua') {
       void startFreeWord();
     } else {
-      startPlayFor(targetGame);
+      startPlayFor(targetGame,undefined,undefined,undefined,targetGame==='kontsulta' && !!corpus.consultations?.length);
     }
     // Runs once when corpus finishes loading for deep-linked game URLs.
     // eslint-disable-next-line react-hooks/exhaustive-deps

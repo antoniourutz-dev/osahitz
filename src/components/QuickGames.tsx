@@ -110,6 +110,19 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
   return <div className="soup-play">
       <div role="status" className="q-notice">{miss?(eu?'Saiatu berriro lerro zuzenean.':'Prueba de nuevo en línea recta.'):start!==null?(eu?'Aukeratu azken letra.':'Ahora elige la última letra.'):hint&&pending?pending+' · '+(eu?'Lehen letra nabarmenduta':'Inicial marcada'):null}</div>
     <div className="soup-grid" style={{gridTemplateColumns:'repeat('+size+',1fr)'}}
+      onKeyDown={e=>{
+        if(e.key==='Escape'){pick(null);over(null);setMiss(false);drag.current=null;return;}
+        const i=Number((e.target as HTMLElement).dataset.cell);
+        if(!Number.isInteger(i)||done)return;
+        const row=Math.floor(i/size), col=i%size;
+        const target=e.key==='ArrowRight'&&col<size-1?i+1:e.key==='ArrowLeft'&&col?i-1:
+          e.key==='ArrowDown'&&row<size-1?i+size:e.key==='ArrowUp'&&row?i-size:null;
+        if(target!==null){
+          e.preventDefault();
+          e.currentTarget.querySelector<HTMLButtonElement>('[data-cell="'+target+'"]')?.focus();
+          if(start!==null)over(target);
+        }
+      }}
       onPointerMove={e=>{if(drag.current!==null)over(indexAt(e.clientX,e.clientY));}}
       onPointerCancel={()=>{drag.current=null;over(null);pick(null);}}
       onPointerUp={e=>{
@@ -175,7 +188,7 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
         <h2>{eu?'Zein hitz falta da?':'¿Qué palabra falta?'}</h2>
         <p>{eu?'Osatu esaldia irudiaren laguntzaz.':'Completa la frase en euskera con ayuda de la imagen.'}</p>
         <label>{eu?'Zure erantzuna':'Tu respuesta'}<input value={answer} autoComplete="off" autoCapitalize="none" maxLength={80}
-          spellCheck={false} onChange={e=>{miss(false);set(e.target.value);}}/></label>
+          disabled={busy} enterKeyHint="go" spellCheck={false} onChange={e=>{miss(false);fail(false);set(e.target.value);}}/></label>
         <div role="status">{error&&<p>Ezin izan da egiaztatu. Saiatu berriro.</p>}{busy&&<p>Egiaztatzen…</p>}{wrong&&<p>{eu?'Saiatu berriro. Begiratu artikuluari ere.':'Prueba otra vez. Fíjate también en el artículo.'}</p>}
           {hint&&<p className="riddle-clue">{eu?card.hint_eu:card.hint_es}</p>}</div>
         <button className="q-primary" disabled={busy||!answer.trim()}>{eu?'Egiaztatu':'Comprobar'} <ArrowRight size={17}/></button>
