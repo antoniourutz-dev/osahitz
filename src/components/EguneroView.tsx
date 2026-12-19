@@ -9,7 +9,7 @@ import {Collection,ResultImage} from './EguneroRewards';
 import {Maximize2,Minimize2} from 'lucide-react';
 import {missedTerms,queueMissed} from '../data/training';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarCheck2, Check, Puzzle, Search, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarCheck2, Check, Puzzle, Search, SpellCheck, Clock3, Flame, Grid3X3, Images, RotateCw, Share2, Trophy, X } from 'lucide-react';
 import type { CorpusSnapshot, UILang } from '../types/osasun';
 import { madridDate } from '../data/activityRecords';
 import { createEguneroChallenge, dailyEvidence, type DailyEvidence, type EguneroChallenge } from '../data/egunero';
@@ -67,6 +67,7 @@ function withRecap(challenge:EguneroChallenge,next:EguneroSession):EguneroSessio
       ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es})),...soup.terms],
   }};
 }
+const feedbackMs=1500;
 const rounds = [
   { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: SpellCheck },
   { eu: 'Irudi-gurutzegrama', es: 'Crucigrama visual', icon: Grid3X3 },
@@ -114,6 +115,12 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   // Several taps can be queued before React paints. Only chain edits from this render.
   const typing=useRef<{base:EguneroSession;latest:EguneroSession}|null>(null);
   const [selectedImage,setSelectedImage]=useState<string|null>(null);
+  const [outcome,setOutcome]=useState<{index:number;points:number;skipped:boolean;solution?:string}>();
+  useEffect(()=>{
+    if(!outcome)return;
+    const id=window.setTimeout(()=>setOutcome(undefined),feedbackMs);
+    return ()=>window.clearTimeout(id);
+  },[outcome]);
   const [reviewOpen,setReviewOpen]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
 
@@ -124,7 +131,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[]);
   useEffect(()=>{
-    setReviewOpen(false);setManualShare('');setChallenge(null);setSession(loadEguneroSession(date));setFailure(false);setNotice('');setSelectedImage(null);setClueId(undefined);
+    setOutcome(undefined);setReviewOpen(false);setManualShare('');setChallenge(null);setSession(loadEguneroSession(date));setFailure(false);setNotice('');setSelectedImage(null);setClueId(undefined);
   },[date]);
 
   useEffect(()=>{
@@ -197,7 +204,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     return ()=>window.removeEventListener('storage',sync);
   },[date,challenge]);
 
-  const commit=(next:EguneroSession,expected=session)=>{
+  const commit=(next:EguneroSession,expected=session,graded=challenge)=>{
     if(madridDate()!==next.date){setDate(madridDate());return;}
     // Reconcile with the most recent saved draft before committing a change.
     // A stale tab must not reopen an already graded round or overwrite answers.
@@ -209,10 +216,15 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       }
       setSession(current);return;
     }
+    if(graded&&expected&&next.scores.length===expected.scores.length+1){
+      const index=expected.scores.length;
+      const solution=index===0?graded.wordle.word:index===2?graded.rebus.answer:undefined;
+      setOutcome({index,points:next.scores[index],skipped:!!next.skipped?.includes(index),solution});
+    }
     const finishing=challenge && next.scores.length===EGUNERO_ROUNDS && session?.scores.length===EGUNERO_ROUNDS-1;
     if(finishing && challenge){
       if(!online&&next.startedAt!==undefined){
-        const elapsedSeconds=Math.max(0,Math.floor((Date.now()-next.startedAt)/1000));
+        const elapsedSeconds=Math.max(0,Math.floor((Date.now()-next.startedAt-4*feedbackMs)/1000));
         next={...next,startedAt:undefined,elapsedSeconds,finalScore:timedScore(next.scores,elapsedSeconds).total};
       }
       next=withRecap(challenge,next);
@@ -240,7 +252,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     // Bring the new step into view after the previous step's action disappears.
     heading.current?.focus({preventScroll:true});
     if(heading.current)window.scrollTo({top:0,behavior:'instant'});
-  },[active,complete]);
+  },[active,complete,outcome]);
   const ready=Boolean(challenge&&session&&challenge.id===session.challengeId&&session.date===date);
   const verify=async(kind:'answer'|'hint'|'skip',data?:unknown)=>{
     if(!session||!challenge||pending.current||reviewing)return;
@@ -252,7 +264,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       const next=restore(updated,session);
       setChallenge(updated);
       setSelectedImage(null);setClueId(undefined);
-      commit(next);
+      commit(next,session,updated);
     }catch(error){
       const reason=error instanceof Error?error.message:'';
       if(reason==='stale'||reason==='expired'){
@@ -299,7 +311,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     }finally{pending.current=false;setChecking(false);}
   };
   const practiceLabel=session?.testRevision!==undefined&&<p className="text-sm font-bold text-center" data-testid="practice-only">
-    {t('Proba modua · Ez du ligan puntuatzen','Modo de prueba · No puntúa en la liga')}
+    {t('Proba','Prueba')}<span>{t(' modua · Ez du ligan puntuatzen',' · No puntúa en la liga')}</span>
   </p>;
   const back=<button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-11 font-bold text-sm text-[var(--text-accent)]"><ArrowLeft size={18}/>{t('Hasiera','Inicio')}</button>;
   const title=<header data-focused={focusMode} className="daily-tools flex justify-between items-center gap-2 flex-wrap">
@@ -313,6 +325,24 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   </header>;
   const saveIssue=!saving&&<p role="alert" className="text-sm text-[#B45309]">{t('Ezin izan da partida nabigatzaile honetan gorde.','No se pudo guardar la partida en este navegador.')}</p>;
 
+  if(outcome){
+    const {index,points,skipped,solution}=outcome;
+    const partial=points>0&&points<20&&index!==0&&index!==2;
+    const kind=skipped?'skip':!points?'miss':partial?'partial':'hit';
+    const label=skipped?t('Proba saltatuta','Prueba omitida'):!points?t('Ez da zuzena','Respuesta incorrecta'):
+      partial?t('Zati bat zuzen','Acierto parcial'):t('Asmatu duzu!','¡Has acertado!');
+    const Symbol=skipped?ArrowRight:!points?X:partial?Puzzle:Check;
+    return <div className="daily-pause" data-testid="daily-feedback" data-kind={kind}>
+      <section role="status" aria-atomic="true">
+        <Symbol aria-hidden="true" size={40}/>
+        <h1 ref={heading} tabIndex={-1}>{label}</h1>
+        {solution&&<strong lang="eu">{solution}</strong>}
+        <p>{roundLabels()[index]} · <b>{points} / 20</b></p>
+        <small>{index===4?t('Gaurko sailkapena','Clasificación de hoy'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}</small>
+        <div aria-hidden="true" style={{animationDuration:feedbackMs+'ms'}}/>
+      </section>
+    </div>;
+  }
   if(complete&&session){
     const score=totalEguneroScore(session),stats=getEguneroStats(date);
     const names=roundLabels(session),max=roundLimit(session);
@@ -439,13 +469,12 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   };
 
   return <div data-testid="egunero-board" data-step={active} className="max-w-xl mx-auto space-y-3 pb-8">{title}
-    {practiceLabel}
-    <div className="eg-mast"><p className="font-display font-extrabold">{t('Eguneko erronka','Reto diario')}</p>
+    <div className="eg-mast">{practiceLabel}<p className="font-display font-extrabold">{eu?rounds[active].eu:rounds[active].es}</p>
       <div className="eg-points" role="status">{active+1} / 5</div>
     </div>
     <ol className="round-path" aria-label={t('Erronkaren aurrerapena','Progreso del reto')}>
       {rounds.map((round,i)=>{
-        const Step=i<active?Check:round.icon;
+        const Step=i<active?(session.scores[i]===0?X:session.scores[i]===20||i===0||i===2?Check:Puzzle):round.icon;
         return <li key={round.eu} aria-current={i===active?'step':undefined} data-done={i<active}>
           <Step size={18}/><span>{roundLabels()[i]}</span>
           {i<active&&<small>{session.scores[i]}/20</small>}
@@ -489,7 +518,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
 
       {active===1&&<>
         <p className="text-sm">{t('Idatzi hiztegiko forma. Ukitu irudia handitzeko.','Escribe las palabras como aparecen en el diccionario.')}</p>
-        <div className="grid justify-center mx-auto gap-0.5" style={{gridTemplateColumns:'repeat('+cross.cols+', minmax(0,clamp(20px,3dvh,28px)))'}} aria-label={t('Gurutzegrama','Crucigrama')}>
+        <div className="daily-cross-grid grid justify-center mx-auto gap-0.5" style={{'--daily-rows':cross.rows,gridTemplateColumns:'repeat('+cross.cols+', minmax(0,var(--daily-cell,clamp(20px,3dvh,28px))))'} as React.CSSProperties} aria-label={t('Gurutzegrama','Crucigrama')}>
           {Array.from({length:cross.rows*cross.cols},(_,i)=>{
             const row=Math.floor(i/cross.cols),col=i%cross.cols;
             const c=cells.get(row+','+col);

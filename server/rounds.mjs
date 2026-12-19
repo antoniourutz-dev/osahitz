@@ -122,7 +122,7 @@ export async function play(action,actor,p,prepare){
   if(score!==null||revision!==p.revision)return {error:'stale'};
   const move=step(game,state,p);
   if(!move)return {error:'invalid'};
-  const saved=await rpc('checkpoint',actor,{date:game.date,challenge:game.id,revision,...move});
+  const saved=await rpc('checkpoint',actor,{date:game.date,challenge:game.id,revision,...move,feedback:true});
   if(!saved||saved.error)return saved||{error:'session'};
   return view(game,saved.progress,saved.revision);
 }

@@ -34,6 +34,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   const expected=await page.evaluate(()=>JSON.parse(document.body.dataset.eguneroFixture));
   assert.match(page.url(),/section=daily/);
   const input=page.getByTestId('egunero-word-input');
+  await measure();
   await input.fill('AAAAA');
   await page.getByRole('button',{name:'Bidali',exact:true}).click();
   await page.getByText('Hitz hori ez dago hiztegian. Ez duzu saiakerarik galdu.').waitFor();
@@ -47,6 +48,10 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await input.fill(expected.word);
   await page.getByRole('button',{name:'Bidali',exact:true}).click();
 
+  const pause=page.getByTestId('daily-feedback');
+  await pause.waitFor();
+  assert.equal(await pause.getAttribute('data-kind'),'hit');
+  assert.match(await pause.innerText(),/17 \/ 20/);
   const fields=page.getByTestId('egunero-cross-answer');
   await fields.first().waitFor();
   assert.equal(await fields.count(),2);
@@ -92,6 +97,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   for(const [a,b] of expected.paths){
     await page.locator('[data-cell="'+b+'"]').click();
     await page.locator('[data-cell="'+a+'"]').click();
+    if(a===expected.paths[0][0])await measure();
   }
   await page.getByTestId('egunero-result').waitFor();
   assert.equal(await page.getByTestId('egunero-total').innerText(),slow?'92':'97');
@@ -139,4 +145,11 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByTestId('practice-only').waitFor();
   assert.equal(await page.getByTestId('egunero-word-input').inputValue(),'');
   await checkPage(page,label+' practice restart');
+  await measure();
+  await page.getByTestId('egunero-skip').click();
+  await page.getByRole('button',{name:/Bai, saltatu/}).click();
+  await pause.waitFor();
+  assert.equal(await pause.getAttribute('data-kind'),'skip');
+  await page.getByTestId('egunero-round-1').waitFor();
+  await measure();
 }
