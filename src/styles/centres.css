@@ -343,7 +343,8 @@
 }
 @media screen and (max-width:767px) and (max-height:680px) {
   #main-content .round-path li svg {display:none}
-  #main-content .eg-word .wordle-grid {--wordle-cell:clamp(27px,calc((100svh - 424px) / 5),44px);gap:3px}
+  #main-content .eg-word .wordle-grid {--wordle-cell:clamp(27px,calc((100svh - 443px) / 5),44px);gap:3px}
+  #main-content .eg-word-tools button {min-height:36px}
   #main-content .eg-word .coaching p,#main-content .eg-word .openers small {display:none}
   #main-content .eg-word .openers button {min-height:34px;padding:3px}
   #main-content .eg-word .coaching {font-size:12px}
@@ -355,4 +356,15 @@
   #main-content .eg-cross input:not([type=checkbox]) {min-height:36px;padding:2px}
   #main-content [data-testid=egunero-pair-image] {padding:4px}
   #main-content .daily-rebus small {font-size:12px}
+}
+
+@media screen and (max-width:767px) and (max-height:620px) {
+  #main-content .round-path li {height:5px;border:0;padding:0;background:var(--border-subtle)}
+  #main-content .round-path li[aria-current] {background:var(--text-accent-strong)}
+  #main-content .round-path li[data-done=true] {background:#47b6a2}
+  #main-content .round-path li span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #main-content .eg-word:has(.eg-word-notice) .coaching {display:none}
+  #main-content .eg-word-notice {font-size:12px;padding:4px 8px}
+  #main-content .eg-cross .riddle-image .puzzle-zoom img {height:46px}
+  #main-content [data-testid=egunero-board] .eg-mast {padding-inline:6px;gap:3px}
 }

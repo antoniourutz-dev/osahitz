@@ -331,13 +331,15 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     const kind=skipped?'skip':!points?'miss':partial?'partial':'hit';
     const label=skipped?t('Proba saltatuta','Prueba omitida'):!points?t('Ez da zuzena','Respuesta incorrecta'):
       partial?t('Zati bat zuzen','Acierto parcial'):t('Asmatu duzu!','¡Has acertado!');
+    const items=index===1?2:index===3||index===4?3:0;
     const Symbol=skipped?ArrowRight:!points?X:partial?Puzzle:Check;
     return <div className="daily-pause" data-testid="daily-feedback" data-kind={kind}>
       <section role="status" aria-atomic="true">
         <Symbol aria-hidden="true" size={40}/>
         <h1 ref={heading} tabIndex={-1}>{label}</h1>
         {solution&&<strong lang="eu">{solution}</strong>}
-        <p>{roundLabels()[index]} · <b>{points} / 20</b></p>
+        {!!items&&!skipped&&<strong>{Math.round(items*points/20)} / {items} {t('zuzen','correctas')}</strong>}
+        <p>{roundLabels()[index]} · <b>{points} / 20 {t('puntu','puntos')}</b></p>
         <small>{index===4?t('Gaurko sailkapena','Clasificación de hoy'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}</small>
         <div aria-hidden="true" style={{animationDuration:feedbackMs+'ms'}}/>
       </section>

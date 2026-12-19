@@ -4,15 +4,20 @@ import assert from 'node:assert/strict';
 export async function eguneroIntegration(page,label,base,checkPage){
   const measure=async()=>{
     if(page.viewportSize().width>600)return;
-    const metrics=await page.evaluate(()=>{
-      const board=document.querySelector('[data-testid=egunero-board]');
-      const section=board.querySelector(':scope > section');
-      const h=el=>Math.ceil(el.getBoundingClientRect().height);
-      return {step:board.dataset.step,height:innerHeight,doc:document.documentElement.scrollHeight,bottom:Math.ceil(section.getBoundingClientRect().bottom+scrollY),
-        top:Math.ceil(section.getBoundingClientRect().top+scrollY),
-        sizes:[...section.children].map(c=>c.tagName+'='+h(c)),form:[...section.querySelectorAll('form>*,.wordle-workspace>*,.daily-soup>*')].map(c=>c.className.slice(0,12)+'='+h(c))};
-    });
-    console.log('DAILY_SIZE',label,JSON.stringify(metrics));
+    const original=page.viewportSize();
+    for(const size of [{width:390,height:844},{width:375,height:667},original]){
+      await page.setViewportSize(size);
+      await page.evaluate(()=>document.fonts.ready);
+      await page.waitForTimeout(100);
+      const metrics=await page.evaluate(()=>{
+        const board=document.querySelector('[data-testid=egunero-board]');
+        const section=board.querySelector(':scope > section');
+        return {step:board.dataset.step,height:innerHeight,doc:document.documentElement.scrollHeight,
+          bottom:Math.ceil(section.getBoundingClientRect().bottom+scrollY),width:document.documentElement.scrollWidth};
+      });
+      console.log('DAILY_SIZE',label,JSON.stringify(metrics));
+      assert.ok(metrics.bottom<=size.height+2&&metrics.width<=size.width+2,label+' mobile controls outside screen '+JSON.stringify(metrics));
+    }
   };
   await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v4',JSON.stringify({alias:'Lur',centre:'Salburua'})));
   await page.addInitScript(()=>localStorage.setItem('osahitz_ui_lang','es'));
@@ -152,4 +157,17 @@ export async function eguneroIntegration(page,label,base,checkPage){
   assert.equal(await pause.getAttribute('data-kind'),'skip');
   await page.getByTestId('egunero-round-1').waitFor();
   await measure();
+  await fields.first().fill(expected.crossword[0]);
+  await fields.last().fill('X'.repeat(expected.crossword[1].length));
+  await page.getByRole('button',{name:'Egiaztatu',exact:true}).click();
+  await pause.waitFor();
+  assert.equal(await pause.getAttribute('data-kind'),'partial');
+  await page.getByTestId('egunero-round-2').waitFor();
+  for(const answer of ['aaa','bbb','ccc']){
+    await page.getByTestId('daily-rebus-input').fill(answer);
+    await page.getByRole('button',{name:'Egiaztatu',exact:true}).click();
+  }
+  await pause.waitFor();
+  assert.equal(await pause.getAttribute('data-kind'),'miss');
+  assert.ok((await pause.innerText()).includes(expected.rebus));
 }
