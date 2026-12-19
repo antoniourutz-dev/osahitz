@@ -17,6 +17,7 @@ export interface EguneroSession {
   scores: number[];
   startedAt?:number; // Offline demo only. Online clocks belong to the server.
   testRevision?:number;
+  pauseMs?:number;
   elapsedSeconds?:number;
   finalScore?:number;
   skipped?:number[];
@@ -58,6 +59,7 @@ export function parseEguneroSession(raw: unknown, date: string): EguneroSession 
     ...(!r.scores.length&&typeof r.draft==='string'&&/^[A-Z]{1,5}$/.test(r.draft)?{draft:r.draft}:{}),
     ...(Array.isArray(r.skipped)?{skipped:r.skipped.filter(n=>Number.isInteger(n)&&n>=0&&n<count)}:{}),
     ...(recap?{recap}:{}),
+    ...(Number.isSafeInteger(r.pauseMs)&&Number(r.pauseMs)>0&&r.scores.length>0&&r.scores.length<count?{pauseMs:r.pauseMs}:{}),
     ...(Number.isSafeInteger(r.testRevision)&&Number(r.testRevision)>=0?{testRevision:r.testRevision}:{}),
     ...(version===2&&r.scores.length<count&&Number.isSafeInteger(r.startedAt)&&Number(r.startedAt)>0?{startedAt:r.startedAt}:{}),
     ...(version===2&&r.scores.length===count&&Number.isSafeInteger(r.elapsedSeconds)&&Number(r.elapsedSeconds)>=0&&Number(r.elapsedSeconds)<=90000?

@@ -33,7 +33,7 @@ import type { ClueLang, GameInstance, GradeResult, UILang } from '../types/osasu
 import { validateCrosswordBoard } from '../engines/crosswordEngine';
 import { assembleExpressionFragments } from '../engines/phase2Engines';
 import { gradeGame, validateGame } from '../engines/registry';
-import { normalizeAnswer } from '../engines/prng';
+import { normalizeAnswer, shortHash, shuffleDeterministic, createSeededRng } from '../engines/prng';
 import { getGameMeta, UI_COPY } from '../i18n/translations';
 import {
   buildShareSummary,
@@ -139,7 +139,7 @@ interface Props {
   onMarathonNext?: () => void;
   onChallengeFriend?: (metrics: { elapsedSec: number; hintsUsed: number }) => void;
   challengeCopied?: boolean;
-  onSolved?: (metrics: SolvedMetrics) => { pointsAwarded: number; isNewBestTime: boolean };
+  onSolved?: (metrics: SolvedMetrics, played?:GameInstance) => { pointsAwarded: number; isNewBestTime: boolean };
   onPlayAnother?: () => void;
   onPlayRandom?: () => void;
   discoveredWords?: DiscoveredWordRecord[];
@@ -196,7 +196,7 @@ export function GameBoardInteractive(props: Props) {
   return <StandardGameBoard key={props.game.id+'::'+props.game.seed} {...props}/>;
 }
 function StandardGameBoard({
-  game,
+  game:bank,
   lang,
   allowRevealSolutions = true,
   streakDays = 1,
@@ -211,6 +211,36 @@ function StandardGameBoard({
   discoveredWords = [],
   onToggleWordDifficult,
 }: Props) {
+  const [filters,setFilters]=useState(initialFilters);
+  const [filterAnswers,setFilterAnswers]=useState<Record<string,string>>({});
+  const [batch,setBatch]=useState({seed:'',avoid:[] as string[]});
+  const pool=bank.board.kind==='kontsulta'?bank.board.cards:undefined;
+  const block=useMemo(()=>{
+    if(!pool)return [];
+    // The generator already shuffles the bank per game. Keep the chosen
+    // five stable while answering, and prefer unseen scenarios on another run.
+    const matches=matchingCards(pool,filters,filterAnswers);
+    const shuffled=batch.seed?shuffleDeterministic(matches,createSeededRng(batch.seed)):matches;
+    const seen=new Set(batch.avoid);
+    const ordered=[...shuffled.filter(c=>!seen.has(c.scenarioCode)),...shuffled.filter(c=>seen.has(c.scenarioCode))];
+    const unique=new Set<string>();
+    const first=ordered.filter(c=>{
+      if(unique.has(c.scenarioCode))return false;
+      unique.add(c.scenarioCode);return true;
+    });
+    return [...first,...ordered.filter(c=>!first.includes(c))].slice(0,5);
+  },[pool,filters,filterAnswers,batch]);
+  const game=useMemo<GameInstance>(()=>{
+    if(bank.board.kind!=='kontsulta'||!block.length)return bank;
+    const codes=new Set(block.flatMap(c=>c.entryCodes));
+    const clues=new Map(bank.clues.map(c=>[c.id,c]));
+    const id=bank.id+'-'+shortHash(batch.seed+block.map(c=>c.id).join('|'));
+    return {...bank,id,board:{...bank.board,cards:block},
+      configSnapshot:{...bank.configSnapshot,wordCount:block.length},
+      sourceTerms:bank.sourceTerms.filter(t=>codes.has(t.code)),
+      clues:block.map((c,i)=>({...clues.get(c.id)!,label:String(i+1)})),
+      solutions:Object.fromEntries(block.map(c=>[c.id,c.answer]))};
+  },[bank,block,batch]);
   const { board } = game;
   const meta = getGameMeta(game.gameType);
   const t = UI_COPY[lang];
@@ -218,9 +248,6 @@ function StandardGameBoard({
   const phone=usePhoneLayout();
   const keyboardOpen=useKeyboardOpen(phone);
   const [activeTaskId,setActiveTaskId]=useState('');
-  const [filters,setFilters]=useState(initialFilters);
-  // Keep the exercise being corrected visible until the learner moves on.
-  const [filterAnswers,setFilterAnswers]=useState<Record<string,string>>({});
   const taskIds=board.kind==='hitzkodea'?[...board.rows.map(r=>r.code),'TARGET']:board.kind==='kontsulta'?board.cards.map(c=>c.id):board.kind==='osasun_espedientea'?board.tasks.map(t=>t.id):[];
   const consultationSummary=board.kind==='kontsulta'&&activeTaskId==='__summary__';
   const activeTask=taskIds.includes(activeTaskId)?activeTaskId:taskIds[0];
@@ -299,7 +326,8 @@ function StandardGameBoard({
 
     assistance.current = new Set(Array.isArray(savedDraft?.assistedCodes) ? savedDraft.assistedCodes : []);
     if (savedDraft?.hintsUsed && !assistance.current.size) markAssisted('*');
-    setAnswers(savedDraft?.answers || {});
+    setAnswers(savedDraft?.answers || (board.kind==='kontsulta'&&filters.state?
+      Object.fromEntries(board.cards.filter(c=>filterAnswers[c.id]).map(c=>[c.id,filterAnswers[c.id]])):{}));
     setGrade(null);
     setShowSolutions(false);
     setHintsUsed(savedDraft?.hintsUsed || 0);
@@ -470,7 +498,7 @@ function StandardGameBoard({
           elapsedSec,
           maxCombo: Math.max(maxCombo, combo),
           blitzMode: blitzMode && elapsedSec <= BLITZ_LIMIT_SEC,
-        });
+        }, game);
         if (res.pointsAwarded > 0) setAwardedPoints(res.pointsAwarded);
         setIsNewBestTime(res.isNewBestTime);
       }
@@ -3187,31 +3215,32 @@ function StandardGameBoard({
       {/* Kontsulta: editorially selected turns and distractors, never clinical decisions. */}
       {board.kind === 'kontsulta' && (() => {
         const eu=lang==='eu';
-        const cards=matchingCards(board.cards,filters,filterAnswers);
+        const cards=block;
+        const available=pool??board.cards;
         const visibleId=cards.some(c=>c.id===activeTask)?activeTask:cards[0]?.id;
         const change=(next:Filters)=>{
-          const list=matchingCards(board.cards,next,answers);
+          const list=matchingCards(available,next,answers);
           setFilters(next);
           setFilterAnswers({...answers});
-          setActiveTaskId(list.some(c=>c.id===visibleId)?visibleId:list[0]?.id||'');
+          setActiveTaskId(list.some(c=>c.id===visibleId)?visibleId:'');
           setLastFeedback(null);
         };
-        const areaCodes=[...new Set(board.cards.map(c=>c.sourceCode))];
-        const topicCodes=[...new Set(board.cards.map(c=>topicOf(c.scenarioCode)))];
+        const areaCodes=[...new Set(available.map(c=>c.sourceCode))];
+        const topicCodes=[...new Set(available.map(c=>topicOf(c.scenarioCode)))];
         const stateLabels:Record<string,string[]>={pending:['Erantzun gabe','Sin responder'],review:['Berrikusteko','Por revisar'],correct:['Zuzenak','Correctas']};
         const field=(key:keyof Filters,label:string,values:string[],labels:Record<string,string[]>)=>{
           const name=(v:string)=>labels[v]?.[eu?0:1]||v;
-          const count=(v:string)=>matchingCards(board.cards,{...filters,[key]:v},answers).length;
+          const count=(v:string)=>matchingCards(available,{...filters,[key]:v},answers).length;
           return <label className="block min-w-0 text-xs font-semibold text-[#51646F]">{label}
             <select data-testid={'kontsulta-'+key} value={filters[key]} onChange={e=>change({...filters,[key]:e.target.value})}
               className="block mt-1 rounded-xl w-full min-w-0 min-h-11 border border-[#BCDDE0] bg-white px-2 text-sm text-[#1B2A32]">
-              <option value="">{eu?'Guztiak':'Todos'} ({count('')})</option>
-              {values.sort((a,b)=>name(a).localeCompare(name(b),lang)).map(v=><option key={v} value={v} disabled={!count(v)}>{name(v)} ({count(v)})</option>)}
+              <option value="">{eu?'Guztiak':'Todos'}</option>
+              {values.sort((a,b)=>name(a).localeCompare(name(b),lang)).map(v=><option key={v} value={v} disabled={!count(v)}>{name(v)}</option>)}
             </select></label>;
         };
         const selected=Object.values(filters).some(Boolean);
-        const levels=[...new Set(board.cards.map(c=>c.level))];
-        const centreCount=board.cards.filter(c=>healthCentre(c.scenarioCode)).length;
+        const levels=[...new Set(available.map(c=>c.level))];
+        const centreCount=available.filter(c=>healthCentre(c.scenarioCode)).length;
         const index=consultationSummary?cards.length:cards.findIndex(c=>c.id===visibleId);
         const correctCount=cards.filter(c=>consultationResults[c.id]==='correct').length;
         const answeredCount=cards.filter(c=>Boolean(answers[c.id])).length;
@@ -3234,12 +3263,12 @@ function StandardGameBoard({
             {['','centre'].map(value=><button type="button" key={value} aria-pressed={filters.collection===value}
               onClick={()=>change({...initialFilters,collection:value})}
               className={'min-h-11 rounded-xl border px-3 text-sm font-bold '+(filters.collection===value?'bg-[#095C63] text-white border-[#095C63]':'bg-white text-[#095C63] border-[#BCDDE0]')}>
-              {value?(eu?'Osasun-zentroko egunerokoa':'El día a día en el centro de salud'):(eu?'Ariketa guztiak':'Todos los ejercicios')} · {value?centreCount:board.cards.length}
+              {value?(eu?'Osasun-zentroko egunerokoa':'El día a día en el centro de salud'):(eu?'Ariketa guztiak':'Todos los ejercicios')}
             </button>)}
           </div>}
           <details className="rounded-xl border border-[#BCDDE0] bg-[#F4FAFA] px-3" data-testid="kontsulta-filters">
             <summary className="min-h-11 py-3 cursor-pointer text-sm font-bold text-[#095C63]">
-              {eu?'Iragazkiak':'Filtros'} · {cards.length}/{board.cards.length}
+              {eu?'Iragazkiak':'Filtros'}
               {filters.area&&' · '+(areas[filters.area]?.[eu?0:1]||filters.area)}
               {filters.topic&&' · '+topics[filters.topic][eu?0:1]}
               {filters.level&&' · '+filters.level}
@@ -3272,10 +3301,14 @@ function StandardGameBoard({
           <progress className="conversation-meter" value={correctCount} max={cards.length}
             aria-label={eu?'Erantzun zuzenak':'Respuestas correctas'}/>
           {consultationSummary&&<div className="conversation-review">
+              <button type="button" data-testid="kontsulta-next-block" onClick={()=>{
+                setBatch({seed:Math.random().toString(36),avoid:cards.map(c=>c.scenarioCode)});
+                setFilters({...filters,state:''});setFilterAnswers({});navigate('');
+              }}>{eu?'Beste bloke bat':'Otro bloque'}</button>
               {answeredCount>correctCount&&<button type="button" onClick={()=>change({...filters,state:'review'})}>
                 {eu?'Berrikusi akatsak':'Revisar errores'} · {answeredCount-correctCount}
               </button>}
-              {answeredCount<cards.length&&<button type="button" onClick={()=>change({...filters,state:'pending'})}>
+              {answeredCount<cards.length&&<button type="button" onClick={()=>navigate(cards.find(c=>!answers[c.id])!.id)}>
                 {eu?'Jarraitu erantzun gabeekin':'Continuar pendientes'} · {cards.length-answeredCount}
               </button>}
             </div>}

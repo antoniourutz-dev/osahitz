@@ -552,7 +552,7 @@ export function PlayOnlineView({
                   onChallengeFriend={(m) => handleShareChallenge(m)}
                   challengeCopied={challengeCopied}
                   onToggleWordDifficult={onToggleWordDifficult}
-                  onSolved={(metrics) => onGameSolved(activePlayGame, metrics)}
+                  onSolved={(metrics,played) => onGameSolved(played??activePlayGame, metrics)}
                   onPlayAnother={() => launchQuickPractice(activePlayGame.gameType)}
                   onPlayRandom={launchRandomGame}
                 />
