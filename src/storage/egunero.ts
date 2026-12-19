@@ -15,9 +15,12 @@ export interface EguneroSession {
   date: string;
   challengeId: string;
   scores: number[];
+  startedAt?:number; // Offline demo only. Online clocks belong to the server.
+  elapsedSeconds?:number;
+  finalScore?:number;
   skipped?:number[];
   reviewing: boolean;
-  recap?: {missed?:string[]; prompt:string; answer:string; terms:{code:string; eu:string; es?:string}[]};
+  recap?: {corrections?:{round:number;answer:string;attempt:string;clue:string}[];missed?:string[]; prompt:string; answer:string; terms:{code:string; eu:string; es?:string}[]};
   draft?:string;
   guesses: string[];
   hint: boolean;
@@ -46,13 +49,17 @@ export function parseEguneroSession(raw: unknown, date: string): EguneroSession 
   const count=version===1?4:EGUNERO_ROUNDS;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||r.date!==date||typeof r.challengeId!=='string'||!r.challengeId||r.challengeId.length>64||!Array.isArray(r.scores)||r.scores.length>count||!r.scores.every(x=>isScore(x)&&x<=roundLimit({version})))return null;
   const recap=r.scores.length===count && typeof r.recap?.prompt==='string' && typeof r.recap.answer==='string' && Array.isArray(r.recap.terms)
-    ? {...(Array.isArray(r.recap.missed)?{missed:r.recap.missed.filter(k=>typeof k==="string").slice(0,9)}:{}),prompt:r.recap.prompt.slice(0,2000),answer:r.recap.answer.slice(0,4000),
+    ? {...(Array.isArray(r.recap.corrections)?{corrections:r.recap.corrections.filter(x=>x&&Number.isInteger(x.round)&&x.round>=0&&x.round<count&&[x.answer,x.attempt,x.clue].every(v=>typeof v==='string'&&v.length<=2000)).slice(0,10)}:{}),
+       ...(Array.isArray(r.recap.missed)?{missed:r.recap.missed.filter(k=>typeof k==="string").slice(0,9)}:{}),prompt:r.recap.prompt.slice(0,2000),answer:r.recap.answer.slice(0,4000),
        terms:r.recap.terms.filter(t=>typeof t?.code==='string'&&typeof t.eu==='string').slice(0,9).map(t=>({code:t.code,eu:t.eu,...(typeof t.es==='string'?{es:t.es.slice(0,500)}:{})}))}
     : undefined;
   return {
     ...(!r.scores.length&&typeof r.draft==='string'&&/^[A-Z]{1,5}$/.test(r.draft)?{draft:r.draft}:{}),
     ...(Array.isArray(r.skipped)?{skipped:r.skipped.filter(n=>Number.isInteger(n)&&n>=0&&n<count)}:{}),
     ...(recap?{recap}:{}),
+    ...(version===2&&r.scores.length<count&&Number.isSafeInteger(r.startedAt)&&Number(r.startedAt)>0?{startedAt:r.startedAt}:{}),
+    ...(version===2&&r.scores.length===count&&Number.isSafeInteger(r.elapsedSeconds)&&Number(r.elapsedSeconds)>=0&&Number(r.elapsedSeconds)<=90000?
+      {elapsedSeconds:r.elapsedSeconds,...(r.finalScore===timedScore(r.scores,Number(r.elapsedSeconds)).total?{finalScore:r.finalScore}:{})}:{}),
     version, rebusHint:r.rebusHint===true,soup:strMap(r.soup),
     rebus:Array.isArray(r.rebus)?r.rebus.filter(w=>typeof w==='string'&&w.trim()&&w.length<=80).slice(0,3):[],
     ...(r.scores.length===2&&typeof r.rebusDraft==='string'?{rebusDraft:r.rebusDraft.slice(0,80)}:{}),
@@ -67,7 +74,18 @@ export function loadEguneroSession(date = madridDate()): EguneroSession | null {
 export function saveEguneroSession(session:EguneroSession): boolean {
   try{personal().setItem(EGUNERO_KEY+session.date,JSON.stringify(session));return true;}catch{return false;}
 }
-export const totalEguneroScore = (s:EguneroSession) => s.scores.reduce((n,score)=>n+score,0);
+// Match daily_time.sql. Score the answers first, then weight speed by accuracy.
+export function timedScore(scores:number[],seconds?:number){
+  const raw=scores.reduce((n,v)=>n+v,0);
+  if(seconds===undefined)return {accuracy:raw,speed:0,total:raw};
+  const accuracy=Math.round(raw*9/10);
+  const speed=Math.round((raw-accuracy)*Math.min(480,Math.max(0,600-seconds))/480);
+  return {accuracy,speed,total:accuracy+speed};
+}
+export function timeLabel(seconds:number){
+  return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+export const totalEguneroScore = (s:EguneroSession) => s.finalScore??timedScore(s.scores,s.elapsedSeconds).total;
 export function getEguneroStats(date = madridDate()): {streak:number;best:number;completed:number;dates:string[]} {
   try{
     const finished = Object.keys(personal()).filter(k=>k.startsWith(EGUNERO_KEY))

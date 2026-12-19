@@ -9,7 +9,7 @@ export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=
   const score=current ? totalEguneroScore(current) : 0;
   const count=current?.scores.length ?? 0;
   const done=isFinished(current) && !current?.reviewing;
-  const started=Boolean(count || current?.draft || current?.hint || current?.guesses.length);
+  const started=Boolean(current?.startedAt || count || current?.draft || current?.hint || current?.guesses.length);
   const rounds=roundLabels(current);
   const day = new Date(date+'T12:00:00Z');
   const months = ['urtarrilak','otsailak','martxoak','apirilak','maiatzak','ekainak','uztailak','abuztuak','irailak','urriak','azaroak','abenduak'];
@@ -21,14 +21,14 @@ export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=
       <time dateTime={date}>{dateLabel}</time>
       <h2 id="eg-name" className="font-display">{eu?'Eguneko erronka':'Reto diario'} <span>Egunero</span></h2>
         <p>{done?(eu?'Eginda! Berrikusi gaur ikasitakoa.':'¡Lo has conseguido! Repasa lo aprendido.')
-          :started?(eu?'Jarraitu utzitako lekutik.':'Continúa donde lo dejaste.')
-          :(eu?'Bost joko labur, euskaraz artatzeko.':'Cinco pruebas breves para atender en euskera.')}</p>
+          :started?(eu?'Jarraitu utzitako lekutik. Denbora aurrera doa.':'Continúa donde lo dejaste. El tiempo sigue contando.')
+          :(eu?'Bost proba. Denborak ere balio du, gehienez 10 puntu.':'Cinco pruebas. El tiempo cuenta hasta 10 puntos.')}</p>
         <div className="eg-cta">
           <button data-testid="egunero-start" onClick={onStart} type="button">
             {done?<Check size={18}/>:<Play fill="currentColor" size={15}/>}
             {done?(eu?'Emaitza ikusi':'Ver resultado'):started?(eu?'Jarraitu':'Continuar'):(eu?'Hasi erronka':'Jugar el reto')}
           </button>
-          <span>{started?<strong>{score}/100</strong>:<><Clock3 size={15}/>3–5 min</>}
+          <span>{done?<strong>{score}/100</strong>:started?<strong>{count}/5</strong>:<><Clock3 size={15}/>3–5 min</>}
             {streak>0&&<> · {streak} {eu?'egun':streak===1?'día':'días'}</>}
           </span>
         </div>

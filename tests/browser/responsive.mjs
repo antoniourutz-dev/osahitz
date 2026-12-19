@@ -416,11 +416,6 @@ try{
     const browser=await engine.launch({headless:true});
     try{
       for(const size of [sizes[0],sizes[7]])await primaryCare(browser,base,size,checkPage,name+' '+size.width);
-    }finally{await browser.close();}
-  }
-  for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7],sizes[8]]]]){
-    const browser=await engine.launch({headless:true});
-    try{
       for(const size of [sizes[0],sizes[7]]){
         const mobile=size.width<600;
         const context=await browser.newContext({viewport:size,hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
@@ -432,6 +427,12 @@ try{
           console.log('PASS EGUNERO '+name+' '+size.width+'x'+size.height);
         }finally{await context.close();}
       }
+
+    }finally{await browser.close();}
+  }
+  for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7],sizes[8]]]]){
+    const browser=await engine.launch({headless:true});
+    try{
       // Run the isolated integration first in separate contexts so an unrelated
       // game regression cannot prevent the dictionary/Kontsulta check.
       for(const size of [sizes[0],sizes[7]]){

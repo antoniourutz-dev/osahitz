@@ -1,5 +1,5 @@
 import { dailyEvidence } from '../src/data/egunero';
-import { practiceDates, readEguneroHistory, saveEguneroSession } from '../src/storage/egunero';
+import { timedScore, timeLabel, practiceDates, readEguneroHistory, saveEguneroSession } from '../src/storage/egunero';
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -112,4 +112,31 @@ test('Recent editions rotate all rebus IDs and exclude the last five illustrated
     recent.unshift({words,rebus:c.rebus.id});
   }
   assert.equal(new Set(recent.map(r=>r.rebus)).size,10);
+});
+
+test('Timing preserves old results and rewards speed only on earned points',()=>{
+  const full=[20,20,20,20,20];
+  assert.deepEqual(timedScore(full,120),{accuracy:90,speed:10,total:100});
+  assert.deepEqual(timedScore(full,360),{accuracy:90,speed:5,total:95});
+  assert.equal(timedScore(full,600).total,90);
+  assert.equal(timedScore(full,3600).total,90);
+  assert.equal(timedScore([0,0,0,0,0],1).total,0);
+  assert.equal(timeLabel(301),'05:01');
+  assert.equal(timedScore([20,20,10,0,0],120).speed,5);
+  for(let base=0;base<=100;base++){
+    let last=base;
+    for(let t=0;t<=620;t++){
+      const {total,speed}=timedScore([base],t);
+      assert.ok(total<=last&&speed>=0&&speed<=10);
+      last=total;
+    }
+  }
+  const date='2026-12-19';
+  const s={...newEguneroSession(date,'sample'),scores:full};
+  assert.equal(totalEguneroScore(s),100);
+  const timed=parseEguneroSession({...s,elapsedSeconds:360,finalScore:95},date)!;
+  assert.equal(totalEguneroScore(timed),95);
+  assert.equal(timed.elapsedSeconds,360);
+  assert.equal(totalEguneroScore(parseEguneroSession({...timed,finalScore:100},date)!),95);
+  assert.equal(parseEguneroSession({...timed,scores:[20]},date)?.elapsedSeconds,undefined);
 });

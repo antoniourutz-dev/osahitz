@@ -109,7 +109,7 @@ export function step(game,before,p){
 export async function play(action,actor,p,prepare){
   if(action==='submit')return rpc('receipt',actor);
   const free=action==='riddles'||action==='solve';
-  const load=()=>rpc(free?'deck':'vault',actor);
+  const load=()=>rpc(free?'deck':'vault',actor,action==='daily'?{timed:true}:{});
   let snapshot=await load();
   if(snapshot?.error==='prepare'){await prepare();snapshot=await load();}
   if(!snapshot||snapshot.error)return snapshot||{error:'session'};
