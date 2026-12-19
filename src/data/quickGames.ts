@@ -52,13 +52,17 @@ export function imageRiddles(objects:ImageObject[],root:string):Riddle[]{
   }
   return [...cards.values()].sort((a,b)=>Number(a.id)-Number(b.id));
 }
-export async function fetchRiddles(signal:AbortSignal){
+export function pickRiddle(cards:Riddle[],previous?:string){
+  const pool=cards.length>1?cards.filter(c=>c.id!==previous):cards;
+  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+}
+export async function fetchRiddles(signal:AbortSignal,previous?:string){
   const root=riddleRoot();
   if(demo||root==='/jeroglificos'){
     const {default:examples}=await import('./jeroglificos.json');
     return parseRiddles(examples,'/jeroglificos');
   }
-  return club<Riddle[]>('riddles',{},signal);
+  return club<Riddle[]>('riddles',{previous},signal);
 }
 
 export function mergeRiddles(images:Riddle[],examples:Riddle[]){

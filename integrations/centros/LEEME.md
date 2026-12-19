@@ -1,12 +1,16 @@
 # Osahitz en producción
 
-La portada, el catálogo y el diccionario están abiertos. Para jugar se necesita un código del centro y un apodo único en toda la plataforma. Los códigos de la convocatoria se reparten por separado. El acceso es de participación voluntaria y no verifica la identidad laboral. Los códigos son invitaciones de grupo. No se debe compartir información personal ni de pacientes.
+La portada, el catálogo y el diccionario están abiertos. Para jugar se utiliza un apodo único y una contraseña personal. La clave del centro solo se pide al registrarse. El centro entrega su código por separado. El acceso es voluntario y el código de grupo no acredita la identidad laboral. Evita los nombres reales y los datos de pacientes.
 
 ## Sesión y puntuación
 
-Cada dispositivo tiene su propia cookie HttpOnly. Para entrar desde cualquier equipo se usan el código del centro y el apodo. Si el apodo está libre, se pide confirmar el alta. Cualquier persona que conozca los dos datos puede usar ese perfil y jugar su reto. Solo Lumi necesita además una contraseña de 10 a 128 caracteres, que establece pulsando su apodo desde la sesión original. Antes de dejar un equipo compartido hay que cerrar la sesión desde el perfil.
+La primera vez se comprueban el centro y el apodo. Si está disponible, se solicita una contraseña de 6 caracteres y su confirmación. El servidor de Vercel deriva una huella con scrypt y una sal vinculada al apodo y al secreto del servidor. Supabase guarda la huella junto al jugador y su centro en el esquema privado osahitz. Conserva OSAHITZ_CLUB_SECRET. Cambiarlo sin migrar las credenciales impide comprobarlas.
 
-El progreso se carga al iniciar la aplicación. Los cambios se guardan por sección en la cuenta. Las jugadas verificadas se guardan por separado. Los borradores de práctica se mantienen en memoria. Aplica devices.sql después de partidas.sql y luego access.sql y conserva la clave de la liga, que se usa al derivar las contraseñas.
+Cada equipo usa una cookie HttpOnly independiente. Al salir desde el perfil solo se cierra esa sesión. Las cuentas antiguas sin contraseña deben crearla desde la sesión original. Las antiguas sesiones secundarias sin verificar requieren un nuevo inicio de sesión. Si se perdió la sesión original, el centro debe verificar la identidad antes de gestionar una recuperación manual. No hay recuperación automática.
+
+El progreso se carga al iniciar la aplicación. Los cambios se guardan por sección en la cuenta. Las jugadas verificadas del reto diario se guardan por separado y se comprueba su revisión para evitar sobrescrituras. Los borradores de práctica libre se mantienen en memoria.
+
+Aplica devices.sql después de partidas.sql y luego access.sql y passwords.sql en ese orden. En una instalación que ya utiliza access.sql aplica únicamente passwords.sql al desplegar la nueva API. La migración comprueba la versión previa de la función. No reinstales las tablas.
 
 Solo cuenta el primer resultado del reto de cada fecha en Madrid. El servidor construye la edición con datos publicados, la fija el primer día de uso y valida respuestas en la base. La edición siguiente se prepara al primer acceso al reto del nuevo día. La aplicación guarda los intentos y pistas en el servidor. Cada ronda se cierra antes de mostrar la solución. El jeroglífico del día se reserva y vuelve a la práctica libre al día siguiente. No se pueden evitar las ayudas de otras personas o el intercambio de capturas.
 
@@ -35,7 +39,7 @@ La migración de instalación se aplica una sola vez cuando el esquema osahitz a
 
 El cliente y la función de Vercel utilizan VITE_OPOSIK_SUPABASE_URL y VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY. Solo el servidor utiliza OSAHITZ_CLUB_SECRET. La base guarda la huella SHA-256 del secreto en osahitz.gateway y de cada código en osahitz.centres.invitation. La función de Supabase usa la credencial interna de Storage tras comprobar la clave de la liga. Nunca se entrega al cliente ni a Vercel. Los códigos se normalizan a tres mayúsculas y tres cifras sin guion antes de calcular la huella. La API solo acepta acciones concretas. GET /api/club prepara y comprueba la edición sin registrar usuarios ni puntos.
 
-El comando de compilación genera el módulo del servidor antes del paquete Vite. La ruta api/club.mjs requiere el entorno de funciones de Vercel. El modo local VITE_OSAHITZ_DEMO=true usa datos de este navegador y el código OZA-000. No activar en producción. La integración anterior en integrations/leagues no interviene en esta liga.
+El comando de compilación genera el módulo del servidor antes del paquete Vite. La ruta api/club.mjs requiere el entorno de funciones de Vercel. El modo local VITE_OSAHITZ_DEMO=true usa datos de este navegador y el código OZA-000 con la contraseña ficticia Osa123. Los apodos de prueba comparten el progreso local del navegador. No activar en producción. La integración anterior en integrations/leagues no interviene en esta liga.
 
 ## Partidas verificadas
 

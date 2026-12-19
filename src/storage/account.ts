@@ -48,12 +48,12 @@ type Profile={alias:string;legacy:boolean;data:Record<string,string>;history:Rec
 function storageAvailable(){
   try{return typeof localStorage!=='undefined';}catch{return false;}
 }
-export async function hydrate(){
+export async function hydrate(member:{alias:string;canEdit?:boolean}){
   if(!online)return;
   const p=await club<Profile|null>('profile');
-  if(!p)return;
+  if(!p||member.alias!==p.alias)throw Error('session');
   alias=p.alias;
-  if((await club<{canEdit:boolean}>('me'))?.canEdit)studio.forEach(k=>fields.add(k));
+  if(member.canEdit)studio.forEach(k=>fields.add(k));
   for(const [k,v] of Object.entries(p.data))if(fields.has(k)||k.startsWith(daily))memory[k]=v;
   for(const [day,value] of Object.entries(p.history)){
     const recap=p.data['review:'+daily+day];

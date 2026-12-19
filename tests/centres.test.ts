@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {miniSoup,parseRiddles,quickTerms} from '../src/data/quickGames';
+import {miniSoup,pickRiddle,parseRiddles,quickTerms} from '../src/data/quickGames';
 import {buildDemoCorpus} from '../src/data/demoCorpus';
 import {matchSoup} from '../src/engines/dailySoup';
 import {parseAppRouteFromSearch,buildSectionUrl} from '../src/utils/urlState';
@@ -53,19 +53,26 @@ test('Quick games and standings are bookmarkable. Retired games are unreachable 
     const url=new URL(buildSectionUrl('https://example.org',{section}));
     assert.equal(parseAppRouteFromSearch(url.search)?.section,section);
   }
-  for(const game of ['hitz_multzoak','osasun_espedientea']){
+  for(const game of ['hitz_multzoak','osasun_espedientea','hitz_korapiloak','hitzkodea','hitzeraikuntza']){
     assert.equal(parseAppRouteFromSearch('?section=play&game='+game)?.gameType,undefined);
   }
 });
 
-test('Both catalog languages show ten games and one daily entry',()=>{
+test('Both catalog languages show seven games and one daily entry',()=>{
   for(const lang of ['es','eu'] as const){
     const html=renderToStaticMarkup(createElement(GameCatalogView,{lang,corpus:buildDemoCorpus(),
       onBack(){},onStartPlay(){},onMarathon(){},onSurprise(){},onExtra(){},onDaily(){}}));
-    assert.equal((html.match(/data-game="/g)||[]).length,10);
+    assert.equal((html.match(/data-game="/g)||[]).length,7);
     assert.equal((html.match(/data-testid="catalog-quick-daily"/g)||[]).length,1);
-    assert.doesNotMatch(html,/espedientea|multzoak|expediente clínico/i);
+    assert.doesNotMatch(html,/espedientea|multzoak|expediente clínico|korapiloak|hitzkodea|hitzeraikuntza/i);
     assert.match(html,lang==='es'?/Sopa de letras/:/Letra-zopa/);
     assert.match(html,lang==='es'?/Jeroglíficos/:/Hieroglifoak/);
   }
+});
+
+test('Berria never repeats the last riddle if another one is available',()=>{
+  const cards=[{id:'one'},{id:'two'},{id:'three'}] as Parameters<typeof pickRiddle>[0];
+  assert.equal(pickRiddle([]),null);
+  assert.equal(pickRiddle(cards.slice(0,1),'one')?.id,'one');
+  for(let i=0;i<100;i++)assert.notEqual(pickRiddle(cards,'two')?.id,'two');
 });

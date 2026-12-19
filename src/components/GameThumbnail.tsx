@@ -163,23 +163,23 @@ function GameThumbnailSvg({ kind, className }: Props) {
       return (
         <svg viewBox="0 0 180 96" fill="none" aria-hidden="true" className={className}>
           <rect width="180" height="96" rx="14" className="thumb-bg-rose" />
-          {Array.from({ length: 12 }, (_, i) => {
-            const angle = ((i * 30 - 90) * Math.PI) / 180;
+          {Array.from({ length: 4 }, (_, i) => {
+            const angle = ((i * 90 - 90) * Math.PI) / 180;
             const cx = 90 + Math.cos(angle) * 32;
             const cy = 48 + Math.sin(angle) * 32;
-            const fill = i < 3 ? '#15805E' : i === 3 ? '#F2A922' : i === 5 ? '#E85D4A' : '#FFFFFF';
+            const fill = i < 2 ? '#15805E' : i === 2 ? '#F2A922' : '#FFFFFF';
             const textFill = fill === '#FFFFFF' ? '#831843' : fill === '#F2A922' ? '#1B2A32' : '#FFFFFF';
             return (
               <g key={i}>
-                <circle cx={cx} cy={cy} r="7.5" fill={fill} stroke="#DB2777" strokeWidth="1.2" />
-                <text x={cx} y={cy + 3} textAnchor="middle" fill={textFill} fontSize="7.5" fontWeight="800">
-                  {'ABDEFGHIKLMN'[i]}
+                <circle cx={cx} cy={cy} r="13" fill={fill} stroke="#DB2777" strokeWidth="1.2" />
+                <text x={cx} y={cy + 4} textAnchor="middle" fill={textFill} fontSize="12" fontWeight="800">
+                  {'ZKAE'[i]}
                 </text>
               </g>
             );
           })}
           <circle cx="90" cy="48" r="13" fill="#DB2777" />
-          <text x="90" y="52" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">A–Z</text>
+          <text x="90" y="52" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">4</text>
         </svg>
       );
 

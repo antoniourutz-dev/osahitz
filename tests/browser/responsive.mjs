@@ -270,12 +270,11 @@ async function testApp(page,label){
   }
 }
 async function harreraIntegration(page,label){
-  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v3',JSON.stringify({alias:'Lur',centre:'Salburua'})));
+  await page.addInitScript(()=>localStorage.setItem('osahitz-centres-demo-v4',JSON.stringify({alias:'Lur',centre:'Salburua'})));
   await page.goto(base+'/tests/browser/harrera.html');
   await page.getByTestId('learning-home').waitFor();
   await page.waitForFunction(()=>document.getElementById('main-content')?.getAttribute('aria-busy')!=='true');
-  await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
-  await page.getByRole('button',{name:'Diccionario',exact:true}).filter({visible:true}).first().click();
+  await page.getByRole('button',{name:'Hiztegia',exact:true}).filter({visible:true}).first().click();
   const search=page.locator('#lexiko-query');
   await search.fill('"integrazio-proba 01"');
   const card=page.locator('[data-entry-code="TEST-HARRERA-01"]');
@@ -291,8 +290,8 @@ async function harreraIntegration(page,label){
   await checkPage(page,label+' enriched dictionary');
   await card.getByTestId('dictionary-kontsulta').click();
   await page.getByTestId('interactive-game-board').waitFor();
-  await page.getByRole('heading',{name:'Caso sintético 01',exact:true}).waitFor();
-  assert.equal(await page.getByRole('heading',{name:'Caso sintético 02',exact:true}).count(),0);
+  await page.getByRole('heading',{name:'Proba 1',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Proba 2',exact:true}).count(),0);
   assert.equal(await page.getByText('NO PUBLICAR ESCENARIO',{exact:true}).count(),0);
   await checkPage(page,label+' linked Kontsulta');
   await page.getByTestId('dictionary-return').click();

@@ -631,6 +631,9 @@ function StandardGameBoard({
   };
 
   // Momentum bar ratio
+  // One grade per answer change, shared by the selector, summary and current card.
+  // Grading each card separately would scan the entire bank for every option.
+  const consultationResults=useMemo(()=>game.gameType==='kontsulta'?gradeGame(game,answers).itemResults:{},[game,answers]);
   const progressRatio = useMemo(() => getAnswerProgress(game, answers), [game, answers]);
 
   // Crossword helpers
@@ -727,7 +730,7 @@ function StandardGameBoard({
 
   const controls=(
           <div className="game-actions flex flex-wrap items-center gap-2" data-dock={phone?'bottom':'top'}>
-            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')))) && <button
+            {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>consultationResults[c.id]==='correct'))) && <button
               type="button"
               data-action="check" onClick={handleCheck}
               className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
@@ -3210,9 +3213,9 @@ function StandardGameBoard({
         const levels=[...new Set(board.cards.map(c=>c.level))];
         const centreCount=board.cards.filter(c=>healthCentre(c.scenarioCode)).length;
         const index=consultationSummary?cards.length:cards.findIndex(c=>c.id===visibleId);
-        const correctCount=cards.filter(c=>isSingleItemCorrect(game,c.id,answers[c.id]||'')).length;
+        const correctCount=cards.filter(c=>consultationResults[c.id]==='correct').length;
         const answeredCount=cards.filter(c=>Boolean(answers[c.id])).length;
-        const status=(id:string)=>isSingleItemCorrect(game,id,answers[id]||'')?(lang==='eu'?'Zuzena':'Correcta'):answers[id]?(lang==='eu'?'Berrikusteko':'Por revisar'):(lang==='eu'?'Erantzun gabe':'Sin responder');
+        const status=(id:string)=>consultationResults[id]==='correct'?(lang==='eu'?'Zuzena':'Correcta'):answers[id]?(lang==='eu'?'Berrikusteko':'Por revisar'):(lang==='eu'?'Erantzun gabe':'Sin responder');
         const summaryLabel=lang==='eu'?'Laburpena':'Resumen';
         const navigate=(id:string)=>{
           setActiveTaskId(id);
@@ -3282,7 +3285,7 @@ function StandardGameBoard({
             <div className="grid gap-2 sm:grid-cols-2">{cards.map((c,i)=><button type="button" key={c.id} onClick={()=>navigate(c.id)} className="text-left rounded-lg border border-[#DCE2E5] p-2 min-h-11 hover:border-[#0D7A82]"><strong>{i+1}. {lang==='eu'?c.title_eu:c.title_es}</strong><span className="block text-xs text-[#51646F]">{status(c.id)}</span></button>)}</div>
           </section>:cards.filter(c=>c.id===visibleId).map(card=>{
           const idx=index;
-          const correct=isSingleItemCorrect(game,card.id,answers[card.id]||'');
+          const correct=consultationResults[card.id]==='correct';
           return <section key={card.id} data-testid="kontsulta-card" className={'rounded-2xl border-2 bg-white p-4 sm:p-5 space-y-3 '+(correct?'border-[#15805E]':'border-[#DCE2E5]')}>
             <header className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,3 +1,4 @@
+import {randomInt} from 'node:crypto';
 import {wordleFeedback,wordleKeyboardFeedback,freeDeck,soupPaths} from './edition.generated.mjs';
 import {rpc,url,secret} from './club.mjs';
 
@@ -22,7 +23,12 @@ export function practice(deck,action,payload){
   const all=freeDeck(deck.images);
   const target=all.find(c=>c.id===deck.daily);
   const cards=all.filter(c=>c.id!==deck.daily&&clean(c.answer)!==clean(target?.answer));
-  if(action==='riddles')return cards.map(c=>mask(c,false,true));
+  if(action==='riddles'){
+    const choices=cards.length>1?cards.filter(c=>c.id!==payload?.previous):cards;
+    if(!choices.length)return [];
+    const card=mask(choices[randomInt(choices.length)],false,true);
+    return [{...card,alt_eu:'Irudi bidezko asmakizuna',alt_es:'Jeroglífico visual'}];
+  }
   const card=cards.find(c=>c.id===payload.id);
   if(!card)return {error:'edition'};
   const ok=[card.answer,...card.accepted??[]].some(w=>clean(payload.guess)===clean(w));

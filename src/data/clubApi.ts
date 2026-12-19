@@ -8,9 +8,13 @@ export async function club<T>(action:string,payload:object={},signal?:AbortSigna
   if(!response.ok)throw Error('offline');
   return data as T;
 }
-export function normalizeJoin(raw:string,nick:string){
+export function normalizeAlias(nick:string){
   const alias=nick.trim().normalize('NFKC').replace(/ +/g,' ');
   if(!/^[\p{L}\d][\p{L}\d _-]{1,19}$/u.test(alias))throw Error('alias');
+  return alias;
+}
+export function normalizeJoin(raw:string,nick:string){
+  const alias=normalizeAlias(nick);
   const code=raw.toUpperCase().replace(/[ -]/g,'');
   if(!/^[A-Z]{3}[0-9]{3}$/.test(code))throw Error('code');
   return {code,alias};

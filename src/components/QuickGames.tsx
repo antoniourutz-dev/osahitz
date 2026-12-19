@@ -5,7 +5,7 @@ import {ArrowRight,Check,Lightbulb,RotateCcw} from 'lucide-react';
 import {SectionHeading} from './ui/SectionHeading';
 import {extras,type Quick} from '../data/quickMeta';
 import {formatEntryProvenance} from '../data/oposikAdapter';
-import {fetchRiddles,miniSoup,quickTerms,type Riddle} from '../data/quickGames';
+import {fetchRiddles,pickRiddle,miniSoup,quickTerms,type Riddle} from '../data/quickGames';
 import {sameTerm} from '../data/training';
 import {matchSoup,line,soupPaths} from '../engines/dailySoup';
 import {wordleDictionary} from '../engines/newGames';
@@ -124,22 +124,27 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
   </div>;
 }
 function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}){
-  const [cards,setCards]=useState<Riddle[]|null>(null);
+  const last=useRef<string|undefined>(undefined);
+  const [draw,setDraw]=useState<{turn:number;card:Riddle|null}|null>(null);
   const [retry,reload]=useState(0);
   const {eu}=round;
   useEffect(()=>{
     const controller=new AbortController();
-    fetchRiddles(controller.signal).then(data=>{if(!controller.signal.aborted)setCards(data);})
-      .catch(()=>{if(!controller.signal.aborted)setCards([]);});
+    const previous=last.current;
+    fetchRiddles(controller.signal,previous).then(data=>{
+      if(controller.signal.aborted)return;
+      const card=pickRiddle(data,previous);
+      if(card)last.current=card.id;
+      setDraw({turn,card});
+    }).catch(()=>{if(!controller.signal.aborted)setDraw({turn,card:null});});
     return ()=>controller.abort();
-  },[retry]);
-  if(!cards)return <p role="status">{eu?'Kargatzen…':'Cargando imágenes…'}</p>;
-  if(!cards.length)return <section className="q-panel"><p role="alert">{eu?'Ezin izan dira irudiak kargatu.':'No se ha podido abrir la colección de imágenes.'}</p>
-    <button className="q-primary" onClick={()=>{setCards(null);reload(retry+1);}}>{eu?'Saiatu berriro':'Reintentar'}</button></section>;
-  const idx=turn%cards.length;
-  return <Rebus key={turn} {...round} card={cards[idx]} terms={terms} count={cards.length} index={idx}/>;
+  },[retry,turn]);
+  if(!draw||draw.turn!==turn)return <p role="status">{eu?'Kargatzen…':'Cargando imágenes…'}</p>;
+  if(!draw.card)return <section className="q-panel"><p role="alert">{eu?'Ezin izan dira irudiak kargatu.':'No se ha podido abrir la colección de imágenes.'}</p>
+    <button className="q-primary" onClick={()=>{setDraw(null);reload(retry+1);}}>{eu?'Saiatu berriro':'Reintentar'}</button></section>;
+  return <Rebus key={turn} {...round} card={draw.card} terms={terms}/>;
 }
-function Rebus({card,terms,count,index,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEntry[];count:number;index:number}){
+function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEntry[]}){
   const [answer,set]=useState(''),[hint,help]=useState(false),[wrong,miss]=useState(false),[seen,attempt]=useState(false);
   const [outcome,finish]=useState<'correct'|'show'|null>(null);
 
@@ -165,7 +170,7 @@ function Rebus({card,terms,count,index,eu,next,onPractice}:Round&{card:Riddle;te
   return <section className="q-panel riddle-panel">
     <PuzzlePicture src={card.image} alt={eu?card.alt_eu:card.alt_es}/>
     <div className="riddle-copy">
-      <div className="q-kicker">{eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL'} <b>{index+1} / {count}</b></div>
+      <div className="q-kicker">{eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL'}</div>
       {!outcome?<form aria-busy={busy} onSubmit={e=>{e.preventDefault();check();}}>
         <h2>{eu?'Zein hitz falta da?':'¿Qué palabra falta?'}</h2>
         <p>{eu?'Osatu esaldia irudiaren laguntzaz.':'Completa la frase en euskera con ayuda de la imagen.'}</p>

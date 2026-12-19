@@ -82,3 +82,24 @@ test('connections distinguish visible lemmas, including entries with different c
     assert.equal(validateGame(game).valid, false);
   }
 });
+
+test('Four-letter wheels change with the seed',()=>{
+  const wheels=new Set<string>();
+  const build=(gameType:'osasun_roskoa'|'gurutzegrama',seed:string)=>generateGame(corpus,{
+    gameType,seed,title:'',selectedGroupIds:allGroupIds(),selectedSpecialtyCodes:[],
+    difficulty:'ertaina',clueLang:'eu',wordCount:gameType==='osasun_roskoa'?12:4,
+    includePhrases:false,excludedCodes:[],includedCodes:[],allowProvisionalSpecialties:true,
+  });
+  for(let n=0;n<40;n++){
+    const seed='FOUR-'+n;
+    const wheel=build('osasun_roskoa',seed);
+    assert.equal(wheel.board.kind,'osasun_roskoa');
+    assert.equal(wheel.board.slots.length,4);
+    assert.equal(new Set(wheel.board.slots.map(s=>s.answer)).size,4);
+    assert.equal(new Set(wheel.board.slots.map(s=>s.letter)).size,4);
+    assert.deepEqual(wheel.board,build('osasun_roskoa',seed).board);
+    assert.ok(validateGame(wheel).valid);
+    wheels.add(wheel.board.slots.map(s=>s.letter).join(''));
+  }
+  assert.ok(wheels.size>30);
+});
