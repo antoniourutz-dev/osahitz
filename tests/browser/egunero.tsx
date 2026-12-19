@@ -10,6 +10,7 @@ import '../../src/styles/osahitz.css';
 const corpus=activityFixture();
 const challenge=createEguneroChallenge(corpus);
 // Test-only expected answers. This HTML/TSX is never included in the production build.
+document.body.dataset.testEdition=JSON.stringify(challenge);
 document.body.dataset.eguneroFixture=JSON.stringify({
   crossword:challenge.crossword.entries.map(e=>e.word),
   pairs:challenge.pairs.images.map(c=>challenge.pairs.words.findIndex(w=>w.id===c.id)),

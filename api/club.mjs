@@ -5,7 +5,7 @@ import {createHmac,randomBytes,scrypt} from 'node:crypto';
 import {publishedEdition} from '../server/edition.generated.mjs';
 
 const derive=promisify(scrypt);
-const operations=['enter','logout','password','profile','sync','me','daily','board','submit','riddles','solve','move','cheer'];
+const operations=['enter','logout','password','profile','sync','me','daily','replay','board','submit','riddles','solve','move','cheer'];
 let preparing;
 async function ensureEdition(){
   const status=await rpc('prepare');
@@ -72,7 +72,7 @@ export default async function handle(req,res){
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'local').split(',')[0].trim();
       payload.guard=createHmac('sha256',secret).update(ip).digest('hex');
     }
-    if(['daily','riddles','solve','move','submit'].includes(action))return reply(await play(action,actor,payload,ensureEdition));
+    if(['daily','replay','riddles','solve','move','submit'].includes(action))return reply(await play(action,actor,payload,ensureEdition));
     const result=await rpc(action,actor,payload);
     if(action==='logout'&&result?.saved)res.setHeader('Set-Cookie',cookie+'=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax');
     if(action==='enter'&&result?.alias){
