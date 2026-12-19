@@ -372,7 +372,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           {checking?'…':index===4?t('Sailkapena ikusi','Ver clasificación'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}
           <ArrowRight size={18}/>
         </button>
-        {notice&&<p role="alert">{notice}</p>
+        {notice&&<p role="alert">{notice}</p>}
       </section>
     </div>;
   }
