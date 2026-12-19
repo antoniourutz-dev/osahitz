@@ -369,9 +369,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           <span>{points} / 20 {t('puntu','puntos')}</span></div>
         {index===0&&solution&&!mistakes.length&&<strong lang="eu">{solution}</strong>}
         {showMistake&&mistakes.length>0&&<ul className="daily-errors">{mistakes.map((item,i)=><li key={i}>
-          {item.clue&&<p>{item.clue}</p>}
+          {index===0&&item.clue&&<p>{item.clue}</p>}
           <span>{t('Zure erantzuna','Tu respuesta')} · {item.attempt}</span>
-          <b>{t('Erantzun zuzena','Respuesta correcta')} · {item.answer}</b>
+          {index===0&&<b>{t('Erantzun zuzena','Respuesta correcta')} · {item.answer}</b>}
         </li>)}</ul>}
       </div>
         <button type="button" className="daily-continue" data-testid="daily-continue" disabled={checking} onClick={continueDaily}>

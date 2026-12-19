@@ -171,6 +171,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByTestId('egunero-round-0').waitFor();
   await page.getByTestId('practice-only').waitFor();
   assert.equal(await page.getByTestId('egunero-word-input').inputValue(),'');
+  step=0;
   await checkPage(page,label+' practice restart');
   await measure();
   await page.getByTestId('egunero-skip').click();
@@ -193,5 +194,6 @@ export async function eguneroIntegration(page,label,base,checkPage){
   }
   await pause.waitFor();
   assert.equal(await pause.getAttribute('data-kind'),'miss');
-  assert.ok((await pause.innerText()).includes(expected.rebus));
+  assert.ok((await page.getByTestId('egunero-round-2').innerText()).includes(expected.rebus));
+  assert.ok((await pause.innerText()).includes('ccc'));
 }
