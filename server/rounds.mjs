@@ -52,8 +52,11 @@ export function view(game,state,revision){
     images:pairs.images.map(({src,es},i)=>({id:'i'+i,src,es})),
     words:pairs.words.map(({eu},i)=>({id:'w'+i,eu}))
   };
-  return {id:game.id,date:game.date,wordle:board,crossword:grid,pairs:match,soup:game.soup,
-    rebus:mask(game.rebus,stage>2,state.rebusHint),progress:state,revision};
+  // Don't reveal the next puzzle while the score clock is paused.
+  const paused=state.pauseMs!==undefined;
+  return {id:game.id,date:game.date,wordle:board,crossword:paused&&stage===1?{entries:[]}:grid,
+    pairs:paused&&stage<=3?{words:[],images:[]}:match,soup:paused?{words:[],terms:[]}:game.soup,
+    rebus:paused&&stage<=2?{}:mask(game.rebus,stage>2,state.rebusHint),progress:state,revision};
 }
 
 // Derive a single legal move from the stored state, ignoring all client totals and histories.
@@ -109,9 +112,9 @@ export function step(game,before,p){
 export async function play(action,actor,p,prepare){
   if(action==='submit')return rpc('receipt',actor);
   const free=action==='riddles'||action==='solve';
-  const replay=action==='replay';
-  const load=()=>rpc(free?'deck':'vault',actor,replay?
-    {restart:true,challenge:p.challenge,date:p.date,revision:p.revision}:action==='daily'?{timed:true}:{});
+  const replay=action==='replay',advance=action==='daily'&&p?.advance===true;
+  const load=()=>rpc(free?'deck':'vault',actor,replay||advance?
+    {restart:replay,advance,challenge:p.challenge,date:p.date,revision:p.revision}:action==='daily'?{timed:true}:{});
   let snapshot=await load();
   if(snapshot?.error==='prepare'){await prepare();snapshot=await load();}
   if(!snapshot||snapshot.error)return snapshot||{error:'session'};
@@ -122,7 +125,7 @@ export async function play(action,actor,p,prepare){
   if(score!==null||revision!==p.revision)return {error:'stale'};
   const move=step(game,state,p);
   if(!move)return {error:'invalid'};
-  const saved=await rpc('checkpoint',actor,{date:game.date,challenge:game.id,revision,...move,feedback:true});
+  const saved=await rpc('checkpoint',actor,{date:game.date,challenge:game.id,revision,...move,feedback:p.manual===true?'manual':true});
   if(!saved||saved.error)return saved||{error:'session'};
   return view(game,saved.progress,saved.revision);
 }

@@ -70,6 +70,17 @@ export async function primaryCare(browser,base,size,checkPage,label){
     assert.equal(await mode.isChecked(),false);
     assert.equal(await page.locator('.soup-tokens [data-hit=true]').count(),0);
     await page.goto(fixture+'play&game=kontsulta');
+    const progress=page.getByTestId('kontsulta-progress');
+    await progress.waitFor();
+    assert.match(await progress.innerText(),/0\/5/);
+    const picker=page.getByRole('combobox',{name:'Ariketa',exact:true});
+    const firstBlock=(await picker.locator('option').allTextContents()).slice(0,5);
+    assert.equal(firstBlock.length,5);
+    assert.ok(!(await page.getByTestId('kontsulta-filters').innerText()).includes('/'));
+    await picker.selectOption('__summary__');
+    await page.getByTestId('kontsulta-next-block').click();
+    const second=(await picker.locator('option').allTextContents()).slice(0,5);
+    assert.notDeepEqual(firstBlock,second);
     await page.getByRole('button',{name:/Osasun-zentroko egunerokoa/}).click();
     await page.getByTestId('kontsulta-filters').locator('summary').click();
     await page.getByTestId('kontsulta-level').selectOption('B2');

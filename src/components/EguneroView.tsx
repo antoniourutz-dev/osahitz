@@ -67,7 +67,7 @@ function withRecap(challenge:EguneroChallenge,next:EguneroSession):EguneroSessio
       ...[...crossword.entries.map(e=>e.card),...pairs.images].map(({code,eu,es})=>({code,eu,es})),...soup.terms],
   }};
 }
-const feedbackMs=1500;
+
 const rounds = [
   { eu: 'Hitza asmatu', es: 'Adivina la palabra', icon: SpellCheck },
   { eu: 'Irudi-gurutzegrama', es: 'Crucigrama visual', icon: Grid3X3 },
@@ -116,11 +116,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   const typing=useRef<{base:EguneroSession;latest:EguneroSession}|null>(null);
   const [selectedImage,setSelectedImage]=useState<string|null>(null);
   const [outcome,setOutcome]=useState<{index:number;points:number;skipped:boolean;solution?:string}>();
-  useEffect(()=>{
-    if(!outcome)return;
-    const id=window.setTimeout(()=>setOutcome(undefined),feedbackMs);
-    return ()=>window.clearTimeout(id);
-  },[outcome]);
+
   const [reviewOpen,setReviewOpen]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
 
@@ -181,6 +177,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         let current=online?restore(next as VerifiedGame,previous):compatible?{...previous,reviewing:false}:
           {...newEguneroSession(date,next.id),startedAt:Date.now()};
         if(isFinished(current)&&!current.recap)current=withRecap(next,current);
+        if(current.pauseMs){
+          const index=current.scores.length-1;
+          setOutcome({index,points:current.scores[index],skipped:!!current.skipped?.includes(index),
+            solution:index===0?next.wordle.word:index===2?next.rebus.answer:undefined});
+        }else setOutcome(undefined);
         setSession(current);
         if(current&&(!compatible||JSON.stringify(parseEguneroSession(current,date))!==JSON.stringify(previous)))setSaving(saveEguneroSession(current));
       }catch{
@@ -224,7 +225,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     const finishing=challenge && next.scores.length===EGUNERO_ROUNDS && session?.scores.length===EGUNERO_ROUNDS-1;
     if(finishing && challenge){
       if(!online&&next.startedAt!==undefined){
-        const elapsedSeconds=Math.max(0,Math.floor((Date.now()-next.startedAt-4*feedbackMs)/1000));
+        const elapsedSeconds=Math.max(0,Math.floor((Date.now()-next.startedAt)/1000));
         next={...next,startedAt:undefined,elapsedSeconds,finalScore:timedScore(next.scores,elapsedSeconds).total};
       }
       next=withRecap(challenge,next);
@@ -239,7 +240,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   };
   // Start loading the next image only once the player is one step away.
   useEffect(()=>{
-    if(!challenge||!session)return;
+    if(!challenge||!session||session.pauseMs)return;
     const sources=session.scores.length===0?challenge.crossword.entries.map(e=>e.card.src):
       session.scores.length===1?[challenge.rebus.image]:session.scores.length===2?challenge.pairs.images.map(c=>c.src):[];
     for(const src of sources){const img=new Image();img.fetchPriority='low';img.src=src;}
@@ -259,7 +260,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     pending.current=true;setChecking(true);setNotice('');
     try{
       const updated=await club<VerifiedGame>('move',{challenge:challenge.id,stage:active,
-        revision:(challenge as VerifiedGame).revision,kind,data});
+        revision:(challenge as VerifiedGame).revision,manual:true,kind,data});
       if(updated.date!==madridDate()){setDate(madridDate());return;}
       const next=restore(updated,session);
       setChallenge(updated);
@@ -280,7 +281,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       void verify(patch.skipped?'skip':'answer',data);
       return;
     }
-    commit({...session,...patch,draft:undefined,scores:[...session.scores,score],reviewing:false});
+    commit({...session,...patch,pauseMs:active<4?Date.now():undefined,draft:undefined,scores:[...session.scores,score],reviewing:false});
     setNotice('');setSelectedImage(null);setClueId(undefined);
   };
   const submitGuess=(event:FormEvent)=>{
@@ -295,6 +296,27 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     }else{commit({...session,guesses,draft:undefined});setNotice('');}
   };
 
+  const continueDaily=async()=>{
+    if(!session||!outcome||pending.current)return;
+    if(outcome.index===4){setOutcome(undefined);return;}
+    if(!challenge)return;
+    pending.current=true;setChecking(true);setNotice('');
+    try{
+      let next:EguneroSession;
+      if(online){
+        const fresh=await club<VerifiedGame>('daily',{version:2,advance:true,date,challenge:challenge.id,revision:(challenge as VerifiedGame).revision});
+        next=restore(fresh,null);
+        setChallenge(fresh);
+      }else{
+        const pause=Math.max(0,Date.now()-(session.pauseMs??Date.now()));
+        next={...session,pauseMs:undefined,startedAt:session.startedAt?session.startedAt+pause:undefined};
+      }
+      setSaving(saveEguneroSession(next));setSession(next);setOutcome(undefined);
+    }catch(error){
+      if(error instanceof Error&&['stale','expired'].includes(error.message)){location.reload();return;}
+      setNotice(t('Saiatu berriro.','Inténtalo de nuevo.'));
+    }finally{pending.current=false;setChecking(false);}
+  };
   const repeatTest=async()=>{
     if(!session||session.testRevision===undefined||pending.current)return;
     pending.current=true;setChecking(true);setNotice('');
@@ -327,6 +349,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
 
   if(outcome){
     const {index,points,skipped,solution}=outcome;
+    const mistakes=challenge&&session?corrections(challenge,session).filter(c=>c.round===index):[];
     const partial=points>0&&points<20&&index!==0&&index!==2;
     const kind=skipped?'skip':!points?'miss':partial?'partial':'hit';
     const label=skipped?t('Proba saltatuta','Prueba omitida'):!points?t('Ez da zuzena','Respuesta incorrecta'):
@@ -337,11 +360,19 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       <section role="status" aria-atomic="true">
         <Symbol aria-hidden="true" size={40}/>
         <h1 ref={heading} tabIndex={-1}>{label}</h1>
-        {solution&&<strong lang="eu">{solution}</strong>}
+        {solution&&!mistakes.length&&<strong lang="eu">{solution}</strong>}
+        {mistakes.length>0&&<ul className="daily-errors">{mistakes.map((item,i)=><li key={i}>
+          {item.clue&&<p>{item.clue}</p>}
+          <span>{t('Zure erantzuna','Tu respuesta')} · {item.attempt}</span>
+          <b>{t('Erantzun zuzena','Respuesta correcta')} · {item.answer}</b>
+        </li>)}</ul>}
         {!!items&&!skipped&&<strong>{Math.round(items*points/20)} / {items} {t('zuzen','correctas')}</strong>}
         <p>{roundLabels()[index]} · <b>{points} / 20 {t('puntu','puntos')}</b></p>
-        <small>{index===4?t('Gaurko sailkapena','Clasificación de hoy'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}</small>
-        <div aria-hidden="true" style={{animationDuration:feedbackMs+'ms'}}/>
+        <button type="button" className="daily-continue" data-testid="daily-continue" disabled={checking} onClick={continueDaily}>
+          {checking?'…':index===4?t('Sailkapena ikusi','Ver clasificación'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}
+          <ArrowRight size={18}/>
+        </button>
+        {notice&&<p role="alert">{notice}</p>}
       </section>
     </div>;
   }
