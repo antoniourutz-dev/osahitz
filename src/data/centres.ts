@@ -26,7 +26,7 @@ async function readMember():Promise<Member|null>{
   }
   return club<Member|null>('me');
 }
-export async function join(raw:string,nick:string,confirm=false,password?:FormDataEntryValue|null):Promise<Member>{
+export async function join(raw:string,nick:string,confirm=false,password?:FormDataEntryValue|null,initial?:string):Promise<Member>{
   const login=!raw&&!confirm&&typeof password==='string';
   const {code,alias}=login?{code:undefined,alias:normalizeAlias(nick)}:normalizeJoin(raw,nick);
   if(demo){
@@ -41,7 +41,7 @@ export async function join(raw:string,nick:string,confirm=false,password?:FormDa
     if(password!=='Osa123'&&password!=='Osahitz-demo')throw Error('credentials');
     localStorage.setItem(demoAlias,previous||alias);
     localStorage.setItem(localKey,JSON.stringify({alias:previous||alias,centre:'Salburua · Demo',hasPassword:true}));
-  }else await club<Member>('enter',{alias,code,confirm,password});
+  }else await club<Member>('enter',{alias,code,confirm,password,initial});
   const profile=await readMember();
   if(!profile)throw Error('cookies');
   window.dispatchEvent(new Event('osahitz-profile'));

@@ -42,10 +42,25 @@ export default async function handle(req,res){
     const actor=hash(session);
     delete payload.proof;
     delete payload.legacyProof;
+    // The browser may submit a one-time code, never proofs or activation flags.
+    delete payload.activationDigest;
+    delete payload.finishActivation;
+    const initial=payload.initial;
+    delete payload.initial;
+    if(action==='enter'&&!payload.confirm&&!payload.code){
+      const token=initial??payload.password;
+      if(typeof token==='string'&&/^[A-Fa-f0-9]{16}$/.test(token.trim())){
+        payload.activationDigest=hash(token.trim().toUpperCase());
+      }
+      if(initial!==undefined){
+        if(!payload.activationDigest||!payload.password)return reply({error:'credentials'},400);
+        payload.finishActivation=true;
+      }
+    }
     if(action==='enter'&&payload.confirm===true&&payload.password===undefined)return reply({error:'password'},400);
     if(action==='password'||(action==='enter'&&payload.password!==undefined)){
       const {password,alias}=payload;
-      const creating=action==='password'||payload.confirm===true;
+      const creating=action==='password'||payload.confirm===true||payload.finishActivation===true;
       if(creating&&(typeof password!=='string'||Array.from(password).length!==6||!password.trim()))return reply({error:'password'},400);
       if(typeof password!=='string'||password.length<6||password.length>128||typeof alias!=='string'||alias.length>40)return reply({error:'password'},400);
       const salt=createHmac('sha256',secret).update('account:'+alias.normalize('NFKC').trim().replace(/ +/g,' ').toLowerCase()).digest();
