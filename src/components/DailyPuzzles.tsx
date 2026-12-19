@@ -6,6 +6,7 @@ import {SoupBoard} from './QuickGames';
 import {PuzzlePicture} from './PuzzlePicture';
 
 type PuzzleProps={
+  eu?:boolean;
   verify?:(kind:'hint'|'answer',value?:string)=>void;
   challenge:EguneroChallenge;session:EguneroSession;
   commit:(next:EguneroSession)=>void;finish:(score:number,patch?:Partial<EguneroSession>)=>void;
@@ -52,24 +53,24 @@ export function DailyRebus({challenge,session,commit,finish,verify}:PuzzleProps)
   </div>;
 }
 
-export function DailySoup({challenge,session,commit,finish}:PuzzleProps){
+export function DailySoup({eu=true,challenge,session,commit,finish}:PuzzleProps){
   const board=challenge.soup;
   const {soup,reviewing}=session;
   const count=board.words.filter(w=>soup[w]).length;
   const paths=reviewing?soupPaths(board):{};
   const selected=reviewing?Object.fromEntries(board.words.map(w=>[w,soup[w]||paths[w][0]])):soup;
   return <div className="daily-soup">
-    <p>{reviewing?count+' / 3 hitz aurkituta.':'Arrastatu edo ukitu bi muturrak. → ↓'}</p>
+    <p>{reviewing?count+(eu?' / 3 hitz aurkituta.':' / 3 palabras encontradas.'):(eu?'Arrastatu edo ukitu bi muturrak. → ↓ ↘ ↙':'Arrastra o toca los dos extremos. → ↓ ↘ ↙')}</p>
     <ul className="daily-targets">{board.words.map((word,i)=><li key={word} data-hit={!!soup[word]}>
       <strong>{soup[word]&&<Check size={15}/>}{word}</strong>
       {reviewing&&<small lang="es">{board.terms[i].es}</small>}
     </li>)}</ul>
-    <SoupBoard board={board} hits={selected} locked={reviewing} onHit={(word,path)=>{
+    <SoupBoard eu={eu} board={board} hits={selected} locked={reviewing} onHit={(word,path)=>{
       const next={...soup,[word]:path};
       if(count+1===board.words.length)finish(scoreEguneroPartial(3,3),{soup:next});
       else commit({...session,soup:next});
     }}/>
     {!!count&&!reviewing&&<button type="button" className="q-link" onClick={()=>finish(scoreEguneroPartial(count,3))}>
-      Amaitu {scoreEguneroPartial(count,3)} punturekin</button>}
+      {eu?'Amaitu':'Terminar con'} {scoreEguneroPartial(count,3)} {eu?'punturekin':'puntos'}</button>}
   </div>;
 }

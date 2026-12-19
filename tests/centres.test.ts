@@ -23,7 +23,7 @@ test('Unlimited mini games always have three reachable words on 36 cells',()=>{
     assert.equal(new Set(board.words).size,3);
     distinct.add(board.words.join(','));
     for(const word of board.words){
-      assert.ok(board.letters.some((_,a)=>[1,6].some(step=>{
+      assert.ok(board.letters.some((_,a)=>[1,5,6,7].some(step=>{
         const b=a+step*(word.length-1);
         return matchSoup(board,a,b)?.word===word&&matchSoup(board,b,a)?.word===word;
       })));

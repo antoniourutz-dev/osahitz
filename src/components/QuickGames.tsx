@@ -7,7 +7,7 @@ import {extras,type Quick} from '../data/quickMeta';
 import {formatEntryProvenance} from '../data/oposikAdapter';
 import {fetchRiddles,miniSoup,quickTerms,type Riddle} from '../data/quickGames';
 import {sameTerm} from '../data/training';
-import {matchSoup,line} from '../engines/dailySoup';
+import {matchSoup,line,soupPaths} from '../engines/dailySoup';
 import {wordleDictionary} from '../engines/newGames';
 import {WordleControls} from './WordleControls';
 import type {CorpusSnapshot,HitzEzkutuaBoard,OsasunEntry,UILang} from '../types/osasun';
@@ -19,8 +19,9 @@ const upper=(w:string)=>w.trim().normalize('NFC').toUpperCase();
 const seed=()=>Math.random().toString(36).slice(2);
 export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord}:Props){
   const eu=lang==='eu';
+  const [diagonals,setDiagonals]=useState(true);
   const [turn,setTurn]=useState(0);
-  const terms=useMemo(()=>quickTerms(corpus,excluded,kind==='rebus'),[corpus,excluded,kind]);
+  const terms=useMemo(()=>quickTerms(corpus,excluded,kind==='rebus',kind==='soup'),[corpus,excluded,kind]);
   const next=()=>{setTurn(n=>n+1);window.scrollTo({top:0});};
   const item=extras.find(x=>x.id===kind);
   const title=item?(eu?item.name_eu:item.name_es):(eu?'Hitz ezkutua':'Palabra oculta');
@@ -32,23 +33,23 @@ export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord}:
       <button type="button" onClick={next}><RotateCcw size={16}/>{eu?'Berria':'Nueva'}</button>
     </SectionHeading>
     {kind==='rebus'?<Rebuses {...round} turn={turn} terms={terms}/>:kind==='soup'?
-    <Soup key={turn} {...round} terms={terms} previous={previous} remember={remember}/>:
+    <Soup key={turn} diagonals={diagonals} changeMode={()=>{setDiagonals(!diagonals);next();}} {...round} terms={terms} previous={previous} remember={remember}/>:
     <FreeWord key={turn} {...round} terms={terms} corpus={corpus} previous={previous} remember={remember}/>}
   </div>;
 }
 function Again({eu,next}:Pick<Round,'eu'|'next'>){
   return <button type="button" className="q-primary" onClick={next}>{eu?'Beste bat':'Otra partida'} <ArrowRight size={18}/></button>;
 }
-function Soup({eu,next,onPractice,onWord,terms,previous,remember}:Round & {terms:OsasunEntry[];previous:string[];remember:(list:string[])=>void}){
+function Soup({eu,next,onPractice,onWord,terms,previous,remember,diagonals,changeMode}:Round & {diagonals:boolean;changeMode:()=>void;terms:OsasunEntry[];previous:string[];remember:(list:string[])=>void}){
   const [board]=useState(()=>{
     const fresh=terms.filter(t=>!previous.includes(upper(t.lemma_eu)));
-    return miniSoup(seed(),(fresh.length>=3?fresh:terms).map(t=>({eu:t.lemma_eu,code:t.code})));
+    return miniSoup(seed(),(fresh.length>=3?fresh:terms).map(t=>({eu:t.lemma_eu,code:t.code})),diagonals);
   });
   const [roundTerms]=useState(terms);
   const [hits,save]=useState<Record<string,string>>({});
   const [hint,setHint]=useState(false);
   useEffect(()=>{if(board)remember(board.words);},[board,remember]);
-  if(!board)return <p role="status">Ez dago hitz labur nahikorik.</p>;
+  if(!board)return <p role="status">{eu?'Ez dago hitz labur nahikorik.':'No hay suficientes palabras cortas.'}</p>;
   const {words}=board;
   const count=Object.keys(hits).length,done=count===words.length;
   const entry=(word:string)=>roundTerms.find(t=>upper(t.lemma_eu)===word)!;
@@ -56,7 +57,11 @@ function Soup({eu,next,onPractice,onWord,terms,previous,remember}:Round & {terms
     <div className="soup-side">
       <div className="q-kicker">{eu?'AURKITUTAKO HITZAK':'PALABRAS ENCONTRADAS'} <b>{count} / {words.length}</b></div>
       <h2>{done?(eu?'Primeran!':'¡Las tienes todas!'):(eu?'Bilatu hitzak':'Busca las palabras')}</h2>
-      <p>{done?(eu?'Sakatu hitz bat hiztegian ikusteko.':'Toca una palabra para verla en el diccionario.'):(eu?'Arrastatu edo ukitu lehen eta azken letrak. → ↓':'Arrastra o toca la primera y la última letra. → ↓')}</p>
+      <label className="flex items-center gap-2 min-h-11 cursor-pointer text-sm font-bold">
+        <input type="checkbox" className="size-5 accent-[#0D7A82]" checked={diagonals} onChange={changeMode}/>
+        {eu?'Diagonalak ere bai (partida berria)':'Incluir diagonales (nueva partida)'}
+      </label>
+      <p>{done?(eu?'Sakatu hitz bat hiztegian ikusteko.':'Toca una palabra para verla en el diccionario.'):(eu?'Arrastatu edo ukitu bi muturrak. ':'Arrastra o toca los dos extremos. ')+(diagonals?'→ ↓ ↘ ↙':'→ ↓')}</p>
       <div className="soup-tokens">{words.map(w=><button type="button" key={w} disabled={!hits[w]} data-hit={!!hits[w]} onClick={()=>onWord(entry(w).code)}>
         <b>{hits[w]&&<Check size={15}/>}{w}</b><span lang="es">{entry(w).meaning_es}</span>
       </button>)}</div>
@@ -86,7 +91,7 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
     return line(size,a,b);
   }));
   const pending=words.find(w=>!hits[w]);
-  const first=hint&&pending?letters.findIndex((_,i)=>[1,size].some(step=>matchSoup(board,i,i+step*(pending.length-1))?.word===pending)):-1;
+  const first=hint&&pending?Number(soupPaths(board)[pending]?.[0]?.split('-')[0]):-1;
   function choose(i:number,from=start){
     if(done||!board)return;
     setMiss(false);over(null);
@@ -103,7 +108,7 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
     return value==null?null:Number(value);
   }
   return <div className="soup-play">
-      <div role="status" className="q-notice">{miss?(eu?'Saiatu eskuinera edo behera.':'Prueba hacia la derecha o hacia abajo.'):start!==null?(eu?'Aukeratu azken letra.':'Ahora elige la última letra.'):hint&&pending?pending+' · '+(eu?'Lehen letra nabarmenduta':'Inicial marcada'):null}</div>
+      <div role="status" className="q-notice">{miss?(eu?'Saiatu berriro lerro zuzenean.':'Prueba de nuevo en línea recta.'):start!==null?(eu?'Aukeratu azken letra.':'Ahora elige la última letra.'):hint&&pending?pending+' · '+(eu?'Lehen letra nabarmenduta':'Inicial marcada'):null}</div>
     <div className="soup-grid" style={{gridTemplateColumns:'repeat('+size+',1fr)'}}
       onPointerMove={e=>{if(drag.current!==null)over(indexAt(e.clientX,e.clientY));}}
       onPointerCancel={()=>{drag.current=null;over(null);pick(null);}}
@@ -112,7 +117,7 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
         if(i!==null&&from!==null)choose(i,i===from?start:from);
       }}>
       {letters.map((l,i)=><button type="button" key={i} data-cell={i} aria-label={l+' · '+(1+Math.floor(i/size))+', '+(i%size+1)}
-        disabled={done} data-mark={cells.has(i)?'found':i===first?'hint':undefined} aria-pressed={i===start||trail.includes(i)||drag.current===i}
+        disabled={done} data-mark={i===first?'hint':cells.has(i)?'found':undefined} aria-pressed={i===start||trail.includes(i)||drag.current===i}
         onPointerDown={e=>{if(e.button!==0||!e.isPrimary)return;drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);}}
         onClick={e=>{if(e.detail===0)choose(i);}}>{l}</button>)}
     </div>

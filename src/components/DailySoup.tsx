@@ -51,8 +51,8 @@ function Puzzle({day,board,eu}:{day:string;board:Soup;eu:boolean}){
     </ul>
     <p role="status" className="my-2 text-center text-sm">{done?t('Bikain! Hitz guztiak aurkitu dituzu.','¡Has encontrado todas las palabras!'):
       start!==null?t('Orain, ukitu azken letra.','Ahora toca la última letra.'):
-      miss?t('Saiatu berriro. Eskuinera edo behera.','Prueba de nuevo. Hacia la derecha o abajo.'):
-      t('Ukitu lehen eta azken letrak. → edo ↓','Toca la primera y la última letra. → o ↓')}</p>
+      miss?t('Saiatu berriro. → ↓ ↘ ↙','Prueba de nuevo. → ↓ ↘ ↙'):
+      t('Ukitu lehen eta azken letrak. → ↓ ↘ ↙','Toca la primera y la última letra. → ↓ ↘ ↙')}</p>
     <div className="mx-auto grid max-w-[322px] gap-1" style={{gridTemplateColumns:'repeat('+board.size+',1fr)'}}>
       {board.letters.map((letter,i)=><button type="button" key={i} disabled={done} aria-pressed={i===start}
         aria-label={letter+' · '+(Math.floor(i/board.size)+1)+', '+(i%board.size+1)}
