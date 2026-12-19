@@ -103,4 +103,23 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByTestId('egunero-start').click();
   await page.getByTestId('egunero-result').waitFor();
   assert.equal(await page.getByTestId('egunero-total').innerText(),slow?'92':'97');
+  assert.equal(await page.getByTestId('replay-test').count(),0);
+  // Only this synthetic fixture supplies a test-player revision.
+  await page.evaluate(()=>{
+    const key=Object.keys(localStorage).find(k=>k.startsWith('osahitz_egunero_v1:'));
+    localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),testRevision:12}));
+  });
+  await page.route('**/api/club',async route=>{
+    const {action,payload}=route.request().postDataJSON();
+    if(action!=='replay')return route.continue();
+    assert.equal(payload.revision,12);
+    const game=await page.evaluate(()=>JSON.parse(document.body.dataset.testEdition));
+    await route.fulfill({json:{...game,progress:{scores:[],testRevision:13,guesses:[],rebus:[]},revision:13}});
+  });
+  await page.reload();
+  await page.getByTestId('replay-test').click();
+  await page.getByTestId('egunero-round-0').waitFor();
+  await page.getByTestId('practice-only').waitFor();
+  assert.equal(await page.getByTestId('egunero-word-input').inputValue(),'');
+  await checkPage(page,label+' practice restart');
 }

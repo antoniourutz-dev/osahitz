@@ -283,6 +283,24 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     }else{commit({...session,guesses,draft:undefined});setNotice('');}
   };
 
+  const repeatTest=async()=>{
+    if(!session||session.testRevision===undefined||pending.current)return;
+    pending.current=true;setChecking(true);setNotice('');
+    try{
+      const fresh=await club<VerifiedGame>('replay',{date:session.date,challenge:session.challengeId,revision:session.testRevision});
+      if(fresh.date!==madridDate()){setDate(madridDate());return;}
+      if(fresh.progress.testRevision===undefined||fresh.progress.scores.length)throw Error('invalid');
+      const next=restore(fresh,null);
+      setSaving(saveEguneroSession(next));setSession(next);setChallenge(fresh);
+      setReviewOpen(false);setManualShare('');setClueId(undefined);setSelectedImage(null);
+    }catch(error){
+      if(error instanceof Error&&['stale','expired'].includes(error.message)){location.reload();return;}
+      setNotice(t('Ezin izan da berriro hasi. Saiatu berriro.','No se pudo reiniciar. Inténtalo de nuevo.'));
+    }finally{pending.current=false;setChecking(false);}
+  };
+  const practiceLabel=session?.testRevision!==undefined&&<p className="text-sm font-bold text-center" data-testid="practice-only">
+    {t('Proba modua · Ez du ligan puntuatzen','Modo de prueba · No puntúa en la liga')}
+  </p>;
   const back=<button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-11 font-bold text-sm text-[var(--text-accent)]"><ArrowLeft size={18}/>{t('Hasiera','Inicio')}</button>;
   const title=<header data-focused={focusMode} className="daily-tools flex justify-between items-center gap-2 flex-wrap">
     {back}
@@ -318,6 +336,10 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         </div>
         {elapsed&&<p data-testid="egunero-weights">{t('Erantzunak','Respuestas')} {accuracy}/90　+　{t('Denbora','Tiempo')} {speed}/10</p>}
       </header>
+      {practiceLabel}
+      {session.testRevision!==undefined&&<button type="button" className={primary+' w-full inline-flex items-center justify-center gap-2'} disabled={checking} data-testid="replay-test" onClick={repeatTest}>
+        <RotateCw size={17}/>{checking?'…':t('Jokatu berriro','Volver a jugar')}
+      </button>}
       {onLeague&&<DailyStandings eu={eu} open={onLeague}/>}
       <button type="button" className={primary+' w-full'} data-testid="egunero-review" aria-expanded={reviewOpen}
         aria-controls="daily-review" onClick={()=>setReviewOpen(v=>!v)}>
@@ -417,6 +439,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   };
 
   return <div data-testid="egunero-board" data-step={active} className="max-w-xl mx-auto space-y-3 pb-8">{title}
+    {practiceLabel}
     <div className="eg-mast"><p className="font-display font-extrabold">{t('Eguneko erronka','Reto diario')}</p>
       <div className="eg-points" role="status">{active+1} / 5</div>
     </div>

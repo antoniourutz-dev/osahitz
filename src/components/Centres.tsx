@@ -255,12 +255,12 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
   const [refresh,reload]=useState(0);
   const [syncIssue,warn]=useState<unknown>();
   const session=loadEguneroSession();
-  const finished=player.score!==null||isFinished(session);
+  const finished=!player.testPlayer&&(player.score!==null||isFinished(session));
   useEffect(()=>{
     let live=true;set(undefined);fail(null);warn(null);
     async function read(){
       const result=loadEguneroSession();
-      if(player.score===null&&isFinished(result)){
+      if(!player.testPlayer&&player.score===null&&isFinished(result)){
         try{await submitResult(result);}catch(e){if(live)warn(e);}
       }
       const scores=await standings(player,period);
@@ -313,7 +313,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
       <p>{mode==='teams'?r.members+' '+t('parte-hartzaile',r.members===1?'participante':'participantes'):r.centre}</p></div>
           <strong>{format(r.points)} <small>pts</small></strong></li>)}</ol>}
     </section>
-    {data&&!demo&&<ClubCheers eu={eu} items={data.cheers||[]} centre={player.centre} refresh={()=>reload(v=>v+1)}/>}
+    {data&&!demo&&!player.testPlayer&&<ClubCheers eu={eu} items={data.cheers||[]} centre={player.centre} refresh={()=>reload(v=>v+1)}/>}
   </div>;
 }
 

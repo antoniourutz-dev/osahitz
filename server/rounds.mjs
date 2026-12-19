@@ -109,14 +109,16 @@ export function step(game,before,p){
 export async function play(action,actor,p,prepare){
   if(action==='submit')return rpc('receipt',actor);
   const free=action==='riddles'||action==='solve';
-  const load=()=>rpc(free?'deck':'vault',actor,action==='daily'?{timed:true}:{});
+  const replay=action==='replay';
+  const load=()=>rpc(free?'deck':'vault',actor,replay?
+    {restart:true,challenge:p.challenge,date:p.date,revision:p.revision}:action==='daily'?{timed:true}:{});
   let snapshot=await load();
   if(snapshot?.error==='prepare'){await prepare();snapshot=await load();}
   if(!snapshot||snapshot.error)return snapshot||{error:'session'};
   if(free)return practice(snapshot,action,p);
   const {game,revision,score}=snapshot;
   const state=snapshot.progress||initial();
-  if(action==='daily')return view(game,state,revision);
+  if(action==='daily'||replay)return view(game,state,revision);
   if(score!==null||revision!==p.revision)return {error:'stale'};
   const move=step(game,state,p);
   if(!move)return {error:'invalid'};
