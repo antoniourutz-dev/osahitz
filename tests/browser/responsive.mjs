@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {primaryCare} from './primaryCare.mjs';
 import { eguneroIntegration } from './egunero.mjs';
 import {readFile} from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -412,6 +413,12 @@ try{
   let ready=false;
   for(let i=0;i<60;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await sleep(500);}
   assert.ok(ready,'Vite did not start');
+  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
+    const browser=await engine.launch({headless:true});
+    try{
+      for(const size of [sizes[0],sizes[7]])await primaryCare(browser,base,size,checkPage,name+' '+size.width);
+    }finally{await browser.close();}
+  }
   for(const [name,engine,viewports] of [['chromium',chromium,sizes],['webkit',webkit,[sizes[0],sizes[2],sizes[4],sizes[6],sizes[7],sizes[8]]]]){
     const browser=await engine.launch({headless:true});
     try{
