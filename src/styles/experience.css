@@ -2,7 +2,7 @@
 #main-content>.learn-home,#main-content>[data-testid=learning-catalog] {max-width:1160px;margin-inline:auto}
 .learn-home {display:grid;gap:20px;padding:4px 0 42px;color:var(--text-primary)}
 .learn-home :is(section,aside,form,button,div,span) {min-width:0}
-.learn-home button:enabled,.catalog-search button,.coaching button,.rehearse button {cursor:pointer}
+.learn-home button:enabled,.coaching button,.rehearse button {cursor:pointer}
 .learn-home button:disabled {opacity:.65}
 .learn-top {display:grid;grid-template-columns:minmax(0,2.2fr) minmax(302px,1fr);gap:20px}
 .learn-week,.learn-search,.learn-games>button {
@@ -37,7 +37,7 @@
 .learn-search :is(svg,img),.learn-heading button {color:var(--text-accent-strong)}
 [data-theme=dark] .learn-search img {filter:invert(1)}
 .learn-search form {flex:1;position:relative}
-.learn-search input,.catalog-search input {width:100%;height:46px;padding:0 45px 0 16px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--surface-app);font-size:15px}
+.learn-search input {width:100%;height:46px;padding:0 45px 0 16px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--surface-app);font-size:15px}
 .learn-search form button {position:absolute;right:2px;top:1px;width:44px;justify-content:center}
 .learn-search button,.learn-heading button {font-size:14px;min-height:44px;font-weight:750}
 .learn-search button:hover,.learn-heading button:hover,button.week-action:hover b {text-decoration:underline}
@@ -90,7 +90,7 @@
  .week-note {padding:10px;font-size:12px}
  .learn-search {padding:12px;gap:7px}
  .learn-search h2 {font-size:17px}
- .learn-search input,.catalog-search input {font-size:16px}
+ .learn-search input {font-size:16px}
  .learn-search>button {font-size:12px;gap:4px;line-height:1.3}
  .learn-heading {gap:0;margin:6px 0 8px}
  .learn-heading button {margin-left:auto}
@@ -103,9 +103,6 @@
 }
 
 /* Search, play and feedback */
-.catalog-search {display:flex;align-items:center;position:relative}
-.catalog-search>svg {position:absolute;left:15px;color:var(--text-accent-strong)}
-.catalog-search input {background:var(--surface-card);padding-inline:44px 15px}
 [data-expanded=true] .catalog-grid [data-game] {grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-items:start}
 [data-expanded=true] .catalog-grid [data-game]>.game-mark {display:none}
 [data-expanded=true] .catalog-grid .catalog-objective {font-size:14px}
@@ -204,4 +201,23 @@ dialog.rehearse {margin:auto;width:min(94vw,490px);max-height:90dvh;padding:22px
 @media print {
   [data-print-access="crossword"]:not(:has(.print-sheet,.visual-print-only)),
   [data-print-access="false"] { display: none !important; }
+}
+
+@media (min-width:640px) {
+  .catalog-grid [data-game=kontsulta] {grid-column:span 2}
+}
+@media (max-width:639px) {
+  [data-expanded=true] .catalog-grid {gap:10px}
+  [data-expanded=true] .catalog-grid [data-game] {
+    grid-template-columns:clamp(84px,27vw,122px) minmax(0,1fr);
+    grid-template-rows:auto;align-items:center;padding:10px;gap:12px;
+  }
+  [data-expanded=true] .catalog-grid .catalog-art {grid-column:1;height:86px}
+  [data-expanded=true] .catalog-grid .extra-art {min-height:0}
+  [data-expanded=true] .catalog-grid .catalog-art>svg {height:100%}
+  [data-expanded=true] .catalog-grid :is(.catalog-foot,.game-duration,.catalog-art>span.absolute) {display:none}
+  [data-expanded=true] .catalog-grid .catalog-time {display:flex}
+  [data-expanded=true] .catalog-grid .catalog-objective {font-size:13px;line-height:1.35}
+  [data-expanded=true] .catalog-grid strong {font-size:16px}
+  [data-expanded=false] .catalog-grid [data-game=kontsulta] {grid-column:span 2}
 }

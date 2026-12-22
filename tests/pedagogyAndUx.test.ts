@@ -145,12 +145,8 @@ test('Every public game exposes pedagogical metadata and Phase 2/3 UI surfaces r
       onMarathon: noop,
     })
   );
-  assert.match(catalogHtml, /data-testid="catalog-skill-filter"/);
-  assert.match(catalogHtml, /Reconocimiento/);
-  assert.match(catalogHtml, /Comprensión/);
-  assert.match(catalogHtml, /Recuperación/);
-  assert.match(catalogHtml, /Aplicación/);
-
+  assert.doesNotMatch(catalogHtml, /catalog-skill-filter|data-skill-badge/);
+  assert.match(catalogHtml, /Adivina una palabra de cinco letras/);
   const homeHtml = renderToStaticMarkup(
     createElement(HomeView, {
       lang: 'es',

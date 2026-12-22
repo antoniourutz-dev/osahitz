@@ -15,19 +15,16 @@
 .catalog-head,.play-identity {gap:14px}
 .catalog-head h1,.play-identity h1 {font-size:clamp(23px,3vw,34px);line-height:1.12;letter-spacing:-.035em;font-weight:800;overflow-wrap:anywhere}
 .catalog-head button,[data-testid=compact-play-header] button,
-[data-testid=catalog-skill-filter] :is(button,select),.visual-picker,.visual-settings {
+.visual-picker,.visual-settings {
   min-height:44px;min-width:44px;justify-content:center;cursor:pointer;
   border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface-card);
   color:var(--text-primary);padding:7px 12px;font-size:13px;font-weight:700;
 }
-.catalog-head button:last-child,.quick-time {margin-left:auto}
-[data-testid=catalog-skill-filter] button[aria-pressed=true],
+.catalog-head button:last-child {margin-left:auto}
 [data-testid=compact-play-header] :is([aria-pressed=true],[aria-expanded=true]),
 .catalog-head button[aria-pressed=true],.visual-settings[aria-expanded=true] {
   background:#07383e;color:#ddfb91;border-color:#07383e;
 }
-.skill-select {display:none}
-.quick-time {display:flex;align-items:center;gap:6px}
 [data-testid=catalog-quick-modes] button {border-radius:20px;box-shadow:none}
 [data-testid=catalog-quick-modes] [data-testid=catalog-quick-daily] {
   background:repeating-radial-gradient(circle at 110% 50%,transparent 0 15px,#ffffff0c 16px 17px),#07383e;
@@ -51,11 +48,7 @@
 .catalog-foot>span:last-child {color:var(--text-accent-strong)!important}
 [data-expanded=false] :is(.catalog-art,.catalog-foot),
 [data-expanded=false] [data-game]:enabled .catalog-objective,
-[data-expanded=false] .catalog-groups h2+p,
 [data-expanded=true] .catalog-time {display:none}
-.catalog-groups>section>div:first-child {border-color:var(--border-subtle)}
-.catalog-groups h2 {letter-spacing:-.025em}
-[data-expanded=false] .catalog-groups>section {margin-bottom:20px}
 [data-expanded=false] .catalog-grid {gap:10px}
 
 /* A single identity strip, separate from the live play state. */
@@ -102,17 +95,12 @@
   [data-testid=catalog-quick-modes] strong {font-size:13px;line-height:1.2}
   [data-testid=catalog-quick-modes] button>span:last-child>span {font-size:11px;line-height:1.2;margin-top:3px}
   [data-testid=learning-catalog][data-expanded=false] [data-testid=catalog-quick-modes] button>span:last-child>span {display:none}
-  [data-testid=catalog-skill-filter] button:not(.quick-time) {display:none}
-  [data-testid=catalog-skill-filter] .skill-select {display:block;flex:1;min-width:0;text-overflow:ellipsis}
-  .catalog-groups h2 {font-size:17px}
-  .catalog-groups>section>div:first-child {padding-bottom:4px;margin-bottom:8px}
   [data-expanded=false] .catalog-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   [data-expanded=false] .catalog-grid [data-game] {padding:10px 8px;gap:7px;border-radius:16px}
   [data-expanded=false] .catalog-grid .game-mark {width:34px}
   [data-expanded=false] .catalog-grid strong {font-size:14px}
   [data-expanded=false] .catalog-copy>div:first-child>span {display:none}
   [data-expanded=false] .catalog-copy {gap:4px}
-  [data-expanded=false] .catalog-groups>section {margin-bottom:14px}
   .play-workspace>[data-testid=compact-play-header] {gap:6px;flex-wrap:nowrap;margin-bottom:7px}
   .play-workspace>[data-testid=compact-play-header] button {padding:0;flex:none}
   [data-testid=compact-play-header] button>span {display:none}

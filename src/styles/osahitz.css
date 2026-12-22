@@ -168,7 +168,7 @@
   .progress-page .eg-history .eg-week {margin-block:16px}
   .progress-layout [data-testid=learning-missions-panel] {grid-column:1/-1}
   #main-content .lex-head {background:var(--surface-card);padding:16px}
-  .catalog-search input,#main-content .lex-head .lexiko-search-input,#main-content #visual-search {
+  #main-content .lex-head .lexiko-search-input,#main-content #visual-search {
     border-radius:14px;min-height:50px;border:var(--os-line);font-size:16px
   }
   #main-content .lex-head .lexiko-search-input {background:var(--surface-app)}
@@ -186,8 +186,6 @@
   .visual-mode-nav button[aria-pressed=true] svg {color:inherit}
   [data-testid=visual-card] {border-radius:16px;overflow:hidden}
   [data-testid=visual-card]:hover {border-color:var(--text-accent)}
-  [data-testid=catalog-skill-filter] button[aria-pressed=true] {color:var(--os-lime);background:var(--os-ink)}
-  [data-testid=learning-catalog] .catalog-search {margin-bottom:12px}
   [data-testid=catalog-quick-modes] button {border:var(--os-line);box-shadow:var(--os-elevation);border-radius:16px}
   [data-testid=catalog-quick-modes] button>span:first-child {border-radius:14px}
   [data-testid=catalog-quick-modes] button:hover {border-color:var(--text-accent)}

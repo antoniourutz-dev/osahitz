@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HomeView } from '../src/components/HomeView';
 import { GameCatalogView } from '../src/components/GameCatalogView';
-import { LEARNING_GROUPS, quickGameCount, dailyWordleStatus, chooseResumableGame } from '../src/utils/learningNavigation';
+import { quickGameCount, dailyWordleStatus, chooseResumableGame } from '../src/utils/learningNavigation';
 import { GAME_CATALOG, getGameMeta } from '../src/i18n/translations';
 import { buildDemoCorpus } from '../src/data/demoCorpus';
 import { defaultPlayerProgress } from '../src/storage/playerProgress';
@@ -15,12 +15,12 @@ import { allGroupIds } from '../src/data/oposikAdapter';
 const noop=()=>{};
 const corpus=buildDemoCorpus();
 const props={lang:'es' as const,corpus,progress:defaultPlayerProgress(),discoveredCount:0,onNavigate:noop,onStartPlay:noop,onStartDailyChallenge:noop,onResume:noop};
-test('learning categories contain each public game exactly once',()=>{
-  const ids=LEARNING_GROUPS.flatMap(g=>g.games);
-  assert.equal(ids.length,GAME_CATALOG.length);assert.equal(new Set(ids).size,GAME_CATALOG.length);
-  assert.deepEqual([...ids].sort(),GAME_CATALOG.map(g=>g.id).sort());
-  assert.deepEqual(LEARNING_GROUPS[0].games.slice(0,2),['gurutzegrama','hitz_ezkutua']);
-  for(const id of ids)assert.ok(getGameMeta(id).countOptions.includes(quickGameCount(id)),id);
+test('one grid offers every game once without filters',()=>{
+  const html=renderToStaticMarkup(createElement(GameCatalogView,{lang:'eu',corpus,onBack:noop,onStartPlay:noop,onSurprise:noop,onMarathon:noop,onExtra:noop}));
+  const ids=Array.from(html.matchAll(/data-testid="catalog-([^"]+)" data-game=/g),match=>match[1]);
+  assert.deepEqual(ids.sort(),[...GAME_CATALOG.map(g=>g.id),'soup','rebus'].sort());
+  assert.doesNotMatch(html,/type="search"|catalog-skill-filter|learning-group-|quick-time|data-skill-badge/);
+  for(const {id} of GAME_CATALOG)assert.ok(getGameMeta(id).countOptions.includes(quickGameCount(id)),id);
 });
 test('home features daily challenge and crossword, and the built-in stories without remote content',()=>{
   const html=renderToStaticMarkup(createElement(HomeView,props));
