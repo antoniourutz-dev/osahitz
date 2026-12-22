@@ -16,7 +16,7 @@
 .week-target {text-align:left;display:grid;gap:14px;width:100%}
 .week-head {font:800 21px/1.2 var(--font-display)}
 .week-head svg:first-child,.week-count b,.week-action b,.week-note b,.tip>svg {color:var(--text-accent-strong)}
-.week-head svg:last-child,.week-action svg:last-child {margin-left:auto}
+.week-action svg:last-child {margin-left:auto}
 .week-count {font-size:12px;color:var(--text-secondary);justify-content:space-between}
 .week-count b {font-weight:800;font-size:18px}
 .week-track {display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -40,7 +40,7 @@
 .learn-search input,.catalog-search input {width:100%;height:46px;padding:0 45px 0 16px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--surface-app);font-size:15px}
 .learn-search form button {position:absolute;right:2px;top:1px;width:44px;justify-content:center}
 .learn-search button,.learn-heading button {font-size:14px;min-height:44px;font-weight:750}
-.learn-search button:hover,.learn-heading button:hover,.week-action:hover b,.week-target:hover .week-head {text-decoration:underline}
+.learn-search button:hover,.learn-heading button:hover,button.week-action:hover b {text-decoration:underline}
 .learn-heading {justify-content:space-between;flex-wrap:wrap;margin:2px 0 12px}
 .learn-heading h2 {font-size:clamp(22px,2.2vw,28px);font-weight:800;letter-spacing:-.035em}
 .learn-games {display:grid;grid-template-columns:repeat(auto-fit,minmax(182px,1fr));gap:14px}
@@ -82,7 +82,7 @@
  .learn-week {display:flex;align-items:stretch;gap:12px}
  .week-target {grid-template-columns:1fr auto;align-items:center}
  .week-head {font-size:18px}
- .week-head svg:last-child {display:none}
+
  .week-count {font-size:0}
  .week-count b {font-size:15px}
  .week-track {grid-column:span 2}

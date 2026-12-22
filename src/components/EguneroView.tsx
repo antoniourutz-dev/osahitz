@@ -81,10 +81,10 @@ const secondary = button + ' border border-[var(--border-subtle)] bg-[var(--surf
 const panel = 'rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 sm:p-6 space-y-3 sm:space-y-4';
 
 
-export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpus, loading, onBack, onDictionary, onProgress, onLeague, onSoup, onLearn, onPracticeResult }: {
+export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpus, loading, onBack, onDictionary, onLeague, onSoup, onLearn, onPracticeResult }: {
   onPracticeResult?: PracticeResult;
   onDictionary?:(code:string)=>void;
-  onProgress?:()=>void;onLeague?:()=>void;onSoup?:()=>void;
+  onLeague?:()=>void;onSoup?:()=>void;
   focusMode?:boolean;onToggleFocus?:()=>void;
   excluded?:string[];
   onLearn?:(evidence:DailyEvidence)=>void;
@@ -452,7 +452,6 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       <p className="text-sm text-[var(--text-secondary)]">{t('Bihar, beste bost proba.','Mañana, cinco pruebas nuevas.')}</p>
       <Collection lang={lang} stats={stats} compact/>
 
-      {onProgress&&<button type="button" className="font-bold min-h-11" onClick={onProgress}>{t('Nire astea ikusi','Ver mi semana')} →</button>}
       </div>}</div>
       <div className="flex items-center justify-center flex-wrap gap-3 text-sm">
         <span className="flex items-center gap-1"><Flame size={16}/>{stats.streak} {t('eguneko bolada',stats.streak===1?'día de racha':'días de racha')}</span>

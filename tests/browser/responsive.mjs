@@ -45,8 +45,8 @@ async function testApp(page,label){
   const phone=size.width<768||(size.width<1024&&size.height<=500&&await page.evaluate(()=>matchMedia('(pointer: coarse)').matches));
   assert.equal(await nav.isVisible(),phone,label+' correct phone navigation');
   if(phone){
-    assert.equal(await nav.getByRole('button').count(),5);
-    assert.deepEqual(await nav.getByRole('button').allTextContents(),['Inicio','Juegos','Diccionario','Progreso','Liga']);
+    assert.equal(await nav.getByRole('button').count(),4);
+    assert.deepEqual(await nav.getByRole('button').allTextContents(),['Inicio','Juegos','Diccionario','Liga']);
     assert.equal(await page.getByRole('button',{name:'Imprimir',exact:true}).filter({visible:true}).count(),0);
     const navBox=await nav.boundingBox();
     assert.ok(navBox&&Math.abs(navBox.y+navBox.height-size.height)<=2,label+' bottom navigation anchored');
@@ -220,7 +220,8 @@ async function testApp(page,label){
   await page.getByRole('button',{name:'Euskara / Euskera',exact:true}).click();
   await checkPage(page,label+' dictionary EU');
   await page.getByRole('button',{name:'Gaztelania / Castellano',exact:true}).click();
-  await page.getByRole('button',{name:'Progreso',exact:true}).filter({visible:true}).first().click();
+  await page.locator('.profile-link').click();
+  await page.locator('.player-menu').getByText('Aurrerapena').click();
   await page.getByTestId('learning-progress').waitFor();
   await checkPage(page,label+' progress');
   if(phone){

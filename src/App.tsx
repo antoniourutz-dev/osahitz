@@ -1,7 +1,7 @@
 import {isWorkshop,CrosswordAccess,StudioAccess,useClubProfile} from './components/StudioAccess';
 import { reviewSelection } from './data/training';
 import type { DailyEvidence } from './data/egunero';
-import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer, Trophy, X } from 'lucide-react';
+import { BookOpen, Grid3X3, House, Printer, Trophy, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AppSection,
@@ -227,7 +227,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [dictionaryPracticeScopes, setDictionaryPracticeScopes] = useState<string[]>([]);
   const [dictionaryReturnCode, setDictionaryReturnCode] = useState<string | null>(null);
   const [localSearch,setLocalSearch]=useState('');
-  const [progressStart,setProgressStart]=useState<'week'|'words'>('week');
   const [fromDaily,setFromDaily]=useState(false);
   const [dictionaryFocusCode, setDictionaryFocusCode] = useState<string | undefined>();
   const [toastAchievements, setToastAchievements] = useState<PlayerAchievement[]>([]);
@@ -831,7 +830,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     if(!canEdit&&isWorkshop(target))return;
     if(target!=='play')setIncomingChallenge(null);
     if(target!=='play')setDictionaryReturnCode(null);
-    if(target==='progress')setProgressStart('week');
     if(target==='dictionary'){setLocalSearch('');setFromDaily(false);setDictionaryFocusCode(undefined);setDictionaryQuery('');}
     if(target!=='visual')setVisualQuery('');
     setSection(target);
@@ -1078,7 +1076,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     ['home', t.nav.home],
     ['catalog', lang === 'eu' ? 'Jokoak' : 'Juegos'],
     ['dictionary', lang === 'eu' ? 'Hiztegia' : 'Diccionario'],
-    ['progress', lang === 'eu' ? 'Aurrerapena' : 'Progreso'],
     ...(!isStudioSection ? [['league','Liga'] as [AppSection,string]] : []),
     ...(isStudioSection ? [['generator', lang === 'eu' ? 'Tailerra' : 'Taller'] as [AppSection,string]] : []),
   ];
@@ -1092,7 +1089,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setActivePlayGame(resumableGame);
     navigateSection('play');
   };
-  const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,progress:ChartNoAxesColumn,generator:Printer,league:Trophy} as const;
+  const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,generator:Printer,league:Trophy} as const;
   const isFocusActive = focusMode && (section === 'play'||section === 'daily');
   const phoneNavVisible=phoneLayout&&!isFocusActive&&!keyboardOpen;
   useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});},[section]);
@@ -1122,7 +1119,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               aria-label={lang === 'eu' ? 'Nabigazio nagusia' : 'Navegación principal'}
               className="desktop-navigation hidden lg:flex items-center gap-4 text-sm font-bold text-[#51646F]"
             >
-              {primaryNavItems.filter(([id])=>id!=='progress').map(([id, label]) => {
+              {primaryNavItems.map(([id, label]) => {
                 const isActive =
                   section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 const Icon=navIcons[id as keyof typeof navIcons];
@@ -1154,7 +1151,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             </div>
           </div>
 
-          <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-5 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
+          <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-4 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
               const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
@@ -1290,17 +1287,16 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         {section === 'home' && <HomeView excludedCodes={globalExcludedCodes} lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={dueEntries.length}
           tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} resumableGame={resumableGame}
-          onSearch={query=>{navigateSection('dictionary');setLocalSearch(query);}} onOpenWords={()=>{navigateSection('progress');setProgressStart('words');}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
+          onSearch={query=>{navigateSection('dictionary');setLocalSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
           onStartPlay={type=>startPlayFor(type)} onStartDailyChallenge={startFreeWord} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'daily' && <EguneroView onLeague={()=>navigateSection('league')} onSoup={()=>navigateSection('soup')} focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
           onBack={()=>navigateSection('home')}
           onDictionary={code=>{navigateSection('dictionary');setFromDaily(true);setDictionaryFocusCode(code);}}
-          onProgress={()=>navigateSection('progress')}
           onPracticeResult={recordRecall} onLearn={recordDailyPractice}/>}
         {section === 'catalog' && <GameCatalogView onExtra={navigateSection} onDaily={()=>navigateSection('daily')} lang={lang} corpus={corpus} progress={progress} loading={corpusLoading} onBack={()=>navigateSection('home')}
           onStartPlay={startPlayFor} onSurprise={startSurpriseGame} onMarathon={startExpressMarathon} onOpenVisual={()=>openVisual('catalog','identify')}/>}
         {section === 'progress' && (
-          <ProgressView onPracticeResult={recordRecall} initialArea={progressStart} availableDue={dueEntries.map(e=>e.code)} practiceCorpus={corpus} excluded={globalExcludedCodes}
+          <ProgressView onPracticeResult={recordRecall} player={player} availableDue={dueEntries.map(e=>e.code)} practiceCorpus={corpus} excluded={globalExcludedCodes}
             onEgunero={()=>navigateSection('daily')}
             lang={lang}
             progress={progress}

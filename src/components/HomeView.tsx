@@ -31,7 +31,6 @@ interface Props {
   dailyLoading?: boolean;
   resumableGame?: GameInstance | null;
   onNavigate: (section: AppSection) => void;
-  onOpenWords?:()=>void;
   onSearch?: (query:string)=>void;
   onAtlas?: () => void;
   onOpenVisual?: () => void;
@@ -57,7 +56,6 @@ export function HomeView({
   dailyLoading = false,
   resumableGame,
   onNavigate,
-  onOpenWords,
   onSearch,
   onAtlas,
   onOpenVisual,
@@ -111,18 +109,18 @@ export function HomeView({
     <div className="learn-top">
       <EguneroHomeCard lang={lang} snapshot={daily} onStart={()=>onNavigate('daily')}/>
       <aside className="learn-week">
-        <button type="button" className="week-target" data-testid="home-weekly-habit" onClick={()=>onNavigate('progress')}>
-          <span className="week-head"><Target size={21}/>{eu?'Zure astea':'Tu semana'}<ChevronRight size={18}/></span>
+        <div className="week-target" data-testid="home-weekly-habit">
+          <span className="week-head"><Target size={21}/>{eu?'Zure astea':'Tu semana'}</span>
           <span className="week-count"><b>{Math.min(active,weeklyGoalDays)}/{weeklyGoalDays} {eu?'egun':'días'}</b>
             {active>=weeklyGoalDays ? eu?'Lortuta!':'¡Objetivo cumplido!' : eu?'Asteko helburua':'Objetivo semanal'}</span>
           <span className="week-track">{week.days.map(d=><span key={d.dateStr} data-active={d.active} aria-current={d.isToday?'date':undefined}>
             {labels[d.weekdayIdx]}<span>{d.active?<Check size={15} strokeWidth={3} aria-label={eu?'Eginda':'Hecho'}/>:Number(d.dateStr.slice(-2))}</span>
           </span>)}</span>
-        </button>
-        {isReturningUser&&<button type="button" data-testid="home-returning-ribbon" onClick={onOpenWords??(()=>onNavigate('progress'))} className="week-action">
+        </div>
+        {isReturningUser&&<div data-testid="home-returning-ribbon" className="week-action">
           <span><b>{eu?`${rank.level}. maila · ${rank.title_eu}`:`Nivel ${rank.level} · ${rank.title_es}`}</b>
-          {eu?`${discoveredCount} hitz landuta · ${consolidatedCount} finkatuta`:`${discoveredCount} ${discoveredCount===1?'practicada':'practicadas'} · ${consolidatedCount} ${consolidatedCount===1?'consolidada':'consolidadas'}`}</span><ChevronRight size={16}/>
-        </button>}
+          {eu?`${discoveredCount} hitz landuta · ${consolidatedCount} finkatuta`:`${discoveredCount} ${discoveredCount===1?'practicada':'practicadas'} · ${consolidatedCount} ${consolidatedCount===1?'consolidada':'consolidadas'}`}</span>
+        </div>}
         {hasReview&&<button type="button" data-testid="home-spaced-review" disabled={loading} onClick={onStartSpacedReview} className="week-action reinforce">
           <RotateCcw size={18}/><span><b>{eu?'Gaurko errepasoa':'Repaso recomendado hoy'}</b>
           {eu?`${dueReviewCount} hitz berrikusteko prest`:dueReviewCount===1?'1 palabra lista para reforzar':`${dueReviewCount} palabras listas para reforzar`}</span><ChevronRight size={16}/>

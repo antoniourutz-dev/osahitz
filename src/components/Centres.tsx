@@ -288,7 +288,6 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
       <button className="q-primary" onClick={()=>go(finished?'catalog':'daily')}>{finished?t('Praktikatu','Practicar'):t('Eguneko erronka','Jugar el reto')} <ArrowRight size={16}/></button>
     </div>
     {demo&&<p className="demo-code">{t('Proba lokala. Nabigatzaile honetako emaitzak bakarrik.','Prueba local. Solo se muestran resultados de este navegador.')}</p>}
-    {!demo&&player.hasPassword&&<Security player={player} eu={eu}/>}
 
     <section className="club-board">
       <div className="club-controls">
@@ -397,9 +396,10 @@ function Forgot({eu,back}:{eu:boolean;back:()=>void}){
   </form>;
 }
 
-function Security({player,eu}:{player:Member;eu:boolean}){
+export function Security({player,eu}:{player?:Member|null;eu:boolean}){
   const [busy,wait]=useState(false),[done,saved]=useState(false),[error,warn]=useState('');
   const t=(a:string,b:string)=>eu?a:b;
+  if(demo||!player?.hasPassword)return null;
   return <>
     {player.canEdit&&<Requests eu={eu}/>}
     <details className="club-board" onToggle={e=>{if(!e.currentTarget.open){e.currentTarget.querySelector('form')?.reset();saved(false);warn('');}}}>

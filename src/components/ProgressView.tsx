@@ -1,3 +1,5 @@
+import {Security} from './Centres';
+import type {Member} from '../data/centres';
 import {isFinished} from '../storage/egunero';
 import {SectionHeading} from './ui/SectionHeading';
 import {Training,type PracticeResult} from './Training';
@@ -52,6 +54,7 @@ const SPECIALTY_EMBLEM: Record<string, { icon: typeof HeartPulse; accent: string
 };
 
 interface Props {
+  player?:Member|null;
   practiceCorpus?:import("../types/osasun").CorpusSnapshot; excluded?:string[];
   lang: UILang;
   progress: PlayerProgress;
@@ -76,7 +79,7 @@ interface Props {
   onStartSpacedReview?: () => void;
   onToggleWordDifficult: (code: string) => void;
 }
-export function ProgressView({practiceCorpus,onPracticeResult,excluded,availableDue,initialArea='week',
+export function ProgressView({player,practiceCorpus,onPracticeResult,excluded,availableDue,initialArea='week',
   lang,
   progress,
   discoveredWords,
@@ -785,6 +788,7 @@ export function ProgressView({practiceCorpus,onPracticeResult,excluded,available
       </section>
     </div>
     <div id="progress-settings" hidden={area!=='settings'} className="progress-layout">
+      {area==='settings'&&<Security player={player} eu={eu}/>}
       {/* Privacy-Respecting Local Learning Indicators (aggregate counts only, zero PII) */}
       {telemetrySummary && (
         <details data-testid="local-telemetry-panel" className="rounded-2xl border border-[#D6DDE0] bg-white p-4 sm:p-5">
