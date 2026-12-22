@@ -147,7 +147,7 @@ export function GameCatalogView({
             <span className="catalog-time"><Clock3 size={13}/>2 min</span>
             <p className="catalog-objective text-sm">Irakurri osasun-zentroko kartelak eta bilatu akatsak.</p>
           </div>
-          <div className="catalog-foot border-t pt-2 flex justify-between text-xs"><span>5 kartel · 2 min</span><b>Jokatu →</b></div>
+          <div className="catalog-foot border-t pt-2 flex justify-between text-xs"><span>Kartelak · 2 min</span><b>Jokatu →</b></div>
         </button>
       </div>
 

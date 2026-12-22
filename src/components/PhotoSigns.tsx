@@ -1,0 +1,64 @@
+import {useEffect,useState} from 'react';
+import {ArrowLeft,ArrowRight,Check,X} from 'lucide-react';
+import {PuzzlePicture} from './PuzzlePicture';
+
+type Card={id:string;question:string};
+type Result={ok:boolean;valid:boolean;correct:string;why:string};
+export function PhotoSigns({back}:{back:()=>void}){
+  const [round,setRound]=useState<Card[]>([]);
+  const [turn,restart]=useState(0),[index,move]=useState(0);
+  const [answers,save]=useState<Result[]>([]);
+  const [failed,fail]=useState(false),[busy,wait]=useState(false);
+  const [loaded,ready]=useState(false);
+  const card=round[index],result=answers[index],score=answers.filter(a=>a.ok).length;
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    fetch('/api/akatsak',{signal:ctrl.signal}).then(async res=>{
+      if(!res.ok)throw Error();
+      const list=await res.json();
+      if(!Array.isArray(list)||!list.length)throw Error();
+      if(!ctrl.signal.aborted)setRound(list);
+    }).catch(()=>{if(!ctrl.signal.aborted)fail(true);});
+    return ()=>ctrl.abort();
+  },[turn]);
+  function reset(repeat=false){
+    setRound(repeat?round.filter((_,i)=>!answers[i].ok):[]);
+    save([]);move(0);ready(false);fail(false);
+    if(!repeat)restart(t=>t+1);
+    window.scrollTo(0,0);
+  }
+  async function check(answer:boolean){
+    if(!loaded||busy||result)return;
+    wait(true);fail(false);
+    try{
+      const response=await fetch('/api/akatsak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:card.id,answer})});
+      if(!response.ok)throw Error();
+      const value=await response.json();
+      save(old=>[...old,value]);
+    }catch{fail(true);}finally{wait(false);}
+  }
+  return <section className="sign-game" data-testid="sign-game">
+    <header><button type="button" onClick={back}><ArrowLeft size={18}/> Jokoak</button><b>Ondo idatzita?</b>
+      <span>{round.length?Math.min(index+1,round.length)+' / '+round.length:'…'}</span></header>
+    <progress max={round.length||1} value={answers.length} aria-label="Aurrerapena"/>
+    {!round.length?failed?<div className="q-panel"><p role="alert">Ezin izan dira kartelak kargatu.</p><button className="q-link" onClick={()=>reset()}>Saiatu berriro</button></div>:<p role="status">Kartelak kargatzen…</p>:
+    !card?<div className="q-panel space-y-4">
+      <h2 className="text-xl font-bold">{score} / {round.length} · {score===round.length?'Bikain!':'Txanda amaituta'}</h2>
+      {round.map(({question,id},i)=><div key={id}><b>{answers[i].ok?'✓':'↻'} {question}</b><p>{answers[i].correct}</p>{!answers[i].ok&&<small>{answers[i].why}</small>}</div>)}
+      {score<round.length&&<button className="q-primary" onClick={()=>reset(true)}>Berrikusi hutsak</button>}
+      <button className="q-link" onClick={()=>reset()}>Beste partida bat</button>
+    </div>:<>
+      <PuzzlePicture key={card.id} src={'/api/akatsak?image='+card.id} alt={'Osasun-zentroko kartela '+(index+1)} onReady={()=>ready(true)}/>
+      <h1>{card.question}</h1>
+      {!result?<>{failed&&<p role="alert">Ezin izan da egiaztatu. Saiatu berriro.</p>}
+        <div className="sign-choices" aria-busy={busy}>{[true,false].map(v=><button type="button" key={String(v)} disabled={!loaded||busy} onClick={()=>check(v)}>
+          {v?<Check/>:<X/>}{v?'Bai':'Ez'}</button>)}</div></>:
+        <div role="status" className="sign-answer">
+          <b>{result.ok?'Asmatu duzu!':'Oraingoan ez.'} {result.valid?'Bai.':'Ez.'}</b>
+          {result.correct&&<p><strong>Zuzen</strong> · {result.correct}</p>}
+          <p>{result.why}</p>
+          <button type="button" className="q-primary" onClick={()=>{ready(false);move(index+1);window.scrollTo(0,0);}}>{index===round.length-1?'Emaitzak':'Hurrengoa'} <ArrowRight size={17}/></button>
+        </div>}
+    </>}
+  </section>;
+}

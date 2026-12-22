@@ -1,3 +1,6 @@
+import {CentreGate} from './Centres';
+import {demo} from '../data/clubApi';
+import {PhotoSigns} from './PhotoSigns';
 import {useState} from 'react';
 import {ArrowLeft,Check,DoorOpen,Hand,CalendarDays,Armchair,PhoneOff,FileText,Clock,ArrowRight,X,Hospital,Smartphone,CreditCard,Trash2,Footprints} from 'lucide-react';
 import {shuffleDeterministic,createSeededRng} from '../engines/prng';
@@ -23,6 +26,9 @@ export function signRound(seed:string){
 }
 const fresh=()=>signRound(String(Math.random()));
 export function SignGame({back}:{back:()=>void}){
+  return demo?<DemoSigns back={back}/>:<CentreGate section="catalog" go={back} lang="eu"><PhotoSigns back={back}/></CentreGate>;
+}
+function DemoSigns({back}:{back:()=>void}){
   const [round,setRound]=useState(fresh);
   const [index,move]=useState(0),[answers,save]=useState<boolean[]>([]);
   const score=answers.filter(Boolean).length;

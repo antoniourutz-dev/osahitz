@@ -261,3 +261,7 @@ header .wrap{min-height:0;flex-wrap:wrap;gap:8px}
 
 :host{scroll-margin-block-start:84px}
 [hidden]{display:none!important}
+.ownPractice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.ownPractice button{display:inline-flex;gap:8px;align-items:center;padding:11px 16px;border:1px solid var(--line);border-radius:16px;background:#e1f4eb;color:#07383e}
+#ownLine{font:inherit;font-size:16px;display:block;width:100%;padding:14px;resize:vertical;min-height:90px;background:white;color:#08383e;border:1px solid #779692;border-radius:14px;margin:12px 0}
+#ownLine:focus-visible{outline:3px solid #008378;outline-offset:3px}

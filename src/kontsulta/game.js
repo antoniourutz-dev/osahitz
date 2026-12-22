@@ -181,6 +181,30 @@ function storyCard(g,inside=false){
 function filters(){
  return '<div class="filters" role="group" aria-label="Laneko egoerak">'+areas.map((a,n)=>btn('filter:'+n,ico(a)+a,'',area===n)).join('')+'</div>';
 }
+// Keep self-assessment in this mounted session. Never store or render user text as HTML.
+let practice=session.practice||null;
+const revisit=session.revisit||new Set();
+function startPractice(review=false){
+ const ids=review?[...revisit]:shuffle(cases.map((_,n)=>n).filter(matches)).slice(0,3);
+ if(!ids.length)return;
+ practice={ids,i:0,shown:false,again:[],review};
+ page='practice';
+}
+function practiceView(){
+ const q=practice,id=q.ids[q.i],c=cases[id];
+ const head='<div class="smallhead">'+btn('home',ico('back')+' Itzuli','plain')+'<span class="count">Zure hitzekin · '+Math.min(q.i+1,q.ids.length)+' / '+q.ids.length+'</span></div>';
+ if(!c)return head+'<section class="shift-panel appear"><div class="eyebrow">Saioa amaituta</div><h2>'+(q.again.length?'Landu berriro zalantzak':'Primeran!')+'</h2>'+
+   q.ids.map(k=>'<div class="donebox"><small>'+cases[k].area+' · '+(q.again.includes(k)?'Berrikusteko':'Ondo moldatu naiz')+'</small><p>'+cases[k].model+'</p></div>').join('')+
+   (revisit.size?btn('rehearse','Berrikusi zailenak','primary'):'')+btn('freshPractice','Beste txanda bat','plain')+btn('home','Itzuli','plain')+'</section>';
+ return head+'<section class="shift-panel appear"><div class="eyebrow">'+c.area+' · '+c.role+'</div><h2>'+c.title+'</h2>'+
+   speakerBox(c.story,stories[c.story].name,c.transfer)+
+   '<label for="ownLine"><b>Zer esango zenuke?</b></label><p class="note">Esan ozen edo idatzi hemen. Ez erabili benetako datu pertsonalik.</p>'+
+   '<textarea id="ownLine" maxlength="300" rows="3" autocomplete="off" spellcheck="false" placeholder="Zure erantzuna…"></textarea>'+
+   (!q.shown?btn('compare','Alderatu bi adibiderekin','primary'):
+    '<div class="donebox" role="status"><div class="eyebrow">Bi aukera</div><p>'+c.model+'</p><p>'+c.alt+'</p></div>'+
+    '<p class="note">Esanahi bera eman duzu? Argi geratu da hurrengo urratsa?</p>'+
+    btn('confident','Ondo moldatu naiz '+ico('go'),'primary')+btn('revisit','Berriro landu nahi dut','plain')+starred(id))+'</section>';
+}
 function home(){
  const open=cases.map((c,n)=>n).filter(n=>runs[n].phase!=='done');
  const onShift=shift&&shift.round<shift.ids.length,rem=revision.size;
@@ -194,6 +218,8 @@ function home(){
  btn('duo',ico('Lankideak')+(pair&&pair.phase!==3?' Binaka · Jarraitu':' Binaka'),'review duoBtn')+
  (!onShift&&rem?btn('review','Berrikusi zailenak · '+Math.min(3,rem),'review'):'')+'</div></div><div class="photos" aria-hidden="true">'+faces.map((g,k)=>portrait(g,'photo')).join('')+'</div></section>'+resume+
  '<section id="catalogue" tabindex="-1"><div class="lead"><h2>Non ari zara gaur?</h2>'+btn('mix',ico('mix')+' Ausaz','plain')+'</div>'+filters()+
+ '<div class="ownPractice">'+btn('practice',ico('Esaldiak')+' Zure hitzekin'+(practice&&practice.i<practice.ids.length?' · Jarraitu':''),'plain')+
+ (revisit.size?btn('rehearse','Berrikusi zailenak · '+revisit.size,'plain'):'')+'</div>'+
  '<div class="directory">'+[6,7,8,0,1,2,3,4,5].map(g=>storyCard(g)).join('')+'</div></section>';
 }
 let savedOnly=false,searchText='';
@@ -273,12 +299,13 @@ function memo(){
 function draw(focus=true){
  const g=cases[idx].story;
  $('switcher').innerHTML=btn('home',ico('Guztiak')+'Egoerak','',page==='home')+btn('phrases',ico('Esaldiak')+'Esaldiak','',page==='phrases');
- main.innerHTML=page==='home'?home():page==='shift'?shiftView():page==='duo'?pairView():page==='phrases'?phrases():'<div class="smallhead">'+btn('home',ico('back')+' Egoerak','plain')+(page==='play'&&runs[idx].phase==='play'?btn('conceal',conceal?'Aukerak beti erakutsi':'Aukerak ezkutatu','',conceal):btn('phrases','Esaldiak '+ico('Esaldiak'),'plain'))+'</div><div class="player">'+storyCard(g,true)+'<section class="appear" id="stage" tabindex="-1" aria-label="Elkarrizketa">'+(page==='memo'?memo():play())+'</section></div>';
+ main.innerHTML=page==='practice'?practiceView():page==='home'?home():page==='shift'?shiftView():page==='duo'?pairView():page==='phrases'?phrases():'<div class="smallhead">'+btn('home',ico('back')+' Egoerak','plain')+(page==='play'&&runs[idx].phase==='play'?btn('conceal',conceal?'Aukerak beti erakutsi':'Aukerak ezkutatu','',conceal):btn('phrases','Esaldiak '+ico('Esaldiak'),'plain'))+'</div><div class="player">'+storyCard(g,true)+'<section class="appear" id="stage" tabindex="-1" aria-label="Elkarrizketa">'+(page==='memo'?memo():play())+'</section></div>';
  if(page==='phrases')$('lookup').value=searchText;
  if(focus){main.focus({preventScroll:true});root.host.scrollIntoView({block:'start'})}
 }
 function act(cmd){
  const [action,a,b]=cmd.split(':'),n=Number(a),j=Number(b),c=cases[idx],s=runs[idx],g=c.story,m=puzzles[g];
+ const draft=page==='practice'&&['compare','star'].includes(action)?$('ownLine').value:'';
  let keep=false;
  if(s.phase==='transfer'&&['home','scene','memo'].includes(action))s.phase='done';
  if(action==='home'){if(page==='phrases')area=previous?.area||0;page='home';previous=null}
@@ -291,6 +318,14 @@ function act(cmd){
  else if(action==='duohint'){pair.help=!pair.help;keep=true}
  else if(action==='heard')pair.phase=2;
  else if(action==='write'){if(n===0)pair.phase=3;else pair.miss.push(n)}
+ else if(action==='practice'&&practice&&practice.i<practice.ids.length){practice.shown=false;page='practice'}
+ else if(action==='practice'||action==='freshPractice'||action==='rehearse')startPractice(action==='rehearse');
+ else if(action==='compare')practice.shown=true;
+ else if(action==='confident'||action==='revisit'){
+   const k=practice.ids[practice.i];
+   if(action==='revisit'){revisit.add(k);practice.again.push(k)}else revisit.delete(k);
+   practice.i++;practice.shown=false;
+ }
  else if(action==='call')startShift(false,true);
  else if(action==='start')startShift();
  else if(action==='review')startShift(true);
@@ -326,6 +361,8 @@ function act(cmd){
    else{m.feedback=m.answers.includes(null)?'Aukeratu erantzun bat atal bakoitzean.':stories[g].fields[miss].feedback;keep=true}
  }else if(action==='rematch'){puzzles[g]=newPuzzle(stories[g])}
  draw(!keep);
+ if(draft)$('ownLine').value=draft;
+ if(action==='compare')root.querySelector('.donebox')?.scrollIntoView({block:'nearest'});
  if(keep){
    const target=root.querySelector('[data-act="'+cmd+'"]');
    if(!target&&page==='phrases')$('lookup').focus({preventScroll:true});
@@ -341,6 +378,6 @@ draw(false);
 return ()=>{
  root.removeEventListener('click',click);
  root.removeEventListener('input',input);
- Object.assign(session,{runs,puzzles,saved,area,idx,conceal,shift,seenDrills,revision,nextTurn,pair,duoQueue});
+ Object.assign(session,{practice,revisit,runs,puzzles,saved,area,idx,conceal,shift,seenDrills,revision,nextTurn,pair,duoQueue});
 };
 }

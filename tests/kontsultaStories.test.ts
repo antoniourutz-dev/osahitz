@@ -70,3 +70,14 @@ test('Aneren deia connects a booking, a correction and a handover',()=>{
  for(const n of [0,1,2])click('tile:'+n);
  click('verify');click('more');assert.match(panel.innerHTML,/Txanda amaituta/);
 });
+
+test('Zure hitzekin offers self-assessment and repeats flagged situations',()=>{
+  const {click,panel}=setup();
+  click('practice');
+  assert.match(panel.innerHTML,/ownLine/);
+  click('compare');click('revisit');
+  for(let i=0;i<2;i++){click('compare');click('confident');}
+  click('rehearse');click('compare');click('confident');
+  assert.match(panel.innerHTML,/Primeran!/);
+  assert.doesNotMatch(panel.innerHTML,/data-act="rehearse"/);
+});

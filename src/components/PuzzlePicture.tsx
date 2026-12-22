@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {X,ZoomIn} from 'lucide-react';
 
-export function PuzzlePicture({src,alt,compact=false}:{src:string;alt:string;compact?:boolean}){
+export function PuzzlePicture({src,alt,compact=false,onReady}:{src:string;alt:string;compact?:boolean;onReady?:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [failed,fail]=useState(false);
   const [retry,again]=useState(0);
@@ -9,7 +9,7 @@ export function PuzzlePicture({src,alt,compact=false}:{src:string;alt:string;com
     {failed?<div role="alert">{alt} <button type="button" className="q-link"
       onClick={()=>{again(n=>n+1);fail(false);}}>Irudia berriz kargatu</button></div>:
     <button className="puzzle-zoom" type="button" onClick={()=>dialog.current?.showModal()}>
-      <img key={retry} src={src} onError={()=>fail(true)} alt={alt} decoding="async"/>
+      <img key={retry} onLoad={onReady} src={src} onError={()=>fail(true)} alt={alt} decoding="async"/>
       <span className="sr-only">Irudia handitu</span><ZoomIn size={17} aria-hidden="true"/>
     </button>}
     <dialog aria-label="Irudia handituta" ref={dialog} className="puzzle-dialog" onClick={()=>dialog.current?.close()}>

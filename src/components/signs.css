@@ -24,3 +24,8 @@
 .sign-art{height:112px}
 .sign-art b{padding:10px 16px;font-size:14px;box-shadow:2px 4px 8px #0003;transform:rotate(-4deg);border-width:4px}
 @media(max-width:639px){.sign-art b{font-size:10px;padding:5px}.sign-art{height:86px}.sign-sheet{width:100%}}
+.sign-game .riddle-image .puzzle-zoom img{height:clamp(235px,46svh,485px);object-fit:contain}
+.sign-game .puzzle-zoom{cursor:zoom-in}
+.sign-game .sign-choices button:disabled{opacity:.55;cursor:wait}
+.sign-game .sign-answer{margin-top:0;line-height:1.45}
+.sign-game .sign-answer button{justify-self:end}
