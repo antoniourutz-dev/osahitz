@@ -1,5 +1,5 @@
 import {hash,readSession,rpc} from '../server/club.mjs';
-import {storageImage} from '../server/rounds.mjs';
+import {storageImage,canViewImage} from '../server/rounds.mjs';
 
 export default async function handle(req,res){
   res.setHeader('Cache-Control','private, no-store');
@@ -12,7 +12,8 @@ export default async function handle(req,res){
   const match=/^jeroglifiko-(\d{3,5})\.(webp|png|jpe?g)$/.exec(String(req.query?.file));
   if(!match)return stop(404);
   try{
-    if(!(await rpc('me',hash(token)))?.alias)return stop(403);
+    const deck=await rpc('deck',hash(token));
+    if(!canViewImage(deck,match[1]))return stop(403);
     const r=await storageImage({id:match[1]});
     const type=r.headers.get('content-type');
     if(!['image/jpeg','image/webp','image/png'].includes(type))return stop(415);

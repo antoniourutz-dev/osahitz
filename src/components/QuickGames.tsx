@@ -138,7 +138,7 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
 }
 function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}){
   const last=useRef<string|undefined>(undefined);
-  const [draw,setDraw]=useState<{turn:number;card:Riddle|null}|null>(null);
+  const [draw,setDraw]=useState<{turn:number;card:Riddle|null;empty?:boolean}|null>(null);
   const [retry,reload]=useState(0);
   const {eu}=round;
   useEffect(()=>{
@@ -148,11 +148,15 @@ function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}
       if(controller.signal.aborted)return;
       const card=pickRiddle(data,previous);
       if(card)last.current=card.id;
-      setDraw({turn,card});
+      setDraw({turn,card,empty:data.length===0});
     }).catch(()=>{if(!controller.signal.aborted)setDraw({turn,card:null});});
     return ()=>controller.abort();
   },[retry,turn]);
   if(!draw||draw.turn!==turn)return <p role="status">{eu?'Kargatzen…':'Cargando imágenes…'}</p>;
+  if(draw.empty)return <section className="q-panel">
+    <p role="status">{eu?'Oraindik ez dago hierogliforik errepasatzeko. Amaitu gaurko erronka gaurkoa desblokeatzeko.':'Todavía no hay jeroglíficos para repasar. Completa el reto de hoy para desbloquear el de hoy.'}</p>
+    <button className="q-link" onClick={()=>{setDraw(null);reload(retry+1);}}>{eu?'Eguneratu':'Actualizar'}</button>
+  </section>;
   if(!draw.card)return <section className="q-panel"><p role="alert">{eu?'Ezin izan dira irudiak kargatu.':'No se ha podido abrir la colección de imágenes.'}</p>
     <button className="q-primary" onClick={()=>{setDraw(null);reload(retry+1);}}>{eu?'Saiatu berriro':'Reintentar'}</button></section>;
   return <Rebus key={turn} {...round} card={draw.card} terms={terms}/>;
@@ -183,7 +187,7 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
   return <section className="q-panel riddle-panel">
     <PuzzlePicture src={card.image} alt={eu?card.alt_eu:card.alt_es}/>
     <div className="riddle-copy">
-      <div className="q-kicker">{eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL'}</div>
+      <div className="q-kicker">{card.weekly?(eu?'AZKEN 7 EGUNETAKO ERRONKAK':'RETOS DE LOS ÚLTIMOS 7 DÍAS'):(eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL')}</div>
       {!outcome?<form aria-busy={busy} onSubmit={e=>{e.preventDefault();check();}}>
         <h2>{eu?'Zein hitz falta da?':'¿Qué palabra falta?'}</h2>
         <p>{eu?'Osatu esaldia irudiaren laguntzaz.':'Completa la frase en euskera con ayuda de la imagen.'}</p>

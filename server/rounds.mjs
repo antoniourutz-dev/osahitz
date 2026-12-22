@@ -18,16 +18,23 @@ export async function storageImage(data){
   return r;
 }
 
+// The daily game still needs its image before free practice unlocks.
+export function canViewImage(deck,id){
+  return !!deck && !deck.error && (deck.daily===id || deck.allRebuses===true ||
+    (Array.isArray(deck.weekly)&&deck.weekly.includes(id)));
+}
+
 export function practice(deck,action,payload){
-  // Never allow today's solution to be requested via free play, even by direct ID.
   const all=freeDeck(deck.images);
-  const target=all.find(c=>c.id===deck.daily);
-  const cards=all.filter(c=>c.id!==deck.daily&&clean(c.answer)!==clean(target?.answer));
+  const weekly=new Set(Array.isArray(deck.weekly)?deck.weekly:[]);
+  const locked=weekly.has(deck.daily)?null:all.find(c=>c.id===deck.daily);
+  const cards=deck.allRebuses===true?all:all.filter(c=>weekly.has(c.id)&&
+    (!locked||clean(c.answer)!==clean(locked.answer)));
   if(action==='riddles'){
     const choices=cards.length>1?cards.filter(c=>c.id!==payload?.previous):cards;
     if(!choices.length)return [];
     const card=mask(choices[randomInt(choices.length)],false,true);
-    return [{...card,alt_eu:'Irudi bidezko asmakizuna',alt_es:'Jeroglífico visual'}];
+    return [{...card,weekly:deck.allRebuses!==true,alt_eu:'Irudi bidezko asmakizuna',alt_es:'Jeroglífico visual'}];
   }
   const card=cards.find(c=>c.id===payload.id);
   if(!card)return {error:'edition'};

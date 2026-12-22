@@ -17,6 +17,7 @@ export function miniSoup(seed:string,terms:SoupSource['terms'],diagonals=true){
   return board?.words.length===3?board:null;
 }
 export type Riddle={
+  weekly?:boolean;
   id:string;image:string;alt_eu:string;alt_es:string;answer:string;meaning_es:string;
   hint_eu:string;hint_es:string;explain_eu:string;explain_es:string;accepted?:string[];
 };
