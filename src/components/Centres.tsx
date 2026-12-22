@@ -245,7 +245,7 @@ function Access({player,eu}:{player:Member;eu:boolean}){
       <PassFields eu={eu}/>
     </>}
     {!!error&&<p role="alert">{message(error,eu)}</p>}
-    <button className={ready?'q-link':'q-primary'} disabled={busy}>{busy?'…':ready?(eu?'Itxi saioa gailu honetan':'Salir en este dispositivo'):(eu?'Gorde pasahitza':'Guardar contraseña')}</button>
+    <button className={ready?'q-link':'q-primary'} disabled={busy}>{busy?'…':ready?(eu?'Itxi saioa':'Cerrar sesión'):(eu?'Gorde pasahitza':'Guardar contraseña')}</button>
   </form>;
 }
 function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
@@ -323,9 +323,9 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
 export function PlayerBadge({go,player,offline}:{go:Nav;player?:Member|null;offline:boolean}){
   const menu=useRef<HTMLDivElement>(null);
   const id=useId();
-  function visit(target:AppSection){
+  function openProgress(){
     menu.current?.hidePopover();
-    go(target);
+    go('progress');
   }
   if(player===undefined&&!offline)return <span className="profile-space"/>;
   const status=offline?'Konexiorik gabe':player?'Konektatuta':'Sartu';
@@ -342,9 +342,7 @@ export function PlayerBadge({go,player,offline}:{go:Nav;player?:Member|null;offl
     </span>
   </button>
   {player&&<div ref={menu} id={id} popover="auto" className="player-menu" aria-label="Nire kontua">
-    <strong>{player.alias} · {player.centre}</strong>
-    <button type="button" onClick={()=>visit('progress')}>Nire aurrerapena</button>
-    <button type="button" onClick={()=>visit('league')}>Liga</button>
+    <button type="button" onClick={openProgress}>Aurrerapena</button>
     <Access player={player} eu/>
   </div>}</>;
 }

@@ -45,13 +45,15 @@ export async function primaryCare(browser,base,size,checkPage,label){
     console.log('PASS KONTSULTA + MINI '+label);
     await page.goto(base+'/?section=league');
     await page.locator('.profile-link strong').click();
-    await page.getByRole('button',{name:'Itxi saioa gailu honetan'}).click();
+    assert.deepEqual(await page.locator('.player-menu button').allTextContents(),['Aurrerapena','Itxi saioa']);
+    await page.getByRole('button',{name:'Itxi saioa'}).click();
     await form.locator('[name=alias]').fill('Lur');
     assert.equal(await form.locator('[name=centre]').count(),0);
     await form.locator('[name=password]').fill('Osa123');
     await form.locator('.q-primary').click();
     await page.locator('.profile-link strong').click();
-    await page.getByRole('button',{name:'Itxi saioa gailu honetan'}).waitFor();
+    assert.deepEqual(await page.locator('.player-menu button').allTextContents(),['Aurrerapena','Itxi saioa']);
+    await page.getByRole('button',{name:'Itxi saioa'}).waitFor();
     await page.goto(base+'/?section=rebus');
     const image=page.locator('.riddle-panel .puzzle-zoom img');
     await image.waitFor();

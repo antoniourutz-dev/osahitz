@@ -1117,12 +1117,12 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
               <OsahitzLogo />
             </button>
 
-            {/* Zone 2: 5 concise single-line primary nav links */}
+            {/* Primary navigation */}
             <nav
               aria-label={lang === 'eu' ? 'Nabigazio nagusia' : 'Navegación principal'}
               className="desktop-navigation hidden lg:flex items-center gap-4 text-sm font-bold text-[#51646F]"
             >
-              {primaryNavItems.map(([id, label]) => {
+              {primaryNavItems.filter(([id])=>id!=='progress').map(([id, label]) => {
                 const isActive =
                   section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 const Icon=navIcons[id as keyof typeof navIcons];

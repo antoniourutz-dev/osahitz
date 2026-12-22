@@ -395,11 +395,10 @@
 
 .player-menu:popover-open {
   position:fixed;inset:calc(68px + env(safe-area-inset-top)) max(12px,calc((100vw - 1440px)/2)) auto auto;
-  margin:0;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 94px);overflow:auto;
+  margin:0;width:min(210px,calc(100vw - 24px));max-height:calc(100dvh - 94px);overflow:auto;
   padding:8px;background:var(--surface-card);color:var(--text-primary);border:var(--os-line);
   box-shadow:0 12px 38px #072f3630;border-radius:18px;
 }
-.player-menu strong {display:block;padding:10px 12px;overflow-wrap:anywhere}
 .player-menu .club-form {padding:4px 0 0;border-top:var(--os-line)}
 .player-menu button {display:flex;align-items:center;justify-content:flex-start;width:100%;padding:10px 12px;min-height:44px;font-weight:700;cursor:pointer;border-radius:10px}
 .player-menu button:hover,.player-menu button:focus-visible {background:var(--surface-subtle)}
