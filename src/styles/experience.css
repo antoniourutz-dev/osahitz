@@ -203,9 +203,6 @@ dialog.rehearse {margin:auto;width:min(94vw,490px);max-height:90dvh;padding:22px
   [data-print-access="false"] { display: none !important; }
 }
 
-@media (min-width:640px) {
-  .catalog-grid [data-game=kontsulta] {grid-column:span 2}
-}
 @media (max-width:639px) {
   [data-expanded=true] .catalog-grid {gap:10px}
   [data-expanded=true] .catalog-grid [data-game] {
@@ -219,5 +216,4 @@ dialog.rehearse {margin:auto;width:min(94vw,490px);max-height:90dvh;padding:22px
   [data-expanded=true] .catalog-grid .catalog-time {display:flex}
   [data-expanded=true] .catalog-grid .catalog-objective {font-size:13px;line-height:1.35}
   [data-expanded=true] .catalog-grid strong {font-size:16px}
-  [data-expanded=false] .catalog-grid [data-game=kontsulta] {grid-column:span 2}
 }

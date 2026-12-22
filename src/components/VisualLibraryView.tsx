@@ -1,3 +1,5 @@
+import {MusaiPairs} from './MusaiPairs';
+import {demo} from '../data/clubApi';
 import {personal} from '../storage/account';
 import {lazy} from 'react';
 const Sheets=lazy(()=>import('./VisualPaper').then(m=>({default:m.Sheets})));
@@ -44,6 +46,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const mode=selectedMode==='sheets'&&!canEdit?'dictionary':selectedMode;
  const modes=MODES.filter(m=>canEdit||m.id!=='sheets');
  const phoneLayout=usePhoneLayout();
+ const livePairs=mode==='pairs'&&!demo;
  const playing=['identify','pairs','crossword'].includes(mode);
  const compact=phoneLayout&&playing;
  const [expandedFilters,setExpandedFilters]=useState(false);
@@ -79,13 +82,27 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    return ()=>{live=false};
  },[mode,retry,rows.length]);
  const remote=useMemo(()=>galleryCards(rows,allCards),[rows,allCards]);
- const library=useMemo(()=>[...allCards,...remote],[allCards,remote]);
+ const [musai,setMusai]=useState<VisualCard[]>([]);
+ const [musaiFailed,failedMusai]=useState(false);
+ useEffect(()=>{
+   if(mode!=='dictionary'||demo||musai.length)return;
+   const ctrl=new AbortController();
+   failedMusai(false);
+   fetch('/api/musai?mode=dictionary',{signal:ctrl.signal}).then(async r=>{
+     if(!r.ok)throw Error();
+     const data=await r.json();
+     if(!ctrl.signal.aborted)setMusai(data);
+   }).catch(()=>{if(!ctrl.signal.aborted)failedMusai(true);});
+   return ()=>ctrl.abort();
+ },[mode,retry,musai.length]);
+ const library=useMemo(()=>[...musai,...allCards,...remote],[allCards,remote,musai]);
  const activeSet=galleryPractice.length?galleryPractice:allCards;
  const cards=useMemo(()=>mode==='dictionary'?dictionarySource(library,source):mode==='identify'||mode==='pairs'?selectVisualPracticeSource(activeSet,source,seed):selectVisualSource(activeSet,source),[activeSet,source,mode,seed,library]);
  const allPool=useMemo(()=>searchVisualCards(cards,'',group),[cards,group]);
  const pool=useMemo(()=>mode==='dictionary'?allPool:practiceVisualCards(allPool),[mode,allPool]);
  const reset=()=>{setGroup('all');setSeed(newVisualSeed());};
  const chooseMode=(value:Mode)=>{if(value===mode||(value==='sheets'&&!canEdit))return;setExpandedFilters(false);
+   if(source==='musai')setSource('mixed');
    if(value==='crossword'){setSource('servier');setGroup('all');}
    else if(mode==='crossword'&&!galleryPractice.length){setSource('mixed');setGroup('all');}
    if(value==='dictionary')setGalleryPractice([]);setMode(value);setSeed(newVisualSeed());onModeChange?.(value);};
@@ -97,40 +114,41 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
       <select className="visual-picker" aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} value={mode} onChange={event=>chooseMode(event.target.value as Mode)}>
         {modes.map(m=><option key={m.id} value={m.id}>{eu?m.eu:m.es}</option>)}
       </select>
-      <button className="visual-settings" type="button" aria-expanded={expandedFilters} aria-controls="image-filters" aria-label={eu?'Iragazkiak':'Filtros'} onClick={()=>setExpandedFilters(v=>!v)}>
+      {!livePairs&&<button className="visual-settings" type="button" aria-expanded={expandedFilters} aria-controls="image-filters" aria-label={eu?'Iragazkiak':'Filtros'} onClick={()=>setExpandedFilters(v=>!v)}>
         <SlidersHorizontal size={18}/>{(group!=='all'||source!=='mixed')&&<span>•</span>}
-      </button>
+      </button>}
     </>}
     {!compact&&<><SectionHeading section={mode==='atlas'?'atlas':'visual'} onBack={onBack} backLabel={eu?'Atzera':'Volver'}
       title={mode==='atlas'?(eu?'Anatomia-atlasa':'Atlas anatómico'):(eu?'Iruditegia':'Diccionario visual')}
       description={(mode==='atlas'?(eu?'Arakatu gorputza eta landu atalen izenak.':'Explora el cuerpo y practica los nombres de sus partes.')
         :(eu?'Lotu irudiak eta hitzak, eta jarri memoria proban.':'Relaciona cada imagen con su nombre y pon a prueba tu memoria.'))
 }>
-      {mode!=='atlas'&&<span>{pool.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>}
+      {!livePairs&&mode!=='atlas'&&<span>{pool.length} {mode==='dictionary'?(eu?'irudi':'imágenes'):(eu?'kontzeptu':'conceptos')}</span>}
     </SectionHeading>
     <nav aria-label={eu?'Iruditegiaren atalak':'Secciones del diccionario visual'} className="visual-mode-nav board-scroll-region grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
      {modes.map(m=><button type="button" key={m.id} data-testid={'visual-tab-'+m.id} aria-pressed={mode===m.id} onClick={()=>chooseMode(m.id)} className={'min-h-11 flex items-center gap-2 sm:flex-col sm:justify-center p-2 rounded-xl border text-xs font-bold text-left sm:text-center cursor-pointer '+(mode===m.id?'bg-[#0D7A82] text-white border-[#0D7A82]':'bg-white border-[#D6DDE0] text-[#31545B] hover:border-[#0D7A82]')}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{eu?m.eu:m.es}</span></button>)}
     </nav></>}
-    <div id="image-filters" hidden={compact&&!expandedFilters} className="space-y-2">
+    <div id="image-filters" hidden={livePairs||(compact&&!expandedFilters)} className="space-y-2">
     {mode!=='atlas'&&mode!=='dictionary'&&source==='mixed'&&<p className="text-xs text-[#51646F]">{eu?'Bi bildumetan dauden kontzeptuak behin bakarrik zenbatzen dira.':'Los conceptos presentes en ambas colecciones se cuentan una sola vez.'}</p>}
     {mode!=='atlas'&&<div className="visual-game-filters grid grid-cols-1 sm:grid-cols-2 gap-2">
-     <div className="min-w-0"><label htmlFor="visual-source" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Irudi-bilduma':'Colección de imágenes'}</label><select id="visual-source" value={source} onChange={e=>{setGalleryPractice([]);setSource(e.target.value as VisualSource);setGroup('all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm">{visualSourceOptions(allCards).map(s=><option key={s.id} value={s.id}>{s.id==='servier'&&galleryPractice.length
+     <div className="min-w-0"><label htmlFor="visual-source" className="block text-xs font-bold text-[#51646F] mb-1">{eu?'Irudi-bilduma':'Colección de imágenes'}</label><select id="visual-source" value={source} onChange={e=>{setGalleryPractice([]);setSource(e.target.value as VisualSource);setGroup('all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm">{mode==='dictionary'&&!demo&&<option value="musai">Musai ({musai.length})</option>}{visualSourceOptions(allCards).map(s=><option key={s.id} value={s.id}>{s.id==='servier'&&galleryPractice.length
  ? 'Servier · '+galleryPractice.length+(eu?' hitz':' términos')
- : (eu?s.eu:s.es)+' ('+(mode==='dictionary'?dictionarySource(library,s.id):practiceVisualCards(selectVisualSource(allCards,s.id))).length+')'}</option>)}</select></div>
+ : (mode==='dictionary'&&s.id==='mixed'?(eu?'Bilduma guztiak':'Todas las colecciones'):eu?s.eu:s.es)+' ('+(mode==='dictionary'?dictionarySource(library,s.id):practiceVisualCards(selectVisualSource(allCards,s.id))).length+')'}</option>)}</select></div>
      <div className="min-w-0"><label htmlFor="visual-group" className="block text-xs font-bold text-[#51646F] mb-1">{mode==='dictionary'&&source==='servier'?(eu?'Fitxen arloa':'Categoría de las fichas'):(eu?'Arloa':'Categoría')}</label>
      <select id="visual-group" value={group} onChange={e=>{setGroup(e.target.value as VisualGroup|'all');setSeed(newVisualSeed());}} className="studio-input min-w-0 w-full min-h-11 rounded-xl bg-white px-3 text-sm"><option value="all">{eu?'Arlo guztiak':'Todas las categorías'} ({mode==='dictionary'?cards.length:practiceVisualCards(cards).length})</option>{VISUAL_GROUPS.filter(g=>cards.some(c=>c.group===g.id&&(mode==='dictionary'||c.practice))||g.id===group).map(g=><option key={g.id} value={g.id}>{eu?g.eu:g.es} ({cards.filter(c=>c.group===g.id&&(mode==='dictionary'||c.practice)).length})</option>)}</select></div>
     </div>}
     </div>
    </div>
    {galleryPractice.length>0&&<button className={secondary+' no-print'} onClick={()=>{setGalleryPractice([]);reset();}}>{eu?'Bilduma osoa berreskuratu':'Volver a la colección completa'}</button>}
-   {mode==='dictionary'&&source!=='healthicons'&&failed&&<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}
+   {mode==='dictionary'&&musaiFailed&&<button className={secondary} onClick={()=>reload(retry+1)}>Musai · Saiatu berriro</button>}
+   {mode==='dictionary'&&source!=='healthicons'&&source!=='musai'&&failed&&<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}
    {mode==='atlas'&&<AnatomyAtlasView lang={lang} corpus={corpus}/>}
    {mode==='dictionary'&&<Dictionary links={dictionaryLinks} key={source+':'+group+':'+initialQuery} cards={pool} start={(selected,next)=>{setGalleryPractice(selected);setSource("servier");setGroup("all");chooseMode(next);}} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
    {mode==='identify'&&<div role="group" aria-label={eu?'Praktika modua':'Modo de práctica'} className="no-print flex flex-wrap gap-2 justify-center">
      {(['write','choose'] as const).map(method=><button type="button" key={method} data-testid={'visual-identify-'+method} aria-pressed={identifyMethod===method} onClick={()=>{if(identifyMethod!==method){setIdentifyMethod(method);setSeed(newVisualSeed());}}} className={identifyMethod===method?primary:secondary}>{method==='write'?(eu?'Hitza idatzi':'Escribir palabra'):(eu?'Hitza hautatu':'Elegir palabra')}</button>)}
    </div>}
    {mode==='identify'&&(pool.length?<Identify key={gameKey+':'+identifyMethod} method={identifyMethod} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
-   {mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
+   {livePairs?<MusaiPairs/>:mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='crossword'&&<>
      <div role="group" aria-label={eu?'Hitz kopurua':'Número de palabras'} className="no-print flex gap-2 flex-wrap items-center">
        {[4,5].map(n=><button type="button" key={n} aria-pressed={crosswordSize===n} className={crosswordSize===n?primary:secondary}
@@ -141,7 +159,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
      <Crossword key={gameKey+':'+crosswordSize} size={crosswordSize} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>
    </>}
    {canEdit&&mode==='sheets'&&(pool.length?<Sheets key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
-   <p className="no-print text-xs leading-relaxed text-[#51646F]">{eu?'Irudiak:':'Imágenes:'} <a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons</a> · CC0 1.0. {allCards.some(isServier)&&<><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. </>}{allCards.some(isServierDrive)&&(eu?'SMART PowerPointetik bereizitako, rasterizatutako eta tamainaz egokitutako irudiak ere badira. ':'Incluye figuras aisladas, rasterizadas y redimensionadas de los PowerPoint SMART. ')}{allCards.some(isAnnotatedVisual)&&(eu?'OsaHitzek geziak eta inguruak gehitu ditu hautatutako irudi anatomikoetan. ':'OsaHitz ha añadido flechas y contornos a determinadas figuras anatómicas. ')}{eu?'Hitzak: OsaHitz. Hiztegia ikasteko irudiak dira, ez diagnostikoak egiteko edo prozedura klinikoak jarraitzeko.':'Vocabulario: OsaHitz. Ilustraciones para aprender vocabulario, no para realizar diagnósticos ni seguir procedimientos clínicos.'}</p>
+   <p className="no-print text-xs leading-relaxed text-[#51646F]">{eu?'Irudiak:':'Imágenes:'} Musai ·  <a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons</a> · CC0 1.0. {allCards.some(isServier)&&<><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. </>}{allCards.some(isServierDrive)&&(eu?'SMART PowerPointetik bereizitako, rasterizatutako eta tamainaz egokitutako irudiak ere badira. ':'Incluye figuras aisladas, rasterizadas y redimensionadas de los PowerPoint SMART. ')}{allCards.some(isAnnotatedVisual)&&(eu?'OsaHitzek geziak eta inguruak gehitu ditu hautatutako irudi anatomikoetan. ':'OsaHitz ha añadido flechas y contornos a determinadas figuras anatómicas. ')}{eu?'Hitzak: OsaHitz. Hiztegia ikasteko irudiak dira, ez diagnostikoak egiteko edo prozedura klinikoak jarraitzeko.':'Vocabulario: OsaHitz. Ilustraciones para aprender vocabulario, no para realizar diagnósticos ni seguir procedimientos clínicos.'}</p>
  </div>;
 }
 function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTerm,onReset,links}:{links:Map<string,string>;cards:VisualCard[];start:(cards:VisualCard[],mode:'identify'|'pairs'|'sheets')=>void;variants:VisualCard[];eu:boolean;initialQuery?:string;onOpenDictionaryTerm?:(code:string)=>void;onReset:()=>void}){
@@ -164,7 +182,7 @@ function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTer
   <div className="flex flex-wrap gap-2 items-center">
    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={only} onChange={e=>{setOnly(e.target.checked);setPage(0);setDetail(null)}}/>{eu?'Praktikatzeko irudiak soilik':'Solo imágenes para practicar'}</label>
    {error&&<button className={secondary} onClick={again}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}
-   {picks.size>=2&&<><span className="text-sm">Servier · {picks.size} {eu?'hitz':'términos'}</span>{(['identify','pairs','sheets'] as const).filter(m=>canEdit||m!=='sheets').map(m=><button key={m} className={primary} onClick={()=>start(Array.from(picks.values(),a=>a[Math.floor(Math.random()*a.length)]),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</>}
+   {picks.size>=2&&<><span className="text-sm">Servier · {picks.size} {eu?'hitz':'términos'}</span>{(['identify','sheets'] as const).filter(m=>canEdit||m!=='sheets').map(m=><button key={m} className={primary} onClick={()=>start(Array.from(picks.values(),a=>a[Math.floor(Math.random()*a.length)]),m)}>{MODES.find(x=>x.id===m)?.[eu?'eu':'es']}</button>)}</>}
   </div>
   {active&&<article className={panel+' relative flex flex-col sm:flex-row gap-4 items-center'} data-testid="visual-detail"><button aria-label={eu?'Itxi':'Cerrar'} onClick={()=>setDetail(false)} className="absolute right-2 top-2 min-w-11 min-h-11 flex justify-center items-center cursor-pointer"><X className="w-5 h-5"/></button><div className="flex flex-wrap justify-center gap-3 shrink-0"><div className="text-center"><Picture key={active.id} card={signed(active)} eu={eu} showName eager className="w-28 h-28"/><span className="text-[10px] text-[#51646F]">{isServier(active)?'Servier Medical Art':'Health Icons'}</span></div>{alternate&&<div className="text-center"><Picture key={alternate.id} card={alternate} eu={eu} showName eager className="w-28 h-28"/><span className="text-[10px] text-[#51646F]">{isServier(alternate)?'Servier Medical Art':'Health Icons'}</span></div>}</div><div className="min-w-0 flex-1 pr-5"><h2 className="font-display text-xl font-extrabold break-words" lang="eu">{active.eu}</h2>
    <p className="text-sm text-[#51646F]" lang="es">{active.es}</p>
@@ -317,7 +335,7 @@ async function galleryClient(){
 
 const remotePrefix='servier:drive-storage/';
 function dictionarySource(cards:VisualCard[],source:VisualSource){
- return source==='mixed'?cards:cards.filter(c=>isServier(c)===(source==='servier'));
+ return source==='mixed'?cards:cards.filter(c=>c.id.startsWith('musai:')?source==='musai':source!=='musai'&&isServier(c)===(source==='servier'));
 }
 function galleryCards(rows:GalleryRow[],cards:VisualCard[]):VisualCard[]{
  const byId=new Map(cards.map(c=>[c.id,c]));

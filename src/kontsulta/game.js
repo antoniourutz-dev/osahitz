@@ -11,7 +11,10 @@ const drills=[
  {type:'fix',g:1,link:4,title:'Deia entzun ezinik',text:'Zarata honekin ez dut deia ondo entzuten. Hurbilduko zara, mesedez? Aurpegia ikusten badizut, hobeto ulertuko dizut.',parts:['Zarata handia dago.','Joxek ez du deia ondo entzuten.','Telefonoz deitzeko eskatu du.'],bad:2,options:['Ozenago deitzeko eskatu du.','Txanda aurreratu nahi du.','Aurrez aurre hitz egin nahi du.'],answer:2,why:'Hurbiltzea eta aurpegia ikustea eskatu du, ez deia beste bide batetik egitea.',result:'Hurbildu egingo naiz. Horrela hobeto?'},
  {type:'note',g:7,link:21,title:'Norekin hitz egin?',text:'Alaba nirekin etorri da. Hasieran bakarrik egon nahi dut medikuarekin. Gero neuk esango dizuet sartzea nahi dudan.',choices:['Alabarekin etorri da.','Hasieran bakarrik sartu nahi du.','Gero berak erabakiko du.','Alaba bakarrik etorri da.','Biak batera sartuko dira hasieran.','Alabak hartuko du erabakia.'],tips:['Biak zentroan daude.','Sartzeko uneaz ari da.','Fatimak berak erabaki nahi du.'],why:'Haren hitzetan bi une bereizten dira. Ez dugu azken erabakia aurreratu.',result:'Hasieran bakarrik sartuko zara. Gero zuk esango diguzu.'},
  {type:'note',g:5,link:17,title:'Agiria eskuan',text:'Dagoeneko eman didate bertaratze-agiria. Medikua une batez ikusi nahi nuke. Nahiago dut galdera berari egin. Hemen geratuko naiz zain.',choices:['Agiria jaso du.','Medikuarekin hitz egin nahi du.','Zentroan geratuko da zain.','Agiria falta zaio.','Erizaina ikusi nahi du.','Etxera joan da.'],tips:['«Dagoeneko» hitzari erreparatu.','Nori egin nahi dio galdera?','Zentroan itxarongo du.'],why:'Nereak agiria badu. Ez dugu jaso zein den medikuari egin nahi dion galdera.',result:'Nerea zure zain dago. Agiria badu, baina beste galdera bat egin nahi dizu.'},
- {type:'note',g:4,link:13,title:'Txostena eskuan',text:'Txostena ireki dut, baina zati bat ez dut ulertu. Medikuarekin argitu nahi nuke. Aukeran, nahiago dut zentrora joan.',choices:['Txostena ireki du.','Azalpena eskatu du.','Aurrez aurre nahiago du.','Ez du txostena irekitzerik izan.','Beste kopia bat eskatu du.','Telefonoz bakarrik nahi du.'],tips:['Txostena irakurtzeko modua izan du.','Zer egin nahi du zalantzarekin?','«Aukeran» lehentasuna da, ez baldintza.'],why:'Koldok medikuaren azalpena nahi du. Beste aukera batzuk ez ditu baztertu.',result:'Ahal bada, aurrez aurre azalduko diozu txostena?'}
+ {type:'note',g:4,link:13,title:'Txostena eskuan',text:'Txostena ireki dut, baina zati bat ez dut ulertu. Medikuarekin argitu nahi nuke. Aukeran, nahiago dut zentrora joan.',choices:['Txostena ireki du.','Azalpena eskatu du.','Aurrez aurre nahiago du.','Ez du txostena irekitzerik izan.','Beste kopia bat eskatu du.','Telefonoz bakarrik nahi du.'],tips:['Txostena irakurtzeko modua izan du.','Zer egin nahi du zalantzarekin?','«Aukeran» lehentasuna da, ez baldintza.'],why:'Koldok medikuaren azalpena nahi du. Beste aukera batzuk ez ditu baztertu.',result:'Ahal bada, aurrez aurre azalduko diozu txostena?'},
+ {type:'time',g:0,link:0,title:'Aneren deia',text:'Kaixo, Ane naiz. Ostegun goizeko hitzordua aldatu nahi dut. Egun berean, arratsaldeko lau eta erdietatik aurrera, zein da lehen ordu librea?',days:['Osteguna','Ostirala'],slots:[['16:15','16:40','17:10'],['16:30','16:45','17:00']],answer:1,early:'Lau eta erdiak baino lehen ezin da etorri.',late:'Badago tarte bat lehenago.',why:'Lau eta erdiak 16:30 dira. Handik aurrerako lehen tartea 16:40koa da.',result:'Ostegunean, 16:40an. Ondo datorkizu?'},
+ {type:'fix',g:0,link:1,title:'Egiaztatu oharra',text:'Bai, osteguneko lauak eta berrogei ondo datorkit. Kontsulta bakarrik aldatu nahi dut. Analisiaren ordua bere horretan utzi.',parts:['Ostegunean etorriko da.','Kontsulta 16:40an izango da.','Analisia ere aldatu behar da.'],bad:2,options:['Analisia bere horretan utzi.','Analisia bertan behera utzi.','Analisia arratsaldera pasatu.'],answer:0,why:'Anek ez du analisia aldatu edo bertan behera utzi nahi.',result:'Kontsulta bakarrik aldatu dugu. Analisia lehengo orduan izango duzu.'},
+ {type:'note',g:0,link:2,title:'Pasatu mezua erizainari',text:'Beste kontu bat. Erizainarekin hitz egin nahi nuke. Bihar goizean deituko dit? Hamabietan lanean hasiko naiz.',choices:['Anek erizainarekin hitz egin nahi du.','Bihar deitzeko eskatu du,','eguerdia baino lehen.','Anek medikuarekin hitz egin nahi du.','Gaur deitzeko eskatu du,','eguerditik aurrera.'],tips:['Norekin hitz egin nahi du?','Zein egunetan deituko dio erizainak?','Hamabietan lanean hasiko da.'],why:'Mezuan nor, noiz eta zer ordutarako zehaztu ditugu.',result:'Anek deitu du. Bihar eguerdia baino lehen deitzerik baduzu?'}
 ];
 const drillsLabel={time:'Agenda',fix:'Oharra zuzendu',note:'Mezua utzi'};
 const duos=[
@@ -36,16 +39,16 @@ function firstTurn(day){return [[0,4,6],[1,3,7],[2,5,8]][(day+2)%3]}
 let nextTurn=firstTurn(dayNumber);
 function planTurn(){
  const ids=['time','fix','note'].map(type=>{
-  const all=drills.map((d,k)=>k).filter(k=>drills[k].type===type);
+  const all=drills.map((d,k)=>k).filter(k=>k<9&&drills[k].type===type);
   const free=all.filter(k=>!seenDrills.has(k));
   return shuffle(free.length?free:all.filter(k=>!shift.ids.includes(k)))[0]
  });
  return ids
 }
-function startShift(review=false){
- const ids=review?[...revision].slice(0,3):nextTurn;
+function startShift(review=false,call=false){
+ const ids=call?[9,10,11]:review?[...revision].slice(0,3):nextTurn;
  if(!ids.length)return;
- shift={ids,round:0,review,solved:false,selected:[],error:'',slips:new Set(),order:shuffle([0,1,2,3,4,5])};
+ shift={ids,round:0,review,call,solved:false,selected:[],error:'',slips:new Set(),order:shuffle([0,1,2,3,4,5])};
  page='shift'
 }
 function solveDrill(error=''){
@@ -79,10 +82,10 @@ function playDrill(cmd,n){
 }
 function shiftView(){
  const q=shift,id=q.ids[q.round],v=drills[id],over=!v;
- let html='<div class="smallhead">'+btn('home',ico('back')+' Itzuli','plain')+'<span class="count">'+(q.review?'Berrikuspena':'Txanda laburra')+' · '+Math.min(q.round+1,q.ids.length)+' / '+q.ids.length+'</span></div>';
+ let html='<div class="smallhead">'+btn('home',ico('back')+' Itzuli','plain')+'<span class="count">'+(q.review?'Berrikuspena':q.call?'Aneren deia':'Txanda laburra')+' · '+Math.min(q.round+1,q.ids.length)+' / '+q.ids.length+'</span></div>';
  if(over){
   const first=q.ids.length-q.slips.size;
-  return html+'<section class="shift-panel appear"><div class="eyebrow">Txanda amaituta</div><h1>'+(first===q.ids.length?'Dena lehenengoan!':'Dena argituta!')+'</h1><p class="note">'+first+' / '+q.ids.length+' lehenengoan · '+seenDrills.size+' / '+drills.length+' egoera landuta</p>'+q.ids.map(k=>{const d=drills[k];return btn('scene:'+d.link,portrait(d.g,'thumb')+'<span><small>'+stories[d.g].name+' · '+(q.slips.has(k)?'Zuzenduta':'Lehenengoan')+'</small>'+d.result+'</span>'+ico('chev'),'storylink shiftlink')}).join('')+'<p class="note">Sakatu esaldi bat pertsona horren istorioan sartzeko.</p>'+btn('start','Beste txanda bat '+ico('go'),'primary')+(revision.size?btn('review','Berrikusi zailenak · '+Math.min(revision.size,3),'plain'):'')+btn('home','Itzuli egoeretara','plain')+'</section>'
+  return html+'<section class="shift-panel appear"><div class="eyebrow">Txanda amaituta</div><h1>'+(first===q.ids.length?'Dena lehenengoan!':'Dena argituta!')+'</h1><p class="note">'+first+' / '+q.ids.length+' lehenengoan</p>'+q.ids.map(k=>{const d=drills[k];return btn('scene:'+d.link,portrait(d.g,'thumb')+'<span><small>'+stories[d.g].name+' · '+(q.slips.has(k)?'Zuzenduta':'Lehenengoan')+'</small>'+d.result+'</span>'+ico('chev'),'storylink shiftlink')}).join('')+'<p class="note">Sakatu esaldi bat pertsona horren istorioan sartzeko.</p>'+btn('start','Beste txanda bat '+ico('go'),'primary')+(revision.size?btn('review','Berrikusi zailenak · '+Math.min(revision.size,3),'plain'):'')+btn('home','Itzuli egoeretara','plain')+'</section>'
  }
  const who=stories[v.g].name;
  html+='<section class="shift-panel appear"><div class="split"><div class="eyebrow">'+drillsLabel[v.type]+'</div><div class="timeline">'+q.ids.map((k,j)=>'<i class="'+(j<=q.round?'active':'')+'"></i>').join('')+'</div></div><h2>'+v.title+'</h2>'+speakerBox(v.g,v.g===3?'Leire':who,v.text);
@@ -185,11 +188,12 @@ function home(){
  const faces=onShift?shift.ids.map(k=>drills[k].g):nextTurn.map(k=>drills[k].g);
  const instruction=onShift?drills[shift.ids[shift.round]].title:'Aurkitu tarte bat agendan, zuzendu ohar bat eta utzi mezua lankideari.';
  const resume=unfinished!==undefined?btn('scene:'+unfinished,portrait(cases[unfinished].story,'thumb')+'<span><small>Jarraitu elkarrizketari</small>'+cases[unfinished].title+'</span>'+ico('go'),'storylink resume'):'';
- return '<section class="banner turn"><div class="invitation"><div class="eyebrow">Gasteiz &nbsp; · &nbsp; 9 istorio &nbsp; · &nbsp; 36 egoera</div><h1>'+(onShift&&shift.review?'Berrikuspena':'Txanda laburra')+'</h1><p>'+instruction+'</p>'+
+ return '<section class="banner turn"><div class="invitation"><div class="eyebrow">Gasteiz · Osasun-zentroan</div><h1>'+(onShift&&shift.review?'Berrikuspena':onShift&&shift.call?'Aneren deia':'Txanda laburra')+'</h1><p>'+instruction+'</p>'+
  '<div class="turnButtons">'+btn(onShift?'resumeShift':'start',(onShift?'Jarraitu · '+(shift.round+1)+' / '+shift.ids.length:seenDrills.size?'Beste txanda bat':'Hasi txanda')+ico('go'),'quick')+
+ (!onShift?btn('call',ico('Telefonoa')+' Aneren deia','review'):'')+
  btn('duo',ico('Lankideak')+(pair&&pair.phase!==3?' Binaka · Jarraitu':' Binaka'),'review duoBtn')+
  (!onShift&&rem?btn('review','Berrikusi zailenak · '+Math.min(3,rem),'review'):'')+'</div></div><div class="photos" aria-hidden="true">'+faces.map((g,k)=>portrait(g,'photo')).join('')+'</div></section>'+resume+
- '<section id="catalogue" tabindex="-1"><div class="lead"><h2>Non ari zara gaur?</h2><span class="count">'+(cases.length-open.length)+' / '+cases.length+' eginda</span>'+btn('mix',ico('mix')+' Ausaz','plain')+'</div>'+filters()+
+ '<section id="catalogue" tabindex="-1"><div class="lead"><h2>Non ari zara gaur?</h2>'+btn('mix',ico('mix')+' Ausaz','plain')+'</div>'+filters()+
  '<div class="directory">'+[6,7,8,0,1,2,3,4,5].map(g=>storyCard(g)).join('')+'</div></section>';
 }
 let savedOnly=false,searchText='';
@@ -257,7 +261,7 @@ function memo(){
   out+=say(v.speaker,v.closing)+'<div class="donebox"><div class="eyebrow">Gogoratzeko</div>'+group(g).map(n=>'<p style="font-size:18px">'+cases[n].phrase+'</p>').join('')+'</div>';
   const following=stories.findIndex((v,j)=>!puzzles[j].solved);
   if(following>=0){const target=group(following).find(n=>runs[n].phase!=='done');out+=btn(target===undefined?'memo:'+following:'scene:'+target,'Hurrengoa · '+stories[following].name+' '+ico('go'),'primary')}
-  else out+='<p class="keep">Bederatzi istorioak osatu dituzu. Aukeratu gaur lanean erabili nahi duzun esaldi bat.</p>'+btn('phrases','Ikusi esaldiak','primary');
+  else out+='<p class="keep">Istorio guztiak osatu dituzu. Aukeratu gaur lanean erabili nahi duzun esaldi bat.</p>'+btn('phrases','Ikusi esaldiak','primary');
   out+=btn('rematch','Errepikatu azken erronka','plain');
  }else{
   out+=say(v.speaker,v.request);
@@ -287,6 +291,7 @@ function act(cmd){
  else if(action==='duohint'){pair.help=!pair.help;keep=true}
  else if(action==='heard')pair.phase=2;
  else if(action==='write'){if(n===0)pair.phase=3;else pair.miss.push(n)}
+ else if(action==='call')startShift(false,true);
  else if(action==='start')startShift();
  else if(action==='review')startShift(true);
  else if(action==='resumeShift')page='shift';

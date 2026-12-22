@@ -4,13 +4,13 @@ import { madridDate } from './activityRecords';
 import { allGroupIds } from './oposikAdapter';
 import { generateNewGame } from '../engines/newGames';
 import { shortHash, shuffleDeterministic, createSeededRng } from '../engines/prng';
-import { freshCrossword, isServier, practiceVisualCards, visualCards, visualCardsConflict, visualGridWord, visualPairs, type VisualCrossword, type VisualPairRound } from './visualLexicon';
+import { freshCrossword, isServier, practiceVisualCards, visualCards, visualCardsConflict, visualGridWord, visualPairs, type VisualCard, type VisualCrossword, type VisualPairRound } from './visualLexicon';
 
 import {imageRiddles,mergeRiddles,miniSoup,parseRiddles,quickTerms,type ImageObject,type Riddle} from './quickGames';
 import {type Soup} from '../engines/dailySoup';
 import examples from './jeroglificos.json';
 
-export type EditionContext = {privateOnly?:boolean;images?:ImageObject[];root?:string;recent?:{words:string[];rebus?:string}[]};
+export type EditionContext = {musai?:VisualCard[];privateOnly?:boolean;images?:ImageObject[];root?:string;recent?:{words:string[];rebus?:string}[]};
 export interface EguneroChallenge {
   date: string;
   id: string;
@@ -22,7 +22,7 @@ export interface EguneroChallenge {
 }
 
 /** Daily, language-independent seed; existing publication and visual eligibility rules remain authoritative. */
-export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],privateOnly=false,root="",recent=[]}:EditionContext={}): EguneroChallenge {
+export function createEguneroChallenge(corpus: CorpusSnapshot,{musai,images=[],privateOnly=false,root="",recent=[]}:EditionContext={}): EguneroChallenge {
   const date = madridDate();
   const seed = 'EGUNERO-v2:' + date;
   const config: GameConfig = {
@@ -50,7 +50,8 @@ export function createEguneroChallenge(corpus: CorpusSnapshot,{images=[],private
     !c.accepted.some(a=>visualGridWord(a).length===c.eu.length&&visualGridWord(a)!==visualGridWord(c.eu)));
   const crossword=freshCrossword(short,seed+':crossword',recent.flatMap(day=>day.words),2);
   if(!crossword)throw Error('Not enough illustrated crossword terms');
-  const remaining=cards.filter(c=>!isServier(c)&&crossword.entries.every(e=>!visualCardsConflict(c,e.card)));
+  const remaining=(musai??cards).filter(c=>!isServier(c)&&
+    !c.accepted.some(a=>reserved.has(visualGridWord(a)))&&crossword.entries.every(e=>!visualCardsConflict(c,e.card)));
   const pairs=visualPairs(remaining,seed+':pairs',3);
   if(pairs.images.length!==3)throw Error('Not enough visual pairs');
   for(const card of [...crossword.entries.map(e=>e.card),...pairs.images]){

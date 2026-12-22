@@ -13,6 +13,7 @@ test('Recovery API isolates proofs, rejects guests and only discloses approved c
   t.after(()=>{globalThis.fetch=original;process.env=env;rmSync(dir,{recursive:true,force:true});});
   Object.assign(process.env,{VERCEL_ENV:'production',OSAHITZ_CLUB_SECRET:'fixture',
     VITE_OPOSIK_SUPABASE_URL:'https://mock.invalid',VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY:'fixture'});
+  copyFileSync('server/musai.mjs',join(dir,'musai.mjs'));
   copyFileSync('server/club.mjs',join(dir,'club.mjs'));
   copyFileSync('server/crosswordPrint.mjs',join(dir,'crosswordPrint.mjs'));
   writeFileSync(join(dir,'rounds.mjs'),'export const play=null, storageImage=null;');

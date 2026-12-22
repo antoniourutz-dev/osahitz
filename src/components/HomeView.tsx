@@ -177,7 +177,7 @@ export function HomeView({
             </span>:<GameThumbnail kind={type} className="w-full h-full"/>}
           </span>
           <span className="game-describe">
-            <span className="estimate"><Clock3 size={13}/>{meta.estimatedMin} min {type==='kontsulta'&&(eu?' · 36 egoera':' · 36 situaciones')}</span>
+            <span className="estimate"><Clock3 size={13}/>{meta.estimatedMin} min</span>
             <strong className="font-display">{eu?meta.name_eu:meta.name_es}</strong>
             <span>{goals[type]}</span><b>{label}<ArrowRight size={15}/></b>
           </span>

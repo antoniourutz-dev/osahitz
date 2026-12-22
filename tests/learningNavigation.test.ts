@@ -18,7 +18,7 @@ const props={lang:'es' as const,corpus,progress:defaultPlayerProgress(),discover
 test('one grid offers every game once without filters',()=>{
   const html=renderToStaticMarkup(createElement(GameCatalogView,{lang:'eu',corpus,onBack:noop,onStartPlay:noop,onSurprise:noop,onMarathon:noop,onExtra:noop}));
   const ids=Array.from(html.matchAll(/data-testid="catalog-([^"]+)" data-game=/g),match=>match[1]);
-  assert.deepEqual(ids.sort(),[...GAME_CATALOG.map(g=>g.id),'soup','rebus'].sort());
+  assert.deepEqual(ids.sort(),[...GAME_CATALOG.map(g=>g.id),'soup','rebus','signs'].sort());
   assert.doesNotMatch(html,/type="search"|catalog-skill-filter|learning-group-|quick-time|data-skill-badge/);
   for(const {id} of GAME_CATALOG)assert.ok(getGameMeta(id).countOptions.includes(quickGameCount(id)),id);
 });
@@ -36,7 +36,7 @@ test('home features daily challenge and crossword, and the built-in stories with
 test('catalog keeps built-in Kontsulta available when dictionary scenarios are missing',()=>{
   const html=renderToStaticMarkup(createElement(GameCatalogView,{lang:'es',corpus,onBack:noop,onStartPlay:noop,onSurprise:noop,onMarathon:noop}));
   for(const game of GAME_CATALOG)assert.match(html,new RegExp('data-testid="catalog-'+game.id+'"'));
-  assert.match(html,/36 situaciones/);
+  assert.doesNotMatch(html,/\d+ situaciones/);
   assert.doesNotMatch(html,/data-testid="catalog-kontsulta" disabled/);
 });
 test('daily status and resume do not reset a finished challenge or a regular saved draft',()=>{

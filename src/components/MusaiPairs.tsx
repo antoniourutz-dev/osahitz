@@ -1,0 +1,55 @@
+import {useEffect,useState} from 'react';
+
+type Round={images:string[];words:string[]};
+export function MusaiPairs(){
+  const [round,setRound]=useState<Round>();
+  const [turn,again]=useState(0);
+  const [selected,select]=useState('');
+  const [matched,setMatched]=useState<Record<string,string>>({});
+  const [busy,wait]=useState(false),[error,fail]=useState(false);
+  const [status,tell]=useState(''),[errors,setErrors]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch('/api/musai?mode=pairs',{signal:controller.signal}).then(async r=>{
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(!controller.signal.aborted)setRound(data);
+    }).catch(()=>{if(!controller.signal.aborted)fail(true);});
+    return ()=>controller.abort();
+  },[turn]);
+  function next(){
+    select('');setMatched({});setRound(undefined);tell('');fail(false);setErrors(0);again(n=>n+1);
+  }
+  async function check(word:string){
+    if(!selected||busy)return;
+    wait(true);
+    try{
+      const res=await fetch('/api/musai',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:selected.split('image=')[1],word})});
+      if(!res.ok)throw Error();
+      if((await res.json()).ok){
+        setMatched(m=>({...m,[selected]:word}));select('');tell('Ongi! '+word);
+      }else{tell('Saiatu beste hitz batekin.');setErrors(n=>n+1);}
+    }catch{tell('Ezin izan da egiaztatu. Saiatu berriro.');}finally{wait(false);}
+  }
+  const done=round&&Object.keys(matched).length===round.images.length;
+  return <section className="q-panel space-y-3" data-testid="visual-pairs">
+    <h2 className="font-bold text-lg">Irudi-bikoteak · Musai</h2>
+    {error?<><p role="alert">Ezin izan dira irudiak kargatu.</p><button className="q-link" onClick={next}>Saiatu berriro</button></>:!round?<p role="status">Irudiak kargatzen…</p>:<>
+      <p>{done?'Bikote guztiak osatu dituzu!':'Aukeratu irudia eta ondoren dagokion hitza.'} · {Object.keys(matched).length}/{round.images.length}</p>
+      <div className="grid grid-cols-3 gap-2 max-w-xl mx-auto">
+        {round.images.map((src,i)=><button type="button" key={src} data-testid="visual-pair-image" aria-pressed={selected===src}
+          disabled={busy||!!matched[src]} onClick={()=>{select(src);tell('');}}
+          className={'rounded-xl overflow-hidden min-w-0 border-2 cursor-pointer '+(selected===src?'border-teal-700 ring-2 ring-teal-400':matched[src]?'border-green-600':'border-slate-200')}>
+          <img alt={'Irudia '+(i+1)} src={src} onError={()=>fail(true)} className="w-full aspect-square object-contain bg-white"/>
+          <span className="block text-xs font-bold break-words py-1">{matched[src]||i+1}</span>
+        </button>)}
+      </div>
+      <p role="status" className="text-center font-bold">{busy?'Egiaztatzen…':done?'Hutsak · '+errors:status||(selected?'Zein hitz da?':'Hautatu irudi bat.')}</p>
+      {done?<button className="q-primary" onClick={next}>Beste partida bat</button>:<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-w-xl mx-auto">
+        {round.words.map(w=><button type="button" data-testid="visual-pair-word" key={w} disabled={!selected||busy||Object.values(matched).includes(w)}
+          className={'min-h-12 cursor-pointer border rounded-xl font-bold text-sm break-words p-2 '+(Object.values(matched).includes(w)?'line-through opacity-50':'')} onClick={()=>check(w)}>{w}</button>)}
+      </div>}
+    </>}
+  </section>;
+}

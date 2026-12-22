@@ -1,0 +1,26 @@
+.sign-game{max-width:680px;margin:auto;padding-bottom:24px;color:var(--text-primary)}
+.sign-game header,.sign-game header button,.sign-choices button{display:flex;align-items:center;gap:6px;min-height:44px}
+.sign-game header{justify-content:space-between;font-size:clamp(13px,3vw,17px)}
+.sign-game progress{width:100%;height:8px;display:block;margin:8px 0 16px;accent-color:#008175}
+.sign-wall,.sign-art{background:linear-gradient(115deg,#c8c0ab55,#fff8 40%,#65533d22),#dfd9c9;border-radius:20px;display:grid;place-items:center}
+.sign-wall{padding:clamp(18px,4vw,36px);min-height:clamp(265px,42vh,410px);overflow:hidden}
+.sign-sheet{position:relative;text-align:center;background:linear-gradient(115deg,#fff,#eeeee9);width:93%;padding:5% 6%;color:#142645;box-shadow:1px 3px 4px #30241455,6px 12px 24px #544c3938;transform:rotate(-1deg);font-family:Arial,sans-serif}
+.sign-sheet>svg{margin:12px auto;width:clamp(32px,9vw,54px);height:auto}
+.sign-sheet h2{font-weight:800;font-size:clamp(17px,4vw,26px);text-transform:uppercase;overflow-wrap:anywhere}
+.sign-sheet p{font-size:clamp(18px,4.7vw,29px);line-height:1.26;text-wrap:balance;margin:10px auto}
+.sign-brand{display:flex;align-items:center;gap:6px;letter-spacing:.06em;font-size:11px;font-weight:700;border-bottom:3px double;padding-bottom:5px}
+.sign-brand span{font-size:20px}
+.sign-0 .sign-sheet:before,.sign-0 .sign-sheet:after{content:'';position:absolute;top:-4px;width:50px;height:20px;background:#d7cdb490;left:-15px;transform:rotate(-38deg)}
+.sign-0 .sign-sheet:after{left:auto;right:-15px;transform:rotate(38deg)}
+.sign-1 .sign-sheet,.sign-art b{color:#fffce2;background:linear-gradient(152deg,#304064,#131d38);border:7px solid #fff4d8;border-radius:10px;transform:rotate(.4deg);text-shadow:1px 2px 2px #0006}
+.sign-2{background:repeating-linear-gradient(90deg,transparent 0 92px,#bdc7c7 93px,#fff 96px),repeating-linear-gradient(0deg,#e1e9e9 0 92px,#bdc7c7 93px,#fff 96px)}
+.sign-2 .sign-sheet{border-radius:16px;color:#00656c;transform:rotate(1deg)}
+.sign-game h1{text-align:center;font-size:clamp(18px,4vw,22px);font-weight:800;margin:16px 0}
+.sign-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sign-choices button{justify-content:center;border-radius:15px;min-height:58px;background:#08383e;color:#edffb7;font-weight:700;padding:8px;font-size:clamp(14px,3.8vw,17px)}
+.sign-choices button+button{background:#ffdeca;color:#682b14}
+.sign-game button{cursor:pointer}
+.sign-answer{padding:16px;display:grid;gap:9px;background:var(--surface-card);border-radius:16px;margin-top:12px}
+.sign-art{height:112px}
+.sign-art b{padding:10px 16px;font-size:14px;box-shadow:2px 4px 8px #0003;transform:rotate(-4deg);border-width:4px}
+@media(max-width:639px){.sign-art b{font-size:10px;padding:5px}.sign-art{height:86px}.sign-sheet{width:100%}}

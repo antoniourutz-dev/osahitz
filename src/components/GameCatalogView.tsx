@@ -1,3 +1,4 @@
+import {SignGame} from './SignGame';
 import {extras,type Extra} from '../data/quickMeta';
 import {ExtraArt} from './ExtraArt';
 import {SectionHeading} from './ui/SectionHeading';
@@ -44,6 +45,8 @@ export function GameCatalogView({
     try{localStorage.setItem('osahitz_catalog_view',expanded?'compact':'details');}catch{ /* The current session still works. */ }
   };
 
+  const [signs,showSigns]=useState(false);
+  if(signs)return <SignGame back={()=>{showSigns(false);window.scrollTo(0,0);}}/>;
   const renderGameCard = (type: GameType) => {
     const meta = getGameMeta(type);
     const solvedCount = progress?.solvedByType?.[type] || 0;
@@ -136,6 +139,16 @@ export function GameCatalogView({
         {GAME_CATALOG.filter(game=>game.id==='gurutzegrama').map(game=>renderGameCard(game.id))}
         {quickCards}
         {GAME_CATALOG.filter(game=>game.id!=='gurutzegrama').map(game=>renderGameCard(game.id))}
+        <button type="button" className="osahitz-game-card w-full text-left cursor-pointer bg-white" data-testid="catalog-signs" data-game="signs"
+          onClick={()=>{showSigns(true);window.scrollTo(0,0);}}>
+          <span className="game-mark extra-mark" data-skill="comprehension"><CheckCircle2/></span>
+          <div className="catalog-art sign-art" aria-hidden="true"><b>✚ HARRERA</b></div>
+          <div className="catalog-copy space-y-1"><strong>Ondo idatzita?</strong>
+            <span className="catalog-time"><Clock3 size={13}/>2 min</span>
+            <p className="catalog-objective text-sm">Irakurri osasun-zentroko kartelak eta bilatu akatsak.</p>
+          </div>
+          <div className="catalog-foot border-t pt-2 flex justify-between text-xs"><span>5 kartel · 2 min</span><b>Jokatu →</b></div>
+        </button>
       </div>
 
       <h2 className="font-display text-xl font-bold">{eu?'Beste aukera batzuk':'Otras opciones'}</h2>

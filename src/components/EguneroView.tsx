@@ -617,8 +617,8 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           <div className="space-y-2">{challenge.pairs.images.map((c,i)=>{
             const assigned=challenge.pairs.words.find(w=>w.id===session.pairs[c.id]);
             return <button type="button" key={c.id} data-testid="egunero-pair-image" aria-pressed={activeImage===c.id} disabled={reviewing} onClick={()=>setSelectedImage(c.id)} className={'w-full rounded-xl border-2 p-2 text-center space-y-1 '+(activeImage===c.id?'border-[#0D7A82] bg-[var(--surface-accent-soft)]':'border-[var(--border-subtle)]')}>
-              <img src={c.src} alt={c.es} lang="es" className="block w-full h-14 sm:h-16 object-contain rounded-lg bg-[var(--illustration-stage)]" width={80} height={80}/>
-              <span className="block text-xs font-bold">{i+1}. {reviewing?c.eu:assigned?.eu||t('Aukeratu','Seleccionar')}</span>
+              <img src={c.src} alt={reviewing?c.eu:"Irudia "+(i+1)} lang="eu" className="block w-full h-14 sm:h-16 object-contain rounded-lg bg-[var(--illustration-stage)]" width={80} height={80}/>
+              <span className="block break-words text-xs font-bold">{i+1}. {reviewing?c.eu:assigned?.eu||t('Aukeratu','Seleccionar')}</span>
               {reviewing&&<span lang="es" className="block text-sm">{c.es}</span>}
               {reviewing&&<span className="block text-xs text-[var(--text-secondary)]">{assigned?.id===c.id?'✓':('× '+t('Zurea: ','Tu respuesta: ')+(assigned?.eu||'—'))}</span>}
             </button>;
@@ -629,7 +629,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           </div>:<div className="space-y-2 flex flex-col justify-center">{challenge.pairs.words.map(w=>{
             const assignedIndex=challenge.pairs.images.findIndex(c=>session.pairs[c.id]===w.id);
             return <button type="button" key={w.id} data-testid="egunero-pair-word" disabled={reviewing||!activeImage} onClick={()=>choosePair(w.id)} className={secondary+' w-full break-words text-left '+(assignedIndex>=0?'!border-[#0D7A82]':'')}>
-              <span lang="eu">{w.eu}</span>{assignedIndex>=0&&<span className="ml-1 text-xs text-[var(--text-accent)]">· {assignedIndex+1}</span>}
+              <span lang="eu" className="min-w-0 break-words">{w.eu}</span>{assignedIndex>=0&&<span className="ml-1 text-xs text-[var(--text-accent)]">· {assignedIndex+1}</span>}
             </button>;
           })}</div>}
         </div>

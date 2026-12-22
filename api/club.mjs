@@ -1,3 +1,4 @@
+import {dictionary,names} from '../server/musai.mjs';
 import {crosswordPrinter} from '../server/crosswordPrint.mjs';
 import {play,storageImage} from '../server/rounds.mjs';
 import {url,key,secret,cookie,hash,rpc,readSession} from '../server/club.mjs';
@@ -11,7 +12,10 @@ let preparing;
 async function ensureEdition(){
   const status=await rpc('prepare');
   if(status.ready)return status;
-  preparing??=publishedEdition(url,key,{images:status.images,recent:status.recent}).then(data=>rpc('publish2',null,data)).finally(()=>{preparing=null;});
+  preparing??=names().then(files=>dictionary(files,'g')).catch(()=>{
+    console.warn('Musai unavailable for daily edition');
+    return undefined;
+  }).then(musai=>publishedEdition(url,key,{images:status.images,recent:status.recent,musai})).then(data=>rpc('publish2',null,data)).finally(()=>{preparing=null;});
   await preparing;
   return rpc('prepare');
 }

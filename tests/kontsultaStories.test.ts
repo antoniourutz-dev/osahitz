@@ -62,3 +62,11 @@ test('a short shift survives leaving the view and a pair passes a hidden card',(
   assert.doesNotMatch(panel.innerHTML,/Zuretzat bakarrik/);
   click('heard');click('write:0');click('duonext');
 });
+
+test('Aneren deia connects a booking, a correction and a handover',()=>{
+ const {panel,click}=setup();
+ assert.doesNotMatch(panel.innerHTML,/36 egoera|9 istorio/);
+ click('call');click('slot:1');click('more');click('part:2');click('replace:0');click('more');
+ for(const n of [0,1,2])click('tile:'+n);
+ click('verify');click('more');assert.match(panel.innerHTML,/Txanda amaituta/);
+});

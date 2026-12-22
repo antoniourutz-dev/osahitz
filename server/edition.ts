@@ -19,6 +19,12 @@ export async function publishedEdition(url:string,publishableKey:string,context:
   const chosen=candidates[randomInt(candidates.length)];
   corpus.dailyWordle={status:'published',play_date:madridDate(),entry_code:chosen.code,word_eu:chosen.lemma_eu.toUpperCase().trim(),
     definition_eu:chosen.definition_eu,meaning_es:chosen.meaning_es};
+  const published=new Map(corpus.entries.filter(e=>e.editorial_state!=='blocked').map(e=>[e.lemma_eu.trim().toLowerCase(),e]));
+  for(const card of context.musai??[]){
+    const stem=card.eu.replace(/ak?$/,'');
+    const entry=published.get(card.eu)||published.get(stem);
+    if(entry){card.code=entry.code;card.accepted=[...new Set([card.eu,entry.lemma_eu])];}
+  }
   const game=createEguneroChallenge(corpus,{...context,privateOnly:true,root:''});
   game.id=randomUUID();
   return {...leagueEdition(game),game};

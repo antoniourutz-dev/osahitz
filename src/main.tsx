@@ -7,6 +7,7 @@ import './styles/play.css';
 import './styles/experience.css';
 import './styles/osahitz.css';
 import './styles/centres.css';
+import './components/signs.css';
 
 const root=createRoot(document.getElementById('root')!);
 const warning=document.createElement('div');

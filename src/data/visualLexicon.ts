@@ -17,7 +17,7 @@ export const VISUAL_GROUPS: {id: VisualGroup; eu:string; es:string}[] = [
   {id:'diagnosis',eu:'Probak eta diagnostikoa',es:'Pruebas y diagnóstico'},
 ];
 export interface VisualCard extends VisualRecord { accepted: string[]; sourcePage?:string; definitionEu?:string; }
-export type VisualSource='mixed'|'healthicons'|'servier';
+export type VisualSource='musai'|'mixed'|'healthicons'|'servier';
 export const VISUAL_SOURCES: {id:VisualSource;eu:string;es:string}[]=[
  {id:'mixed',eu:'Bi bildumak',es:'Ambas colecciones'},
  {id:'healthicons',eu:'Health Icons · piktogramak',es:'Health Icons · pictogramas'},

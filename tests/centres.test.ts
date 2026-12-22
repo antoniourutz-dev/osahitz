@@ -58,11 +58,11 @@ test('Quick games and standings are bookmarkable. Retired games are unreachable 
   }
 });
 
-test('Both catalog languages show seven games and one daily entry',()=>{
+test('Both catalog languages show eight games and one daily entry',()=>{
   for(const lang of ['es','eu'] as const){
     const html=renderToStaticMarkup(createElement(GameCatalogView,{lang,corpus:buildDemoCorpus(),
       onBack(){},onStartPlay(){},onMarathon(){},onSurprise(){},onExtra(){},onDaily(){}}));
-    assert.equal((html.match(/data-game="/g)||[]).length,7);
+    assert.equal((html.match(/data-game="/g)||[]).length,8);
     assert.equal((html.match(/data-testid="catalog-quick-daily"/g)||[]).length,1);
     assert.doesNotMatch(html,/espedientea|multzoak|expediente clínico|korapiloak|hitzkodea|hitzeraikuntza/i);
     assert.match(html,lang==='es'?/Sopa de letras/:/Letra-zopa/);

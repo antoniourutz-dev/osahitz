@@ -541,7 +541,7 @@ const ALL_GAME_CATALOG: readonly GameCatalogMeta[] = Object.freeze([
   {
     id: 'kontsulta', number: '15', name_eu: 'Kontsulta', name_es: 'Consulta sanitaria',
     tagline_eu: 'Hasi txanda laburra edo jokatu lankidearekin.', tagline_es: 'Prueba un turno breve o juega en pareja.',
-    skill: 'application', didacticGoal_eu: '9 istorio eta 36 egoera, harreratik kontsultara.', didacticGoal_es: '9 historias y 36 situaciones desde recepción hasta la consulta.', estimatedMin: 2,
+    skill: 'application', didacticGoal_eu: 'Hartu deiak, adostu hitzorduak eta utzi mezuak lankideei.', didacticGoal_es: 'Atiende llamadas, acuerda citas y deja avisos al equipo.', estimatedMin: 2,
     phase: 3, mood: 'speed', defaultCount: 12, countOptions: [3,4,6,12], supportsPhrases: true,
     accentHex: '#2563EB', softBgHex: '#E8F0FE', motif: 'consultation',
   },

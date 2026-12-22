@@ -56,7 +56,7 @@ export function view(game,state,revision){
       row,col,dir,number,word:'X'.repeat(word.length),card:{id:'c'+i,src:card.src,es:card.es}
     }))};
   const match=stage>3?pairs:{
-    images:pairs.images.map(({src,es},i)=>({id:'i'+i,src,es})),
+    images:pairs.images.map(({src},i)=>({id:'i'+i,src,es:'Irudia '+(i+1)})),
     words:pairs.words.map(({eu},i)=>({id:'w'+i,eu}))
   };
   // Don't reveal the next puzzle while the score clock is paused.
