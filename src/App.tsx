@@ -1,4 +1,4 @@
-import {isWorkshop,StudioAccess,useClubProfile} from './components/StudioAccess';
+import {isWorkshop,CrosswordAccess,StudioAccess,useClubProfile} from './components/StudioAccess';
 import { reviewSelection } from './data/training';
 import type { DailyEvidence } from './data/egunero';
 import { BookOpen, ChartNoAxesColumn, Grid3X3, House, Printer, Trophy, X } from 'lucide-react';
@@ -157,6 +157,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   );
   const lang:UILang='eu';
   const {player,offline,canEdit}=useClubProfile();
+  const crosswordAccess=!offline&&player?.canPrintCrosswords===true;
   const conversationSession=useMemo(()=>({}),[player?.alias]);
   const [requestedSection, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
   const section=!canEdit&&isWorkshop(requestedSection)?'home':requestedSection;
@@ -1099,7 +1100,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   return (
     <StudioAccess.Provider value={canEdit}>
-    <div data-print-access={canEdit} className={"min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] min-w-0 "+(phoneNavVisible?"phone-nav-space":"")}>
+    <CrosswordAccess.Provider value={crosswordAccess}>
+    <div data-print-access={canEdit|| (crosswordAccess?'crossword':false)} className={"min-h-screen flex flex-col arcade-backdrop text-[#1B2A32] min-w-0 "+(phoneNavVisible?"phone-nav-space":"")}>
       <a href="#main-content" className="skip-link no-print">{lang === 'eu' ? 'Edukira joan' : 'Saltar al contenido'}</a>
       {/* UNIFIED STRICT 3-ZONE TOP BAR CONTRACT (hidden during Zen Focus Mode) */}
       {!isFocusActive && (
@@ -1147,7 +1149,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             <div className="header-account">
               <ThemeToggle preference={themePref} lang={lang} onChange={setThemePref} />
               <Suspense fallback={<span className="profile-space"/>}>
-                <PlayerBadge player={player} offline={offline} go={()=>navigateSection('league')}/>
+                <PlayerBadge player={player} offline={offline} go={navigateSection}/>
               </Suspense>
             </div>
           </div>
@@ -1596,6 +1598,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         onDismiss={() => setToastAchievements([])}
       />
     </div>
+    </CrosswordAccess.Provider>
     </StudioAccess.Provider>
   );
 }

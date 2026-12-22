@@ -7,7 +7,7 @@ import { defineConfig } from 'vite';
 
 // Workshop modules are served by the authenticated function, never by the CDN.
 const workshop=new Set(['GameGeneratorView','EditorialReviewView','PrintSettingsView','MagazineBuilderView',
-  'LibraryView','VocabularySelectorView','PrintSheetPreview','VisualPaper','pdfExporter','wordExporter']);
+  'LibraryView','VocabularySelectorView','PrintSheetPreview','VisualPaper','CrosswordPaper','pdfExporter','wordExporter']);
 const rootDir = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {

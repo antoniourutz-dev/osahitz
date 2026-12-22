@@ -1,17 +1,13 @@
 import {useState,useMemo} from 'react';
 import {RefreshCw,Printer} from 'lucide-react';
 import {Diagram} from './AnatomyAtlasView';
-import {primary,secondary,panel,Picture,CrosswordGrid} from './VisualLibraryView';
+import {primary,secondary,panel,Picture} from './VisualLibraryView';
 import {ATLAS_CREDIT,type AtlasPlate} from '../data/anatomyAtlas';
-import {sampleVisual,visualCredits,type VisualCard,type VisualCrossword} from '../data/visualLexicon';
+import {sampleVisual,visualCredits,type VisualCard} from '../data/visualLexicon';
 
 export function AtlasPaper({plate,eu}:{plate:AtlasPlate;eu:boolean}){
  const [solution,setSolution]=useState(false);
  return <div className="space-y-3" data-testid="atlas-sheet"><div className="no-print rounded-xl border p-3 bg-white flex flex-wrap items-center gap-3"><button className={primary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu / PDF':'Imprimir / PDF'}</button><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={solution} onChange={e=>setSolution(e.target.checked)}/>{eu?'Erantzunak':'Soluciones'}</label><span className="text-xs text-[#51646F]">{eu?'A4 lamina':'Lámina A4'}</span></div><article className="visual-print-sheet atlas-print-sheet rounded-2xl border bg-white p-4 space-y-3"><header className="visual-paper-heading"><h1>OsaHitz · {eu?plate.eu:plate.es}</h1><p>{solution?(eu?'Erantzunak':'Soluciones'):(eu?'Idatzi zenbaki bakoitzari dagokion euskarazko hitza.':'Escribe el nombre en euskera de cada estructura numerada.')}</p>{!solution&&<p>{eu?'Izena:':'Nombre:'} __________________________</p>}</header><div className="atlas-paper-layout"><Diagram key={plate.id+'paper'} plate={plate} eu={eu} paper/><div className="atlas-paper-labels">{plate.points.map(p=><div key={p.id}><strong>{p.number}.</strong><span>{solution?p.eu:'____________________'}</span>{solution&&<small>{p.es}</small>}</div>)}</div></div><p className="atlas-paper-credit">{ATLAS_CREDIT} · {eu?'Zenbakiak OsaHitzek gehituak.':'Numeración añadida por OsaHitz.'}</p></article></div>;
-}
-
-export function CrosswordPaper({board,eu,printSolution}:{board:VisualCrossword;eu:boolean;printSolution:boolean}){
- return <div className="visual-print-only visual-print-sheet"><header className="visual-paper-heading"><h1>OsaHitz · {eu?'Irudi-gurutzegrama':'Crucigrama visual'}</h1><p>{printSolution?(eu?'Erantzunak':'Soluciones'):(eu?'Ikaslearen fitxa':'Ficha del alumno')}</p></header><CrosswordGrid board={board} solution={printSolution} print/><div className="visual-paper-clues">{board.entries.map(e=><div key={e.card.id} className="visual-paper-clue"><Picture card={e.card} eu={eu} eager className="w-14 h-14"/><strong>{e.number} {e.dir==='H'?'→':'↓'}</strong><span>{printSolution?e.card.eu:'________________'}</span></div>)}</div><p className="visual-paper-credit">{visualCredits(board.entries.map(e=>e.card)).map(line=><span className="block break-all" key={line}>{line}</span>)}</p></div>;
 }
 
 export function Sheets({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void}){

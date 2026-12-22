@@ -14,6 +14,7 @@ test('Recovery API isolates proofs, rejects guests and only discloses approved c
   Object.assign(process.env,{VERCEL_ENV:'production',OSAHITZ_CLUB_SECRET:'fixture',
     VITE_OPOSIK_SUPABASE_URL:'https://mock.invalid',VITE_OPOSIK_SUPABASE_PUBLISHABLE_KEY:'fixture'});
   copyFileSync('server/club.mjs',join(dir,'club.mjs'));
+  copyFileSync('server/crosswordPrint.mjs',join(dir,'crosswordPrint.mjs'));
   writeFileSync(join(dir,'rounds.mjs'),'export const play=null, storageImage=null;');
   writeFileSync(join(dir,'edition.generated.mjs'),'export const publishedEdition=null;');
   writeFileSync(join(dir,'handler.mjs'),readFileSync('api/club.mjs','utf8').replaceAll('../server/','./'));

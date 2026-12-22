@@ -3,7 +3,7 @@ import {flush,restart} from '../storage/account';
 import {useStudio} from './StudioAccess';
 import {isFinished,timeLabel} from '../storage/egunero';
 import {club,normalizeJoin} from '../data/clubApi';
-import {useEffect,useId,useState,type ReactNode} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {ArrowRight,Building2,Check,Eye,EyeOff,Medal,Printer,RefreshCw,Trophy,Users} from 'lucide-react';
 import {demo,me,join,leaveDemo,standings,submitResult,type Member,type Period,type Standings} from '../data/centres';
 import {loadEguneroSession} from '../storage/egunero';
@@ -154,7 +154,7 @@ function PlayerTime({seconds}:{seconds?:number|null}){
 
 export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
   const [scores,setScores]=useState<Standings>();
-  const [expanded,expand]=useState(false);
+
   const [mode,show]=useState<'all'|'mine'|'teams'>('all');
   const [failed,fail]=useState(false);
   const [retry,reload]=useState(0);
@@ -173,27 +173,23 @@ export function DailyStandings({eu,open}:{eu:boolean;open:()=>void}){
   const rows=!scores?[]:mode==='teams'?scores.teams:mode==='mine'?scores.people.filter(p=>p.local):scores.people;
   const mine=rows.find(p=>p.mine);
   const position=(row:typeof rows[number])=>mode==='mine'?row.local_position:row.position;
-  const visible=expanded?rows.slice():rows.slice(0,3);
-  if(mine&&!visible.includes(mine))visible.push(mine);
   return <section className="daily-table" data-testid="daily-standings">
     <nav aria-label={t('Sailkapenak','Clasificaciones')}>
       {([['all',t('Orokorra','General')],['mine',t('Nire zentroa','Mi centro')],['teams',t('Zentroak','Centros')]] as const).map(([id,label])=>
-        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>{show(id);expand(false);}}>{label}</button>)}
+        <button key={id} type="button" aria-pressed={mode===id} onClick={()=>show(id)}>{label}</button>)}
     </nav>
+    {mine&&<b className="club-personal">{mode==='teams'?t('Zure zentroa','Tu centro'):t('Zure postua','Tu puesto')} · {position(mine)} / {rows.length}</b>}
     {failed?<div role="alert">{t('Ezin izan da sailkapena kargatu.','No se pudo cargar la clasificación.')}
       <button className="q-link" onClick={()=>{fail(false);reload(n=>n+1);}}>{t('Saiatu berriro','Reintentar')}</button></div>
       :!scores?<p role="status">{t('Sailkapena kargatzen…','Cargando clasificación…')}</p>
       :!rows.length?<p>{t('Oraindik ez dago emaitzarik.','Todavía no hay resultados.')}</p>
-      :<ol className="club-rows" aria-live="polite">{visible.map((row,i)=>
+      :<ol key={mode} className="club-rows" aria-live="polite">{rows.map((row,i)=>
         <li key={i} data-me={row.mine} data-rank={position(row)}>
           <b>{position(row)}</b>
           <div><strong>{row.alias??row.centre} {row.mine&&<Check size={16} aria-label={t('Zu','Tú')}/>}</strong>
             {mode!=='teams'&&<p>{row.centre}</p>}</div>
           <strong>{row.points.toLocaleString(eu?'eu-ES':'es-ES')} <small>pts</small>{mode!=='teams'&&<PlayerTime seconds={row.elapsedSeconds}/>}</strong>
         </li>)}</ol>}
-    {rows.length>3&&(expanded||visible.length<rows.length)&&<button type="button" className="q-link" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
-      {expanded?t('Gutxiago ikusi','Ver menos'):t('Denak ikusi','Ver todos')+' ('+rows.length+')'}
-    </button>}
     <button type="button" className="q-link" onClick={open}>{t('Liga osoa ikusi','Ver la liga completa')} <ArrowRight size={16}/></button>
   </section>;
 }
@@ -242,7 +238,7 @@ function Access({player,eu}:{player:Member;eu:boolean}){
       restart();
     }catch(err){fail(err);wait(false);}
   }}>
-    {ready?demo?null:<p>{eu?'Beste gailu batean sartzeko, erabili ezizena eta pasahitza.':'En otro dispositivo usa tu apodo y tu contraseña.'}</p>:<>
+    {!ready&&<>
       <h2>{eu?'Sortu pasahitza':'Crea tu contraseña'}</h2>
       <p><strong>{player.alias}</strong> · {player.centre}</p>
       <p>{eu?'Zure kontua eta puntuak mantenduko dituzu.':'Conservarás tu cuenta y tus puntos.'}</p>
@@ -254,7 +250,7 @@ function Access({player,eu}:{player:Member;eu:boolean}){
 }
 function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
   const canEdit=useStudio();
-  const [period,change]=useState<Period>('week');
+  const [period,change]=useState<Period>('today');
   const [mode,show]=useState<'all'|'mine'|'teams'>('all');
   const [data,set]=useState<Standings>();
   const [error,fail]=useState<unknown>();
@@ -293,7 +289,7 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
     </div>
     {demo&&<p className="demo-code">{t('Proba lokala. Nabigatzaile honetako emaitzak bakarrik.','Prueba local. Solo se muestran resultados de este navegador.')}</p>}
     {!demo&&player.hasPassword&&<Security player={player} eu={eu}/>}
-    <Access player={player} eu={eu}/>
+
     <section className="club-board">
       <div className="club-controls">
         <nav className="section-switch" aria-label={t('Sailkapenak','Clasificaciones')}>
@@ -324,11 +320,18 @@ function League({player,eu,go}:{player:Member;eu:boolean;go:Nav}){
   </div>;
 }
 
-export function PlayerBadge({go,player,offline}:{go:()=>void;player?:Member|null;offline:boolean}){
+export function PlayerBadge({go,player,offline}:{go:Nav;player?:Member|null;offline:boolean}){
+  const menu=useRef<HTMLDivElement>(null);
+  const id=useId();
+  function visit(target:AppSection){
+    menu.current?.hidePopover();
+    go(target);
+  }
   if(player===undefined&&!offline)return <span className="profile-space"/>;
   const status=offline?'Konexiorik gabe':player?'Konektatuta':'Sartu';
-  const label=player?[player.alias,player.centre,status,'Liga'].join(' · '):status;
-  return <button type="button" className="profile-link" data-away={offline} onClick={go} aria-label={label} title={label}>
+  const label=player?[player.alias,player.centre,status,'Nire kontua'].join(' · '):status;
+  return <><button type="button" className="profile-link" data-away={offline}
+    popoverTarget={player?id:undefined} onClick={player?undefined:()=>go('league')} aria-label={label} title={label}>
     <span className="profile-avatar" aria-hidden="true">
       {player?player.alias.slice(0,1).toUpperCase():<Users size={18}/>}
       {(player||offline)&&<i/>}
@@ -337,7 +340,13 @@ export function PlayerBadge({go,player,offline}:{go:()=>void;player?:Member|null
       <strong>{player?.alias||status}</strong>
       {player&&<small>{offline?status:player.centre}</small>}
     </span>
-  </button>;
+  </button>
+  {player&&<div ref={menu} id={id} popover="auto" className="player-menu" aria-label="Nire kontua">
+    <strong>{player.alias} · {player.centre}</strong>
+    <button type="button" onClick={()=>visit('progress')}>Nire aurrerapena</button>
+    <button type="button" onClick={()=>visit('league')}>Liga</button>
+    <Access player={player} eu/>
+  </div>}</>;
 }
 const cheers=[
   ['Aupa, taldea!','¡Vamos, equipo!'],['Eutsi goiari!','¡Seguid así!'],['Bikain ari zarete!','¡Lo estáis haciendo genial!'],

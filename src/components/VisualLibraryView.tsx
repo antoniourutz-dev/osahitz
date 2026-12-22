@@ -1,8 +1,8 @@
 import {personal} from '../storage/account';
 import {lazy} from 'react';
 const Sheets=lazy(()=>import('./VisualPaper').then(m=>({default:m.Sheets})));
-const CrosswordPaper=lazy(()=>import('./VisualPaper').then(m=>({default:m.CrosswordPaper})));
-import {useStudio} from './StudioAccess';
+const CrosswordPaper=lazy(()=>import('./CrosswordPaper').then(m=>({default:m.CrosswordPaper})));
+import {useStudio,useCrosswordPrint} from './StudioAccess';
 import {PuzzlePicture} from './PuzzlePicture';
 import {SectionHeading} from './ui/SectionHeading';
 import { galleryTopics } from '../data/galleryTopics';
@@ -230,7 +230,8 @@ function Crossword({cards,seed,eu,restart,reset,size}:{size:number;cards:VisualC
    if(!board)return;
    try{personal().setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}
  },[board,recent]);
- const canEdit=useStudio();
+ const editor=useStudio(),printer=useCrosswordPrint();
+ const canPrint=editor||printer;
  const [answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);
  if(!board)return <Empty eu={eu} onReset={reset}/>;
  const score=board.entries.filter(e=>answers[e.card.id]?.toLocaleUpperCase('eu')===e.word).length;
@@ -238,11 +239,11 @@ function Crossword({cards,seed,eu,restart,reset,size}:{size:number;cards:VisualC
  return <section className="space-y-3" data-testid="visual-crossword"><div className={panel+' no-print space-y-4'}><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudi-gurutzegrama':'Crucigrama visual'}</h2><button className={secondary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Berria':'Nuevo'}</button></div>
  <p className="text-sm text-[#51646F]">{eu?'Idatzi hitzak irudien ondoan. Taula automatikoki beteko da. Erabili hiztegiko forma laburra. Gezirik badago, adierazitako egitura identifikatu.':'Escribe las palabras junto a las imágenes. El tablero se completa automáticamente. Usa la forma del diccionario indicada por la longitud. Las variantes válidas se adaptan al comprobar. Si hay una flecha, identifica la estructura señalada.'}</p><CrosswordGrid board={board} answers={answers}/>
  <ActivityPager ids={board.entries.map(e=>e.card.id)} active={activeClue||board.entries[0].card.id} onChange={setActiveClue} lang={eu?'eu':'es'}/><div className="visual-crossword-clues grid grid-cols-1 sm:grid-cols-2 gap-2">{board.entries.map(e=><div key={e.card.id} hidden={phone&&e.card.id!==(activeClue||board.entries[0].card.id)} className={'rounded-xl border p-2 flex gap-2 items-center min-w-0 '+(checked?(answers[e.card.id]?.toLocaleUpperCase('eu')===e.word?'border-[#15805E] bg-[#E7F5EB]':'border-[#E0AA45] bg-[#FFF6E7]'):'border-[#D6DDE0]')}><PuzzlePicture compact src={e.card.src} alt={e.card.es}/><span className="min-w-0 flex-1 space-y-1"><span className="block text-xs font-semibold text-[#51646F]">{e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {eu?'letra':'letras'}</span><input data-testid="visual-crossword-answer" aria-label={(eu?'Pista ':'Pista ')+e.number+(e.dir==='H'?(eu?' horizontala':' horizontal'):(eu?' bertikala':' vertical'))} value={answers[e.card.id]||''} maxLength={Math.max(e.word.length,...e.card.accepted.map(a=>a.length))} spellCheck={false} autoComplete="off" onChange={v=>{setAnswers(old=>({...old,[e.card.id]:v.target.value}));setChecked(false);}} className="studio-input w-full min-w-0 min-h-11 px-2" /></span></div>)}</div>
- <div className="visual-crossword-controls flex flex-wrap items-center gap-2"><button className={primary} onClick={check}>{eu?'Egiaztatu':'Comprobar'}</button><button className={secondary} onClick={()=>{setAnswers({});setChecked(false);}}>{eu?'Garbitu':'Borrar'}</button>{canEdit&&<button className={secondary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu gurutzegrama':'Imprimir crucigrama'}</button>}</div>
+ <div className="visual-crossword-controls flex flex-wrap items-center gap-2"><button className={primary} onClick={check}>{eu?'Egiaztatu':'Comprobar'}</button><button className={secondary} onClick={()=>{setAnswers({});setChecked(false);}}>{eu?'Garbitu':'Borrar'}</button>{canPrint&&<button className={secondary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu gurutzegrama':'Imprimir crucigrama'}</button>}</div>
  {checked&&<div role="status" data-testid="visual-crossword-feedback" className="text-sm font-bold text-[#31545B]">{score}/{board.entries.length} {eu?'zuzen':'correctas'}</div>}
- {canEdit&&<label className="text-sm flex items-center gap-2"><input type="checkbox" checked={printSolution} onChange={e=>setPrintSolution(e.target.checked)}/>{eu?'Inprimatu erantzunekin':'Imprimir con soluciones'}</label>}
+ {canPrint&&<label className="text-sm flex items-center gap-2"><input type="checkbox" checked={printSolution} onChange={e=>setPrintSolution(e.target.checked)}/>{eu?'Inprimatu erantzunekin':'Imprimir con soluciones'}</label>}
  </div>
- {canEdit&&<CrosswordPaper eu={eu} board={board} printSolution={printSolution}/>}
+ {canPrint&&<CrosswordPaper eu={eu} board={board} printSolution={printSolution}/>}
  </section>;
 }
 import { getStoredOposikConfig } from '../data/oposikAdapter';

@@ -4,6 +4,8 @@ import type {AppSection} from '../types/osasun';
 
 const workshop:ReadonlySet<AppSection>=new Set(['generator','magazine','library','vocabulary','review','print']);
 export const isWorkshop=(section:AppSection)=>workshop.has(section);
+export const CrosswordAccess=createContext(false);
+export const useCrosswordPrint=()=>useContext(CrosswordAccess);
 export const StudioAccess=createContext(false);
 export const useStudio=()=>useContext(StudioAccess);
 

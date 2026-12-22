@@ -202,5 +202,6 @@ dialog.rehearse {margin:auto;width:min(94vw,490px);max-height:90dvh;padding:22px
 .review-modal .eg-training [role=status] p:first-of-type {font-size:18px;color:var(--text-primary)}
 
 @media print {
+  [data-print-access="crossword"]:not(:has(.print-sheet,.visual-print-only)),
   [data-print-access="false"] { display: none !important; }
 }

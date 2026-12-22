@@ -1,3 +1,4 @@
+import {crosswordPrinter} from '../server/crosswordPrint.mjs';
 import {play,storageImage} from '../server/rounds.mjs';
 import {url,key,secret,cookie,hash,rpc,readSession} from '../server/club.mjs';
 import {promisify} from 'node:util';
@@ -104,6 +105,7 @@ export default async function handle(req,res){
       if(!result.hasPassword||!payload.proof)return reply({error:'upgrade'},409);
       res.setHeader('Set-Cookie',cookie+'='+session+'; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax');
     }
+    if(action==='me'&&result?.alias)result.canPrintCrosswords=crosswordPrinter(result);
     reply(result);
   }catch(error){
     const tag=String(error?.message||'').match(/^(?:rpc|image)-\d+$/)?.[0]||'edition';

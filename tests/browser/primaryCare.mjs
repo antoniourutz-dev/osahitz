@@ -44,11 +44,13 @@ export async function primaryCare(browser,base,size,checkPage,label){
     await checkPage(page,label+' mini crossword');
     console.log('PASS KONTSULTA + MINI '+label);
     await page.goto(base+'/?section=league');
+    await page.locator('.profile-link strong').click();
     await page.getByRole('button',{name:'Itxi saioa gailu honetan'}).click();
     await form.locator('[name=alias]').fill('Lur');
     assert.equal(await form.locator('[name=centre]').count(),0);
     await form.locator('[name=password]').fill('Osa123');
     await form.locator('.q-primary').click();
+    await page.locator('.profile-link strong').click();
     await page.getByRole('button',{name:'Itxi saioa gailu honetan'}).waitFor();
     await page.goto(base+'/?section=rebus');
     const image=page.locator('.riddle-panel .puzzle-zoom img');

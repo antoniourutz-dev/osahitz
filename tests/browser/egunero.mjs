@@ -128,6 +128,7 @@ export async function eguneroIntegration(page,label,base,checkPage){
   await page.getByTestId('egunero-result').waitFor();
   assert.equal(await page.getByTestId('egunero-total').innerText(),slow?'92':'97');
   await page.getByTestId('daily-standings').getByText('Lur').waitFor();
+  assert.equal(await page.getByTestId('daily-standings').locator('button[aria-pressed=true]').innerText(),'Orokorra');
   assert.match(await page.getByTestId('egunero-time').innerText(),/^\d+:\d\d$/);
   const elapsed=await page.getByTestId('egunero-time').innerText();
   assert.equal((await page.getByTestId('daily-standings').locator('.club-time').innerText()).trim(),'('+elapsed+')');

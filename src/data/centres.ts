@@ -5,7 +5,7 @@ import {leagueSubmission} from './league';
 import {loadEguneroSession,totalEguneroScore,type EguneroSession} from '../storage/egunero';
 import {madridDate} from './activityRecords';
 
-export type Member={testPlayer?:boolean;hasPassword?:boolean;canEdit?:boolean;alias:string;centre:string;today:string;score:number|null};
+export type Member={testPlayer?:boolean;hasPassword?:boolean;canEdit?:boolean;canPrintCrosswords?:boolean;alias:string;centre:string;today:string;score:number|null};
 export type Period='today'|'week'|'all';
 export type Row={alias?:string;centre:string;position:number;local_position?:number;local?:boolean;mine:boolean;points:number;members?:number;days?:number;elapsedSeconds?:number|null};
 export type Standings={people:Row[];teams:Row[];from?:string;to?:string;cheers?:{alias:string;phrase:number;sent:string}[]};

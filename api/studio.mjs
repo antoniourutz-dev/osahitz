@@ -1,4 +1,5 @@
 import {hash,readSession,rpc} from '../server/club.mjs';
+import {canReadWorkshop} from '../server/crosswordPrint.mjs';
 import files from '../server/studio.generated.mjs';
 
 export default async function studio(req,res){
@@ -14,7 +15,7 @@ export default async function studio(req,res){
   if(typeof file!=='string'||!Object.hasOwn(files,file))return stop(404);
   try{
     const member=await rpc('me',hash(session));
-    if(member?.canEdit!==true)return stop(403);
+    if(!canReadWorkshop(member,file))return stop(403);
     res.setHeader('Content-Type','text/javascript; charset=utf-8');
     res.statusCode=200;
     res.end(files[file]);
