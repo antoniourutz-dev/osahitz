@@ -390,7 +390,7 @@ export function PlayOnlineView({
             onClick={onExitMarathon}
             className="text-xs font-bold text-[#92400E] hover:underline cursor-pointer"
           >
-            {lang === 'eu' ? 'Maratoia utzi' : 'Salir del maratón'}
+            {lang === 'eu' ? 'Maratoia eten' : 'Pausar maratón'}
           </button>
         </div>
       )}
@@ -547,6 +547,7 @@ export function PlayOnlineView({
                   </div>}
                 <GameBoardInteractive
                   game={activePlayGame}
+                  run={marathonRun??undefined}
                   lang={lang}
                   allowRevealSolutions={true}
 

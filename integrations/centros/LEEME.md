@@ -12,6 +12,18 @@ El progreso se carga al iniciar la aplicación. Los cambios se guardan por secci
 
 Aplica devices.sql después de partidas.sql y luego access.sql y passwords.sql en ese orden. En una instalación que ya utiliza access.sql aplica únicamente passwords.sql al desplegar la nueva API. La migración comprueba la versión previa de la función. No reinstales las tablas.
 
+## Retomar partidas
+
+Aplica `resume.sql` una vez tras las migraciones de acceso y antes de desplegar la versión con guardado de partidas. La tabla privada `osahitz.game_saves` conserva la última partida de cada modalidad por cuenta. La operación `resume` usa la sesión verificada de cada dispositivo. `GET /api/club?check=resume` comprueba la conexión al servicio y el rechazo de una petición sin sesión, sin acceder a partidas.
+
+Cada cambio pendiente queda en el navegador hasta que el servidor lo confirma. Si se corta la red, hay que volver a conectar el equipo de origen con la misma cuenta antes de pasar a otro. En la portada o en Jokoak, «Jarraitu» abre las partidas guardadas. «Kontuan gordeta» indica que se ha sincronizado la partida. Si dos dispositivos avanzan en la misma modalidad a la vez, el usuario decide qué copia conservar. Una partida terminada deja únicamente su identificador de versión y fecha para detectar escrituras antiguas.
+
+El reto diario conserva su propia validación y reloj. Los borradores solo recuperan las respuestas sin enviar de la edición y la ronda correspondientes. Las conversaciones guardan decisiones y posiciones. Los textos personales de ensayo quedan fuera del guardado.
+
+Las pruebas aisladas de SQL se ejecutan con `node scripts/check-resume.mjs` y PGlite. Las pruebas de navegador en `tests/browser/resume.mjs` usan Vite en modo demo. `tests/browser/offlineResume.mjs` usa Chromium, una compilación de producción local y cuentas simuladas.
+
+## Liga
+
 Solo cuenta el primer resultado del reto de cada fecha en Madrid. El servidor construye la edición con datos publicados, la fija el primer día de uso y valida respuestas en la base. La edición siguiente se prepara al primer acceso al reto del nuevo día. La aplicación guarda los intentos y pistas en el servidor. Cada ronda se cierra antes de mostrar la solución. El jeroglífico del día se reserva y vuelve a la práctica libre al día siguiente. No se pueden evitar las ayudas de otras personas o el intercambio de capturas.
 
 Hoy abarca el día natural en Madrid. Los últimos siete días incluyen hoy y los seis días naturales anteriores. General suma puntos por persona y Mi centro limita la lista a compañeros. Centros ordena la media de puntos acumulados por participante activo. Se incluyen resultados de cero puntos y los empates comparten posición. Cada persona puede dejar un saludo en euskera en su centro, con una de seis frases. Solo se muestra su último saludo durante 24 horas. El texto libre está desactivado.

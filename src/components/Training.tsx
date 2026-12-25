@@ -1,3 +1,4 @@
+import {readSave,savePoint} from '../storage/resume';
 import {useEffect,useMemo,useState} from 'react';
 import {ArrowRight,CheckCircle2} from 'lucide-react';
 import type {CorpusSnapshot,UILang,OsasunEntry} from '../types/osasun';
@@ -6,6 +7,7 @@ import {madridDate} from '../data/activityRecords';
 import type {EguneroSession} from '../storage/egunero';
 
 const none:string[]=[];
+type TrainingState={queue:PracticeTerm[];selection?:string[];date:string;input:string;outcome:boolean|null;corrected:boolean;retry:string[];recovered:string[];hint:boolean};
 export type PracticeResult=(code:string,correct:boolean,guided?:boolean)=>void;
 interface Props {
   lang:UILang;
@@ -27,16 +29,28 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
     window.addEventListener('osahitz:practice',sync);
     return ()=>window.removeEventListener('osahitz:practice',sync);
   },[daily,selection]);
-  const [queue,setQueue]=useState<PracticeTerm[]>(selection??[]);
-  const [input,setInput]=useState('');
-  const [outcome,setOutcome]=useState<boolean|null>(null);
-  const [unsaved,setUnsaved]=useState(false);
-  const [corrected,setCorrected]=useState(false);
-  const [done,setDone]=useState(false);
-  const [retry,setRetry]=useState<string[]>([]);
-  const [recovered,setRecovered]=useState<string[]>([]);
-  const [hint,setHint]=useState(false);
   const today=madridDate();
+  const slot=onReview?'review':selection?'lexical':daily?'recap':'training';
+  const [last]=useState(()=>{
+    const saved=readSave<TrainingState>(slot);
+    if(!saved?.queue?.length||daily&&saved.date!==today)return;
+    if(selection&&JSON.stringify(saved.selection)!==JSON.stringify(selection.map(e=>e.code)))return;
+    return saved;
+  });
+  const [queue,setQueue]=useState<PracticeTerm[]>(last?.queue??selection??[]);
+  const [input,setInput]=useState(last?.input??'');
+  const [outcome,setOutcome]=useState<boolean|null>(last?.outcome??null);
+  const [unsaved,setUnsaved]=useState(false);
+  const [corrected,setCorrected]=useState(last?.corrected??false);
+  const [done,setDone]=useState(false);
+  const [retry,setRetry]=useState<string[]>(last?.retry??[]);
+  const [recovered,setRecovered]=useState<string[]>(last?.recovered??[]);
+  const [hint,setHint]=useState(last?.hint??false);
+  useEffect(()=>{
+    if(!done&&!queue.length)return;
+    savePoint(slot,done?null:{queue:queue.map(({code,lemma_eu,meaning_es,definition_eu})=>({code,lemma_eu,meaning_es,definition_eu})),
+      selection:selection?.map(e=>e.code),date:today,input,outcome,corrected,retry,recovered,hint} satisfies TrainingState);
+  },[slot,done,queue,selection,today,input,outcome,corrected,retry,recovered,hint]);
   const misses=session?.recap?.missed;
   const practice=useMemo(()=>selection?{entries:selection,pending:0,todayErrors:[]}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
   const write=(next:Plan)=>{setPlan(next);setUnsaved(!saveTraining(next));};

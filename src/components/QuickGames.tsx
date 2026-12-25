@@ -1,3 +1,4 @@
+import {readSave,savePoint,savesEnabled} from '../storage/resume';
 import {PictureStatus,usePictures} from './Pictures';
 import {pictureList} from '../data/pictures';
 import {club} from '../data/clubApi';
@@ -15,9 +16,9 @@ import {WordleControls} from './WordleControls';
 import type {CorpusSnapshot,HitzEzkutuaBoard,OsasunEntry,UILang} from '../types/osasun';
 import type {PracticeResult} from './Training';
 
-// Practice stays in memory for the current player only. Never persist private clues.
+// Shared in-tab state also works when account storage is unavailable.
 export type QuickSession={
-  soup?:{board:NonNullable<ReturnType<typeof miniSoup>>;hits:Record<string,string>;diagonals:boolean;terms:OsasunEntry[]};
+  soup?:{board:NonNullable<ReturnType<typeof miniSoup>>;hits:Record<string,string>;diagonals:boolean;terms:OsasunEntry[];hint?:boolean};
   word?:{board:HitzEzkutuaBoard;guess:string;guesses:string[];hint:boolean;used:boolean};
   rebus?:{card:Riddle;answer:string;hint:boolean;usedHint:boolean;seen:boolean};
 };
@@ -27,12 +28,30 @@ const upper=(w:string)=>w.trim().normalize('NFC').toUpperCase();
 const seed=()=>Math.random().toString(36).slice(2);
 export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord,session:shared}:Props){
   const [local]=useState<QuickSession>({});
-  const session=shared??local;
+  const [session]=useState(()=>{
+    const current=savesEnabled()?local:shared??local;
+    // Do not store the corpus or the word dictionary with each round.
+    if(kind==='soup'){
+      const saved=readSave<QuickSession['soup']>('soup');
+      if(saved?.board.words.every(w=>saved.terms.some(t=>upper(t.lemma_eu)===w)))current.soup=saved;
+    }
+    if(kind==='word'){
+      const saved=readSave<QuickSession['word']>('word');
+      if(saved?.board&&saved.board.word!==corpus.dailyWordle?.word_eu){
+        current.word={...saved,board:{...saved.board,allowedGuesses:wordleDictionary(corpus,5)}};
+      }
+    }
+    if(kind==='rebus'){
+      const saved=readSave<QuickSession['rebus']>('rebus');
+      if(saved?.card)current.rebus=saved;
+    }
+    return current;
+  });
   const eu=lang==='eu';
   const [diagonals,setDiagonals]=useState(session.soup?.diagonals??true);
   const [turn,setTurn]=useState(0);
   const terms=useMemo(()=>quickTerms(corpus,excluded,kind==='rebus',kind==='soup'),[corpus,excluded,kind]);
-  const next=()=>{delete session[kind];setTurn(n=>n+1);window.scrollTo({top:0});};
+  const next=()=>{savePoint(kind,null);delete session[kind];setTurn(n=>n+1);window.scrollTo({top:0});};
   const item=extras.find(x=>x.id===kind);
   const title=item?(eu?item.name_eu:item.name_es):(eu?'Hitz ezkutua':'Palabra oculta');
   const round={eu,next,onPractice,onWord,session};
@@ -58,12 +77,14 @@ function Soup({session,eu,next,onPractice,onWord,terms,previous,remember,diagona
   });
   const [roundTerms]=useState(session.soup?.terms??terms);
   const [hits,save]=useState<Record<string,string>>(session.soup?.hits??{});
-  const [hint,setHint]=useState(false);
+  const [hint,setHint]=useState(session.soup?.hint??false);
   useEffect(()=>{
     if(!board)return;
     if(board.words.every(w=>hits[w]))delete session.soup;
-    else session.soup={board,hits,diagonals,terms:roundTerms};
-  },[board,hits,diagonals,roundTerms,session]);
+    else session.soup={board,hits,hint,diagonals,terms:roundTerms};
+    savePoint('soup',session.soup?{board,hits,hint,diagonals,terms:roundTerms.filter(t=>board.words.includes(upper(t.lemma_eu)))
+      .map(({code,lemma_eu,meaning_es})=>({code,lemma_eu,meaning_es}))}:null);
+  },[board,hits,hint,diagonals,roundTerms,session]);
   useEffect(()=>{if(board)remember(board.words);},[board,remember]);
   if(!board)return <p role="status">{eu?'Ez dago hitz labur nahikorik.':'No hay suficientes palabras cortas.'}</p>;
   const {words}=board;
@@ -198,6 +219,7 @@ function Rebus({session,card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:
   useEffect(()=>{
     if(outcome)delete session.rebus;
     else session.rebus={card,answer,hint,seen,usedHint};
+    savePoint('rebus',session.rebus??null);
   },[session,card,answer,hint,seen,usedHint,outcome]);
   const [solution,reveal]=useState(card);
   const pictures=usePictures([card.image]);
@@ -268,6 +290,7 @@ function FreeWord({session,eu,next,onPractice,terms,corpus,previous,remember}:Ro
     if(!board)return;
     if(guesses.includes(board.word)||guesses.length===6)delete session.word;
     else session.word={board,guess,guesses,hint,used};
+    savePoint('word',session.word?{...session.word,board:{...board,allowedGuesses:[]}}:null);
   },[session,board,guess,guesses,hint,used]);
   const inputRef=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(board)remember([...previous.slice(-4),board.clue.sourceCode]);},[board,remember]);

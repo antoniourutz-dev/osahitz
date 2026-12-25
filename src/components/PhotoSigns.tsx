@@ -1,3 +1,4 @@
+import {readSave,savePoint} from '../storage/resume';
 import {pictureList,loadPicture} from '../data/pictures';
 import {useEffect,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,X} from 'lucide-react';
@@ -6,13 +7,18 @@ import {PuzzlePicture} from './PuzzlePicture';
 type Card={id:string;question:string};
 type Result={ok:boolean;valid:boolean;correct:string;why:string};
 export function PhotoSigns({back}:{back:()=>void}){
-  const [round,setRound]=useState<Card[]>([]);
-  const [turn,restart]=useState(0),[index,move]=useState(0);
-  const [answers,save]=useState<Result[]>([]);
+  const [saved]=useState(()=>readSave<{round:Card[];index:number;answers:Result[]}>('signs'));
+  const [round,setRound]=useState<Card[]>(saved?.round??[]);
+  const [turn,restart]=useState(0),[index,move]=useState(saved?.index??0);
+  const [answers,save]=useState<Result[]>(saved?.answers??[]);
   const [failed,fail]=useState(false),[busy,wait]=useState(false);
   const [loaded,ready]=useState(false);
   const card=round[index],result=answers[index],score=answers.filter(a=>a.ok).length;
   useEffect(()=>{
+    if(round.length)savePoint('signs',card?{round,index,answers}:null);
+  },[round,index,answers,card]);
+  useEffect(()=>{
+    if(turn===0&&saved?.round.length)return;
     const ctrl=new AbortController();
     pictureList(async signal=>{
       const res=await fetch('/api/akatsak',{signal});
@@ -30,6 +36,7 @@ export function PhotoSigns({back}:{back:()=>void}){
     if(next)void loadPicture('/api/akatsak?image='+next.id).catch(()=>{});
   },[round,index]);
   function reset(repeat=false){
+    savePoint('signs',null);
     setRound(repeat?round.filter((_,i)=>!answers[i].ok):[]);
     save([]);move(0);ready(false);fail(false);
     if(!repeat)restart(t=>t+1);

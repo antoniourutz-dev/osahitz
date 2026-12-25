@@ -1,7 +1,7 @@
 export const demo=import.meta.env?.VITE_OSAHITZ_DEMO==='true';
 export async function club<T>(action:string,payload:object={},signal?:AbortSignal):Promise<T>{
-  const response=await fetch('/api/club',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:action==='sync'&&JSON.stringify(payload).length<30000,
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({action,payload}),signal:signal??AbortSignal.timeout(30000)});
+  const response=await fetch('/api/club',{method:'POST',credentials:'same-origin',cache:'no-store',keepalive:(action==='sync'||action==='resume')&&JSON.stringify(payload).length<25000,
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({action,payload}),signal:signal??AbortSignal.timeout(action==='resume'?12000:30000)});
   if(!response.headers.get('content-type')?.includes('application/json'))throw Error('offline');
   const data=await response.json();
   if(data?.error)throw Error(data.error);

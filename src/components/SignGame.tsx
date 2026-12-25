@@ -1,6 +1,7 @@
+import {readSave,savePoint} from '../storage/resume';
 import {demo} from '../data/clubApi';
 import {PhotoSigns} from './PhotoSigns';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import {ArrowLeft,Check,DoorOpen,Hand,CalendarDays,Armchair,PhoneOff,FileText,Clock,ArrowRight,X,Hospital,Smartphone,CreditCard,Trash2,Footprints} from 'lucide-react';
 import {shuffleDeterministic,createSeededRng} from '../engines/prng';
 
@@ -23,13 +24,16 @@ export function signRound(seed:string){
   const variants=shuffleDeterministic([true,false,true,false,rng()<.5],rng);
   return shuffleDeterministic([...signs],rng).slice(0,5).map((item,i)=>({item,valid:variants[i],style:Math.floor(rng()*3)}));
 }
-const fresh=()=>signRound(String(Math.random()));
+const fresh=()=>String(Math.random());
 export function SignGame({back}:{back:()=>void}){
   return demo?<DemoSigns back={back}/>:<PhotoSigns back={back}/>;
 }
 function DemoSigns({back}:{back:()=>void}){
-  const [round,setRound]=useState(fresh);
-  const [index,move]=useState(0),[answers,save]=useState<boolean[]>([]);
+  const [saved]=useState(()=>readSave<{seed:string;index:number;answers:boolean[]}>('signs'));
+  const [seed,setRound]=useState(saved?.seed??fresh);
+  const round=signRound(seed);
+  const [index,move]=useState(saved?.index??0),[answers,save]=useState<boolean[]>(saved?.answers??[]);
+  useEffect(()=>savePoint('signs',index<round.length?{seed,index,answers}:null),[index,answers,seed,round.length]);
   const score=answers.filter(Boolean).length;
   const entry=round[index],answered=answers.length>index;
   function reset(){setRound(fresh());move(0);save([]);}

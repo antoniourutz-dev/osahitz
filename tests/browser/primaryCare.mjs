@@ -33,6 +33,7 @@ export async function primaryCare(browser,base,size,checkPage,label){
     await stories.locator('.smallhead [data-act=home]').click();
     await stories.locator('[data-act=duo]').click();
     await stories.locator('[data-act=private]').click();
+    await page.reload();
     await stories.locator('[data-act=handover]').click();
     assert.equal(await stories.getByText('Zuretzat bakarrik').count(),0);
     await checkPage(page,label+' Kontsulta partner');
@@ -115,6 +116,9 @@ export async function primaryCare(browser,base,size,checkPage,label){
     await card.getByRole('heading',{name:'Proba 1',exact:true}).waitFor();
     await checkPage(page,label+' filtered Kontsulta');
     await card.getByRole('button',{name:/Gabon/}).click();
+    await page.reload();
+    await card.getByRole('heading',{name:'Proba 1',exact:true}).waitFor();
+    assert.equal(await page.getByTestId('kontsulta-level').inputValue(),'B2');
     await card.getByRole('button',{name:/Egun on, zer moduz/}).click();
     await card.getByTestId('practice-speaking').click();
     await page.getByRole('dialog').locator('textarea').fill('Egun on');

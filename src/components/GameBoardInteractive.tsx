@@ -1,3 +1,5 @@
+import {readSave,savePoint} from '../storage/resume';
+import {boardSlot,type BoardSave} from '../storage/boardSave';
 import {VocabularyReview} from './VocabularyReview';
 import {ConversationPractice,TurnTranslation} from './ConversationPractice';
 import {healthCentre, areas, topics, topicOf, initialFilters, matchingCards, type Filters} from '../data/kontsultaFilters';
@@ -136,6 +138,7 @@ interface Props {
   streakDays?: number;
   challengerTargetSec?: number;
   marathonNextLabel?: string;
+  run?:BoardSave['run'];
   onMarathonNext?: () => void;
   onChallengeFriend?: (metrics: { elapsedSec: number; hintsUsed: number }) => void;
   challengeCopied?: boolean;
@@ -197,6 +200,7 @@ export function GameBoardInteractive(props: Props) {
 }
 function StandardGameBoard({
   game:bank,
+  run,
   lang,
   allowRevealSolutions = true,
   streakDays = 1,
@@ -211,9 +215,14 @@ function StandardGameBoard({
   discoveredWords = [],
   onToggleWordDifficult,
 }: Props) {
-  const [filters,setFilters]=useState(initialFilters);
-  const [filterAnswers,setFilterAnswers]=useState<Record<string,string>>({});
-  const [batch,setBatch]=useState({seed:'',avoid:[] as string[]});
+  const slot=boardSlot(bank.gameType,run);
+  const [resume]=useState(()=>{
+    const saved=slot?readSave<BoardSave>(slot):undefined;
+    return saved?.config?.seed===bank.seed?saved:undefined;
+  });
+  const [filters,setFilters]=useState(resume?.filters??initialFilters);
+  const [filterAnswers,setFilterAnswers]=useState<Record<string,string>>(resume?.filterAnswers??{});
+  const [batch,setBatch]=useState(resume?.batch??{seed:'',avoid:[] as string[]});
   const pool=bank.board.kind==='kontsulta'?bank.board.cards:undefined;
   const block=useMemo(()=>{
     if(!pool)return [];
@@ -247,7 +256,7 @@ function StandardGameBoard({
 
   const phone=usePhoneLayout();
   const keyboardOpen=useKeyboardOpen(phone);
-  const [activeTaskId,setActiveTaskId]=useState('');
+  const [activeTaskId,setActiveTaskId]=useState(resume?.task??'');
   const taskIds=board.kind==='hitzkodea'?[...board.rows.map(r=>r.code),'TARGET']:board.kind==='kontsulta'?board.cards.map(c=>c.id):board.kind==='osasun_espedientea'?board.tasks.map(t=>t.id):[];
   const consultationSummary=board.kind==='kontsulta'&&activeTaskId==='__summary__';
   const activeTask=taskIds.includes(activeTaskId)?activeTaskId:taskIds[0];
@@ -324,16 +333,19 @@ function StandardGameBoard({
   useLayoutEffect(() => {
     setHydratedKey(draftKey);
     solvedLockRef.current = false;
-    const savedDraft = loadGameDraft(draftKey);
+    const state=resume?.draft.gameId===draftKey&&!hydratedKey?resume:undefined;
+    const savedDraft = state?.draft??loadGameDraft(draftKey);
+    const between=Boolean(state?.run&&state.run.results.length>state.run.currentRoundIdx);
+    solvedLockRef.current=between;
 
     assistance.current = new Set(Array.isArray(savedDraft?.assistedCodes) ? savedDraft.assistedCodes : []);
     if (savedDraft?.hintsUsed && !assistance.current.size) markAssisted('*');
     setAnswers(savedDraft?.answers || (board.kind==='kontsulta'&&filters.state?
       Object.fromEntries(board.cards.filter(c=>filterAnswers[c.id]).map(c=>[c.id,filterAnswers[c.id]])):{}));
-    setGrade(null);
-    setShowSolutions(false);
+    setGrade(between&&savedDraft?gradeGame(game,savedDraft.answers):null);
+    setShowSolutions(state?.show??false);
     setHintsUsed(savedDraft?.hintsUsed || 0);
-    setNudgedKeys(new Set());
+    setNudgedKeys(new Set(state?.nudges));
     setDraftRestored(Boolean(savedDraft));
     setLastFeedback(
       savedDraft
@@ -352,8 +364,8 @@ function StandardGameBoard({
     setElapsedSec(savedDraft?.elapsedSec || 0);
     setBlitzMode(Boolean(savedDraft?.blitzMode));
     const verified = savedDraft?.verifiedKeys ? getCurrentVerifiedKeys(game,savedDraft.answers,new Set(savedDraft.verifiedKeys)) : new Set<string>();
-    setCombo(0);
-    setMaxCombo(0);
+    setCombo(state?.combo??0);
+    setMaxCombo(state?.best??0);
     setVerifiedCorrectKeys(verified);
     setShakeKey(null);
     setFloatingPts(null);
@@ -361,7 +373,7 @@ function StandardGameBoard({
     if (board.kind === 'gurutzegrama' && board.entries.length) {
       const entry=board.entries.find(e=>e.id===savedDraft?.activeClue)??board.entries.find(e=>!verified.has(e.id));
       setActiveCrosswordId((entry??board.entries[0]).id);
-      setActiveCrosswordPos(0);
+      setActiveCrosswordPos(state?.position??0);
     }
     if (board.kind === 'hitz_multzoak') {
       setConnSelection([]);
@@ -400,7 +412,7 @@ function StandardGameBoard({
     if (board.kind === 'osasun_roskoa') {
       const resumed=board.slots.findIndex(slot=>slot.letter===savedDraft?.activeClue&&!verified.has(slot.letter));
       setActiveRoscoIdx(resumed>=0?resumed:Math.max(0,board.slots.findIndex(slot=>!verified.has(slot.letter))));
-      setRoscoWrongLetters(new Set());
+      setRoscoWrongLetters(new Set(state?.wrong));
     }
 
   }, [game.id, game.seed, board, draftKey]);
@@ -409,16 +421,38 @@ function StandardGameBoard({
   const isVictory = grade?.scorePct === 100;
   const victoryPanel=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
-    if(isVictory&&phone)victoryPanel.current?.scrollIntoView?.({block:'start',behavior:'instant'});
+    if(isVictory&&phone&&victoryPanel.current){
+      victoryPanel.current.focus({preventScroll:true});
+      victoryPanel.current.scrollIntoView?.({block:'start',behavior:'instant'});
+    }
   },[isVictory,phone,consultationSummary]);
   const isConnGameOver =
     board.kind === 'hitz_multzoak' &&
     connMistakesLeft === 0 &&
     connSolvedGroupIds.length < board.groups.length;
 
-  useEffect(() => {
-    if (hydratedKey!==draftKey || isVictory) return;
-    try { saveGameDraft({
+  const currentSave=useRef<BoardSave|null>(null);
+  const lastSnapshot=useRef('');
+  // Keep the exact timer on edits and suspension without a network write every second.
+  useLayoutEffect(()=>{
+    const suspend=()=>{
+      if(slot&&currentSave.current)savePoint(slot,currentSave.current);
+    };
+    const visibility=()=>{if(document.hidden)suspend();};
+    window.addEventListener('pagehide',suspend,true);
+    document.addEventListener('visibilitychange',visibility,true);
+    return ()=>{
+      window.removeEventListener('pagehide',suspend,true);
+      document.removeEventListener('visibilitychange',visibility,true);
+      suspend();currentSave.current=null;
+    };
+  },[slot]);
+  useLayoutEffect(() => {
+    if (hydratedKey!==draftKey) return;
+    currentSave.current=null;
+    if(isVictory&&!run){if(slot)savePoint(slot,null);return;}
+    if(run?.completed)return;
+    try { const draft={
       gameId: draftKey,
       answers,
       solvedConnGroupIds: board.kind === 'hitz_multzoak' ? connSolvedGroupIds : undefined,
@@ -433,12 +467,27 @@ function StandardGameBoard({
       blitzMode,
       assistedCodes: [...assistance.current],
       updatedAt: Date.now(),
-    });
+    };
+      if(!isVictory)saveGameDraft(draft);
+      // The full consultation bank can contain thousands of entries. Rebuild it
+      // from its seed; only keep the current five questions' answers and filters.
+      if(slot){
+        const compact={...draft,updatedAt:0};
+        const snapshot={game:bank.gameType==='kontsulta'?undefined:bank,config:bank.configSnapshot,
+          draft:compact,filters,filterAnswers,batch,task:activeTaskId,position:activeCrosswordPos,
+          wrong:[...roscoWrongLetters],nudges:[...nudgedKeys],combo,best:maxCombo,show:showSolutions,run} satisfies BoardSave;
+        currentSave.current=snapshot;
+        const key=JSON.stringify({...snapshot,game:undefined,draft:{...compact,elapsedSec:Math.floor(elapsedSec/30)}});
+        if(key!==lastSnapshot.current){
+          lastSnapshot.current=key;
+          savePoint(slot,snapshot);
+        }
+      }
       setStorageError(null);
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.');
     }
-  }, [answers, grade, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board, isVictory, verifiedCorrectKeys, blitzMode, hydratedKey, activeRoscoIdx, activeCrosswordId]);
+  }, [answers, grade, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board, isVictory, verifiedCorrectKeys, blitzMode, hydratedKey, activeRoscoIdx, activeCrosswordId,activeCrosswordPos,slot,bank,filters,batch,filterAnswers,activeTaskId,roscoWrongLetters,nudgedKeys,combo,maxCombo,showSolutions,run]);
 
   useEffect(() => {
     if (board.kind === 'hitzeraikuntza') setPhraseBankSelections(previous => restorePhraseSelections(board, answers, previous));
@@ -951,8 +1000,8 @@ function StandardGameBoard({
       {/* ==================== VICTORY CELEBRATION CARD ==================== */}
       {grade && grade.scorePct === 100 && (board.kind!=='kontsulta'||consultationSummary) && (
         <div
-          role="status" ref={victoryPanel} data-testid="game-complete"
-          className="relative overflow-hidden rounded-2xl border-2 border-[#1B2A32] bg-[#E6F6F0] p-5 sm:p-6 animate-pop-in"
+          role="status" tabIndex={-1} ref={victoryPanel} data-testid="game-complete"
+          className="relative overflow-hidden rounded-2xl border-2 border-[#1B2A32] bg-[#E6F6F0] p-5 sm:p-6"
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-20 overflow-hidden" aria-hidden="true">
             {Array.from({ length: 18 }, (_, i) => (

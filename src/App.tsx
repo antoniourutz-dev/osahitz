@@ -1,3 +1,6 @@
+import {ContinueGames} from './components/ContinueGames';
+import {readSave,savePoint,savesEnabled,type Slot} from './storage/resume';
+import {boardSlot,type BoardSave} from './storage/boardSave';
 import {isWorkshop,CrosswordAccess,StudioAccess,useClubProfile} from './components/StudioAccess';
 import { reviewSelection } from './data/training';
 import type { DailyEvidence } from './data/egunero';
@@ -218,6 +221,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [srsStore, setSrsStore] = useState<SrsStore>(() => loadSrsStore());
   const srsSummary = useMemo(() => evaluateSpacedReview(srsStore, discoveredWords), [srsStore, discoveredWords]);
   const reviewDialog=useRef<HTMLDialogElement>(null);
+  const [dictionaryReview,setDictionaryReview]=useState(false);
   const [reviewBatch,setReviewBatch]=useState<CorpusSnapshot['entries']>([]);
   const dueEntries = useMemo(()=>section==='home'||section==='progress'
     ?reviewSelection(corpus,srsSummary.dueWords.map(w=>w.code),globalExcludedCodes):[],
@@ -236,6 +240,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
   // Validate and hydrate stored in-progress play game ONLY if one exists in localStorage.
   useEffect(() => {
+    if(savesEnabled()){lastPlayHydratedRef.current=true;return;}
     if (!hasStoredLastPlayGame()) return;
     let cancelled = false;
     void loadGameDraftsLib().then(({ loadLastActivePlayGame }) => {
@@ -692,16 +697,35 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setActivePlayGame(fresh);
   };
 
+  const resumeBoard=async (slot:Slot|undefined)=>{
+    if(!slot)return false;
+    const saved=readSave<BoardSave>(slot);
+    if(!saved?.config||!saved.draft)return false;
+    const {generateGame,validateGame}=await loadEnginesRegistry();
+    const game=saved.game??generateGame(corpus,saved.config);
+    const run=saved.run;
+    if(!isAvailableGame(game.gameType)||boardSlot(game.gameType,run)!==slot||
+      (run&&(run.completed||run.rounds[run.currentRoundIdx]?.seed!==game.seed))||
+      !validateGame(game).valid)return false;
+    setApplicationError(null);
+    setMarathonRun(run??null);setIncomingChallenge(null);setFocusMode(false);
+    setActivePlayGame(game);
+    if(section!=='play')syncBrowserUrlForRoute({section:'play',gameType:game.gameType,marathon:!!run},'push');
+    setSection('play');
+    return true;
+  };
+
   const startExpressMarathon = async () => {
     if(corpusLoading)return;
     setFocusMode(false);
     try {
+      if(await resumeBoard('marathon'))return;
       const { createExpressMarathon } = await loadMarathonLib();
       const run = createExpressMarathon();
       setIncomingChallenge(null);
       await launchMarathonRound(run, 0);
       setMarathonRun(run);
-      if(section!=='play')syncBrowserUrlForRoute({section:'play',gameType:run.rounds[0].gameType},'push');
+      if(section!=='play')syncBrowserUrlForRoute({section:'play',gameType:run.rounds[0].gameType,marathon:true},'push');
       setSection('play');
     } catch (error) {
       setMarathonRun(null);
@@ -738,6 +762,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         medalAwarded,
       };
       setMarathonRun(finished);
+      savePoint('marathon',null);
       const updatedProgress = recordCompletedMarathon(progress, medalAwarded.bonusPoints);
       const newlyUnlocked = findNewlyUnlockedAchievements(progress, updatedProgress);
       try { savePlayerProgress(updatedProgress); }
@@ -878,6 +903,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     if(type==='kontsulta'&&!corpus.consultations?.length){setApplicationError(lang==='eu'?'Ez dago argitaratutako egoerarik.':'No hay situaciones comunicativas publicadas.');return;}
     const meta = getGameMeta(type);
     try {
+      if(!relatedEntryCode&&!count&&await resumeBoard(boardSlot(type)))return;
       const { generatePracticeGame } = await loadEnginesRegistry();
       const fresh = generatePracticeGame(corpus, {
         gameType: type,
@@ -970,8 +996,18 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
   };
 
+  const resumeReview=(dictionary=false)=>{
+    const codes=readSave<{selection?:string[]}>(dictionary?'lexical':'review')?.selection;
+    if(!codes?.length)return false;
+    const entries=codes.flatMap(code=>corpus.entries.filter(entry=>entry.code===code));
+    if(entries.length!==codes.length)return false;
+    setDictionaryReview(dictionary);setReviewBatch(entries);
+    reviewDialog.current?.showModal();return true;
+  };
   const startSpacedReview = () => {
     if(corpusLoading)return;
+    if(resumeReview())return;
+    setDictionaryReview(false);
     const entries=dueEntries.length?dueEntries:reviewSelection(corpus,discoveredWords.map(w=>w.code),globalExcludedCodes);
     if(!entries.length){
       setApplicationError(lang==='eu'?'Ez dago errepasatzeko hitzik.':'No hay palabras disponibles para repasar.');
@@ -1004,7 +1040,9 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     if (pendingRouteGameRef.current==='kontsulta' && corpusRefreshing) return;
     const targetGame = pendingRouteGameRef.current;
     pendingRouteGameRef.current = null;
-    if (targetGame === 'hitz_ezkutua') {
+    if(parseAppRouteFromSearch(window.location.search)?.marathon&&readSave('marathon')){
+      void startExpressMarathon();
+    }else if (targetGame === 'hitz_ezkutua') {
       void startFreeWord();
     } else {
       startPlayFor(targetGame,undefined,undefined,undefined,targetGame==='kontsulta' && !!corpus.consultations?.length);
@@ -1019,6 +1057,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {
         section,
         gameType: section === 'play' ? activePlayGame?.gameType : undefined,
+        marathon:!!marathonRun&&!marathonRun.completed,
         visualMode: section === 'visual' ? visualStart : undefined,
         query:
           section === 'dictionary'
@@ -1029,14 +1068,14 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       },
       'replace'
     );
-  }, [section, activePlayGame?.gameType, visualStart, dictionaryQuery, visualQuery, incomingChallenge]);
+  }, [section, activePlayGame?.gameType,marathonRun?.id,marathonRun?.completed, visualStart, dictionaryQuery, visualQuery, incomingChallenge]);
 
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseAppRouteFromSearch(window.location.search);
       setFocusMode(false);
       pendingRouteGameRef.current=null;
-      if(parsed?.section==='play'&&parsed.gameType&&parsed.gameType!==activePlayGame?.gameType){
+      if(parsed?.section==='play'&&parsed.gameType&&(parsed.gameType!==activePlayGame?.gameType||!!parsed.marathon!==!!marathonRun)){
         pendingRouteGameRef.current=parsed.gameType;
         refreshRoute(n=>n+1);
       }
@@ -1051,7 +1090,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activePlayGame?.gameType]);
+  }, [activePlayGame?.gameType,marathonRun]);
 
   const isStudioSection = isWorkshop(section);
 
@@ -1103,6 +1142,19 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     setIncomingChallenge(null);
     setActivePlayGame(resumableGame);
     navigateSection('play');
+  };
+  const continueGame=(slot:Slot)=>{
+    if(slot==='marathon')void startExpressMarathon();
+    else if(slot==='stories')navigateSection('kontsulta');
+    else if(slot==='review'||slot==='lexical'){
+      if(!resumeReview(slot==='lexical'))setApplicationError('Ezin izan dira hitz guztiak kargatu. Saiatu berriro.');
+    }
+    else if(slot==='recap')navigateSection('daily');
+    else if(slot==='training')navigateSection('progress');
+    else if(slot==='atlas'||slot==='identify'||slot==='crossword'||slot==='pairs')openVisual(section,slot);
+    else if(slot==='gurutzegrama'||slot==='osasun_roskoa'||slot==='hitz_loturak'||slot==='kontsulta'){
+      void startPlayFor(slot,undefined,undefined,undefined,true);
+    }else navigateSection(slot);
   };
   const navIcons = {home:House,catalog:Grid3X3,dictionary:BookOpen,generator:Printer,league:Trophy} as const;
   const isFocusActive = focusMode && (section === 'play'||section === 'daily');
@@ -1224,7 +1276,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <button type="button" onClick={()=>reviewDialog.current?.close()} aria-label={lang==='eu'?'Itxi':'Cerrar'}><X size={20}/></button>
         </header>
         {reviewBatch.length>0&&<Suspense fallback={<p role="status">{lang==='eu'?'Kargatzen…':'Cargando…'}</p>}>
-          <Training lang={lang} corpus={corpus} selection={reviewBatch} session={null} onReview={recordRecall}/>
+          <Training lang={lang} corpus={corpus} selection={reviewBatch} session={null} onReview={dictionaryReview?undefined:recordRecall} onPracticeResult={recordRecall}/>
         </Suspense>}
       </dialog>
       {/* Main Content Canvas */}
@@ -1234,6 +1286,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
       >
+        {player&&<ContinueGames busy={corpusLoading} open={section==='catalog'||section==='home'?continueGame:undefined}/>}
         {connectionWarning && !corpusLoading && (
           <div className="mb-4">
             <StatusBanner
@@ -1302,7 +1355,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <p role="status">{lang==='eu'?'Kargatzen…':'Preparando palabras…'}</p>)}
         {section === 'home' && <HomeView excludedCodes={globalExcludedCodes} lang={lang} corpus={corpus} progress={progress}
           discoveredCount={discoveredWords.length} consolidatedCount={srsSummary.stageCounts.consolidated} dueReviewCount={dueEntries.length}
-          tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} resumableGame={resumableGame}
+          tomorrowReviewCount={tomorrowReviewCount} weeklyGoalDays={weeklyGoal.targetDays} loading={corpusLoading} syncing={corpusLoading || corpusRefreshing} resumableGame={savesEnabled()?null:resumableGame}
           onSearch={query=>{navigateSection('dictionary');setLocalSearch(query);}} onNavigate={navigateSection} onAtlas={()=>openVisual('home','atlas')} onOpenVisual={()=>openVisual('home','dictionary')}
           onStartPlay={type=>startPlayFor(type)} onStartDailyChallenge={startFreeWord} onResume={resumeGame} onStartSpacedReview={startSpacedReview}/>}
         {section === 'daily' && <EguneroView onLeague={()=>navigateSection('league')} onSoup={()=>navigateSection('soup')} focusMode={isFocusActive} onToggleFocus={()=>setFocusMode(v=>!v)} excluded={globalExcludedCodes} lang={lang} corpus={corpus} loading={corpusLoading || corpusRefreshing}
@@ -1486,7 +1539,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             onDismissChallenge={() => setIncomingChallenge(null)}
             onStartMarathon={startExpressMarathon}
             onAdvanceMarathon={advanceExpressMarathon}
-            onExitMarathon={() => setMarathonRun(null)}
+            onExitMarathon={() => {
+              if(marathonRun&&!marathonRun.completed)navigateSection('catalog');
+              setMarathonRun(null);
+            }}
             onToggleFocusMode={() => setFocusMode((v) => !v)}
             onSelectPlayGame={(game) => {
               setActivePlayGame(game);

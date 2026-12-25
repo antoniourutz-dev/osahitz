@@ -1,16 +1,19 @@
+import {readSave,savePoint} from '../storage/resume';
 import {PictureStatus,usePictures} from './Pictures';
 import {pictureList} from '../data/pictures';
 import {useEffect,useState} from 'react';
 
 type Round={images:string[];words:string[]};
 export function MusaiPairs(){
-  const [round,setRound]=useState<Round>();
+  const [saved]=useState(()=>readSave<{round:Round;selected:string;matched:Record<string,string>;errors:number;status:string}>('pairs'));
+  const [round,setRound]=useState<Round|undefined>(saved?.round);
   const [turn,again]=useState(0);
-  const [selected,select]=useState('');
-  const [matched,setMatched]=useState<Record<string,string>>({});
+  const [selected,select]=useState(saved?.selected??'');
+  const [matched,setMatched]=useState<Record<string,string>>(saved?.matched??{});
   const [busy,wait]=useState(false),[error,fail]=useState(false);
-  const [status,tell]=useState(''),[errors,setErrors]=useState(0);
+  const [status,tell]=useState(saved?.status??''),[errors,setErrors]=useState(saved?.errors??0);
   useEffect(()=>{
+    if(turn===0&&saved?.round)return;
     const controller=new AbortController();
     pictureList(async signal=>{
       const r=await fetch('/api/musai?mode=pairs',{signal});
@@ -26,6 +29,7 @@ export function MusaiPairs(){
     return ()=>controller.abort();
   },[turn]);
   function next(){
+    savePoint('pairs',null);
     window.scrollTo(0,0);
     select('');setMatched({});setRound(undefined);tell('');fail(false);setErrors(0);again(n=>n+1);
   }
@@ -45,6 +49,9 @@ export function MusaiPairs(){
   }
   const pictures=usePictures(round?.images??[]);
   const done=round&&Object.keys(matched).length===round.images.length;
+  useEffect(()=>{
+    if(round)savePoint('pairs',done?null:{round,selected,matched,status,errors});
+  },[round,selected,matched,status,errors,done]);
   return <section className="q-panel space-y-3" data-testid="visual-pairs">
     <h2 className="font-bold text-lg">Irudi-bikoteak · Musai</h2>
     {error?<><p role="alert">Ezin izan dira irudiak kargatu.</p><button className="q-link" onClick={next}>Saiatu berriro</button></>:!round?<p role="status">Irudiak kargatzen…</p>:!pictures.ready?<PictureStatus pictures={pictures} alternate={next}/>:<>

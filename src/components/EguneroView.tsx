@@ -1,3 +1,5 @@
+import {restoreDaily,type DailyDraft} from '../storage/dailyResume';
+import {readSave,savePoint} from '../storage/resume';
 import {retainPictures} from '../data/pictures';
 import {PictureStatus,usePictures} from './Pictures';
 import {club,demo} from '../data/clubApi';
@@ -26,18 +28,7 @@ import {
 
 type VerifiedGame=EguneroChallenge & {preload?:string[];revision:number;progress:EguneroSession};
 function restore(game:VerifiedGame,local:EguneroSession|null){
-  const progress=game.progress;
-  const stage=progress.scores.length;
-  const saved=local?.challengeId===game.id?local:null;
-  const compatible=saved?.scores.length===stage;
-  return {...newEguneroSession(game.date,game.id),...progress,
-    reviewing:false,
-    ...(compatible&&stage===0&&saved.guesses.length===progress.guesses.length?{draft:saved.draft}:{}),
-    ...(compatible&&stage===1?{crossword:saved.crossword}:{}),
-    ...(compatible&&stage===2&&saved.rebus.length===progress.rebus.length?{rebusDraft:saved.rebusDraft}:{}),
-    ...(compatible&&stage===3?{pairs:saved.pairs}:{}),
-    ...(compatible&&stage===4?{soup:saved.soup}:{}),
-  };
+  return restoreDaily(game,local,readSave<DailyDraft>('daily'));
 }
 function corrections(c:EguneroChallenge,s:EguneroSession){
   const list:{round:number;attempt:string;answer:string;clue:string}[]=[];
@@ -111,12 +102,18 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   const [checking,setChecking]=useState(false);
   const [notice,setNotice]=useState('');
   const inputRef=useRef<HTMLInputElement>(null);
+  const [selectedImage,setSelectedImage]=useState<string|null>(null);
   const [clueId,setClueId]=useState<string>();
   const [nativeKeyboard,setNativeKeyboard]=useState(false);
+  useEffect(()=>{
+    if(!session||!challenge||challenge.id!==session.challengeId||session.reviewing)return;
+    const {date,challengeId:id,draft,crossword,rebusDraft,pairs,soup,scores,guesses,rebus}=session;
+    savePoint('daily',isFinished(session)?null:{date,id,stage:scores.length,attempts:guesses.length+rebus.length,draft,crossword,rebusDraft,pairs,soup,
+      clueId:scores.length===1?clueId:undefined,selectedImage:scores.length===3?selectedImage:undefined});
+  },[session,challenge,clueId,selectedImage]);
   const guess=session?.draft??'';
   // Several taps can be queued before React paints. Only chain edits from this render.
   const typing=useRef<{base:EguneroSession;latest:EguneroSession}|null>(null);
-  const [selectedImage,setSelectedImage]=useState<string|null>(null);
   const [outcome,setOutcome]=useState<{index:number;points:number;skipped:boolean;solution?:string}>();
 
   const [reviewOpen,setReviewOpen]=useState(false);
@@ -138,6 +135,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     // is down. Active rounds always use the current published corpus.
     const saved=loadEguneroSession(date);
     if(isFinished(saved)&&!saved.reviewing){
+      savePoint('daily',null);
       setSession(saved);
       // The last checkpoint survives even when the previous device closed
       // before its optional review was synced. Rebuild that review on demand.
@@ -178,6 +176,11 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         }
         let current=online?restore(next as VerifiedGame,previous):compatible?{...previous,reviewing:false}:
           {...newEguneroSession(date,next.id),startedAt:Date.now()};
+        const position=readSave<DailyDraft>('daily');
+        if(position?.id===next.id&&position.stage===current.scores.length){
+          if(position.stage===1&&next.crossword.entries.some(e=>e.card.id===position.clueId))setClueId(position.clueId);
+          if(position.stage===3&&next.pairs.images.some(c=>c.id===position.selectedImage))setSelectedImage(position.selectedImage!);
+        }
         if(isFinished(current)&&!current.recap)current=withRecap(next,current);
         if(current.pauseMs){
           const index=current.scores.length-1;

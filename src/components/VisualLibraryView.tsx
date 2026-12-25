@@ -1,3 +1,4 @@
+import {readSave,savePoint} from '../storage/resume';
 import {PictureStatus,usePictures} from './Pictures';
 import {Thumbnail} from './Pictures';
 import {pictureList} from '../data/pictures';
@@ -22,6 +23,15 @@ import { AnatomyAtlasView } from './AnatomyAtlasView';
 
 type Mode='dictionary'|'identify'|'pairs'|'crossword'|'sheets'|'atlas';
 type IdentifyMethod='write'|'choose';
+type VisualSettings={group:VisualGroup|'all';source:VisualSource;method:IdentifyMethod;size:number;seed:string;gallery:VisualCard[]};
+type IdentifyState={index:number;input:string;feedback:'right'|'wrong'|'skip'|null;score:number;hint:boolean;usedHint:boolean;attempts:number;mistakes:string[];mistakeCodes:string[];unavailable:number;reviewCodes:string[]|null;round:VisualCard[]};
+type PairState={selected:string|null;matched:string[];mistakes:number;feedback:'right'|'wrong'|null};
+type GridState={answers:Record<string,string>;checked:boolean;board:VisualCrossword;activeClue:string};
+function visualSave<T>(mode:Mode,seed?:string){
+ if(mode!=='identify'&&mode!=='crossword'&&!(mode==='pairs'&&demo))return;
+ const value=readSave<VisualSettings&T>(mode);
+ if(value?.seed&&(!seed||seed===value.seed))return value;
+}
 type ImageStatus='loading'|'ready';
 const MODES:{id:Mode;eu:string;es:string;icon:typeof BookOpen}[]=[
  {id:'dictionary',eu:'Iruditegia',es:'Diccionario visual',icon:BookOpen},
@@ -45,7 +55,8 @@ function Empty({eu,onReset}:{eu:boolean;onReset:()=>void}){
 }
 export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQuery='',onModeChange,onOpenDictionaryTerm,onBack}:{lang:UILang;corpus:CorpusSnapshot;initialMode?:Mode;initialQuery?:string;onModeChange?:(mode:Mode)=>void;onOpenDictionaryTerm?:(code:string)=>void;onBack:()=>void}){
  const canEdit=useStudio();
- const eu=lang==='eu',[selectedMode,setMode]=useState<Mode>(initialMode),[group,setGroup]=useState<VisualGroup|'all'>('all');
+ const [restored]=useState(()=>visualSave(initialMode));
+ const eu=lang==='eu',[selectedMode,setMode]=useState<Mode>(initialMode),[group,setGroup]=useState<VisualGroup|'all'>(restored?.group??'all');
  const mode=selectedMode==='sheets'&&!canEdit?'dictionary':selectedMode;
  const modes=MODES.filter(m=>canEdit||m.id!=='sheets');
  const phoneLayout=usePhoneLayout();
@@ -53,11 +64,12 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const playing=['identify','pairs','crossword'].includes(mode);
  const compact=phoneLayout&&playing;
  const [expandedFilters,setExpandedFilters]=useState(false);
- const [source,setSource]=useState<VisualSource>(initialMode==='crossword'?'servier':'mixed');
- const [identifyMethod,setIdentifyMethod]=useState<IdentifyMethod>('write');
- const [seed,setSeed]=useState(newVisualSeed);
- const [crosswordSize,setCrosswordSize]=useState(4);
- const [galleryPractice,setGalleryPractice]=useState<VisualCard[]>([]);
+ const [source,setSource]=useState<VisualSource>(restored?.source??(initialMode==='crossword'?'servier':'mixed'));
+ const [identifyMethod,setIdentifyMethod]=useState<IdentifyMethod>(restored?.method??'write');
+ const [seed,setSeed]=useState(()=>restored?.seed??newVisualSeed());
+ const [crosswordSize,setCrosswordSize]=useState(restored?.size??4);
+ const [galleryPractice,setGalleryPractice]=useState<VisualCard[]>(restored?.gallery??[]);
+ const settings:VisualSettings={seed,group,source,method:identifyMethod,size:crosswordSize,gallery:galleryPractice};
  const allCards=useMemo(()=>visualCards(corpus,'all'),[corpus]);
  // The offline sample vocabulary has its own entry codes. Only link to a real match.
  const dictionaryLinks=useMemo(()=>{
@@ -106,7 +118,12 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
  const allPool=useMemo(()=>searchVisualCards(cards,'',group),[cards,group]);
  const pool=useMemo(()=>mode==='dictionary'?allPool:practiceVisualCards(allPool),[mode,allPool]);
  const reset=()=>{setGroup('all');setSeed(newVisualSeed());};
- const chooseMode=(value:Mode)=>{if(value===mode||(value==='sheets'&&!canEdit))return;setExpandedFilters(false);
+ const chooseMode=(value:Mode,fresh=false)=>{if(value===mode||(value==='sheets'&&!canEdit))return;setExpandedFilters(false);
+   const saved=!fresh&&visualSave(value);
+   if(saved){
+     setSource(saved.source);setGroup(saved.group);setSeed(saved.seed);setGalleryPractice(saved.gallery);
+     setIdentifyMethod(saved.method);setCrosswordSize(saved.size);setMode(value);onModeChange?.(value);return;
+   }
    if(source==='musai')setSource('mixed');
    if(value==='crossword'){setSource('servier');setGroup('all');}
    else if(mode==='crossword'&&!galleryPractice.length){setSource('mixed');setGroup('all');}
@@ -148,12 +165,20 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    {mode==='dictionary'&&musaiFailed&&<button className={secondary} onClick={()=>reload(retry+1)}>Musai · Saiatu berriro</button>}
    {mode==='dictionary'&&source!=='healthicons'&&source!=='musai'&&failed&&<button className={secondary} onClick={()=>reload(retry+1)}>{eu?'Saiatu berriro':'Reintentar carga'}</button>}
    {mode==='atlas'&&<AnatomyAtlasView lang={lang} corpus={corpus}/>}
-   {mode==='dictionary'&&<Dictionary links={dictionaryLinks} key={source+':'+group+':'+initialQuery} cards={pool} start={(selected,next)=>{setGalleryPractice(selected);setSource("servier");setGroup("all");chooseMode(next);}} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
+   {mode==='dictionary'&&<Dictionary links={dictionaryLinks} key={source+':'+group+':'+initialQuery} cards={pool} start={(selected,next)=>{
+     // Use the corresponding bundled art during practice. Gallery URLs expire after two hours.
+     const permanent=new Map(allCards.map(c=>[c.id,c]));
+     setGalleryPractice(selected.flatMap(c=>{
+       const card=permanent.get(practicePaths[c.id.slice(remotePrefix.length)]);
+       return card?[card]:[];
+     }));
+     setSource("servier");setGroup("all");chooseMode(next,true);
+   }} variants={allCards} eu={eu} initialQuery={initialQuery} onOpenDictionaryTerm={onOpenDictionaryTerm} onReset={reset}/>}
    {mode==='identify'&&<div role="group" aria-label={eu?'Praktika modua':'Modo de práctica'} className="no-print flex flex-wrap gap-2 justify-center">
      {(['write','choose'] as const).map(method=><button type="button" key={method} data-testid={'visual-identify-'+method} aria-pressed={identifyMethod===method} onClick={()=>{if(identifyMethod!==method){setIdentifyMethod(method);setSeed(newVisualSeed());}}} className={identifyMethod===method?primary:secondary}>{method==='write'?(eu?'Hitza idatzi':'Escribir palabra'):(eu?'Hitza hautatu':'Elegir palabra')}</button>)}
    </div>}
-   {mode==='identify'&&(pool.length?<Identify key={gameKey+':'+identifyMethod} method={identifyMethod} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
-   {livePairs?<MusaiPairs/>:mode==='pairs'&&(pool.length>=2?<Pairs key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
+   {mode==='identify'&&(pool.length?<Identify settings={settings} key={gameKey+':'+identifyMethod} method={identifyMethod} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
+   {livePairs?<MusaiPairs/>:mode==='pairs'&&(pool.length>=2?<Pairs settings={settings} key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    {mode==='crossword'&&<>
      <div role="group" aria-label={eu?'Hitz kopurua':'Número de palabras'} className="no-print flex gap-2 flex-wrap items-center">
        {[4,5].map(n=><button type="button" key={n} aria-pressed={crosswordSize===n} className={crosswordSize===n?primary:secondary}
@@ -161,7 +186,7 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
          {n} {eu?'hitz':'palabras'}</button>)}
        {crosswordSize===4&&<span className="text-sm font-bold">{eu?'2 horizontalean · 2 bertikalean':'2 horizontales · 2 verticales'}</span>}
      </div>
-     <Crossword key={gameKey+':'+crosswordSize} size={crosswordSize} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>
+     <Crossword settings={settings} key={gameKey+':'+crosswordSize} size={crosswordSize} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())} reset={reset}/>
    </>}
    {canEdit&&mode==='sheets'&&(pool.length?<Sheets key={gameKey} cards={pool} seed={seed} eu={eu} restart={()=>setSeed(newVisualSeed())}/>:<Empty eu={eu} onReset={reset}/>)}
    <p className="no-print text-xs leading-relaxed text-[#51646F]">{eu?'Irudiak:':'Imágenes:'} Musai ·  <a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons</a> · CC0 1.0. {allCards.some(isServier)&&<><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. </>}{allCards.some(isServierDrive)&&(eu?'SMART PowerPointetik bereizitako, rasterizatutako eta tamainaz egokitutako irudiak ere badira. ':'Incluye figuras aisladas, rasterizadas y redimensionadas de los PowerPoint SMART. ')}{allCards.some(isAnnotatedVisual)&&(eu?'OsaHitzek geziak eta inguruak gehitu ditu hautatutako irudi anatomikoetan. ':'OsaHitz ha añadido flechas y contornos a determinadas figuras anatómicas. ')}{eu?'Hitzak: OsaHitz. Hiztegia ikasteko irudiak dira, ez diagnostikoak egiteko edo prozedura klinikoak jarraitzeko.':'Vocabulario: OsaHitz. Ilustraciones para aprender vocabulario, no para realizar diagnósticos ni seguir procedimientos clínicos.'}</p>
@@ -200,12 +225,23 @@ function Dictionary({cards,start,variants,eu,initialQuery='',onOpenDictionaryTer
   {pages>1&&<div className="flex justify-center gap-3 items-center"><button aria-label={eu?'Aurrekoa':'Anterior'} className={secondary} disabled={current===0} onClick={()=>{setPage(current-1);setDetail(null);}}><ChevronLeft className="w-4 h-4"/></button><span className="text-sm tabular-nums">{current+1} / {pages}</span><button aria-label={eu?'Hurrengoa':'Siguiente'} className={secondary} disabled={current+1===pages} onClick={()=>{setPage(current+1);setDetail(null);}}><ChevronRight className="w-4 h-4"/></button></div>}
  </section>;
 }
-function Identify({cards,seed,eu,restart,method}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;method:IdentifyMethod}){
- const [reviewCodes,setReviewCodes]=useState<string[]|null>(null);
- const round=useMemo(()=>reviewCodes?sampleVisual(cards.filter(c=>reviewCodes.includes(c.code)),reviewCodes.length,seed+':review'):sampleVisual(cards,8,seed),[cards,seed,reviewCodes]);
- const [index,setIndex]=useState(0),[input,setInput]=useState(''),[feedback,setFeedback]=useState<'right'|'wrong'|'skip'|null>(null),[score,setScore]=useState(0),[hint,setHint]=useState(false),[usedHint,setUsedHint]=useState(false),[attempts,setAttempts]=useState(0),[mistakes,setMistakes]=useState<string[]>([]),[mistakeCodes,setMistakeCodes]=useState<string[]>([]);
- const [imageStatus,setImageStatus]=useState<ImageStatus>('loading'),[unavailable,setUnavailable]=useState(0);
+function Identify({settings,cards,seed,eu,restart,method}:{settings:VisualSettings;cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;method:IdentifyMethod}){
+ const [last]=useState(()=>visualSave<IdentifyState>('identify',seed));
+ const [reviewCodes,setReviewCodes]=useState<string[]|null>(last?.reviewCodes??null);
+ const round=useMemo(()=>{
+   if(last&&reviewCodes===last.reviewCodes)return last.round;
+   return reviewCodes?sampleVisual(cards.filter(c=>reviewCodes.includes(c.code)),reviewCodes.length,seed+':review'):sampleVisual(cards,8,seed);
+ },[last,cards,seed,reviewCodes]);
+ const [index,setIndex]=useState(last?.index??0),[input,setInput]=useState(last?.input??'');
+ const [feedback,setFeedback]=useState<IdentifyState['feedback']>(last?.feedback??null),[score,setScore]=useState(last?.score??0);
+ const [hint,setHint]=useState(last?.hint??false),[usedHint,setUsedHint]=useState(last?.usedHint??false);
+ const [attempts,setAttempts]=useState(last?.attempts??0),[mistakes,setMistakes]=useState<string[]>(last?.mistakes??[]);
+ const [mistakeCodes,setMistakeCodes]=useState<string[]>(last?.mistakeCodes??[]);
+ const [imageStatus,setImageStatus]=useState<ImageStatus>('loading'),[unavailable,setUnavailable]=useState(last?.unavailable??0);
  const card=round[index],done=index>=round.length;
+ useEffect(()=>{
+   savePoint('identify',done?null:{...settings,round,reviewCodes,index,input,feedback,score,hint,usedHint,attempts,mistakes,mistakeCodes,unavailable});
+ },[settings,round,reviewCodes,index,input,feedback,score,hint,usedHint,attempts,mistakes,mistakeCodes,unavailable,done]);
  const choices=useMemo(()=>card?visualChoices(cards,card,seed+':choices:'+index):[],[cards,card,seed,index]);
  const pictures=usePictures(card?[card.src]:[]);
  if(card&&!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={()=>{setUnavailable(n=>n+1);next();}}/>;
@@ -228,9 +264,13 @@ function Identify({cards,seed,eu,restart,method}:{cards:VisualCard[];seed:string
  }}>{eu?'Saiatu berriro':'Reintentar'}</button><button className={secondary} onClick={()=>setFeedback('skip')}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div></>:<><p className="text-lg font-extrabold">{card.eu}</p><p className="text-sm text-[#51646F]">{card.es}</p>{card.accepted.length>1&&<p className="text-xs text-[#51646F]">{eu?'Beste formak:':'Otras formas:'} {card.accepted.filter(a=>a!==card.eu).join(' · ')}</p>}<button className={primary+' mt-2'} onClick={next}>{eu?'Hurrengoa':'Siguiente'}<ArrowRight className="w-4 h-4"/></button></>}</div>}
  </>}</section>;
 }
-function Pairs({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void}){
- const round=useMemo(()=>visualPairs(cards,seed),[cards,seed]),[selected,setSelected]=useState<string|null>(null),[matched,setMatched]=useState<string[]>([]),[mistakes,setMistakes]=useState(0),[feedback,setFeedback]=useState<'right'|'wrong'|null>(null);
+function Pairs({settings,cards,seed,eu,restart}:{settings:VisualSettings;cards:VisualCard[];seed:string;eu:boolean;restart:()=>void}){
+ const [last]=useState(()=>visualSave<PairState>('pairs',seed));
+ const round=useMemo(()=>visualPairs(cards,seed),[cards,seed]);
+ const [selected,setSelected]=useState<string|null>(last?.selected??null),[matched,setMatched]=useState<string[]>(last?.matched??[]);
+ const [mistakes,setMistakes]=useState(last?.mistakes??0),[feedback,setFeedback]=useState<PairState['feedback']>(last?.feedback??null);
  const done=matched.length===round.images.length;
+ useEffect(()=>savePoint('pairs',done?null:{...settings,selected,matched,mistakes,feedback}),[settings,selected,matched,mistakes,feedback,done]);
  const pictures=usePictures(round.images.map(c=>c.src));
  if(!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={restart}/>;
  if(round.images.length<2)return <div role="status" className={panel}>{eu?'Ez dago elkarren artean bereiz daitezkeen bi kontzeptu.':'No hay dos conceptos suficientemente distintos para formar parejas.'}</div>;
@@ -247,22 +287,28 @@ export function CrosswordGrid({board,answers={},solution=false,print=false}:{boa
  const cells=crosswordCells(board,answers,solution);
  return <div className={print?'visual-print-grid':'board-scroll-region overflow-x-auto max-w-full'}><div className={'grid gap-px mx-auto w-fit '+(print?'visual-grid-paper':'')} style={{gridTemplateColumns:'repeat('+board.cols+', minmax(0, '+(print?'6.5mm':'28px')+'))'}}>{Array.from({length:board.rows*board.cols},(_,i)=>{const r=Math.floor(i/board.cols),c=i%board.cols,cell=cells.get(r+','+c);return <div key={i} className={'relative aspect-square flex items-center justify-center text-xs sm:text-sm font-bold '+(cell?'border border-[#51646F] '+(cell.conflict?'bg-[#FFF0ED]':'bg-white'):'bg-transparent')} aria-hidden={!cell}>{cell&&<>{cell.number&&<span className="absolute top-0 left-0.5 text-[8px] leading-none font-normal">{cell.number}</span>}<span>{cell.conflict?'!':cell.letter}</span></>}</div>})}</div></div>;
 }
-function Crossword({cards,seed,eu,restart,reset,size}:{size:number;cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;reset:()=>void}){
+function Crossword({settings,cards,seed,eu,restart,reset,size}:{settings:VisualSettings;size:number;cards:VisualCard[];seed:string;eu:boolean;restart:()=>void;reset:()=>void}){
  const phone=usePhoneLayout();
- const [activeClue,setActiveClue]=useState('');
+ const [last]=useState(()=>visualSave<GridState>('crossword',seed));
+ const [activeClue,setActiveClue]=useState(last?.activeClue??'');
  const key='osahitz_crossword_recent_v1';
  const [recent]=useState<string[]>(()=>{
    try{const data=JSON.parse(personal().getItem(key)||'[]');
      return Array.isArray(data)?data.filter(w=>typeof w==='string').slice(0,20):[];}catch{return [];}
  });
- const board=useMemo(()=>freshCrossword(cards,seed,recent,size),[cards,seed,recent,size]);
+ const board=useMemo(()=>last?.board??freshCrossword(cards,seed,recent,size),[last,cards,seed,recent,size]);
  useEffect(()=>{
    if(!board)return;
    try{personal().setItem(key,JSON.stringify([...new Set([...board.entries.map(e=>e.word),...recent])].slice(0,20)));}catch{/* optional history */}
  },[board,recent]);
  const editor=useStudio(),printer=useCrosswordPrint();
  const canPrint=editor||printer;
- const [answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);
+ const [answers,setAnswers]=useState<Record<string,string>>(last?.answers??{}),[checked,setChecked]=useState(last?.checked??false),[printSolution,setPrintSolution]=useState(false);
+ useEffect(()=>{
+   if(!board)return;
+   const complete=checked&&board.entries.every(e=>answers[e.card.id]?.toLocaleUpperCase('eu')===e.word);
+   savePoint('crossword',complete?null:{...settings,board,answers,checked,activeClue});
+ },[settings,board,answers,checked,activeClue]);
  const pictures=usePictures(board?.entries.map(e=>e.card.src)??[]);
  if(!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={restart}/>;
  if(!board)return <Empty eu={eu} onReset={reset}/>;

@@ -1,7 +1,7 @@
 import {stories, cases} from './content.js';
 import {madridDate} from '../data/activityRecords';
 
-// Curated dialogue and exercise definitions are shared, user state belongs to this page only.
+// Curated dialogue and exercise definitions are shared. Progress belongs to the player.
 const drills=[
  {type:'time',g:6,link:20,title:'Lanetik atera eta gero',text:'Asteazkenean bostetan ateratzen naiz lantegitik. Gutxienez ordu erdi behar dut iristeko. Egun horretan libre duzuen lehen tartea emango didazu?',days:['Asteartea','Asteazkena','Osteguna'],slots:[['16:30','17:30','18:00'],['15:30','16:00','18:00'],['17:00','17:30','18:00']],answer:5,early:'17:00etan bukatzen du lana eta ordu erdi behar du bidean.',late:'Badago lehenagoko tarte bat.',why:'17:30etik aurrera irits daiteke. Asteazkenean 18:00etako tartea du aukeran.',result:'Asteazkenean, arratsaldeko seietan. Ondo datorkizu?'},
  {type:'time',g:0,link:0,title:'Biak egun berean',text:'Ostegunean 09:15ean dut analisia. Egun berean nahi nuke kontsulta, arratsaldeko lauretatik aurrera eta bostak baino lehen.',days:['Asteazkena','Osteguna','Ostirala'],slots:[['15:45','16:15','17:30'],['15:30','16:30','17:00'],['15:15','16:00','16:45']],answer:4,early:'Lauretatik aurrera eskatu du.',late:'«Bostak baino lehen» esan du. 17:00etan beranduegi da.',why:'16:30eko tarteak bakarrik betetzen ditu bi baldintzak ostegunean.',result:'Ostegunean bi hitzordu dituzu. Bigarrena arratsaldeko lau eta erdietan.'},
@@ -29,7 +29,7 @@ const duos=[
  {g:8,link:25,role:'Erizaina',say:'Medikuak deituko zidala esan zidaten. Zain nago.',secret:'Ostiral goiza adostu zenuten, baina ez zenuten ordu zehatzik jarri. Zuk goizeko bederatzietan deitzea nahiko zenuke.',task:'Lankideari mezua pasako diozu. Bereizi zer adostu zuten eta zer nahi lukeen Unaik.',hint:'Zer ordutan deituko zizutela esan zizuten, zehazki?',opts:['Ostiral goizean, ordua zehaztu gabe.','Ostiralean bederatzietan, hitzartuta.','Ostiral arratsaldean, ordua zehaztu gabe.'],confirm:'Ostiral goiza adostu zenuten. Bederatziak ondo datozkizu, baina ordu hori ez dago baieztatuta.'}
 ];
 
-export function mountGame(root,session){
+export function mountGame(root,session,onProgress=(_state)=>{}){
 let shift=null,seenDrills=new Set(),revision=new Set();
 function dayIndex(date=new Date()){
  return Math.floor(Date.parse(madridDate(date)+'T00:00:00Z')/86400000)
@@ -181,7 +181,7 @@ function storyCard(g,inside=false){
 function filters(){
  return '<div class="filters" role="group" aria-label="Laneko egoerak">'+areas.map((a,n)=>btn('filter:'+n,ico(a)+a,'',area===n)).join('')+'</div>';
 }
-// Keep self-assessment in this mounted session. Never store or render user text as HTML.
+// Remember the self-assessment. Never store or render user text as HTML.
 let practice=session.practice||null;
 const revisit=session.revisit||new Set();
 function startPractice(review=false){
@@ -225,7 +225,8 @@ function home(){
 let savedOnly=false,searchText='';
 if(session.runs){
  ({area,idx,conceal,shift,seenDrills,revision,nextTurn,pair,duoQueue}=session);
- showChoices=!conceal;
+ showChoices=session.showChoices??!conceal;
+ page=session.page??'home';previous=session.previous??null;savedOnly=session.savedOnly??false;
 }
 const fold=t=>t.trim().toLocaleLowerCase('eu').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function phraseCards(){
@@ -361,6 +362,8 @@ function act(cmd){
    else{m.feedback=m.answers.includes(null)?'Aukeratu erantzun bat atal bakoitzean.':stories[g].fields[miss].feedback;keep=true}
  }else if(action==='rematch'){puzzles[g]=newPuzzle(stories[g])}
  draw(!keep);
+ // Save only scripted choices and navigation. Never collect the player's own words.
+ onProgress({practice,revisit,runs,puzzles,saved,area,idx,conceal,shift,seenDrills,revision,nextTurn,pair,duoQueue,page,previous,showChoices,savedOnly});
  if(draft)$('ownLine').value=draft;
  if(action==='compare')root.querySelector('.donebox')?.scrollIntoView({block:'nearest'});
  if(keep){

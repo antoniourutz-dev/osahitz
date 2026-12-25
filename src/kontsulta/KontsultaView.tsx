@@ -1,3 +1,4 @@
+import {readSave,savePoint,savesEnabled} from '../storage/resume';
 import { useLayoutEffect, useRef } from 'react';
 import { mountGame } from './game.js';
 import css from './kontsulta.css?inline';
@@ -26,7 +27,21 @@ export default function KontsultaView({session, onBack, onClassic}: Props) {
     preferences();
     const observer=new MutationObserver(preferences);
     observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-reduce-motion','data-theme']});
-    const release=mountGame(root,session);
+    const current=savesEnabled()?{}:session;
+    const saved=readSave<object>('stories');
+    if(saved){
+      try{
+        // This legacy renderer builds HTML from predefined phrases only.
+        const data=JSON.parse(JSON.stringify(saved),(key,value)=>{
+          if(['__proto__','constructor','prototype'].includes(key)||typeof value==='string'&&/[<>"]/.test(value))throw Error();
+          return ['revisit','saved','seenDrills','revision','slips'].includes(key)?new Set(value):value;
+        });
+        if(Array.isArray(data.runs)&&Array.isArray(data.puzzles))Object.assign(current,data);
+      }catch{/* Leave the original data alone if a saved story is incompatible. */}
+    }
+    const release=mountGame(root,current,(state:object)=>{
+      savePoint('stories',JSON.parse(JSON.stringify(state,(_,item)=>item instanceof Set?[...item]:item)));
+    });
     return ()=>{observer.disconnect();release();root.replaceChildren();};
   },[session]);
   useLayoutEffect(()=>{

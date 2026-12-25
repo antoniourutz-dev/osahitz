@@ -6,10 +6,11 @@ const secret=process.env.OSAHITZ_CLUB_SECRET;
 const cookie='__Host-osahitz';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 async function rpc(action,actor=null,payload={}){
-  const res=await fetch(url+'/rest/v1/rpc/osahitz_club',{
+  const save=action==='resume';
+  const res=await fetch(url+'/rest/v1/rpc/'+(save?'osahitz_resume':'osahitz_club'),{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
     headers:{'Content-Type':'application/json',apikey:key,...(key.startsWith('eyJ')?{Authorization:'Bearer '+key}:{})},
-    body:JSON.stringify({secret,actor,action,payload})
+    body:JSON.stringify(save?{secret,actor,payload}:{secret,actor,action,payload})
   });
   if(!res.ok)throw Error('rpc-'+res.status);
   const text=await res.text();

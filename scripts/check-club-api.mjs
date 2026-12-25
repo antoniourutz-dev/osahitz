@@ -8,6 +8,14 @@ const {default:serve}=await import('../api/club.mjs');
 const member={hasPassword:true,alias:'Iraia',centre:'Centro ficticio',score:null};
 let identity;
 globalThis.fetch=async (url,options)=>{
+  if(url.endsWith('/osahitz_resume')){
+    const {secret,actor,action,payload}=JSON.parse(options.body);
+    assert.equal(actor,identity);
+    assert.equal(action,undefined);
+    assert.equal(secret,'unit-test');
+    assert.equal(payload.alias,'Iraia');
+    return Response.json({slots:{}});
+  }
   assert.equal(url,'https://mock.invalid/rest/v1/rpc/osahitz_club');
   const {secret,action,actor,payload}=JSON.parse(options.body);
   assert.equal(secret,'unit-test');
@@ -40,6 +48,7 @@ const send=async(action,cookie='',origin='https://test.invalid',password='Test23
   return res;
 };
 assert.equal((await send('me')).value,null);
+assert.equal((await send('resume')).value.error,'session');
 assert.equal((await send('board')).value.error,'session');
 assert.equal((await send('publish')).statusCode,400);
 assert.equal((await send('enter','','https://other.invalid')).statusCode,403);
@@ -52,6 +61,7 @@ const joined=await send('enter');
 const cookie=joined.headers['Set-Cookie'];
 assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);
 assert.ok(!cookie.includes(identity));
+assert.deepEqual((await send('resume',cookie)).value,{slots:{}});
 assert.equal((await send('password',cookie,undefined,'12345')).value.error,'password');
 assert.equal((await send('password',cookie,undefined,'123456')).value.saved,true);
 assert.deepEqual((await send('me',cookie.split(';')[0])).value,{...member,canPrintCrosswords:false});

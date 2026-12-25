@@ -33,6 +33,8 @@ export async function catalogGames(browser,base,viewport){
     assert.ok(bottom<=limit+1,'Keyboard obscured '+bottom+' > '+limit);
     await tap(test('wordle-key-Q'));
     await tap(test('wordle-key-W'));
+    await page.reload();
+    assert.equal(await page.getByLabel('Idatzi hitza').inputValue(),'QW');
     await back();
     await page.goForward();
     const input=page.getByLabel('Idatzi hitza');
@@ -49,6 +51,9 @@ export async function catalogGames(browser,base,viewport){
     await open('soup');
     const grid=page.locator('.soup-grid');
     await grid.waitFor();
+    const letters=await grid.innerText();
+    await page.reload();
+    assert.equal(await grid.innerText(),letters);
     assert.equal(await grid.locator('button[tabindex="0"]').count(),1);
     const cell=grid.locator('button').first();
     await cell.focus();
@@ -74,6 +79,8 @@ export async function catalogGames(browser,base,viewport){
     await open('rebus');
     const riddle=page.locator('.riddle-panel input');
     await riddle.fill('proba');
+    await page.reload();
+    assert.equal(await riddle.inputValue(),'proba');
     await back();
     await open('rebus');
     assert.equal(await riddle.inputValue(),'proba');
@@ -86,6 +93,11 @@ export async function catalogGames(browser,base,viewport){
     assert.equal(new URL(page.url()).searchParams.get('section'),'signs');
     for(let i=0;i<5;i++){
       await tap(page.locator('.sign-choices button').nth(i%2));
+      if(i===2){
+        const feedback=await page.locator('.sign-answer').innerText();
+        await page.reload();
+        assert.equal(await page.locator('.sign-answer').innerText(),feedback);
+      }
       await tap(page.locator('.sign-answer button'));
     }
     await tap(test('sign-game').getByText('Berriro jokatu'));
@@ -98,6 +110,9 @@ export async function catalogGames(browser,base,viewport){
     await tap(page.locator('.rosco-wheel button').nth(1));
     const letter=await rosco.getAttribute('aria-label');
     await rosco.fill('PROBA');
+    await page.reload();
+    assert.equal(await rosco.inputValue(),'PROBA');
+    assert.equal(await rosco.getAttribute('aria-label'),letter);
     const more=page.locator('.game-extra-actions summary');
     if(await more.isVisible())await tap(more);
     await tap(page.locator('[data-action=clear]'));
@@ -121,6 +136,13 @@ export async function catalogGames(browser,base,viewport){
           const tile=board.tiles.find(t=>t.id===id);
           const choices=page.locator('.domino-workspace button strong');
           await tap(choices.nth((await choices.allTextContents()).indexOf(tile.term)));
+          if(id===board.solutionOrder[0]){
+            await tap(page.getByRole('button',{name:'Maratoia eten'}));
+            await page.reload();
+            await tap(test('resume-marathon'));
+            await page.locator('.domino-history').waitFor();
+            assert.equal(await choices.count(),board.tiles.length-1);
+          }
         }
       }else if(kind==='osasun_roskoa'){
         for(const slot of board.slots){
@@ -140,11 +162,18 @@ export async function catalogGames(browser,base,viewport){
         }
       }
       await test('game-complete').waitFor();
+      if(kind==='hitz_loturak'){
+        assert.equal(new URL(page.url()).searchParams.get('run'),'marathon');
+        await page.reload();
+        await test('game-complete').waitFor();
+      }
       report(kind);
       await tap(page.getByRole('button',{name:/Hurrengo txanda|Ikusi domina/}).first());
     }
     await page.getByText(/pts bonus/).first().waitFor();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('osahitz:saves:1:demo:Lur:marathon'))?.data),null);
     await back();
+    assert.equal(await test('resume-marathon').count(),0);
     report('marathon');
     assert.deepEqual(errors,[]);
   }catch(e){
@@ -177,6 +206,8 @@ export async function visualGames(browser,base,viewport){
     await page.goto(base+'/?section=catalog');
     await tap(test('catalog-visual'));
     await page.locator('#visual-answer').fill('xxxxxxxx');
+    await page.reload();
+    assert.equal(await page.locator('#visual-answer').inputValue(),'xxxxxxxx');
     await button('visual-identify','Egiaztatu');
     await button('visual-identify-feedback','Saiatu berriro');
     await button('visual-identify','Erantzuna ikusi');
@@ -189,12 +220,14 @@ export async function visualGames(browser,base,viewport){
     await fit('identify choice');
     await tab('pairs');
     await test('visual-pair-image').first().waitFor();
+    let played=0;
     for(const image of await test('visual-pair-image').all()){
       await tap(image);
       for(const word of await test('visual-pair-word').all()){
         if(await word.isEnabled())await tap(word);
         if(await image.isDisabled())break;
       }
+      if(++played===1)await page.reload();
       assert.equal(await image.isDisabled(),true);
     }
     await button('visual-pairs','Beste partida bat');
@@ -205,6 +238,8 @@ export async function visualGames(browser,base,viewport){
     await first.press('Enter');
     await page.waitForFunction(()=>document.activeElement===document.querySelectorAll('[data-testid=visual-crossword-answer]')[1]);
     await button('visual-crossword','Egiaztatu');
+    await test('visual-crossword-feedback').waitFor();
+    await page.reload();
     await test('visual-crossword-feedback').waitFor();
     assert.equal(await test('visual-crossword-answer').count(),4);
     page.once('dialog',dialog=>dialog.dismiss());
@@ -219,6 +254,10 @@ export async function visualGames(browser,base,viewport){
     await button('anatomy-atlas','Hurrengoa');
     await tap(test('atlas-mode-identify'));
     await test('atlas-answer').fill('xxxxxxxx');
+    const question=await test('atlas-question').innerText();
+    await page.reload();
+    assert.equal(await test('atlas-question').innerText(),question);
+    assert.equal(await test('atlas-answer').inputValue(),'xxxxxxxx');
     await button('anatomy-atlas','Egiaztatu');
     await test('anatomy-atlas').getByText(/Saiatu berriro/).first().waitFor();
     await tap(test('atlas-mode-labels'));

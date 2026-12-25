@@ -1,3 +1,4 @@
+import {openSaves} from './storage/resume';
 import {me,demo} from './data/centres';
 import {hydrate} from './storage/account';
 import {createRoot} from 'react-dom/client';
@@ -21,13 +22,33 @@ async function boot(){
     root.render(<AccountEntrance member={member}/>);
     return;
   }
-  if(member)await hydrate(member);
+  if(member){
+    await hydrate(member);
+    await openSaves(member.alias);
+  }
   root.render(<App/>);
 }
 root.render(<main role="status" className="q-panel">Osahitz · Saioa egiaztatzen…</main>);
-boot().catch(()=>{
-  root.render(<main className="q-panel"><p>Ezin izan da kontua kargatu.</p><button className="q-primary" onClick={()=>location.reload()}>Saiatu berriro</button></main>);
-});
+// Browsers can miss the online event during a reload or report Wi-Fi before
+// the account API is reachable. Retry verification with a bounded backoff.
+async function start(delay=2000){
+  try{await boot();}
+  catch{
+    let timer:number;
+    const retry=()=>{
+      window.clearTimeout(timer);
+      window.removeEventListener('online',retry);
+      void start(Math.min(30000,delay*2));
+    };
+    timer=window.setTimeout(retry,delay);
+    window.addEventListener('online',retry,{once:true});
+    root.render(<main className="q-panel">
+      <p>Ezin izan da kontua kargatu. Konexioa itzultzean, saioa egiaztatu eta gordetako partidak berreskuratuko ditugu.</p>
+      <button className="q-primary" onClick={()=>location.reload()}>Saiatu berriro</button>
+    </main>);
+  }
+}
+void start();
 
 if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

@@ -7,7 +7,7 @@ import {createHmac,randomBytes,scrypt} from 'node:crypto';
 import {publishedEdition} from '../server/edition.generated.mjs';
 
 const derive=promisify(scrypt);
-const operations=['recover','requests','issue','dismiss','change','enter','logout','password','profile','sync','me','daily','replay','board','submit','riddles','solve','move','cheer'];
+const operations=['resume','recover','requests','issue','dismiss','change','enter','logout','password','profile','sync','me','daily','replay','board','submit','riddles','solve','move','cheer'];
 let preparing;
 async function ensureEdition(){
   const status=await rpc('prepare');
@@ -29,6 +29,10 @@ export default async function handle(req,res){
   if(!secret||!key||!url)return reply({error:'config'},503);
   try{
     if(req.method==='GET'){
+      if(req.query?.check==='resume'){
+        const result=await rpc('resume',null,{});
+        return reply({ready:result?.error==='session'});
+      }
       if(req.query?.check==='images'){
         const check=await storageImage({check:true});
         return reply(await check.json());
@@ -40,7 +44,7 @@ export default async function handle(req,res){
     if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply({error:'invalid'},403);
     const body=req.body??{};
     const {action,payload={}}=typeof body==='string'?JSON.parse(body):body;
-    if(!operations.includes(action)||!payload||typeof payload!=='object'||Array.isArray(payload)||JSON.stringify(payload).length>(action==='sync'?1500000:14000))return reply({error:'invalid'},400);
+    if(!operations.includes(action)||!payload||typeof payload!=='object'||Array.isArray(payload)||JSON.stringify(payload).length>(action==='sync'?1500000:action==='resume'?330000:14000))return reply({error:'invalid'},400);
     const active=readSession(req);
     if(action==='recover'){
       const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'local').split(',')[0].trim();
@@ -53,6 +57,7 @@ export default async function handle(req,res){
     if(!active&&action!=='enter')return reply(['me','profile'].includes(action)?null:{error:'session'});
     const session=(action==='enter')?randomBytes(32).toString('hex'):active;
     const actor=hash(session);
+    if(action==='resume')return reply(await rpc('resume',actor,payload));
     if(action==='requests')return reply(await rpc(action,actor,{}));
     if(action==='issue'||action==='dismiss'){
       const ticket=String(payload.ticket??'');

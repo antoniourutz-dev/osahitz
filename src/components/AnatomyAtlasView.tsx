@@ -1,3 +1,4 @@
+import {readSave,savePoint} from '../storage/resume';
 import {PictureStatus,usePictures} from './Pictures';
 import {Thumbnail} from './Pictures';
 import {lazy} from 'react';
@@ -71,7 +72,8 @@ export function Diagram({plate,eu,active,correct,wrong,onPick,paper=false,enlarg
 export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapshot}){
  const canEdit=useStudio();
  const storage=useStorageAtlas(corpus);
- const eu=lang==='eu',plates=useMemo(()=>[...atlasPlates(corpus),...storage.extras],[corpus,storage.extras]),[selected,setSelected]=useState('digestive'),[selectedMode,setMode]=useState<Mode>('study'),[seed,setSeed]=useState(newVisualSeed);
+ const [last]=useState(()=>readSave<AtlasState>('atlas'));
+ const eu=lang==='eu',plates=useMemo(()=>[...atlasPlates(corpus),...storage.extras],[corpus,storage.extras]),[selected,setSelected]=useState(last?.id??'digestive'),[selectedMode,setMode]=useState<Mode>(last?.mode??'study'),[seed,setSeed]=useState(()=>last?.seed??newVisualSeed());
  const mode=selectedMode==='sheet'&&!canEdit?'study':selectedMode;
  const plate=plates.find(p=>p.id===selected)||plates[0];
  const [gallery,setGallery]=useState(false);
@@ -107,14 +109,28 @@ export function AnatomyAtlasView({lang,corpus}:{lang:UILang;corpus:CorpusSnapsho
   {gallery&&(<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 max-h-[42dvh] overflow-y-auto overscroll-contain p-1">{plates.map(p=><button type="button" data-testid={'atlas-plate-'+p.id} key={p.id} aria-pressed={p.id===plate.id} onClick={()=>{pick(p.id);picker.current?.focus({preventScroll:true});}} className={'osahitz-game-card rounded-xl border p-2 min-w-0 text-left flex flex-col gap-1 items-center text-center cursor-pointer '+(p.id===plate.id?'border-[#0D7A82] bg-[#E6F5F6] ring-1 ring-[#0D7A82]':'border-[#D6DDE0] bg-white')}><Thumbnail src={p.src} alt="" width={120} height={80} className="w-full h-16 sm:h-20 object-contain visual-illustration-stage rounded-lg p-1" loading="lazy"/><strong className="text-xs break-words max-w-full">{eu?p.eu:p.es}</strong><span className="text-[11px] text-[#51646F]">{p.points.length} {eu?'egitura':'estructuras'}</span></button>)}</div>)}
   <nav className="flex flex-wrap gap-1.5" aria-label={eu?'Atlasaren jarduerak':'Actividades del atlas'}>{MODES.filter(m=>canEdit||m.id!=='sheet').map(m=><button type="button" key={m.id} data-testid={'atlas-mode-'+m.id} aria-pressed={mode===m.id} onClick={()=>{setMode(m.id);setSeed(newVisualSeed());}} className={mode===m.id?primary:button}><m.icon className="w-4 h-4 shrink-0" aria-hidden="true"/>{eu?m.eu:m.es}</button>)}</nav></>}
  </div>
- {plate&&<AtlasActivity key={plate.id+':'+mode+':'+seed+':'+plate.points.map(p=>p.code).join('|')} plate={plate} eu={eu} mode={mode} seed={seed} restart={()=>setSeed(newVisualSeed())}/>}
+ {plate&&<AtlasActivity current={plate.id===selected} key={plate.id+':'+mode+':'+seed+':'+plate.points.map(p=>p.code).join('|')} plate={plate} eu={eu} mode={mode} seed={seed} restart={()=>setSeed(newVisualSeed())}/>}
  </section>;
 }
-function AtlasActivity({plate,eu,mode,seed,restart}:{plate:AtlasPlate;eu:boolean;mode:Mode;seed:string;restart:()=>void}){
- const [active,setActive]=useState(plate.points[0].id),[step,setStep]=useState(0),[attempts,setAttempts]=useState(0),[score,setScore]=useState(0),[correct,setCorrect]=useState(false),[wrong,setWrong]=useState<string|undefined>(),[answer,setAnswer]=useState(''),[revealed,setRevealed]=useState(false),[labels,setLabels]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[zoomOpen,setZoomOpen]=useState(false);
+type AtlasState={seed:string;id:string;mode:Mode;active:string;step:number;attempts:number;score:number;correct:boolean;wrong?:string;answer:string;revealed:boolean;labels:Record<string,string>;checked:boolean};
+function AtlasActivity({current,plate,eu,mode,seed,restart}:{current:boolean;plate:AtlasPlate;eu:boolean;mode:Mode;seed:string;restart:()=>void}){
+ const id=plate.id;
+ const [last]=useState(()=>{
+   const value=readSave<AtlasState>('atlas');
+   if(value?.id===id&&value.seed===seed&&value.mode===mode)return value;
+ });
+ const [active,setActive]=useState(last?.active??plate.points[0].id),[step,setStep]=useState(last?.step??0);
+ const [attempts,setAttempts]=useState(last?.attempts??0),[score,setScore]=useState(last?.score??0);
+ const [correct,setCorrect]=useState(last?.correct??false),[wrong,setWrong]=useState<string|undefined>(last?.wrong);
+ const [answer,setAnswer]=useState(last?.answer??''),[revealed,setRevealed]=useState(last?.revealed??false);
+ const [labels,setLabels]=useState<Record<string,string>>(last?.labels??{}),[checked,setChecked]=useState(last?.checked??false),[zoomOpen,setZoomOpen]=useState(false);
  useEffect(()=>{if(!zoomOpen)return;const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setZoomOpen(false);};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[zoomOpen]);
  const round=useMemo(()=>shuffleDeterministic(plate.points,createSeededRng(seed)),[plate,seed]),wordOptions=useMemo(()=>shuffleDeterministic(plate.points,createSeededRng(seed+':labels')),[plate,seed]),point=round[step],detail=plate.points.find(p=>p.id===active)||plate.points[0];
  const quiz=mode==='locate'||mode==='identify';
+ useEffect(()=>{
+   if(!current||mode==='sheet')return;
+   savePoint('atlas',quiz&&!point?null:{id,mode,seed,active,step,attempts,score,correct,wrong,answer,revealed,labels,checked});
+ },[current,quiz,point,id,mode,seed,active,step,attempts,score,correct,wrong,answer,revealed,labels,checked]);
  function choose(p:AtlasPoint){if(mode==='study'){setActive(p.id);return;}if(mode!=='locate'||!point||correct||revealed)return;if(p.id===point.id){setCorrect(true);setWrong(undefined);if(!attempts)setScore(s=>s+1);}else{setWrong(p.id);setAttempts(n=>n+1);}}
  function submit(e:FormEvent){e.preventDefault();if(!point||correct||revealed||!answer.trim())return;if(acceptsAtlasAnswer(point,answer)){setCorrect(true);setWrong(undefined);if(!attempts)setScore(s=>s+1);}else{setWrong(point.id);setAttempts(n=>n+1);}}
  function next(){setStep(s=>s+1);setAttempts(0);setCorrect(false);setWrong(undefined);setAnswer('');setRevealed(false);}

@@ -1,3 +1,4 @@
+import {flushSaves,saveStatus} from '../storage/resume';
 import {OsahitzLogo} from './OsahitzLogo';
 import {flush,restart} from '../storage/account';
 import {useStudio} from './StudioAccess';
@@ -226,7 +227,8 @@ function Access({player,eu}:{player:Member;eu:boolean}){
     const fields=new FormData(e.currentTarget);
     wait(true);fail(null);
     try{
-      await flush();
+      await Promise.all([flush(),flushSaves()]);
+      if(saveStatus().pending)throw Error('offline');
       if(ready){
         if(demo)leaveDemo();
         else await club('logout');

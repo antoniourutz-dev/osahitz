@@ -461,3 +461,13 @@
   #main-content [data-compact=true] .visual-crossword-clues input {font-size:16px;scroll-margin-block:90px}
   #main-content [data-compact=true] #visual-answer {font-size:16px;scroll-margin-block:90px}
 }
+@media screen {
+  .resume-games {max-width:70rem;margin:0 auto 12px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface-card);padding:10px 14px;color:var(--text-primary)}
+  .resume-games [role=status],.resume-links,.resume-games button {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .resume-games [role=status] {font-size:13px;color:var(--text-accent-strong)}
+  .resume-games [role=alert] {font-size:15px}
+  .resume-games button {min-height:44px;background:var(--surface-accent-soft);color:var(--text-accent-strong);border-radius:12px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer}
+  .resume-links details[open] {width:100%}
+  .resume-links summary {padding:12px 4px;cursor:pointer;font-size:14px;font-weight:600}
+  .resume-links,.resume-games [role=alert] button {margin-top:7px}
+}

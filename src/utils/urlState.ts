@@ -8,6 +8,7 @@ export interface ParsedAppRoute {
   gameType?: GameType;
   visualMode?: VisualTabMode;
   query?: string;
+  marathon?:boolean;
 }
 
 const PUBLIC_URL_SECTIONS: readonly AppSection[] = ['home','kontsulta','word','soup','rebus','signs','league', 'daily', 'catalog', 'dictionary', 'visual', 'progress', 'play'];
@@ -29,7 +30,7 @@ export function parseAppRouteFromSearch(search: string): ParsedAppRoute | null {
     const visualMode = rawMode && VALID_VISUAL_MODES.includes(rawMode) ? rawMode : undefined;
 
     const query = params.get('q')?.trim() || undefined;
-    return { section: rawSection, gameType, visualMode, query };
+    return { section: rawSection, gameType, visualMode, query, ...(rawSection==='play'&&params.get('run')==='marathon'?{marathon:true}:{}) };
   } catch {
     return null;
   }
@@ -37,7 +38,7 @@ export function parseAppRouteFromSearch(search: string): ParsedAppRoute | null {
 
 export function buildSectionUrl(
   baseUrl: string,
-  route: { section: AppSection; gameType?: GameType; visualMode?: VisualTabMode; query?: string }
+  route: { section: AppSection; gameType?: GameType; visualMode?: VisualTabMode; query?: string; marathon?: boolean }
 ): string {
   const url = new URL(baseUrl);
   url.search = '';
@@ -46,6 +47,7 @@ export function buildSectionUrl(
     url.searchParams.set('section', route.section);
     if (route.section === 'play' && route.gameType && isAvailableGame(route.gameType)) {
       url.searchParams.set('game', route.gameType);
+      if(route.marathon)url.searchParams.set('run','marathon');
     }
     if (route.section === 'visual' && route.visualMode && VALID_VISUAL_MODES.includes(route.visualMode)) {
       url.searchParams.set('mode', route.visualMode);
@@ -62,7 +64,7 @@ export function buildSectionUrl(
  * share, and use browser Back/Forward without altering studio reload flows.
  */
 export function syncBrowserUrlForRoute(
-  route: { section: AppSection; gameType?: GameType; visualMode?: VisualTabMode; query?: string },
+  route: { section: AppSection; gameType?: GameType; visualMode?: VisualTabMode; query?: string; marathon?: boolean },
   mode: 'push' | 'replace' = 'replace'
 ): void {
   if (typeof window === 'undefined' || !window.history) return;

@@ -1,11 +1,19 @@
-const CACHE_VERSION = 'osahitz-static-v5';
+const CACHE_VERSION = 'osahitz-static-v6';
 const CORE_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/brand/favicon.png', '/brand/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(CORE_SHELL))
+      .then(async (cache) => {
+        await cache.addAll(CORE_SHELL);
+        // The scripts from the first visit loaded before this worker took control.
+        // Cache only the public entry bundle so an offline reload can wait for sign-in.
+        const shell = await cache.match('/index.html');
+        const html = await shell.text();
+        const files = Array.from(html.matchAll(/(?:src|href)="(\/assets\/[a-zA-Z0-9._-]+\.(?:js|css))"/g), match => match[1]);
+        await cache.addAll([...new Set(files)]);
+      })
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -68,6 +76,9 @@ self.addEventListener('fetch', (event) => {
             caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
+        }).catch((error) => {
+          if (cached && url.pathname.startsWith('/assets/')) return cached;
+          throw error;
         });
       })
     );
