@@ -6,7 +6,7 @@ import {initial,step,view,practice} from '../server/rounds.mjs';
 import {soupPaths} from '../server/edition.generated.mjs';
 const images=['003__proba_.jpeg','004__sekretua.jpeg','005__bestea.webp'].map(name=>({name:'juegos/'+name,version:5}));
 const game=createEguneroChallenge(activityFixture(),{images,privateOnly:true});
-const deck={daily:game.rebus.id,images};
+const deck={daily:game.rebus.id,images,weekly:images.map(x=>x.name.split("__")[0].split("/")[1]).filter(id=>id!==game.rebus.id)};
 const free=practice(deck,'riddles',{});
 assert.ok(free.every(c=>!c.answer&&!c.image.includes('__')&&c.id!==game.rebus.id));
 assert.equal(practice(deck,'solve',{id:game.rebus.id,show:true}).error,'edition');
@@ -19,6 +19,14 @@ assert.ok(!masked.wordle.word&&!masked.wordle.clue.sourceCode&&!masked.rebus.ans
 assert.ok(!JSON.stringify(masked).includes('__'));
 assert.ok(!masked.pairs.images.some(c=>masked.pairs.words.some(w=>w.id===c.id)));
 assert.equal(step(game,start,{stage:2,kind:'answer',challenge:game.id,data:game.rebus.answer}),null);
+// The client may prepare only the next images while waiting for Continue.
+for(const [i,urls] of [masked.crossword.entries.map(e=>e.card.src),[masked.rebus.image],masked.pairs.images.map(c=>c.src)].entries()){
+  const paused=view(game,{...start,pauseMs:1,scores:Array(i+1).fill(20)},i+1);
+  assert.deepEqual(paused.preload,urls);
+  assert.ok(!JSON.stringify(paused.preload).includes('__'));
+  assert.equal(paused.pairs.words.length,0);
+  if(i<2)assert.deepEqual(paused.rebus,{});
+}
 let s=move(start,'hint').progress;
 const guess=game.wordle.allowedGuesses.find(g=>g!==game.wordle.word);
 s=move(s,'answer',guess).progress;

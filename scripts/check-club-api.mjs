@@ -54,7 +54,7 @@ assert.match(cookie,/Secure; HttpOnly; SameSite=Lax/);
 assert.ok(!cookie.includes(identity));
 assert.equal((await send('password',cookie,undefined,'12345')).value.error,'password');
 assert.equal((await send('password',cookie,undefined,'123456')).value.saved,true);
-assert.deepEqual((await send('me',cookie.split(';')[0])).value,member);
+assert.deepEqual((await send('me',cookie.split(';')[0])).value,{...member,canPrintCrosswords:false});
 assert.deepEqual((await send('board',cookie.split(';')[0])).value.teams,[]);
 const board=(await send('daily',cookie.split(';')[0])).value;
 assert.equal(board.rebus.image,'/irudiak/jeroglifiko-003.jpeg');

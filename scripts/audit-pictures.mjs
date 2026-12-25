@@ -1,3 +1,4 @@
+import {numberPictures} from '../integrations/centros/catalog.mjs';
 // Read-only, opt-in. Run after club-build in a trusted environment. Do not
 // log filenames, signed URLs, responses or errors containing puzzle solutions.
 import sharp from 'sharp';
@@ -60,7 +61,7 @@ async function gallery(){
 const groups={
   rebus:async()=>{
     const {images}=await rpc('assets');
-    const ids=images.map(item=>item.name.match(/^juegos\/(\d{3,5})__/)[1]);
+    const ids=numberPictures(images).map(item=>item.cardId);
     if(new Set(ids).size!==ids.length)throw Error();
     await audit('rebus',ids,id=>storageImage({id}),'webp');
   },
@@ -69,5 +70,6 @@ const groups={
   gallery,
 };
 for(const [group,run] of Object.entries(groups)){
+  if(process.env.VERCEL_GIT_COMMIT_MESSAGE?.includes('[audit-rebus]')&&group!=='rebus')continue;
   try{await run();}catch{console.warn('audit-img unavailable',group);}
 }

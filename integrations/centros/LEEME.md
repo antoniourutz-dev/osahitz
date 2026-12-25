@@ -43,6 +43,6 @@ El comando de compilación genera el módulo del servidor antes del paquete Vite
 
 ## Partidas verificadas
 
-En una instalación nueva aplica partidas.sql después de instalar.sql. Publica irudia.mjs en Supabase como osahitz-irudia con autenticación propia. Tras desplegar Vercel, comprueba /api/club?check=images. Con la lectura verificada, activa enforce en osahitz.deployment y repite la comprobación para hacer privado el bucket. Verifica los indicadores readable y private. Las entregas antiguas quedan cerradas y los resultados ya registrados se conservan.
+En una instalación nueva aplica partidas.sql después de instalar.sql. Publica irudia.mjs junto a catalog.mjs en Supabase como osahitz-irudia con autenticación propia. Tras desplegar Vercel, comprueba /api/club?check=images. Con la lectura verificada, activa enforce en osahitz.deployment y repite la comprobación para hacer privado el bucket. Verifica los indicadores readable y private. Las entregas antiguas quedan cerradas y los resultados ya registrados se conservan.
 
 Ejecuta node scripts/check-club-api.mjs y node --import tsx scripts/check-rounds.mjs después de compilar. El ensayo local de base de datos usa scripts/check-centres.mjs con PGlite.

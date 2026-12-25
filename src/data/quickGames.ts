@@ -1,3 +1,4 @@
+import {numberPictures} from '../../integrations/centros/catalog.mjs';
 import {club,demo} from './clubApi';
 import {dailySoup,isSoupWord,type SoupSource} from '../engines/dailySoup';
 import {filterEligibleEntries} from './oposikAdapter';
@@ -39,10 +40,10 @@ export function riddleRoot(){
 export type ImageObject={name:string;version:number};
 export function imageRiddles(objects:ImageObject[],root:string):Riddle[]{
   const cards=new Map<string,Riddle>();
-  for(const {name,version} of objects){
+  for(const {name,version,cardId} of numberPictures(objects)){
     const match=/^juegos\/([0-9]{3,5})__([a-z0-9]+(?:-[a-z0-9]+)*)(?:__([a-z0-9]+(?:-[a-z0-9]+)*))?_?\.(webp|png|jpe?g)$/.exec(name);
     if(!match||match[2].length>80)continue;
-    const id=match[1],answer=match[2].replaceAll('-',' '),meaning_es=match[3]?.replaceAll('-',' ')||'';
+    const id=cardId!,answer=match[2].replaceAll('-',' '),meaning_es=match[3]?.replaceAll('-',' ')||'';
     const letters=answer.replaceAll(' ','').length,first=answer[0].toUpperCase();
     cards.set(id,{id,answer,meaning_es,image:root+'/'+name+'?v='+version,
       alt_eu:'Irudi bidezko asmakizuna '+id,alt_es:'Jeroglífico '+id,

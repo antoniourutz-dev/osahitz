@@ -46,3 +46,20 @@ test('telemetry accepts fixed categories only',()=>{
   recordPictureIssue({headers:{'sec-fetch-site':'same-origin','content-type':'application/json'},body:{source:'private-url',reason:'invalid',result:'failed'}},res);
   assert.equal(res.statusCode,400);
 });
+
+import {numberPictures} from '../integrations/centros/catalog.mjs';
+import {imageRiddles} from '../src/data/quickGames';
+
+test('duplicated numbers have distinct game and storage IDs without changing the existing card',()=>{
+  const files=['027__bat','027__bi','028__hiru','90027__lau'].map(name=>({name:'juegos/'+name+'.jpeg',version:1}));
+  const index=numberPictures(files);
+  const cards=imageRiddles(files,'');
+  assert.equal(cards.length,files.length);
+  assert.equal(cards.find(c=>c.id==='027')?.answer,'bi');
+  assert.equal(cards.find(c=>c.id==='90027')?.answer,'lau');
+  for(const card of cards){
+    const row=index.find(x=>x.cardId===card.id);
+    assert.ok(row?.name.endsWith('__'+card.answer+'.jpeg'));
+    assert.match(card.id,/^\d{3,5}$/);
+  }
+});

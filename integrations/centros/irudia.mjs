@@ -1,3 +1,4 @@
+import {numberPictures} from './catalog.mjs';
 // Supabase Edge. The gateway validates its private credential before Storage access.
 // Only a numeric card ID is accepted. Never redirect, log or return the original key.
 const base=Deno.env.get('SUPABASE_URL');
@@ -16,7 +17,8 @@ Deno.serve(async req=>{
     if(!auth.ok)return fail(403);
     const catalog=await auth.json();
     const {id,check}=await req.json();
-    const file=check===true?catalog.images[0]:catalog.images.findLast(x=>/^\d{3,5}$/.test(id)&&x.name.startsWith('juegos/'+id+'__'));
+    const file=check===true?catalog.images[0]:numberPictures(catalog.images).find(x=>
+      typeof id==='string'&&/^\d{3,5}$/.test(id)&&x.cardId===id);
     if(!file||!/^juegos\/\d{3,5}__[a-z0-9_-]+\.(?:png|webp|jpe?g)$/.test(file.name))return fail(404);
     const get=path=>fetch(base+'/storage/v1/'+path,{headers:headers(admin),redirect:'error'});
     const read=()=>get('object/authenticated/'+bucket+'/'+file.name);
