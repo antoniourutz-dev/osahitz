@@ -132,8 +132,8 @@ export function PlayOnlineView({
   useEffect(()=>{setMobileControlsOpen(false);setShowPrintSheet(false);setQuickDifficulty(activePlayGame?.difficulty||'ertaina');setDraftScope(selectedThemeGroupId);setDraftWordCount(crosswordCount);},[activePlayGame?.id,selectedThemeGroupId,crosswordCount]);
 
   useEffect(()=>{
-    if(phoneLayout&&activePlayGame)window.scrollTo({top:0,behavior:'instant'});
-  },[activePlayGame?.id,phoneLayout,focusMode]);
+    if(activePlayGame&&(phoneLayout||marathonRun))window.scrollTo({top:0,behavior:'instant'});
+  },[activePlayGame?.id,phoneLayout,focusMode,marathonRun?.completed]);
 
   const launchQuickPractice = (
     type: GameType,
@@ -143,14 +143,12 @@ export function PlayOnlineView({
   ) => {
     setErrorMsg(null);
     if(type==='hitz_ezkutua'){setShowPrintSheet(false);onStartDailyWordle?.();return;}
-    onDismissChallenge();
     if (!isAvailableGame(type)) {
       setErrorMsg(lang === 'eu'
         ? 'Joko hau ez dago erabilgarri. Aukeratu beste joko bat.'
         : 'Este juego no está disponible. Elige otro juego.');
       return;
     }
-    if (marathonRun) onExitMarathon();
     const diff = diffOverride || activePlayGame?.difficulty || 'ertaina';
     const themeId = themeOverride !== undefined ? themeOverride : selectedThemeGroupId;
     const meta = getGameMeta(type);
@@ -172,6 +170,8 @@ export function PlayOnlineView({
         restrictToIncludedCodes: relatedCodes.length>0,
         allowProvisionalSpecialties: true,
       });
+      onDismissChallenge();
+      if (marathonRun) onExitMarathon();
       onSelectPlayGame(game);
       onThemeGroupChange(themeId);
       setShowPrintSheet(false);

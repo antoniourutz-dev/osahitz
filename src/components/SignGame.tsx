@@ -1,4 +1,3 @@
-import {CentreGate} from './Centres';
 import {demo} from '../data/clubApi';
 import {PhotoSigns} from './PhotoSigns';
 import {useState} from 'react';
@@ -26,7 +25,7 @@ export function signRound(seed:string){
 }
 const fresh=()=>signRound(String(Math.random()));
 export function SignGame({back}:{back:()=>void}){
-  return demo?<DemoSigns back={back}/>:<CentreGate section="catalog" go={back} lang="eu"><PhotoSigns back={back}/></CentreGate>;
+  return demo?<DemoSigns back={back}/>:<PhotoSigns back={back}/>;
 }
 function DemoSigns({back}:{back:()=>void}){
   const [round,setRound]=useState(fresh);
@@ -57,7 +56,7 @@ function DemoSigns({back}:{back:()=>void}){
           <b>{answers[index]?'Asmatu duzu!':'Oraingoan ez.'} {entry.valid?'Ondo idatzita dago.':'Akatsa dago.'}</b>
           {!entry.valid&&<p><strong>Zuzen</strong> · {entry.item[2]}</p>}
           <p>{entry.item[4]}</p>
-          <button type="button" className="q-primary" onClick={()=>move(index+1)}>{index===round.length-1?'Emaitzak':'Hurrengoa'} <ArrowRight size={17}/></button>
+          <button type="button" className="q-primary" onClick={()=>{move(index+1);window.scrollTo(0,0);}}>{index===round.length-1?'Emaitzak':'Hurrengoa'} <ArrowRight size={17}/></button>
         </div>}
     </>}
   </section>;

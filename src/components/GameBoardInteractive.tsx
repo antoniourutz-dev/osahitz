@@ -6,7 +6,7 @@ import { ActivityPager } from './ActivityPager';
 import { usePhoneLayout, useKeyboardOpen } from '../utils/deviceLayout';
 import { KorapiloBoard } from './KorapiloBoard';
 import { DailyWordleBoard } from './DailyWordleBoard';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { wrapPanalLabel } from '../utils/printPresentation';
 import {
   Check,
@@ -315,12 +315,14 @@ function StandardGameBoard({
     setHintsUsed(n => n + 1);
   }
   const solvedLockRef = useRef(false);
-  const draftHydratingRef = useRef(true);
+  const [hydratedKey,setHydratedKey]=useState<string>();
   const draftKey = gameDraftKey(game);
+  const clearDialog=useRef<HTMLDialogElement>(null);
 
-  // Reset or restore interactive draft whenever a different game instance is loaded
-  useEffect(() => {
-    draftHydratingRef.current = true;
+  // Restore before paint. Until the board and answers belong to the same game,
+  // never write the previous round into the newly opened draft.
+  useLayoutEffect(() => {
+    setHydratedKey(draftKey);
     solvedLockRef.current = false;
     const savedDraft = loadGameDraft(draftKey);
 
@@ -348,14 +350,17 @@ function StandardGameBoard({
     setIsNewBestTime(false);
     setCopiedShare(false);
     setElapsedSec(savedDraft?.elapsedSec || 0);
+    setBlitzMode(Boolean(savedDraft?.blitzMode));
+    const verified = savedDraft?.verifiedKeys ? getCurrentVerifiedKeys(game,savedDraft.answers,new Set(savedDraft.verifiedKeys)) : new Set<string>();
     setCombo(0);
     setMaxCombo(0);
-    setVerifiedCorrectKeys(new Set());
+    setVerifiedCorrectKeys(verified);
     setShakeKey(null);
     setFloatingPts(null);
 
     if (board.kind === 'gurutzegrama' && board.entries.length) {
-      setActiveCrosswordId(board.entries[0].id);
+      const entry=board.entries.find(e=>e.id===savedDraft?.activeClue)??board.entries.find(e=>!verified.has(e.id));
+      setActiveCrosswordId((entry??board.entries[0]).id);
       setActiveCrosswordPos(0);
     }
     if (board.kind === 'hitz_multzoak') {
@@ -393,20 +398,18 @@ function StandardGameBoard({
       setMazeTrailOrder(restoreMazeTrail(board, savedDraft?.answers || {}, savedDraft?.mazeTrailOrder));
     }
     if (board.kind === 'osasun_roskoa') {
-      setActiveRoscoIdx(0);
+      const resumed=board.slots.findIndex(slot=>slot.letter===savedDraft?.activeClue&&!verified.has(slot.letter));
+      setActiveRoscoIdx(resumed>=0?resumed:Math.max(0,board.slots.findIndex(slot=>!verified.has(slot.letter))));
       setRoscoWrongLetters(new Set());
     }
 
-    window.setTimeout(() => {
-      draftHydratingRef.current = false;
-    }, 0);
   }, [game.id, game.seed, board, draftKey]);
 
   // Live stopwatch / blitz countdown timer (pauses cleanly upon 100% victory or out-of-lives)
   const isVictory = grade?.scorePct === 100;
   const victoryPanel=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    if(isVictory&&phone)victoryPanel.current?.scrollIntoView?.({block:'start'});
+  useLayoutEffect(()=>{
+    if(isVictory&&phone)victoryPanel.current?.scrollIntoView?.({block:'start',behavior:'instant'});
   },[isVictory,phone,consultationSummary]);
   const isConnGameOver =
     board.kind === 'hitz_multzoak' &&
@@ -414,7 +417,7 @@ function StandardGameBoard({
     connSolvedGroupIds.length < board.groups.length;
 
   useEffect(() => {
-    if (draftHydratingRef.current || isVictory) return;
+    if (hydratedKey!==draftKey || isVictory) return;
     try { saveGameDraft({
       gameId: draftKey,
       answers,
@@ -424,6 +427,10 @@ function StandardGameBoard({
       mazeTrailOrder: board.kind === 'hitzlabirintoa' ? mazeTrailOrder : undefined,
       elapsedSec,
       hintsUsed,
+      activeClue: board.kind==='osasun_roskoa'?board.slots[activeRoscoIdx]?.letter:
+        board.kind==='gurutzegrama'?activeCrosswordId:undefined,
+      verifiedKeys: [...verifiedCorrectKeys],
+      blitzMode,
       assistedCodes: [...assistance.current],
       updatedAt: Date.now(),
     });
@@ -431,7 +438,7 @@ function StandardGameBoard({
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'No se pudo guardar la partida en curso.');
     }
-  }, [answers, grade, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board.kind, isVictory]);
+  }, [answers, grade, connSolvedGroupIds, connMistakesLeft, phraseBankSelections, mazeTrailOrder, hintsUsed, elapsedSec, draftKey, board, isVictory, verifiedCorrectKeys, blitzMode, hydratedKey, activeRoscoIdx, activeCrosswordId]);
 
   useEffect(() => {
     if (board.kind === 'hitzeraikuntza') setPhraseBankSelections(previous => restorePhraseSelections(board, answers, previous));
@@ -440,11 +447,25 @@ function StandardGameBoard({
 
   useEffect(() => {
     if (isVictory || isConnGameOver) return;
-    const timer = window.setInterval(() => {
-      setElapsedSec(prev => prev+1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isVictory, isConnGameOver, game.id, game.seed]);
+    // Pause untimed practice in background tabs. Timed rounds still use real time.
+    let last=performance.now(), paused=document.hidden&&!blitzMode;
+    const tick=()=>{
+      const now=performance.now();
+      if(paused)last=now;
+      const seconds=Math.floor((now-last)/1000);
+      if(seconds>0){
+        last+=seconds*1000;
+        setElapsedSec(prev=>prev+seconds);
+      }
+      paused=document.hidden&&!blitzMode;
+    };
+    const timer=window.setInterval(tick,1000);
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',tick);
+    };
+  }, [isVictory, isConnGameOver, game.id, game.seed, blitzMode]);
 
   const triggerShake = (key: string) => {
     setShakeKey(null);
@@ -497,7 +518,7 @@ function StandardGameBoard({
           hintsUsed,
           elapsedSec,
           maxCombo: Math.max(maxCombo, combo),
-          blitzMode: blitzMode && elapsedSec <= BLITZ_LIMIT_SEC,
+          blitzMode: blitzMode && elapsedSec < BLITZ_LIMIT_SEC,
         }, game);
         if (res.pointsAwarded > 0) setAwardedPoints(res.pointsAwarded);
         setIsNewBestTime(res.isNewBestTime);
@@ -509,6 +530,8 @@ function StandardGameBoard({
   };
 
   const setField = (key: string, value: string) => {
+    if(isVictory||showSolutions)return;
+    setLastFeedback(null);
     const nextAnswers = board.kind === 'gurutzegrama'
       ? updateCrosswordAnswer(board, answers, key, value)
       : { ...answers, [key]: value };
@@ -534,6 +557,7 @@ function StandardGameBoard({
   };
 
   const handleCheck = () => {
+    setLastFeedback(null);
     finalizeCheck(answers);
   };
 
@@ -696,7 +720,8 @@ function StandardGameBoard({
   }, [board, answers, activeCrosswordId]);
 
   const writeCrosswordCellLetter = (entryId: string, pos: number, letter: string) => {
-    if (board.kind !== 'gurutzegrama') return;
+    if (board.kind !== 'gurutzegrama'||isVictory||showSolutions) return;
+    setLastFeedback(null);
     const entry = board.entries.find((e) => e.id === entryId);
     if (!entry) return;
     const nextAnswers = updateCrosswordAnswer(board, answers, entryId, letter, pos);
@@ -756,11 +781,11 @@ function StandardGameBoard({
     </p>;
   }
 
-  const controls=(
+  const controls=!isVictory&&(
           <div className="game-actions flex flex-wrap items-center gap-2" data-dock={phone?'bottom':'top'}>
             {(board.kind!=='kontsulta' || (!isVictory && board.cards.every(c=>consultationResults[c.id]==='correct'))) && <button
               type="button"
-              data-action="check" onClick={handleCheck}
+              data-action="check" disabled={showSolutions} onClick={handleCheck}
               className="tile-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-[#15805E] text-white hover:bg-[#11694D] whitespace-nowrap cursor-pointer"
             >
               <Check className="w-4 h-4" aria-hidden="true" />
@@ -769,7 +794,7 @@ function StandardGameBoard({
 
             <button
               type="button"
-              data-action="hint" onClick={handleHint}
+              data-action="hint" disabled={showSolutions} onClick={handleHint}
               className="tile-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#FEF3C7] text-[#1B2A32] hover:bg-[#FDE68A] whitespace-nowrap cursor-pointer"
             >
               <Lightbulb className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
@@ -785,7 +810,11 @@ function StandardGameBoard({
             <details className="game-extra-actions" open={!phone}><summary aria-label={lang==='eu'?'Kontrol gehiago':'Más controles'}>•••</summary><div>
             <button
               type="button"
-              onClick={event=>{handleClear();if(phone)event.currentTarget.closest('details')?.removeAttribute('open');}}
+              data-action="clear"
+              onClick={event=>{
+                if(Object.values(answers).some(v=>v.trim()))clearDialog.current?.showModal();
+                else handleClear();
+                if(phone)event.currentTarget.closest('details')?.removeAttribute('open');}}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 border-[#E2D9C8] bg-white text-[#1B2A32] hover:border-[#1B2A32] transition-colors whitespace-nowrap cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -818,6 +847,13 @@ function StandardGameBoard({
 
   return (
     <div className="responsive-board space-y-4 sm:space-y-5 [overflow-wrap:anywhere]" data-testid="interactive-game-board" data-game-kind={board.kind} data-victory={isVictory||undefined} data-mobile-keyboard={keyboardOpen||undefined}>
+      <dialog ref={clearDialog} className="game-clear-dialog" aria-labelledby="clear-draft-title">
+        <h2 id="clear-draft-title" className="font-bold">{lang==='eu'?'Erantzun guztiak ezabatu?':'¿Borrar todas las respuestas?'}</h2>
+        <form method="dialog" className="flex flex-wrap gap-3 mt-4">
+          <button type="submit" className="tile-btn min-h-11 px-4 font-bold">{lang==='eu'?'Utzi':'Cancelar'}</button>
+          <button type="submit" className="tile-btn min-h-11 px-4 bg-[#B42318] text-white font-bold" onClick={handleClear}>{t.common.clearAnswers}</button>
+        </form>
+      </dialog>
       {storageError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">{storageError}</p>}
       {/* ==================== PLAYFUL MATCH HUD & ACTION BAR ==================== */}
       <div className="game-match-hud space-y-2 border-b border-[#F1E8D8] pb-2">
@@ -832,7 +868,7 @@ function StandardGameBoard({
                 aria-hidden="true"
               />
               <span>
-                {blitzMode ? formatElapsedTime(blitzRemaining) : formatElapsedTime(elapsedSec)}
+                {formatElapsedTime(blitzMode&&blitzRemaining>0?blitzRemaining:elapsedSec)}
               </span>
             </div>
 
@@ -840,11 +876,9 @@ function StandardGameBoard({
 
             <button
               type="button"
-              onClick={() => {
-
-                setBlitzMode((v) => !v);
-              }}
-              aria-pressed={blitzMode}
+              onClick={() => setBlitzMode(v=>!v)}
+              disabled={isVictory||blitzRemaining===0||(!blitzMode&&(hintsUsed>0||Object.values(answers).some(v=>v.trim())))}
+              aria-pressed={blitzMode&&blitzRemaining>0}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold border-2 transition-colors cursor-pointer whitespace-nowrap ${
                 blitzMode
                   ? 'bg-[#E85D4A] text-white border-[#1B2A32]'
@@ -852,7 +886,9 @@ function StandardGameBoard({
               }`}
             >
               <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-              {blitzMode
+              {blitzRemaining===0
+                ? (lang==='eu'?'Erlojupekoa amaituta':'Tiempo agotado')
+                : blitzMode
                 ? lang === 'eu'
                   ? 'Erlojupekoa ON (+40)'
                   : 'Contrarreloj ON (+40)'
@@ -1064,7 +1100,7 @@ function StandardGameBoard({
                   {lang === 'eu' ? 'Beste partida bat' : 'Otra partida'}
                 </button>
               )}
-              {onPlayRandom && (
+              {onPlayRandom && !onMarathonNext && (
                 <button
                   type="button"
                   onClick={onPlayRandom}
@@ -1246,7 +1282,8 @@ function StandardGameBoard({
                       ref={crosswordInputRef}
                       id="crossword-active-input"
                       type="text" inputMode="text" enterKeyHint="next" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                      value={answers[activeEntry.id] || ''}
+                      readOnly={isVictory||showSolutions}
+                      value={showSolutions?activeEntry.word:answers[activeEntry.id] || ''}
                       onChange={(e) => setField(activeEntry.id, e.target.value)}
                       onSelect={(e) => {
                         const pos = e.currentTarget.selectionStart;
@@ -2995,8 +3032,10 @@ function StandardGameBoard({
         const activeSlot = board.slots[safeIdx];
 
         const submitRoscoAnswer = () => {
-          if (!activeSlot) return;
+          if (!activeSlot||isVictory||showSolutions||verifiedCorrectKeys.has(activeSlot.letter)) return;
           const typed = answers[activeSlot.letter] || '';
+          if(!typed.trim())return;
+          setLastFeedback(null);
           if (normalizeAnswer(typed) === activeSlot.answer) {
             setRoscoWrongLetters((prev) => {
               const n = new Set(prev);
@@ -3030,6 +3069,7 @@ function StandardGameBoard({
         };
 
         const pasapalabra = () => {
+          setLastFeedback(null);
 
           setActiveRoscoIdx(
             findNextUnsolvedRoscoIndex(board.slots, safeIdx, verifiedCorrectKeys)
@@ -3150,7 +3190,7 @@ function StandardGameBoard({
 
                 <div className="space-y-3">
                   <input
-                    ref={roscoInputRef}
+                    ref={roscoInputRef} readOnly={isVictory||showSolutions||verifiedCorrectKeys.has(activeSlot.letter)}
                     type="text" inputMode="text" enterKeyHint="done" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                     aria-label={`${lang === 'eu' ? 'Erroska' : 'Rosco'} ${activeSlot.letter}`}
                     value={showSolutions ? activeSlot.original : answers[activeSlot.letter] || ''}
@@ -3162,7 +3202,7 @@ function StandardGameBoard({
                       }
                     }}
                     placeholder={
-                      lang === 'eu' ? 'Idatzi erantzuna eta sakatu Enter...' : 'Escribe y pulsa Enter...'
+                      lang === 'eu' ? 'Zure erantzuna' : 'Tu respuesta'
                     }
                     className="studio-input w-full px-4 py-3 font-mono text-base font-extrabold uppercase tracking-wider"
                   />
@@ -3170,6 +3210,7 @@ function StandardGameBoard({
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
+                      disabled={isVictory||showSolutions||verifiedCorrectKeys.has(activeSlot.letter)||!answers[activeSlot.letter]?.trim()}
                       onClick={submitRoscoAnswer}
                       className="tile-btn flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#15805E] text-white text-sm font-extrabold hover:bg-[#11694D] cursor-pointer"
                     >
@@ -3200,12 +3241,12 @@ function StandardGameBoard({
         const remaining = board.tiles.filter(t=>!placed.includes(t.id));
         const last = nextPosition===-1;
         return <div className="domino-workspace space-y-3">
-          <div hidden={phone&&!last} className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
-          {placed.length>0&&<details className="domino-history" open={!phone||last}><summary>{lang==='eu'?'Osatutako katea':'Cadena completada'} · {placed.length}/{board.tiles.length}</summary><div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-2 sm:p-3 break-words bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-2 sm:p-3 break-words text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div></details>}
-          {!last&&!showSolutions&&<><p className="font-bold text-sm">{lang==='eu'?'Bilatu definizio honi dagokion fitxa:':'Busca la ficha que corresponde a esta definición:'}</p><p className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
+          <div hidden={!showSolutions&&!last&&(phone||nextPosition===0)} className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
+          {placed.length>0&&<details className="domino-history" open={!phone||last||showSolutions}><summary>{lang==='eu'?'Osatutako katea':'Cadena completada'} · {placed.length}/{board.tiles.length}</summary><div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-2 sm:p-3 break-words bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-2 sm:p-3 break-words text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div></details>}
+          {!last&&!showSolutions&&<><p className="font-bold text-sm">{lang==='eu'?'Bilatu definizio honi dagokion fitxa:':'Busca la ficha que corresponde a esta definición:'}</p><p aria-live="polite" className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{remaining.map(tile=><button key={tile.id} type="button" onClick={()=>{
               const key='P'+(nextPosition+1);
-              if(tile.id!==board.solutionOrder[nextPosition]){setLastFeedback({tone:'warn',text:lang==='eu'?'«'+tile.term+'» ez dator bat aurreko definizioarekin. Irakurri berriro pista eta bilatu esanahi zehatza.':'«'+tile.term+'» no corresponde a la definición anterior. Relee la pista y busca el término exacto.'});return;}
+              if(tile.id!==board.solutionOrder[nextPosition]){setCombo(0);markAssisted(key);setLastFeedback({tone:'warn',text:lang==='eu'?'«'+tile.term+'» ez dator bat aurreko definizioarekin. Irakurri berriro pista eta bilatu esanahi zehatza.':'«'+tile.term+'» no corresponde a la definición anterior. Relee la pista y busca el término exacto.'});return;}
               const next={...answers,[key]:tile.id};setAnswers(next);setGrade(null);awardComboHit(key);setLastFeedback({tone:'good',text:lang==='eu'?'Lotura zuzena.':'Enlace correcto.'});
               if(gradeGame(game,next).scorePct===100)finalizeCheck(next);
             }} className="text-left grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden hover:ring-2 hover:ring-[#0D7A82] cursor-pointer"><strong className="p-2 sm:p-3 break-words bg-[#E6F5F6] text-[#0D7A82]">{tile.term}</strong><span className="p-3 bg-white text-sm">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></button>)}</div>

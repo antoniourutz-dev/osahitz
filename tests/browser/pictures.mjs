@@ -10,7 +10,7 @@ export async function pictureRecovery(browser,base){
   const jpg=await sharp(image).jpeg().toBuffer();
   const ok=r=>r.fulfill({body:image,contentType:'image/webp'});
   const variants=[];
-  let bad=0,session=false,checks=0,draws=0;
+  let bad=0,session=false,checks=0,draws=0,signChecks=0;
   try{
     await page.route('**/irudiak/**',route=>{
       variants.push(new URL(route.request().url()).searchParams.get('variant'));
@@ -20,7 +20,10 @@ export async function pictureRecovery(browser,base){
     });
     await page.route('**/api/musai**',route=>{
       const req=route.request(),q=new URL(req.url()).searchParams;
-      if(req.method()==='POST'){checks++;return route.fulfill({json:{ok:true}});}
+      if(req.method()==='POST'){
+        checks++;
+        return route.fulfill({json:checks===1?{}:{ok:true}});
+      }
       if(q.has('mode')){
         draws++;
         return route.fulfill({json:{images:['a','b','c'].map(x=>'/api/musai?image='+x),words:['bat','bi','hiru']}});
@@ -30,6 +33,10 @@ export async function pictureRecovery(browser,base){
     });
     await page.route('**/api/club',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(session?{alias:'fixture'}:null)}));
     await page.route('**/api/akatsak**',route=>{
+      if(route.request().method()==='POST'){
+        signChecks++;
+        return route.fulfill({json:signChecks===1?{}:{valid:true,ok:true,correct:'',why:'Ongi'}});
+      }
       if(!route.request().url().includes('?'))return route.fulfill({json:[{id:'sign',question:'Test'}]});
       return session?ok(route):route.fulfill({status:403});
     });
@@ -40,6 +47,12 @@ export async function pictureRecovery(browser,base){
     session=true;
     await sign.getByText('Saiatu berriro',{exact:true}).click();
     await sign.locator('.sign-choices button:enabled').first().waitFor();
+    await sign.locator('.sign-choices button').first().click();
+    await sign.getByRole('alert').waitFor();
+    assert.equal(await sign.locator('progress').getAttribute('value'),'0');
+    await sign.locator('.sign-choices button').first().click();
+    await sign.getByText('Ongi',{exact:true}).waitFor();
+    assert.equal(signChecks,2);
     await pairs.getByRole('alert').waitFor();
     assert.equal(bad,4);
     assert.equal(await pairs.getByTestId('visual-pair-word').count(),0);
@@ -51,8 +64,11 @@ export async function pictureRecovery(browser,base){
     assert.equal(await pairs.locator('img').count(),3);
     await pairs.getByTestId('visual-pair-image').first().click();
     await pairs.getByTestId('visual-pair-word').first().click();
+    await pairs.getByText(/Ezin izan da egiaztatu/).waitFor();
+    assert.equal(await pairs.getByTestId('visual-pair-image').first().getAttribute('aria-pressed'),'true');
+    await pairs.getByTestId('visual-pair-word').first().click();
     await pairs.getByText(/Ongi!/).waitFor();
-    assert.equal(checks,1);
+    assert.equal(checks,2);
     await page.locator('.puzzle-zoom img[alt="Test"]').click();
     await page.locator('dialog[open] img').waitFor();
     assert.deepEqual(variants,['webp','webp','jpeg']);

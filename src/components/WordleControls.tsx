@@ -27,7 +27,7 @@ export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard
   const {statusLabel,statusStyle}=keyStyles(eu);
   const keyboardFeedback=board.keyboard??wordleKeyboardFeedback(board.word,guesses);
   const marksFor=(word:string,i:number)=>board.marks?.[i]??(board.word?wordleFeedback(board.word,word):[]);
-  const typeLetter=(letter:string)=>{setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
+  const typeLetter=(letter:string)=>{inputRef.current?.focus({preventScroll:true});setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
   const clues=knownLetters(board.length,guesses.map((guess,i)=>({guess,marks:marksFor(guess,i)})));
   const starters=guesses.length?[]:openingWords(board);
   useEffect(()=>{
@@ -83,7 +83,7 @@ export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard
       {nativeKeyboard&&<button type="submit" disabled={guess.length!==board.length} className="tile-btn min-h-11 px-4 py-2 font-bold bg-[#15805E] text-white">{eu?'Bidali':'Enviar'}</button>}
       {!nativeKeyboard&&<LetterKeyboard eu={eu} label={eu?'Hitzaren teklatua':'Teclado de Palabra oculta'}
         keyboardFeedback={keyboardFeedback} typeLetter={typeLetter} disabled={guess.length!==board.length}
-        submitLabel={eu?'Bidali':'Enviar'} onDelete={()=>{setGuess(old=>old.slice(0,-1));setNotice('');}}/>}
+        submitLabel={eu?'Bidali':'Enviar'} onDelete={()=>{inputRef.current?.focus({preventScroll:true});setGuess(old=>old.slice(0,-1));setNotice('');}}/>}
     </>:children}
     </div>
   </>;

@@ -1,3 +1,4 @@
+import {catalogGames,visualGames} from './catalog.mjs';
 import {pictureRecovery} from './pictures.mjs';
 import assert from 'node:assert/strict';
 import {primaryCare} from './primaryCare.mjs';
@@ -418,6 +419,10 @@ try{
     const browser=await engine.launch({headless:true});
     try{
       await pictureRecovery(browser,base);
+      for(const size of [sizes[2],sizes[7]]){
+        await catalogGames(browser,base,size);
+        await visualGames(browser,base,size);
+      }
       for(const size of [sizes[0],sizes[7]])await primaryCare(browser,base,size,checkPage,name+' '+size.width);
       for(const size of [sizes[0],sizes[7]]){
         const mobile=size.width<600;

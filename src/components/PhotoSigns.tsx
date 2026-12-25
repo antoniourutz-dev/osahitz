@@ -39,9 +39,10 @@ export function PhotoSigns({back}:{back:()=>void}){
     if(!loaded||busy||result)return;
     wait(true);fail(false);
     try{
-      const response=await fetch('/api/akatsak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:card.id,answer})});
+      const response=await fetch('/api/akatsak',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json'},body:JSON.stringify({id:card.id,answer})});
       if(!response.ok)throw Error();
       const value=await response.json();
+      if(typeof value?.ok!=='boolean'||typeof value.valid!=='boolean')throw Error();
       save(old=>[...old,value]);
     }catch{fail(true);}finally{wait(false);}
   }
@@ -58,7 +59,7 @@ export function PhotoSigns({back}:{back:()=>void}){
     </div>:<>
       <PuzzlePicture alternate={()=>{ready(false);setRound(list=>list.filter(c=>c.id!==card.id));if(round.length===1)reset();}} key={card.id} src={'/api/akatsak?image='+card.id} alt={'Osasun-zentroko kartela '+(index+1)} onReady={()=>ready(true)}/>
       <h1>{card.question}</h1>
-      {!result?<>{failed&&<p role="alert">Ezin izan da egiaztatu. Saiatu berriro.</p>}
+      {!result?<>{busy&&<p role="status">Egiaztatzen…</p>}{failed&&<p role="alert">Ezin izan da egiaztatu. Saiatu berriro.</p>}
         <div className="sign-choices" aria-busy={busy}>{[true,false].map(v=><button type="button" key={String(v)} disabled={!loaded||busy} onClick={()=>check(v)}>
           {v?<Check/>:<X/>}{v?'Bai':'Ez'}</button>)}</div></>:
         <div role="status" className="sign-answer">

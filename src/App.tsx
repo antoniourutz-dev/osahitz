@@ -131,12 +131,13 @@ const INITIAL_PRINT_SETTINGS: PrintSettings = {
 };
 
 const loadEnginesRegistry = () => import('./engines/registry');
+const SignGame=lazy(()=>import('./components/SignGame').then(m=>({default:m.SignGame})));
 const QuickGames=lazy(()=>import('./components/QuickGames').then(m=>({default:m.QuickGames})));
 const PlayerBadge=lazy(()=>import('./components/Centres').then(m=>({default:m.PlayerBadge})));
 const KontsultaView=lazy(()=>import('./kontsulta/KontsultaView'));
 const CentreGate=lazy(()=>import('./components/Centres').then(m=>({default:m.CentreGate})));
 function Portal({section,go,lang,children}:{section:AppSection;go:(section:AppSection)=>void;lang:UILang;children:import('react').ReactNode}){
-  if(!['kontsulta','play','daily','word','soup','rebus','league','visual'].includes(section))return <>{children}</>;
+  if(!['kontsulta','play','daily','word','soup','rebus','signs','league','visual'].includes(section))return <>{children}</>;
   return <CentreGate key={section} section={section} lang={lang} go={go}>{children}</CentreGate>;
 }
 const loadWordleEngine = () => import('./engines/newGames');
@@ -152,12 +153,14 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
   const [initialRoute] = useState(() =>
     typeof window !== 'undefined' ? parseAppRouteFromSearch(window.location.search) : null
   );
+  const [routeRevision,refreshRoute]=useState(0);
   const pendingRouteGameRef = useRef<GameType | null>(
     initialRoute?.section === 'play' && initialRoute.gameType ? initialRoute.gameType : null
   );
   const lang:UILang='eu';
   const {player,offline,canEdit}=useClubProfile();
   const crosswordAccess=!offline&&player?.canPrintCrosswords===true;
+  const quickSession=useMemo<import('./components/QuickGames').QuickSession>(()=>({}),[player?.alias]);
   const conversationSession=useMemo(()=>({}),[player?.alias]);
   const [requestedSection, setSection] = useState<AppSection>(() => initialRoute?.section || 'home');
   const section=!canEdit&&isWorkshop(requestedSection)?'home':requestedSection;
@@ -437,7 +440,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     document.documentElement.lang = lang;
     const titles:Partial<Record<AppSection,string>>={
       kontsulta:'Kontsulta',daily:'Eguneko erronka',catalog:'Jokoak',dictionary:'Hiztegia',visual:'Iruditegia',
-      progress:'Aurrerapena',league:'Zentroen liga',soup:'Letra-zopa',rebus:'Hieroglifoak',
+      progress:'Aurrerapena',league:'Zentroen liga',soup:'Letra-zopa',rebus:'Hieroglifoak',signs:'Ondo idatzita?',
       word:'Hitz ezkutua',play:'Jolastu',generator:'Tailerra',
     };
     document.title=titles[section]?titles[section]+' · Osahitz':'Osahitz · Osasun arloko euskara jolasen bidez';
@@ -696,28 +699,34 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       const { createExpressMarathon } = await loadMarathonLib();
       const run = createExpressMarathon();
       setIncomingChallenge(null);
-      setMarathonRun(run);
-      setSection('play');
       await launchMarathonRound(run, 0);
+      setMarathonRun(run);
+      if(section!=='play')syncBrowserUrlForRoute({section:'play',gameType:run.rounds[0].gameType},'push');
+      setSection('play');
     } catch (error) {
       setMarathonRun(null);
       setApplicationError(error instanceof Error ? error.message : 'No se pudo iniciar el maratón.');
     }
   };
 
+  const advancing=useRef(false);
   const advanceExpressMarathon = async () => {
-    if (!marathonRun || marathonRun.completed) return;
+    if (!marathonRun || marathonRun.completed || advancing.current ||
+      marathonRun.results.length!==marathonRun.currentRoundIdx+1) return;
+    advancing.current=true;
+    try{await advanceRound(marathonRun);}finally{advancing.current=false;}
+  };
+  const advanceRound = async (marathonRun:MarathonRunState) => {
     const nextIdx = marathonRun.currentRoundIdx + 1;
     if (nextIdx < marathonRun.rounds.length) {
       const nextRun: MarathonRunState = {
         ...marathonRun,
         currentRoundIdx: nextIdx,
       };
-      setMarathonRun(nextRun);
       try {
         await launchMarathonRound(nextRun, nextIdx);
+        setMarathonRun(nextRun);
       } catch (error) {
-        setMarathonRun(null);
         setApplicationError(error instanceof Error ? error.message : 'No se pudo generar la siguiente ronda.');
       }
     } else {
@@ -889,6 +898,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       setFocusMode(false);
       setDictionaryReturnCode(type==='kontsulta'?relatedEntryCode||null:null);
       setActivePlayGame(fresh);
+      if(section!=='play')syncBrowserUrlForRoute({section:'play',gameType:type},'push');
       setSection('play');
       trackGameStart(type, { scopeGroupId: scopes?.[0] });
     } catch (error) {
@@ -925,9 +935,6 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       return;
     }
     const meta = getGameMeta('gurutzegrama');
-    setMarathonRun(null);
-    setIncomingChallenge(null);
-    setSection('play');
     try {
       const { generateGame } = await loadEnginesRegistry();
       const fresh = generateGame(corpus, {
@@ -951,7 +958,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         restrictToIncludedCodes: true,
         allowProvisionalSpecialties: true,
       });
+      setMarathonRun(null);
+      setIncomingChallenge(null);
       setActivePlayGame(fresh);
+      navigateSection('play');
       trackGameStart('gurutzegrama', { isSpacedReview: true });
     } catch (error) {
       setApplicationError(error instanceof Error ? error.message : (lang === 'eu'
@@ -1001,10 +1011,10 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     }
     // Runs once when corpus finishes loading for deep-linked game URLs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [corpusLoading, corpusRefreshing, incomingChallenge]);
+  }, [corpusLoading, corpusRefreshing, incomingChallenge,routeRevision]);
 
   useEffect(() => {
-    if (incomingChallenge) return;
+    if (incomingChallenge||pendingRouteGameRef.current) return;
     syncBrowserUrlForRoute(
       {
         section,
@@ -1025,6 +1035,11 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     const onPopState = () => {
       const parsed = parseAppRouteFromSearch(window.location.search);
       setFocusMode(false);
+      pendingRouteGameRef.current=null;
+      if(parsed?.section==='play'&&parsed.gameType&&parsed.gameType!==activePlayGame?.gameType){
+        pendingRouteGameRef.current=parsed.gameType;
+        refreshRoute(n=>n+1);
+      }
       if (!parsed) {
         setSection('home');
         return;
@@ -1036,7 +1051,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [activePlayGame?.gameType]);
 
   const isStudioSection = isWorkshop(section);
 
@@ -1121,7 +1136,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
             >
               {primaryNavItems.map(([id, label]) => {
                 const isActive =
-                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
+                  section === id || (id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','signs','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog') || (id==='generator'&&isStudioSection);
                 const Icon=navIcons[id as keyof typeof navIcons];
                 return (
                   <button
@@ -1154,7 +1169,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           <nav data-testid="tablet-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="tablet-navigation responsive-shell hidden md:grid lg:hidden grid-cols-4 border-t border-[#EFE6D6] px-2 py-1 gap-0.5">
             {primaryNavItems.map(([id,label])=>{
               const Icon=navIcons[id as keyof typeof navIcons];
-              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
+              const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','signs','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog')||(id==='generator'&&isStudioSection);
               return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
                 className={'min-w-0 min-h-12 flex flex-col items-center justify-center gap-1 px-0.5 py-1 rounded-lg text-[10px] sm:text-xs leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>
@@ -1279,8 +1294,9 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         {section==='kontsulta'&&<KontsultaView session={conversationSession} onBack={()=>navigateSection('catalog')}
           onClassic={!corpusLoading && corpus.consultations?.some(s=>s.tasks.length && !s.entry_codes.some(c=>globalExcludedCodes.includes(c)))
             ? ()=>{void startPlayFor('kontsulta',['all'],undefined,undefined,true);} : undefined}/>}
+        {section==='signs'&&<SignGame back={()=>navigateSection('catalog')}/>}
         {(section==='soup'||section==='rebus'||section==='word')&&(!corpusLoading||section==='rebus'?
-          <QuickGames key={section} lang={lang} kind={section} corpus={corpus} excluded={globalExcludedCodes}
+          <QuickGames key={section} session={quickSession} lang={lang} kind={section} corpus={corpus} excluded={globalExcludedCodes}
             onBack={()=>navigateSection('catalog')} onPractice={recordRecall}
             onWord={code=>{navigateSection('dictionary');setDictionaryFocusCode(code);}}/>:
           <p role="status">{lang==='eu'?'Kargatzen…':'Preparando palabras…'}</p>)}
@@ -1581,7 +1597,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       {phoneNavVisible&&<nav data-testid="mobile-navigation" aria-label={lang==='eu'?'Nabigazio nagusia':'Navegación principal'} className="no-print phone-bottom-navigation">
         {primaryNavItems.map(([id,label])=>{
           const Icon=navIcons[id as keyof typeof navIcons];
-          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
+          const active=section===id||(id==='home'&&section==='daily')||(id==='catalog'&&['kontsulta','play','soup','rebus','signs','word'].includes(section))||(id==='dictionary'&&section==='visual'&&visualReturn!=='catalog')||(id==='catalog'&&section==='visual'&&visualReturn==='catalog');
           return <button key={id} type="button" aria-current={active?'page':undefined} onClick={()=>navigateSection(id)}
             className={'min-w-0 rounded-xl flex items-center justify-center flex-col gap-1 px-1 text-[11px] leading-tight font-bold cursor-pointer '+(active?'bg-[#E6F5F6] text-[#095C63]':'text-[#51646F] hover:bg-[#F3EBDD]')}>
             <Icon className="w-5 h-5 shrink-0" aria-hidden="true"/><span className="max-w-full break-words text-center">{label}</span>

@@ -15,19 +15,27 @@ import {WordleControls} from './WordleControls';
 import type {CorpusSnapshot,HitzEzkutuaBoard,OsasunEntry,UILang} from '../types/osasun';
 import type {PracticeResult} from './Training';
 
-type Props={lang:UILang;kind:Quick;corpus:CorpusSnapshot;excluded:string[];onBack:()=>void;onPractice:PracticeResult;onWord:(code:string)=>void};
-type Round={eu:boolean;next:()=>void;onPractice:PracticeResult;onWord:Props['onWord']};
+// Practice stays in memory for the current player only. Never persist private clues.
+export type QuickSession={
+  soup?:{board:NonNullable<ReturnType<typeof miniSoup>>;hits:Record<string,string>;diagonals:boolean;terms:OsasunEntry[]};
+  word?:{board:HitzEzkutuaBoard;guess:string;guesses:string[];hint:boolean;used:boolean};
+  rebus?:{card:Riddle;answer:string;hint:boolean;usedHint:boolean;seen:boolean};
+};
+type Props={session?:QuickSession;lang:UILang;kind:Quick;corpus:CorpusSnapshot;excluded:string[];onBack:()=>void;onPractice:PracticeResult;onWord:(code:string)=>void};
+type Round={session:QuickSession;eu:boolean;next:()=>void;onPractice:PracticeResult;onWord:Props['onWord']};
 const upper=(w:string)=>w.trim().normalize('NFC').toUpperCase();
 const seed=()=>Math.random().toString(36).slice(2);
-export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord}:Props){
+export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord,session:shared}:Props){
+  const [local]=useState<QuickSession>({});
+  const session=shared??local;
   const eu=lang==='eu';
-  const [diagonals,setDiagonals]=useState(true);
+  const [diagonals,setDiagonals]=useState(session.soup?.diagonals??true);
   const [turn,setTurn]=useState(0);
   const terms=useMemo(()=>quickTerms(corpus,excluded,kind==='rebus',kind==='soup'),[corpus,excluded,kind]);
-  const next=()=>{setTurn(n=>n+1);window.scrollTo({top:0});};
+  const next=()=>{delete session[kind];setTurn(n=>n+1);window.scrollTo({top:0});};
   const item=extras.find(x=>x.id===kind);
   const title=item?(eu?item.name_eu:item.name_es):(eu?'Hitz ezkutua':'Palabra oculta');
-  const round={eu,next,onPractice,onWord};
+  const round={eu,next,onPractice,onWord,session};
   const [previous,remember]=useState<string[]>([]);
   return <div className={'quick-round '+kind} data-testid={'quick-'+kind}>
     <SectionHeading section={kind} title={title} onBack={onBack} backLabel={eu?'Jokoak':'Juegos'}
@@ -42,14 +50,20 @@ export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord}:
 function Again({eu,next}:Pick<Round,'eu'|'next'>){
   return <button type="button" className="q-primary" onClick={next}>{eu?'Beste bat':'Otra partida'} <ArrowRight size={18}/></button>;
 }
-function Soup({eu,next,onPractice,onWord,terms,previous,remember,diagonals,changeMode}:Round & {diagonals:boolean;changeMode:()=>void;terms:OsasunEntry[];previous:string[];remember:(list:string[])=>void}){
+function Soup({session,eu,next,onPractice,onWord,terms,previous,remember,diagonals,changeMode}:Round & {diagonals:boolean;changeMode:()=>void;terms:OsasunEntry[];previous:string[];remember:(list:string[])=>void}){
   const [board]=useState(()=>{
+    if(session.soup)return session.soup.board;
     const fresh=terms.filter(t=>!previous.includes(upper(t.lemma_eu)));
     return miniSoup(seed(),(fresh.length>=3?fresh:terms).map(t=>({eu:t.lemma_eu,code:t.code})),diagonals);
   });
-  const [roundTerms]=useState(terms);
-  const [hits,save]=useState<Record<string,string>>({});
+  const [roundTerms]=useState(session.soup?.terms??terms);
+  const [hits,save]=useState<Record<string,string>>(session.soup?.hits??{});
   const [hint,setHint]=useState(false);
+  useEffect(()=>{
+    if(!board)return;
+    if(board.words.every(w=>hits[w]))delete session.soup;
+    else session.soup={board,hits,diagonals,terms:roundTerms};
+  },[board,hits,diagonals,roundTerms,session]);
   useEffect(()=>{if(board)remember(board.words);},[board,remember]);
   if(!board)return <p role="status">{eu?'Ez dago hitz labur nahikorik.':'No hay suficientes palabras cortas.'}</p>;
   const {words}=board;
@@ -57,7 +71,7 @@ function Soup({eu,next,onPractice,onWord,terms,previous,remember,diagonals,chang
   const entry=(word:string)=>roundTerms.find(t=>upper(t.lemma_eu)===word)!;
   return <section className="q-panel soup-panel">
     <div className="soup-side">
-      <div className="q-kicker">{eu?'AURKITUTAKO HITZAK':'PALABRAS ENCONTRADAS'} <b>{count} / {words.length}</b></div>
+      <div className="q-kicker" role="status">{eu?'AURKITUTAKO HITZAK':'PALABRAS ENCONTRADAS'} <b>{count} / {words.length}</b></div>
       <h2>{done?(eu?'Primeran!':'¡Las tienes todas!'):(eu?'Bilatu hitzak':'Busca las palabras')}</h2>
       <label className="flex items-center gap-2 min-h-11 cursor-pointer text-sm font-bold">
         <input type="checkbox" className="size-5 accent-[#0D7A82]" checked={diagonals} onChange={changeMode}/>
@@ -83,6 +97,8 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
   const [start,pick]=useState<number|null>(null);
   const [hover,over]=useState<number|null>(null);
   const drag=useRef<number|null>(null);
+  const pointer=useRef<{id:number;x:number;y:number}|null>(null);
+  const [cursor,focusCell]=useState(0);
   const [miss,setMiss]=useState(false);
   const {size,letters,words}=board;
   const done=locked||words.every(word=>hits[word]);
@@ -113,38 +129,48 @@ export function SoupBoard({board,hits,onHit,hint=false,eu=true,locked=false}:{
       <div role="status" className="q-notice">{miss?(eu?'Saiatu berriro lerro zuzenean.':'Prueba de nuevo en línea recta.'):start!==null?(eu?'Aukeratu azken letra.':'Ahora elige la última letra.'):hint&&pending?pending+' · '+(eu?'Lehen letra nabarmenduta':'Inicial marcada'):null}</div>
     <div className="soup-grid" style={{gridTemplateColumns:'repeat('+size+',1fr)'}}
       onKeyDown={e=>{
-        if(e.key==='Escape'){pick(null);over(null);setMiss(false);drag.current=null;return;}
+        if(e.key==='Escape'){pick(null);over(null);setMiss(false);drag.current=null;pointer.current=null;return;}
         const i=Number((e.target as HTMLElement).dataset.cell);
         if(!Number.isInteger(i)||done)return;
         const row=Math.floor(i/size), col=i%size;
-        const target=e.key==='ArrowRight'&&col<size-1?i+1:e.key==='ArrowLeft'&&col?i-1:
+        const target=e.key==='Home'?row*size:e.key==='End'?(row+1)*size-1:
+          e.key==='ArrowRight'&&col<size-1?i+1:e.key==='ArrowLeft'&&col?i-1:
           e.key==='ArrowDown'&&row<size-1?i+size:e.key==='ArrowUp'&&row?i-size:null;
+        if(e.key.startsWith('Arrow')||target!==null)e.preventDefault();
         if(target!==null){
-          e.preventDefault();
           e.currentTarget.querySelector<HTMLButtonElement>('[data-cell="'+target+'"]')?.focus();
           if(start!==null)over(target);
         }
       }}
-      onPointerMove={e=>{if(drag.current!==null)over(indexAt(e.clientX,e.clientY));}}
-      onPointerCancel={()=>{drag.current=null;over(null);pick(null);}}
+      onPointerMove={e=>{if(pointer.current?.id===e.pointerId)over(indexAt(e.clientX,e.clientY));}}
+      onPointerCancel={e=>{if(pointer.current?.id!==e.pointerId)return;pointer.current=null;drag.current=null;over(null);pick(null);}}
       onPointerUp={e=>{
-        const i=indexAt(e.clientX,e.clientY),from=drag.current;drag.current=null;over(null);
+        if(pointer.current?.id!==e.pointerId)return;
+        // Browser auto-scroll can move a different cell under a stationary finger or mouse.
+        // Only resolve the end by coordinates for an intentional drag.
+        const {x,y}=pointer.current,from=drag.current;
+        const i=Math.hypot(e.clientX-x,e.clientY-y)<8?from:indexAt(e.clientX,e.clientY);
+        pointer.current=null;drag.current=null;over(null);
         if(i!==null&&from!==null)choose(i,i===from?start:from);
       }}>
       {letters.map((l,i)=><button type="button" key={i} data-cell={i} aria-label={l+' · '+(1+Math.floor(i/size))+', '+(i%size+1)}
-        disabled={done} data-mark={i===first?'hint':cells.has(i)?'found':undefined} aria-pressed={i===start||trail.includes(i)||drag.current===i}
-        onPointerDown={e=>{if(e.button!==0||!e.isPrimary)return;drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);}}
+        tabIndex={cursor===i?0:-1} onFocus={()=>focusCell(i)} disabled={done} data-mark={i===first?'hint':cells.has(i)?'found':undefined} aria-pressed={i===start||trail.includes(i)||drag.current===i}
+        onPointerDown={e=>{if(e.button!==0||!e.isPrimary||pointer.current!==null)return;pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};drag.current=i;over(i);setMiss(false);focusCell(i);e.currentTarget.setPointerCapture(e.pointerId);}}
         onClick={e=>{if(e.detail===0)choose(i);}}>{l}</button>)}
     </div>
   </div>;
 }
 function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}){
-  const last=useRef<string|undefined>(undefined);
+  const last=useRef<string|undefined>(round.session.rebus?.card.id);
   const [draw,setDraw]=useState<{turn:number;card:Riddle|null;empty?:boolean}|null>(null);
   const [retry,reload]=useState(0);
   const {eu}=round;
   useEffect(()=>{
     const controller=new AbortController();
+    if(round.session.rebus){
+      setDraw({turn,card:round.session.rebus.card});
+      return;
+    }
     const previous=last.current;
     pictureList(signal=>fetchRiddles(signal,previous),controller.signal).then(data=>{
       if(controller.signal.aborted)return;
@@ -163,21 +189,32 @@ function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}
     <button className="q-primary" onClick={()=>{setDraw(null);reload(retry+1);}}>{eu?'Saiatu berriro':'Reintentar'}</button></section>;
   return <Rebus key={turn} {...round} card={draw.card} terms={terms}/>;
 }
-function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEntry[]}){
-  const [answer,set]=useState(''),[hint,help]=useState(false),[wrong,miss]=useState(false),[seen,attempt]=useState(false);
+function Rebus({session,card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEntry[]}){
+  const saved=session.rebus;
+  const [answer,set]=useState(saved?.answer??''),[hint,help]=useState(saved?.hint??false),[wrong,miss]=useState(false),[seen,attempt]=useState(saved?.seen??false);
   const [outcome,finish]=useState<'correct'|'show'|null>(null);
 
-  const [usedHint,markHint]=useState(false);
+  const [usedHint,markHint]=useState(saved?.usedHint??false);
+  useEffect(()=>{
+    if(outcome)delete session.rebus;
+    else session.rebus={card,answer,hint,seen,usedHint};
+  },[session,card,answer,hint,seen,usedHint,outcome]);
   const [solution,reveal]=useState(card);
   const pictures=usePictures([card.image]);
   const [busy,wait]=useState(false),[error,fail]=useState(false);
+  const checking=useRef<AbortController|null>(null);
+  useEffect(()=>()=>checking.current?.abort(),[]);
   const check=async(show=false)=>{
-    if(outcome||busy||!pictures.ready)return;
+    if(outcome||busy||!pictures.ready||(!show&&!answer.trim()))return;
+    const controller=new AbortController();
+    checking.current=controller;
+    const timeout=window.setTimeout(()=>controller.abort(),30000);
     fail(false);wait(true);
     try{
       const result=card.answer
         ?{ok:!show&&[card.answer,...card.accepted??[]].some(w=>sameTerm(answer,w)),card}
-        :await club<{ok:boolean;card?:Riddle}>('solve',{id:card.id,guess:show?'':answer,show});
+        :await club<{ok:boolean;card?:Riddle}>('solve',{id:card.id,guess:show?'':answer,show},controller.signal);
+      if(controller.signal.aborted)return;
       if(!show&&!result.ok){miss(true);attempt(true);return;}
       const solved=result.card;
       if(!solved)throw Error();
@@ -185,7 +222,7 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
       finish(result.ok?'correct':'show');
       const term=terms.find(t=>sameTerm(solved.answer,t.lemma_eu)||sameTerm(solved.answer,t.lemma_eu+'a'));
       if(term)onPractice(term.code,result.ok,usedHint||seen);
-    }catch{fail(true);}finally{wait(false);}
+    }catch{fail(true);}finally{window.clearTimeout(timeout);checking.current=null;wait(false);}
   };
   if(!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={next}/>;
   return <section className="q-panel riddle-panel">
@@ -196,11 +233,11 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
         <h2>{eu?'Zein hitz falta da?':'¿Qué palabra falta?'}</h2>
         <p>{eu?'Osatu esaldia irudiaren laguntzaz.':'Completa la frase en euskera con ayuda de la imagen.'}</p>
         <label>{eu?'Zure erantzuna':'Tu respuesta'}<input value={answer} autoComplete="off" autoCapitalize="none" maxLength={80}
-          disabled={busy} enterKeyHint="go" spellCheck={false} onChange={e=>{miss(false);fail(false);set(e.target.value);}}/></label>
+          readOnly={busy} enterKeyHint="go" spellCheck={false} onChange={e=>{miss(false);fail(false);set(e.target.value);}}/></label>
         <div role="status">{error&&<p>Ezin izan da egiaztatu. Saiatu berriro.</p>}{busy&&<p>Egiaztatzen…</p>}{wrong&&<p>{eu?'Saiatu berriro. Begiratu artikuluari ere.':'Prueba otra vez. Fíjate también en el artículo.'}</p>}
           {hint&&<p className="riddle-clue">{eu?card.hint_eu:card.hint_es}</p>}</div>
         <button className="q-primary" disabled={busy||!answer.trim()}>{eu?'Egiaztatu':'Comprobar'} <ArrowRight size={17}/></button>
-        <div className="q-links"><button type="button" className="q-link" onClick={()=>{markHint(true);help(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu':'Ocultar'):'Pista'}</button>
+        <div className="q-links"><button type="button" className="q-link" disabled={busy} aria-expanded={hint} onClick={()=>{markHint(true);help(!hint);}}><Lightbulb size={17}/>{hint?(eu?'Ezkutatu':'Ocultar'):'Pista'}</button>
         <button type="button" className="q-link" disabled={busy} onClick={()=>check(true)}>{eu?'Ikusi erantzuna':'Ver solución'}</button></div>
       </form>:<div role="status">
         <p>{outcome==='correct'?(eu?'Bikain!':'¡Correcto!'):(eu?'Erantzuna':'Solución')}</p>
@@ -211,8 +248,9 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
     </div>
   </section>;
 }
-function FreeWord({eu,next,onPractice,terms,corpus,previous,remember}:Round & {terms:OsasunEntry[];corpus:CorpusSnapshot;previous:string[];remember:(list:string[])=>void}){
+function FreeWord({session,eu,next,onPractice,terms,corpus,previous,remember}:Round & {terms:OsasunEntry[];corpus:CorpusSnapshot;previous:string[];remember:(list:string[])=>void}){
   const [board]=useState<HitzEzkutuaBoard|null>(()=>{
+    if(session.word)return session.word.board;
     const allowedGuesses=wordleDictionary(corpus,5);
     const allowed=new Set(allowedGuesses);
     const pool=terms.filter(t=>allowed.has(upper(t.lemma_eu))&&upper(t.lemma_eu)!==corpus.dailyWordle?.word_eu);
@@ -224,17 +262,22 @@ function FreeWord({eu,next,onPractice,terms,corpus,previous,remember}:Round & {t
     return {kind:'hitz_ezkutua',word,length:5,attempts:6,playDate:'',allowedGuesses,clue:{id:'practice',sourceCode:e.code,source:formatEntryProvenance(e),label:'1',
       clue:e.definition_eu,original:e.lemma_eu,answer:word,explanation:e.meaning_es,translation_es:e.meaning_es,definition_eu:e.definition_eu}};
   });
-  const [guess,setGuess]=useState(''),[guesses,update]=useState<string[]>([]),[notice,setNotice]=useState('');
-  const [hint,help]=useState(false),[used,flag]=useState(false);
+  const [guess,setGuess]=useState(session.word?.guess??''),[guesses,update]=useState<string[]>(session.word?.guesses??[]),[notice,setNotice]=useState('');
+  const [hint,help]=useState(session.word?.hint??false),[used,flag]=useState(session.word?.used??false);
+  useEffect(()=>{
+    if(!board)return;
+    if(guesses.includes(board.word)||guesses.length===6)delete session.word;
+    else session.word={board,guess,guesses,hint,used};
+  },[session,board,guess,guesses,hint,used]);
   const inputRef=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(board)remember([...previous.slice(-4),board.clue.sourceCode]);},[board,remember]);
   if(!board)return <p role="status">{eu?'Ez dago hitz egokirik.':'No hay palabras disponibles de cinco letras.'}</p>;
   const win=guesses.includes(board.word),done=win||guesses.length===6;
   return <section className="daily-wordle q-panel" style={{'--wordle-length':5} as CSSProperties}>
-    <div className="q-kicker">{eu?'SAIAKERAK':'INTENTOS'} · {guesses.length}/6
-      {!done&&<button className="q-link" onClick={()=>{help(!hint);flag(true);}}><Lightbulb size={17}/>{eu?'Definizioa':'Definición'}</button>}</div>
+    <div className="q-kicker">
+      <span role="status">{notice||((eu?'SAIAKERAK':'INTENTOS')+' · '+guesses.length+'/6')}</span>
+      {!done&&<button className="q-link" aria-expanded={hint} onClick={()=>{help(!hint);flag(true);}}><Lightbulb size={17}/>{eu?'Definizioa':'Definición'}</button>}</div>
     {hint&&<p lang="eu">{board.clue.definition_eu}</p>}
-    <div role="status" className="q-notice">{notice}</div>
     <form className="wordle-workspace" onSubmit={e=>{
       e.preventDefault();
       if(done||guess.length!==5)return;
@@ -253,5 +296,9 @@ function FreeWord({eu,next,onPractice,terms,corpus,previous,remember}:Round & {t
         </div>
       </WordleControls>
     </form>
+    {!done&&<details className="wordle-help text-sm">
+      <summary className="py-3 cursor-pointer font-bold">{eu?'Zer esan nahi dute ikurrek?':'¿Qué significan los símbolos?'}</summary>
+      <p>{eu?'✓ Leku egokian · ↔ Beste leku batean · × Letra hori ez dago hitzean edo ez da gehiago agertzen.':'✓ En su sitio · ↔ En otra posición · × La letra no aparece o ya se han marcado todas sus apariciones.'}</p>
+    </details>}
   </section>;
 }

@@ -1,4 +1,3 @@
-import {SignGame} from './SignGame';
 import {extras,type Extra} from '../data/quickMeta';
 import {ExtraArt} from './ExtraArt';
 import {SectionHeading} from './ui/SectionHeading';
@@ -20,7 +19,7 @@ interface Props {
   onSurprise: () => void;
   onMarathon: () => void;
   onDaily?: () => void;
-  onExtra?:(kind:Extra)=>void;
+  onExtra?:(kind:Extra|'signs')=>void;
   onOpenVisual?: () => void;
 }
 
@@ -45,8 +44,6 @@ export function GameCatalogView({
     try{localStorage.setItem('osahitz_catalog_view',expanded?'compact':'details');}catch{ /* The current session still works. */ }
   };
 
-  const [signs,showSigns]=useState(false);
-  if(signs)return <SignGame back={()=>{showSigns(false);window.scrollTo(0,0);}}/>;
   const renderGameCard = (type: GameType) => {
     const meta = getGameMeta(type);
     const solvedCount = progress?.solvedByType?.[type] || 0;
@@ -140,7 +137,7 @@ export function GameCatalogView({
         {quickCards}
         {GAME_CATALOG.filter(game=>game.id!=='gurutzegrama').map(game=>renderGameCard(game.id))}
         <button type="button" className="osahitz-game-card w-full text-left cursor-pointer bg-white" data-testid="catalog-signs" data-game="signs"
-          onClick={()=>{showSigns(true);window.scrollTo(0,0);}}>
+          onClick={()=>onExtra?.('signs')}>
           <span className="game-mark extra-mark" data-skill="comprehension"><CheckCircle2/></span>
           <div className="catalog-art sign-art" aria-hidden="true"><b>✚ HARRERA</b></div>
           <div className="catalog-copy space-y-1"><strong>Ondo idatzita?</strong>

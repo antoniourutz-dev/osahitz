@@ -16,7 +16,9 @@ export function MusaiPairs(){
       const r=await fetch('/api/musai?mode=pairs',{signal});
       if(!r.ok)throw Error();
       const data=await r.json();
-      if(!data?.images?.length||!data?.words?.length)throw Error();
+      if(!Array.isArray(data?.images)||!data.images.length||!Array.isArray(data.words)||
+        data.words.length!==data.images.length||new Set(data.words).size!==data.words.length||
+        new Set(data.images).size!==data.images.length)throw Error();
       return data;
     },controller.signal).then(data=>{
       if(!controller.signal.aborted)setRound(data);
@@ -24,16 +26,19 @@ export function MusaiPairs(){
     return ()=>controller.abort();
   },[turn]);
   function next(){
+    window.scrollTo(0,0);
     select('');setMatched({});setRound(undefined);tell('');fail(false);setErrors(0);again(n=>n+1);
   }
   async function check(word:string){
     if(!selected||busy)return;
     wait(true);
     try{
-      const res=await fetch('/api/musai',{method:'POST',headers:{'Content-Type':'application/json'},
+      const res=await fetch('/api/musai',{method:'POST',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json'},
         body:JSON.stringify({id:selected.split('image=')[1],word})});
       if(!res.ok)throw Error();
-      if((await res.json()).ok){
+      const result=await res.json();
+      if(typeof result?.ok!=='boolean')throw Error();
+      if(result.ok){
         setMatched(m=>({...m,[selected]:word}));select('');tell('Ongi! '+word);
       }else{tell('Saiatu beste hitz batekin.');setErrors(n=>n+1);}
     }catch{tell('Ezin izan da egiaztatu. Saiatu berriro.');}finally{wait(false);}
