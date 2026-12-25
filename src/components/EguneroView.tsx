@@ -1,3 +1,5 @@
+import {retainPictures} from '../data/pictures';
+import {PictureStatus,usePictures} from './Pictures';
 import {club,demo} from '../data/clubApi';
 import {VocabularyReview} from './VocabularyReview';
 import {DailyRebus,DailySoup} from './DailyPuzzles';
@@ -22,7 +24,7 @@ import {
   type EguneroSession,
 } from '../storage/egunero';
 
-type VerifiedGame=EguneroChallenge & {revision:number;progress:EguneroSession};
+type VerifiedGame=EguneroChallenge & {preload?:string[];revision:number;progress:EguneroSession};
 function restore(game:VerifiedGame,local:EguneroSession|null){
   const progress=game.progress;
   const stage=progress.scores.length;
@@ -238,14 +240,17 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
       onLearn?.(dailyEvidence(challenge,next));
     }
   };
-  // Start loading the next image only once the player is one step away.
-  useEffect(()=>{
-    if(!challenge||!session||session.pauseMs)return;
-    const sources=session.scores.length===0?challenge.crossword.entries.map(e=>e.card.src):
-      session.scores.length===1?[challenge.rebus.image]:session.scores.length===2?challenge.pairs.images.map(c=>c.src):[];
-    for(const src of sources){const img=new Image();img.fetchPriority='low';img.src=src;}
-  },[challenge,session?.scores.length]);
   const active=outcome?.index??(session ? session.scores.length-(session.reviewing?1:0) : 0);
+  const stagePictures=(stage:number):string[]=>{
+    if(!challenge)return [];
+    if(stage===1)return challenge.crossword.entries.map(e=>e.card.src);
+    if(stage===2)return [challenge.rebus.image];
+    if(stage===3)return challenge.pairs.images.map(c=>c.src);
+    return [];
+  };
+  const pictures=usePictures(stagePictures(active));
+  const preload=(challenge as VerifiedGame|null)?.preload;
+  const upcoming=usePictures(outcome&&preload?.length?preload:stagePictures(active+1));
   const complete=Boolean(session&&session.date===date&&isFinished(session)&&(!session.reviewing||failure));
   const reviewing=Boolean(outcome||(session?.reviewing&&challenge));
   useEffect(()=>{
@@ -262,7 +267,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   },[active,complete,outcome]);
   const ready=Boolean(challenge&&session&&challenge.id===session.challengeId&&session.date===date);
   const verify=async(kind:'answer'|'hint'|'skip',data?:unknown)=>{
-    if(!session||!challenge||pending.current||reviewing)return;
+    if(!session||!challenge||pending.current||reviewing||!pictures.ready)return;
     pending.current=true;setChecking(true);setNotice('');
     try{
       const updated=await club<VerifiedGame>('move',{challenge:challenge.id,stage:active,
@@ -303,7 +308,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
   };
 
   const continueDaily=async()=>{
-    if(!session||!outcome||pending.current)return;
+    if(!session||!outcome||pending.current||!upcoming.ready)return;
     if(outcome.index===4){setOutcome(undefined);return;}
     if(!challenge)return;
     pending.current=true;setChecking(true);setNotice('');
@@ -317,6 +322,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         const pause=Math.max(0,Date.now()-(session.pauseMs??Date.now()));
         next={...session,pauseMs:undefined,startedAt:session.startedAt?session.startedAt+pause:undefined};
       }
+      retainPictures(upcoming.urls);
       setSaving(saveEguneroSession(next));setSession(next);setOutcome(undefined);
     }catch(error){
       if(error instanceof Error&&['stale','expired'].includes(error.message)){location.reload();return;}
@@ -374,7 +380,8 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           {index===0&&<b>{t('Erantzun zuzena','Respuesta correcta')} · {item.answer}</b>}
         </li>)}</ul>}
       </div>
-        <button type="button" className="daily-continue" data-testid="daily-continue" disabled={checking} onClick={continueDaily}>
+        <PictureStatus pictures={upcoming} eu={eu}/>
+        <button type="button" className="daily-continue" data-testid="daily-continue" disabled={checking||!upcoming.ready} onClick={continueDaily}>
           {checking?'…':index===4?t('Sailkapena ikusi','Ver clasificación'):t('Hurrengoa','Siguiente')+' · '+(eu?rounds[index+1].eu:rounds[index+1].es)}
           <ArrowRight size={18}/>
         </button>
@@ -473,6 +480,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     </section></div>;
   }
 
+  if(!pictures.ready&&!reviewing)return <div className="max-w-xl mx-auto space-y-4 pb-8">{title}
+    <PictureStatus pictures={pictures} eu={eu}/>
+  </div>;
   const puzzleSession=outcome?{...session,reviewing:true}:session;
   const Icon=rounds[active].icon;
   const cross=challenge.crossword;
@@ -589,7 +599,7 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
           }else finish(scoreEguneroPartial(crossCount,cross.entries.length));
         }}>
           <div className="grid grid-cols-2 gap-3">{cross.entries.map(e=><div key={e.card.id} data-selected={!reviewing&&e===clue||undefined} className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-1 space-y-1">
-            <PuzzlePicture compact src={e.card.src} alt={e.card.es}/>
+            <PuzzlePicture compact eu={eu} resolved={pictures.urls.get(e.card.src)} src={e.card.src} alt={e.card.es}/>
             <label className="block text-xs font-semibold text-center" htmlFor={reviewing?undefined:'cross-'+e.number+'-'+e.dir}>
               {e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {t('letra','letras')}</label>
             {reviewing?<p className="break-words text-sm font-bold" lang="eu">{e.card.eu} <span className="block font-normal" lang="es">{e.card.es}</span><span className="block text-xs">{session.crossword[e.card.id]?.toLocaleUpperCase('eu')===e.word?'✓ '+t('Zuzena','Correcta'):t('Zure erantzuna: ','Tu respuesta: ')+(session.crossword[e.card.id]||'—')}</span></p>:<input data-testid="egunero-cross-answer" id={'cross-'+e.number+'-'+e.dir} value={session.crossword[e.card.id]||''} inputMode={nativeKeyboard?'text':'none'} onFocus={()=>setClueId(e.card.id)} onClick={()=>setClueId(e.card.id)}
@@ -608,16 +618,17 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
         <p className="text-[10px] text-[var(--text-secondary)]"><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · Osahitzek egokitutako irudiak</p>
       </>}
 
-      {active===2&&<DailyRebus verify={online?verify:undefined} {...{challenge,session:puzzleSession,commit,finish}}/>}
+      {active===2&&<DailyRebus resolved={pictures.urls.get(challenge.rebus.image)} verify={online?verify:undefined} {...{challenge,session:puzzleSession,commit,finish}}/>}
       {active===4&&<DailySoup {...{eu,challenge,session:puzzleSession,commit,finish}}/>}
 
       {active===3&&<>
+        {reviewing&&<PictureStatus pictures={pictures} eu={eu}/>}
         <p className="text-sm">{reviewing?t('Berrikusi hitzak eta haien esanahia.','Comprueba cada palabra y su significado.'):t('Aukeratu irudi bat eta dagokion hitza.','Selecciona una imagen y su palabra correspondiente.')}</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">{challenge.pairs.images.map((c,i)=>{
             const assigned=challenge.pairs.words.find(w=>w.id===session.pairs[c.id]);
             return <button type="button" key={c.id} data-testid="egunero-pair-image" aria-pressed={activeImage===c.id} disabled={reviewing} onClick={()=>setSelectedImage(c.id)} className={'w-full rounded-xl border-2 p-2 text-center space-y-1 '+(activeImage===c.id?'border-[#0D7A82] bg-[var(--surface-accent-soft)]':'border-[var(--border-subtle)]')}>
-              <img src={c.src} alt={reviewing?c.eu:"Irudia "+(i+1)} lang="eu" className="block w-full h-14 sm:h-16 object-contain rounded-lg bg-[var(--illustration-stage)]" width={80} height={80}/>
+              {pictures.urls.has(c.src)?<img src={pictures.urls.get(c.src)} alt={reviewing?c.eu:"Irudia "+(i+1)} lang="eu" className="block w-full h-14 sm:h-16 object-contain rounded-lg bg-[var(--illustration-stage)]" width={80} height={80}/>:null}
               <span className="block break-words text-xs font-bold">{i+1}. {reviewing?c.eu:assigned?.eu||t('Aukeratu','Seleccionar')}</span>
               {reviewing&&<span lang="es" className="block text-sm">{c.es}</span>}
               {reviewing&&<span className="block text-xs text-[var(--text-secondary)]">{assigned?.id===c.id?'✓':('× '+t('Zurea: ','Tu respuesta: ')+(assigned?.eu||'—'))}</span>}

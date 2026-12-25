@@ -1,3 +1,5 @@
+import {PictureStatus,usePictures} from './Pictures';
+import {pictureList} from '../data/pictures';
 import {useEffect,useState} from 'react';
 
 type Round={images:string[];words:string[]};
@@ -10,9 +12,13 @@ export function MusaiPairs(){
   const [status,tell]=useState(''),[errors,setErrors]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
-    fetch('/api/musai?mode=pairs',{signal:controller.signal}).then(async r=>{
+    pictureList(async signal=>{
+      const r=await fetch('/api/musai?mode=pairs',{signal});
       if(!r.ok)throw Error();
       const data=await r.json();
+      if(!data?.images?.length||!data?.words?.length)throw Error();
+      return data;
+    },controller.signal).then(data=>{
       if(!controller.signal.aborted)setRound(data);
     }).catch(()=>{if(!controller.signal.aborted)fail(true);});
     return ()=>controller.abort();
@@ -32,16 +38,17 @@ export function MusaiPairs(){
       }else{tell('Saiatu beste hitz batekin.');setErrors(n=>n+1);}
     }catch{tell('Ezin izan da egiaztatu. Saiatu berriro.');}finally{wait(false);}
   }
+  const pictures=usePictures(round?.images??[]);
   const done=round&&Object.keys(matched).length===round.images.length;
   return <section className="q-panel space-y-3" data-testid="visual-pairs">
     <h2 className="font-bold text-lg">Irudi-bikoteak · Musai</h2>
-    {error?<><p role="alert">Ezin izan dira irudiak kargatu.</p><button className="q-link" onClick={next}>Saiatu berriro</button></>:!round?<p role="status">Irudiak kargatzen…</p>:<>
+    {error?<><p role="alert">Ezin izan dira irudiak kargatu.</p><button className="q-link" onClick={next}>Saiatu berriro</button></>:!round?<p role="status">Irudiak kargatzen…</p>:!pictures.ready?<PictureStatus pictures={pictures} alternate={next}/>:<>
       <p>{done?'Bikote guztiak osatu dituzu!':'Aukeratu irudia eta ondoren dagokion hitza.'} · {Object.keys(matched).length}/{round.images.length}</p>
       <div className="grid grid-cols-3 gap-2 max-w-xl mx-auto">
         {round.images.map((src,i)=><button type="button" key={src} data-testid="visual-pair-image" aria-pressed={selected===src}
           disabled={busy||!!matched[src]} onClick={()=>{select(src);tell('');}}
           className={'rounded-xl overflow-hidden min-w-0 border-2 cursor-pointer '+(selected===src?'border-teal-700 ring-2 ring-teal-400':matched[src]?'border-green-600':'border-slate-200')}>
-          <img alt={'Irudia '+(i+1)} src={src} onError={()=>fail(true)} className="w-full aspect-square object-contain bg-white"/>
+          <img alt={'Irudia '+(i+1)} src={pictures.urls.get(src)} className="w-full aspect-square object-contain bg-white"/>
           <span className="block text-xs font-bold break-words py-1">{matched[src]||i+1}</span>
         </button>)}
       </div>

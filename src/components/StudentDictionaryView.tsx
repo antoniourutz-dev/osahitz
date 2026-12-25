@@ -1,3 +1,4 @@
+import {Thumbnail} from './Pictures';
 import {SectionHeading} from './ui/SectionHeading';
 import {Training,type PracticeResult} from './Training';
 import {practiceEligible} from '../data/training';
@@ -250,7 +251,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             return (
               <article key={entry.code} data-testid="dictionary-entry" data-entry-code={entry.code} className="rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-4 space-y-2 min-w-0 [overflow-wrap:anywhere]">
                 <div className="flex items-start gap-3">
-                  {showImage && <img src={illustration.src} alt="" width={48} height={48} loading="lazy" decoding="async"
+                  {showImage && <Thumbnail src={illustration.src} alt="" width={48} height={48} loading="lazy" decoding="async"
                     className="w-12 h-12 shrink-0 rounded-lg bg-[#F1F5F5] p-1.5 object-contain" />}
                   <div className="min-w-0">
                     <h2 className="font-display text-xl font-extrabold text-[#1B2A32] break-words" lang="eu">{entry.lemma_eu}</h2>

@@ -297,3 +297,15 @@
   .studio-game:hover {border-color:var(--text-accent)}
   .studio-game[aria-pressed=true] {background:var(--os-ink);color:var(--os-lime);border-color:var(--text-accent)}
 }
+
+.picture-status {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:.625rem; padding:.75rem; border-radius:1rem;
+  background:var(--surface-accent-soft,#eff9f7); color:var(--text-primary,#18353b);
+  text-align:center; font-size:.875rem; line-height:1.45; overflow-wrap:anywhere;
+}
+.picture-status progress {width:5rem; height:.5rem; accent-color:#08756e}
+.picture-status :is(button,a) {
+  padding:.625rem 1rem; border-radius:.75rem; background:#096a65; color:white;
+  font-weight:700; cursor:pointer; min-height:44px;
+}

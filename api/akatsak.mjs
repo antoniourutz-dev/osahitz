@@ -1,3 +1,4 @@
+import {sendPicture} from '../server/pictures.mjs';
 import {hash,readSession,rpc} from '../server/club.mjs';
 import {files,draw,find,readSign} from '../server/akatsak.mjs';
 
@@ -29,10 +30,6 @@ export default async function handle(req,res){
     const card=find(list,req.query.image);
     if(!card)return stop(404);
     const r=await readSign(card.name);
-    const ext=card.name.split('.').pop().toLowerCase().replace('jpg','jpeg');
-    res.setHeader('Content-Type','image/'+ext);
-    res.setHeader('Content-Disposition','inline; filename="kartela.'+ext+'"');
-    res.setHeader('Cache-Control','private, max-age=600');
-    res.end(Buffer.from(await r.arrayBuffer()));
+    await sendPicture(req,res,r,'kartela');
   }catch{stop(503);}
 }

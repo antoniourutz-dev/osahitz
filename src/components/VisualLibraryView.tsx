@@ -1,3 +1,6 @@
+import {PictureStatus,usePictures} from './Pictures';
+import {Thumbnail} from './Pictures';
+import {pictureList} from '../data/pictures';
 import {MusaiPairs} from './MusaiPairs';
 import {demo} from '../data/clubApi';
 import {personal} from '../storage/account';
@@ -19,7 +22,7 @@ import { AnatomyAtlasView } from './AnatomyAtlasView';
 
 type Mode='dictionary'|'identify'|'pairs'|'crossword'|'sheets'|'atlas';
 type IdentifyMethod='write'|'choose';
-type ImageStatus='loading'|'ready'|'failed';
+type ImageStatus='loading'|'ready';
 const MODES:{id:Mode;eu:string;es:string;icon:typeof BookOpen}[]=[
  {id:'dictionary',eu:'Iruditegia',es:'Diccionario visual',icon:BookOpen},
  {id:'identify',eu:'Irudia eta hitza',es:'Imagen y palabra',icon:Image},
@@ -32,10 +35,10 @@ export const primary='inline-flex min-h-11 items-center justify-center gap-2 rou
 export const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6DDE0] bg-white px-3 py-2 text-sm font-semibold text-[#31545B] cursor-pointer hover:border-[#0D7A82] disabled:opacity-50 disabled:cursor-not-allowed';
 export const panel='rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-5';
 export function Picture({card,eu,showName=false,eager=false,className='',onState}:{card:VisualCard;eu:boolean;showName?:boolean;eager?:boolean;className?:string;onState?:(state:ImageStatus)=>void}){
- const [failed,setFailed]=useState(false);
+
  if(!card.src)return <div className={'bg-slate-50 rounded-xl '+className} aria-busy="true"/>;
  const alt=showName?(eu?card.eu:card.es):(eu?'Irudi bidezko pista':'Pista visual');
- return <div className={'aspect-square flex items-center justify-center min-w-0 visual-illustration-stage p-1 '+className}>{failed?<span role="img" aria-label={alt} className="text-xs text-[#51646F] text-center">{eu?'Irudia ez dago erabilgarri':'Imagen no disponible'}</span>:<img src={card.src} alt={alt} width={96} height={96} loading={eager?'eager':'lazy'} decoding="async" draggable={false} onLoad={()=>onState?.('ready')} onError={()=>{setFailed(true);onState?.('failed');}} className="w-full h-full max-h-full object-contain"/>}</div>;
+ return <div className={'aspect-square flex items-center justify-center min-w-0 visual-illustration-stage p-1 '+className}><Thumbnail src={card.src} alt={alt} width={96} height={96} loading={eager?'eager':'lazy'} decoding="async" draggable={false} onLoad={()=>onState?.('ready')} className="w-full h-full max-h-full object-contain"/></div>;
 }
 function Empty({eu,onReset}:{eu:boolean;onReset:()=>void}){
  return <div className={panel+' space-y-3 text-center'}><p className="text-sm text-[#51646F]">{eu?'Ez dago nahikoa irudi hautatutako arloan.':'No hay suficientes imágenes en la categoría seleccionada.'}</p><button className={secondary} onClick={onReset}>{eu?'Arlo guztiak':'Todas las categorías'}</button></div>;
@@ -88,9 +91,11 @@ export function VisualLibraryView({lang,corpus,initialMode='dictionary',initialQ
    if(mode!=='dictionary'||demo||musai.length)return;
    const ctrl=new AbortController();
    failedMusai(false);
-   fetch('/api/musai?mode=dictionary',{signal:ctrl.signal}).then(async r=>{
+   pictureList(async signal=>{
+     const r=await fetch('/api/musai?mode=dictionary',{signal});
      if(!r.ok)throw Error();
-     const data=await r.json();
+     return r.json();
+   },ctrl.signal).then(data=>{
      if(!ctrl.signal.aborted)setMusai(data);
    }).catch(()=>{if(!ctrl.signal.aborted)failedMusai(true);});
    return ()=>ctrl.abort();
@@ -202,6 +207,8 @@ function Identify({cards,seed,eu,restart,method}:{cards:VisualCard[];seed:string
  const [imageStatus,setImageStatus]=useState<ImageStatus>('loading'),[unavailable,setUnavailable]=useState(0);
  const card=round[index],done=index>=round.length;
  const choices=useMemo(()=>card?visualChoices(cards,card,seed+':choices:'+index):[],[cards,card,seed,index]);
+ const pictures=usePictures(card?[card.src]:[]);
+ if(card&&!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={()=>{setUnavailable(n=>n+1);next();}}/>;
  const choose=method==='choose'&&choices.length>=2;
  function answer(value:string){if(!card||feedback||!value.trim()||imageStatus!=='ready')return;const ok=acceptsVisualAnswer(card,value);setFeedback(ok?'right':'wrong');if(ok&&attempts===0&&!usedHint)setScore(s=>s+1);if(!ok){setAttempts(n=>n+1);setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);setMistakeCodes(old=>old.includes(card.code)?old:[...old,card.code]);}}
  function submit(e:FormEvent){e.preventDefault();answer(input);}
@@ -210,10 +217,10 @@ function Identify({cards,seed,eu,restart,method}:{cards:VisualCard[];seed:string
  return <section className={panel+' no-print max-w-xl mx-auto space-y-4'} data-testid="visual-identify"><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudia eta hitza':'Imagen y palabra'}</h2><span className="text-xs font-bold tabular-nums text-[#0D7A82]">{Math.min(index+1,round.length)} / {round.length}</span></div>
  {done?<div data-testid="visual-identify-result" className="text-center space-y-4 py-5"><Check className="w-12 h-12 mx-auto text-[#15805E]"/><h3 className="text-2xl font-extrabold">{score} / {round.length-unavailable}</h3><p className="text-sm text-[#51646F]">{eu?'Laguntzarik gabeko lehen saiakerak':'Aciertos al primer intento y sin pista'}</p>{unavailable>0&&<p className="text-sm text-[#51646F]">{unavailable} {eu?'irudi ez dira puntuazioan sartu':'imágenes no incluidas en la puntuación'}</p>}{mistakes.length>0&&<div className="text-sm text-[#51646F]"><strong>{eu?'Errepasatzeko':'Para repasar'}</strong><p>{mistakes.join(' · ')}</p></div>}<div className="flex flex-wrap justify-center gap-2">{mistakeCodes.length>0&&<button className={primary} onClick={review}>{eu?'Akatsak errepasatu':'Repasar errores'} · {mistakeCodes.length}</button>}<button className={secondary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Beste partida bat':'Otra partida'}</button></div></div>:<>
  <p className="text-sm text-[#51646F]">{isAnnotatedVisual(card)?(choose?(eu?'Hautatu geziak adierazitako egituraren euskarazko izena.':'Elige el nombre en euskera de la estructura señalada por la flecha.'):(eu?'Idatzi geziak adierazitako egituraren izena euskaraz.':'Escribe en euskera el nombre de la estructura señalada por la flecha.')):choose?(eu?'Hautatu irudiari dagokion euskarazko hitza.':'Elige la palabra en euskera que corresponde a la imagen.'):(eu?'Idatzi irudian ageri den kontzeptua euskaraz.':'Escribe en euskera el concepto de la imagen.')}</p>
- <div className="rounded-2xl bg-[#F4F9F9] p-4"><Picture key={card.id} card={card} eu={eu} eager onState={setImageStatus} className="w-36 h-36 sm:w-52 sm:h-52 mx-auto"/></div>
- {imageStatus==='failed'?<div role="status" className="space-y-2"><p className="text-sm text-[#51646F]">{eu?'Irudia ezin izan da kargatu. Ez da puntuazioan sartuko.':'No se ha podido cargar la imagen. No contará en la puntuación.'}</p><button type="button" className={primary} onClick={()=>{setUnavailable(n=>n+1);next();}}>{eu?'Hurrengoa':'Siguiente'}<ArrowRight className="w-4 h-4"/></button></div>:<form onSubmit={submit} className="space-y-2">
+ <div className="rounded-2xl bg-[#F4F9F9] p-4"><Picture key={card.id} card={{...card,src:pictures.urls.get(card.src)!}} eu={eu} eager onState={setImageStatus} className="w-36 h-36 sm:w-52 sm:h-52 mx-auto"/></div>
+ <form onSubmit={submit} className="space-y-2">
  {choose?<div data-testid="visual-choice-options" className="grid grid-cols-1 sm:grid-cols-2 gap-2">{choices.map(option=><button type="button" key={option.id} data-testid="visual-choice-option" disabled={!!feedback||imageStatus!=='ready'} className={secondary+' min-w-0 break-words'} onClick={()=>answer(option.eu)}>{option.eu}</button>)}</div>:<><label htmlFor="visual-answer" className="text-sm font-bold">{eu?'Zure erantzuna':'Tu respuesta'}</label><input id="visual-answer" autoComplete="off" autoCapitalize="none" spellCheck={false} value={input} disabled={!!feedback||imageStatus!=='ready'} onChange={e=>setInput(e.target.value)} className="studio-input min-h-12 w-full px-3" placeholder={eu?'Idatzi euskaraz…':'Escribe en euskera…'}/></>}
- {!feedback?<div className="flex flex-wrap gap-2">{!choose&&<button type="submit" className={primary} disabled={!input.trim()||imageStatus!=='ready'}>{eu?'Egiaztatu':'Comprobar'}</button>}<button type="button" className={secondary} disabled={imageStatus!=='ready'} onClick={()=>{setHint(v=>!v);setUsedHint(true);setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);setMistakeCodes(old=>old.includes(card.code)?old:[...old,card.code]);}}>{eu?'Pista':'Pista'}</button><button type="button" className={secondary} disabled={imageStatus!=='ready'} onClick={()=>{setFeedback('skip');setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);setMistakeCodes(old=>old.includes(card.code)?old:[...old,card.code]);}}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div>:null}</form>}
+ {!feedback?<div className="flex flex-wrap gap-2">{!choose&&<button type="submit" className={primary} disabled={!input.trim()||imageStatus!=='ready'}>{eu?'Egiaztatu':'Comprobar'}</button>}<button type="button" className={secondary} disabled={imageStatus!=='ready'} onClick={()=>{setHint(v=>!v);setUsedHint(true);setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);setMistakeCodes(old=>old.includes(card.code)?old:[...old,card.code]);}}>{eu?'Pista':'Pista'}</button><button type="button" className={secondary} disabled={imageStatus!=='ready'} onClick={()=>{setFeedback('skip');setMistakes(old=>old.includes(card.eu)?old:[...old,card.eu]);setMistakeCodes(old=>old.includes(card.code)?old:[...old,card.code]);}}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div>:null}</form>
  {hint&&!feedback&&<p role="status" className="text-sm text-[#51646F]">{card.es}</p>}
  {feedback&&<div role="status" data-testid="visual-identify-feedback" className={'rounded-xl border p-3 space-y-1 '+(feedback==='right'?'bg-[#E7F5EB] border-[#BCDCC6]':'bg-[#FFF6E7] border-[#E8D4AF]')}><p className="font-bold text-sm">{feedback==='right'?(eu?'Ongi!':'¡Correcto!'):feedback==='wrong'?(eu?'Oraingoan ez.':'Esta vez no.'):(eu?'Erantzuna':'Respuesta')}</p>{feedback==='wrong'?<><p className="text-sm text-[#51646F]">{eu?'Saiatu berriro edo ikusi erantzuna.':'Puedes volver a intentarlo o ver la solución.'}</p><div className="flex flex-wrap gap-2"><button className={primary} onClick={()=>{setFeedback(null);setInput('');}}>{eu?'Saiatu berriro':'Reintentar'}</button><button className={secondary} onClick={()=>setFeedback('skip')}>{eu?'Erantzuna ikusi':'Ver respuesta'}</button></div></>:<><p className="text-lg font-extrabold">{card.eu}</p><p className="text-sm text-[#51646F]">{card.es}</p>{card.accepted.length>1&&<p className="text-xs text-[#51646F]">{eu?'Beste formak:':'Otras formas:'} {card.accepted.filter(a=>a!==card.eu).join(' · ')}</p>}<button className={primary+' mt-2'} onClick={next}>{eu?'Hurrengoa':'Siguiente'}<ArrowRight className="w-4 h-4"/></button></>}</div>}
  </>}</section>;
@@ -221,11 +228,13 @@ function Identify({cards,seed,eu,restart,method}:{cards:VisualCard[];seed:string
 function Pairs({cards,seed,eu,restart}:{cards:VisualCard[];seed:string;eu:boolean;restart:()=>void}){
  const round=useMemo(()=>visualPairs(cards,seed),[cards,seed]),[selected,setSelected]=useState<string|null>(null),[matched,setMatched]=useState<string[]>([]),[mistakes,setMistakes]=useState(0),[feedback,setFeedback]=useState<'right'|'wrong'|null>(null);
  const done=matched.length===round.images.length;
+ const pictures=usePictures(round.images.map(c=>c.src));
+ if(!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={restart}/>;
  if(round.images.length<2)return <div role="status" className={panel}>{eu?'Ez dago elkarren artean bereiz daitezkeen bi kontzeptu.':'No hay dos conceptos suficientemente distintos para formar parejas.'}</div>;
  function chooseWord(id:string){if(!selected||matched.includes(id))return;if(id===selected){setMatched(old=>[...old,id]);setSelected(null);setFeedback('right');}else{setMistakes(n=>n+1);setFeedback('wrong');}}
  return <section className={panel+' no-print space-y-4'} data-testid="visual-pairs"><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudi-bikoteak':'Parejas visuales'}</h2><span className="text-xs font-bold text-[#0D7A82] tabular-nums">{matched.length}/{round.images.length}</span></div>
  <p className="text-sm text-[#51646F]">{eu?'Hautatu irudia eta ondoren dagokion euskarazko hitza. Gezirik badago, adierazitako egitura identifikatu.':'Selecciona una imagen y después su palabra en euskera. Si hay una flecha, identifica la estructura señalada.'}</p>
- <div className="grid grid-cols-2 gap-3 sm:gap-5 items-start"><div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{round.images.map(c=><button data-testid="visual-pair-image" aria-label={eu?'Irudia '+(round.images.indexOf(c)+1):'Imagen '+(round.images.indexOf(c)+1)} aria-pressed={selected===c.id} disabled={matched.includes(c.id)} key={c.id} onClick={()=>{setSelected(c.id);setFeedback(null);}} className={'rounded-xl border p-1.5 sm:p-3 min-w-0 min-h-16 sm:min-h-24 flex items-center justify-center relative cursor-pointer '+(matched.includes(c.id)?'bg-[#E7F5EB] border-[#9BC4A7]':selected===c.id?'bg-[#E6F5F6] border-2 border-[#0D7A82]':'border-[#D6DDE0] bg-[#F4F9F9]')}><Picture card={c} eu={eu} eager className={isAnnotatedVisual(c)?"w-12 h-20 sm:w-20 sm:h-24":"w-12 h-12 sm:w-20 sm:h-20"}/>{matched.includes(c.id)&&<Check className="absolute right-1 top-1 w-4 h-4 text-[#15805E]"/>}</button>)}</div>
+ <div className="grid grid-cols-2 gap-3 sm:gap-5 items-start"><div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{round.images.map(c=><button data-testid="visual-pair-image" aria-label={eu?'Irudia '+(round.images.indexOf(c)+1):'Imagen '+(round.images.indexOf(c)+1)} aria-pressed={selected===c.id} disabled={matched.includes(c.id)} key={c.id} onClick={()=>{setSelected(c.id);setFeedback(null);}} className={'rounded-xl border p-1.5 sm:p-3 min-w-0 min-h-16 sm:min-h-24 flex items-center justify-center relative cursor-pointer '+(matched.includes(c.id)?'bg-[#E7F5EB] border-[#9BC4A7]':selected===c.id?'bg-[#E6F5F6] border-2 border-[#0D7A82]':'border-[#D6DDE0] bg-[#F4F9F9]')}><Picture card={{...c,src:pictures.urls.get(c.src)!}} eu={eu} eager className={isAnnotatedVisual(c)?"w-12 h-20 sm:w-20 sm:h-24":"w-12 h-12 sm:w-20 sm:h-20"}/>{matched.includes(c.id)&&<Check className="absolute right-1 top-1 w-4 h-4 text-[#15805E]"/>}</button>)}</div>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{round.words.map(c=><button data-testid="visual-pair-word" key={c.id} disabled={!selected||matched.includes(c.id)} onClick={()=>chooseWord(c.id)} className={'min-h-12 min-w-0 break-words text-xs sm:text-sm font-bold text-left rounded-xl border px-2.5 py-2 cursor-pointer disabled:cursor-default '+(matched.includes(c.id)?'bg-[#E7F5EB] border-[#9BC4A7] text-[#15805E]':'bg-white border-[#D6DDE0] text-[#1B2A32] hover:border-[#0D7A82] disabled:opacity-75')}>{c.eu}{matched.includes(c.id)&&' ✓'}</button>)}</div></div>
  <p role="status" data-testid="visual-pair-feedback" className="min-h-6 text-sm font-semibold text-[#51646F]">{done?(eu?'Bikote guztiak osatu dituzu.':'Has completado todas las parejas.'):feedback==='right'?(eu?'Ongi!':'¡Correcto!'):feedback==='wrong'?(eu?'Saiatu berriro.':'Prueba otra palabra.'):(eu?'Hautatu irudi bat.':'Selecciona una imagen.')}</p>
  {done&&<div className="space-y-2"><p className="text-sm">{eu?'Okerreko saiakerak':'Intentos incorrectos'}: {mistakes}</p><button className={primary} onClick={restart}>{eu?'Beste partida bat':'Otra partida'}<RefreshCw className="w-4 h-4"/></button></div>}
@@ -251,12 +260,14 @@ function Crossword({cards,seed,eu,restart,reset,size}:{size:number;cards:VisualC
  const editor=useStudio(),printer=useCrosswordPrint();
  const canPrint=editor||printer;
  const [answers,setAnswers]=useState<Record<string,string>>({}),[checked,setChecked]=useState(false),[printSolution,setPrintSolution]=useState(false);
+ const pictures=usePictures(board?.entries.map(e=>e.card.src)??[]);
+ if(!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={restart}/>;
  if(!board)return <Empty eu={eu} onReset={reset}/>;
  const score=board.entries.filter(e=>answers[e.card.id]?.toLocaleUpperCase('eu')===e.word).length;
  const check=()=>{setAnswers(old=>Object.fromEntries(board.entries.map(e=>[e.card.id,acceptsVisualAnswer(e.card,old[e.card.id]||'')?e.word:old[e.card.id]||''])));setChecked(true);};
  return <section className="space-y-3" data-testid="visual-crossword"><div className={panel+' no-print space-y-4'}><div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-extrabold">{eu?'Irudi-gurutzegrama':'Crucigrama visual'}</h2><button className={secondary} onClick={restart}><RefreshCw className="w-4 h-4"/>{eu?'Berria':'Nuevo'}</button></div>
  <p className="text-sm text-[#51646F]">{eu?'Idatzi hitzak irudien ondoan. Taula automatikoki beteko da. Erabili hiztegiko forma laburra. Gezirik badago, adierazitako egitura identifikatu.':'Escribe las palabras junto a las imágenes. El tablero se completa automáticamente. Usa la forma del diccionario indicada por la longitud. Las variantes válidas se adaptan al comprobar. Si hay una flecha, identifica la estructura señalada.'}</p><CrosswordGrid board={board} answers={answers}/>
- <ActivityPager ids={board.entries.map(e=>e.card.id)} active={activeClue||board.entries[0].card.id} onChange={setActiveClue} lang={eu?'eu':'es'}/><div className="visual-crossword-clues grid grid-cols-1 sm:grid-cols-2 gap-2">{board.entries.map(e=><div key={e.card.id} hidden={phone&&e.card.id!==(activeClue||board.entries[0].card.id)} className={'rounded-xl border p-2 flex gap-2 items-center min-w-0 '+(checked?(answers[e.card.id]?.toLocaleUpperCase('eu')===e.word?'border-[#15805E] bg-[#E7F5EB]':'border-[#E0AA45] bg-[#FFF6E7]'):'border-[#D6DDE0]')}><PuzzlePicture compact src={e.card.src} alt={e.card.es}/><span className="min-w-0 flex-1 space-y-1"><span className="block text-xs font-semibold text-[#51646F]">{e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {eu?'letra':'letras'}</span><input data-testid="visual-crossword-answer" aria-label={(eu?'Pista ':'Pista ')+e.number+(e.dir==='H'?(eu?' horizontala':' horizontal'):(eu?' bertikala':' vertical'))} value={answers[e.card.id]||''} maxLength={Math.max(e.word.length,...e.card.accepted.map(a=>a.length))} spellCheck={false} autoComplete="off" onChange={v=>{setAnswers(old=>({...old,[e.card.id]:v.target.value}));setChecked(false);}} className="studio-input w-full min-w-0 min-h-11 px-2" /></span></div>)}</div>
+ <ActivityPager ids={board.entries.map(e=>e.card.id)} active={activeClue||board.entries[0].card.id} onChange={setActiveClue} lang={eu?'eu':'es'}/><div className="visual-crossword-clues grid grid-cols-1 sm:grid-cols-2 gap-2">{board.entries.map(e=><div key={e.card.id} hidden={phone&&e.card.id!==(activeClue||board.entries[0].card.id)} className={'rounded-xl border p-2 flex gap-2 items-center min-w-0 '+(checked?(answers[e.card.id]?.toLocaleUpperCase('eu')===e.word?'border-[#15805E] bg-[#E7F5EB]':'border-[#E0AA45] bg-[#FFF6E7]'):'border-[#D6DDE0]')}><PuzzlePicture compact eu={eu} resolved={pictures.urls.get(e.card.src)} src={e.card.src} alt={e.card.es}/><span className="min-w-0 flex-1 space-y-1"><span className="block text-xs font-semibold text-[#51646F]">{e.number} {e.dir==='H'?'→':'↓'} · {e.word.length} {eu?'letra':'letras'}</span><input data-testid="visual-crossword-answer" aria-label={(eu?'Pista ':'Pista ')+e.number+(e.dir==='H'?(eu?' horizontala':' horizontal'):(eu?' bertikala':' vertical'))} value={answers[e.card.id]||''} maxLength={Math.max(e.word.length,...e.card.accepted.map(a=>a.length))} spellCheck={false} autoComplete="off" onChange={v=>{setAnswers(old=>({...old,[e.card.id]:v.target.value}));setChecked(false);}} className="studio-input w-full min-w-0 min-h-11 px-2" /></span></div>)}</div>
  <div className="visual-crossword-controls flex flex-wrap items-center gap-2"><button className={primary} onClick={check}>{eu?'Egiaztatu':'Comprobar'}</button><button className={secondary} onClick={()=>{setAnswers({});setChecked(false);}}>{eu?'Garbitu':'Borrar'}</button>{canPrint&&<button className={secondary} onClick={()=>window.print()}><Printer className="w-4 h-4"/>{eu?'Inprimatu gurutzegrama':'Imprimir crucigrama'}</button>}</div>
  {checked&&<div role="status" data-testid="visual-crossword-feedback" className="text-sm font-bold text-[#31545B]">{score}/{board.entries.length} {eu?'zuzen':'correctas'}</div>}
  {canPrint&&<label className="text-sm flex items-center gap-2"><input type="checkbox" checked={printSolution} onChange={e=>setPrintSolution(e.target.checked)}/>{eu?'Inprimatu erantzunekin':'Imprimir con soluciones'}</label>}
@@ -358,7 +369,7 @@ function useSignedImages(paths:string[]){
    const names:string[]=JSON.parse(key);
    setError(false);
    if(!names.length)return;
-   void galleryClient().then(async db=>{
+   const refresh=()=>galleryClient().then(async db=>{
      const {data,error}=await db.storage.from('osahitz-iruditegia').createSignedUrls(names,7200);
      if(error||!data)throw Error();
      if(!live)return;
@@ -366,7 +377,9 @@ function useSignedImages(paths:string[]){
      setUrls(Object.fromEntries(valid.map(x=>[remotePrefix+x.path,x.signedUrl])));
      setError(valid.length!==names.length);
    }).catch(()=>{if(live)setError(true)});
-   return ()=>{live=false};
+   void refresh();
+   const timer=setInterval(refresh,6000000);
+   return ()=>{live=false;clearInterval(timer)};
  },[key,retry]);
  return {urls,error,again:()=>reload(retry+1)};
 }

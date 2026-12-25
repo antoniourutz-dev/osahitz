@@ -1,3 +1,5 @@
+import {PictureStatus,usePictures} from './Pictures';
+import {pictureList} from '../data/pictures';
 import {club} from '../data/clubApi';
 import {PuzzlePicture} from './PuzzlePicture';
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
@@ -144,7 +146,7 @@ function Rebuses({turn,terms,...round}:Round & {turn:number;terms:OsasunEntry[]}
   useEffect(()=>{
     const controller=new AbortController();
     const previous=last.current;
-    fetchRiddles(controller.signal,previous).then(data=>{
+    pictureList(signal=>fetchRiddles(signal,previous),controller.signal).then(data=>{
       if(controller.signal.aborted)return;
       const card=pickRiddle(data,previous);
       if(card)last.current=card.id;
@@ -167,9 +169,10 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
 
   const [usedHint,markHint]=useState(false);
   const [solution,reveal]=useState(card);
+  const pictures=usePictures([card.image]);
   const [busy,wait]=useState(false),[error,fail]=useState(false);
   const check=async(show=false)=>{
-    if(outcome||busy)return;
+    if(outcome||busy||!pictures.ready)return;
     fail(false);wait(true);
     try{
       const result=card.answer
@@ -184,8 +187,9 @@ function Rebus({card,terms,eu,next,onPractice}:Round&{card:Riddle;terms:OsasunEn
       if(term)onPractice(term.code,result.ok,usedHint||seen);
     }catch{fail(true);}finally{wait(false);}
   };
+  if(!pictures.ready)return <PictureStatus pictures={pictures} eu={eu} alternate={next}/>;
   return <section className="q-panel riddle-panel">
-    <PuzzlePicture src={card.image} alt={eu?card.alt_eu:card.alt_es}/>
+    <PuzzlePicture eu={eu} resolved={pictures.urls.get(card.image)} src={card.image} alt={eu?card.alt_eu:card.alt_es}/>
     <div className="riddle-copy">
       <div className="q-kicker">{card.weekly?(eu?'AZKEN 7 EGUNETAKO ERRONKAK':'RETOS DE LOS ÚLTIMOS 7 DÍAS'):(eu?'IRUDI BIDEZKO PISTA':'PISTA VISUAL')}</div>
       {!outcome?<form aria-busy={busy} onSubmit={e=>{e.preventDefault();check();}}>

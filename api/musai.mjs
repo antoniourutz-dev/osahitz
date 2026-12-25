@@ -1,3 +1,4 @@
+import {sendPicture} from '../server/pictures.mjs';
 import {hash,readSession,rpc} from '../server/club.mjs';
 import {names,dictionary,freePairs,checkPair,lookup,musaiRead} from '../server/musai.mjs';
 
@@ -29,9 +30,6 @@ export default async function handle(req,res){
     const file=lookup(files,req.query?.image);
     if(!file)return stop(404);
     const response=await musaiRead(file);
-    res.setHeader('Content-Type','image/webp');
-    res.setHeader('Content-Disposition','inline; filename="irudia.webp"');
-    res.setHeader('Cache-Control','private, max-age=600');
-    res.end(Buffer.from(await response.arrayBuffer()));
+    await sendPicture(req,res,response,'irudia');
   }catch{stop(503);}
 }

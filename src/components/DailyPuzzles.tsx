@@ -12,14 +12,14 @@ type PuzzleProps={
   commit:(next:EguneroSession)=>void;finish:(score:number,patch?:Partial<EguneroSession>)=>void;
 };
 
-export function DailyRebus({challenge,session,commit,finish,verify}:PuzzleProps){
+export function DailyRebus({challenge,session,commit,finish,verify,resolved}:PuzzleProps&{resolved?:string}){
   const card=challenge.rebus;
   const {rebusHint,rebus,reviewing}=session;
   const value=session.rebusDraft||'';
   const answer=value.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
   const duplicate=rebus.includes(answer);
   return <div className="daily-rebus riddle-copy">
-    <PuzzlePicture alt={card.alt_eu} src={card.image}/>
+    <PuzzlePicture resolved={resolved} alt={card.alt_eu} src={card.image}/>
     {reviewing?<div className="riddle-clue" role="status">
       <strong>{card.answer}</strong>
       {card.meaning_es&&<span lang="es"> · {card.meaning_es}</span>}

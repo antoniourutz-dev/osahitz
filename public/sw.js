@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'osahitz-static-v4';
+const CACHE_VERSION = 'osahitz-static-v5';
 const CORE_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/brand/favicon.png', '/brand/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) {
+          if (res.ok && res.headers.get('Content-Type')?.startsWith('text/html')) {
             const copy = res.clone();
             caches.open(CACHE_VERSION).then((c) => c.put('/index.html', copy)).catch(() => {});
           }
@@ -59,9 +59,11 @@ self.addEventListener('fetch', (event) => {
   if (isCacheableStatic) {
     event.respondWith(
       caches.match(req).then((cached) => {
-        if (cached) return cached;
+        // Explicit recovery must bypass a stale or unreadable cached image.
+        if (cached && !['reload','no-store','no-cache'].includes(req.cache)) return cached;
         return fetch(req).then((res) => {
-          if (res.ok) {
+          const image = url.pathname.startsWith('/iruditegia/') || url.pathname.startsWith('/brand/');
+          if (res.ok && (!image || res.headers.get('Content-Type')?.startsWith('image/'))) {
             const copy = res.clone();
             caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {});
           }

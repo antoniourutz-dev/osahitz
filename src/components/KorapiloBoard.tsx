@@ -1,3 +1,4 @@
+import {PictureStatus,usePictures} from './Pictures';
 import {VocabularyReview} from './VocabularyReview';
 import { readKorapiloRecords, recordKorapilo } from '../storage/korapiloRecords';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -106,6 +107,7 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
       if(nextId)focus(nextId);
     }
   }
+  const cluePictures=usePictures(learning&&picture?[picture.src]:[]);
   function hint(kind:'image'|'letter'){
     if(solved)return;
     const marker='hint:'+kind+':'+(kind==='letter'?selected:clue?.id);
@@ -183,7 +185,7 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
       <button type="button" className="korapilo-action" aria-pressed={learning} onClick={()=>setLearning(v=>!v)}>{learning?t('Ikasteko modua ✓','Modo de aprendizaje ✓'):t('Ikasteko modua','Modo de aprendizaje')}</button>
       <details className="text-xs"><summary>{t('Nola jokatu','Cómo jugar')}</summary><p className="py-2">{lang==='eu'?game.instructions_eu:game.instructions_es} {t('Eskualdearen zenbakiak gelaxkak eta letra-poltsa lotzen ditu. Lehiaketa: denbora + 30 s laguntzako. Definizioak irakurtzea doakoa da.','El número de región relaciona casillas y bolsas de letras. Puntuación: tiempo + 30 s por ayuda. Leer las definiciones no penaliza.')}</p>{board.fallback&&<p>{t('Taula egokitua:','Tablero adaptado:')} {board.fallback.includes('smaller')?t('hitz gutxiago, hautatutako arloa mantenduta. ','menos palabras, manteniendo el ámbito seleccionado. '):''}{board.fallback.includes('givens')?t('hasierako letra gehiago soluzio bakarra bermatzeko.','más letras iniciales para garantizar una solución única.'):''}</p>}</details>
     </div>
-    {learning&&picture&&<details className="text-sm"><summary>{t('Irudi-pista','Pista visual')}</summary><button type="button" className="korapilo-action" disabled={solved} onClick={()=>hint('image')}>{t('Irudia erakutsi (+1)','Mostrar imagen (+1)')}</button>{answers['hint:image:'+clue!.id]&&<figure><img src={picture.src} alt={t('Hautatutako hitzaren irudi-pista','Pista visual de la palabra seleccionada')} className="w-20 h-20"/><figcaption className="text-xs">Health Icons · CC0 1.0</figcaption></figure>}</details>}
+    {learning&&picture&&<details className="text-sm"><summary>{t('Irudi-pista','Pista visual')}</summary><button type="button" className="korapilo-action" disabled={solved||!cluePictures.ready} onClick={()=>hint('image')}>{t('Irudia erakutsi (+1)','Mostrar imagen (+1)')}</button><PictureStatus pictures={cluePictures} eu={lang==='eu'}/>{answers['hint:image:'+clue!.id]&&cluePictures.ready&&<figure><img src={cluePictures.urls.get(picture.src)} alt={t('Hautatutako hitzaren irudi-pista','Pista visual de la palabra seleccionada')} className="w-20 h-20"/><figcaption className="text-xs">Health Icons · CC0 1.0</figcaption></figure>}</details>}
     <p role="status" className="empty:hidden">{solved?`${t('Zorionak! Korapiloa askatu duzu','¡Enhorabuena! Has resuelto el tablero')} · ${formatElapsedTime(elapsedSec)} · ${hintsUsed} ${t('laguntza','ayudas')} · ${score} ${t('puntu','puntos')}. ${t('Zure marka Osahitzen aurrerapenean gorde da.','Tu marca se ha registrado en el progreso de Osahitz.')}`:message}</p>
     {storageError&&<p role="alert">{storageError}</p>}
     {solved&&<VocabularyReview lang={lang} terms={game.clues.map(clue=>{

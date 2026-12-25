@@ -1,3 +1,4 @@
+import {pictureList,loadPicture} from '../data/pictures';
 import {useEffect,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,X} from 'lucide-react';
 import {PuzzlePicture} from './PuzzlePicture';
@@ -13,14 +14,21 @@ export function PhotoSigns({back}:{back:()=>void}){
   const card=round[index],result=answers[index],score=answers.filter(a=>a.ok).length;
   useEffect(()=>{
     const ctrl=new AbortController();
-    fetch('/api/akatsak',{signal:ctrl.signal}).then(async res=>{
+    pictureList(async signal=>{
+      const res=await fetch('/api/akatsak',{signal});
       if(!res.ok)throw Error();
       const list=await res.json();
       if(!Array.isArray(list)||!list.length)throw Error();
+      return list;
+    },ctrl.signal).then(list=>{
       if(!ctrl.signal.aborted)setRound(list);
     }).catch(()=>{if(!ctrl.signal.aborted)fail(true);});
     return ()=>ctrl.abort();
   },[turn]);
+  useEffect(()=>{
+    const next=round[index+1];
+    if(next)void loadPicture('/api/akatsak?image='+next.id).catch(()=>{});
+  },[round,index]);
   function reset(repeat=false){
     setRound(repeat?round.filter((_,i)=>!answers[i].ok):[]);
     save([]);move(0);ready(false);fail(false);
@@ -48,7 +56,7 @@ export function PhotoSigns({back}:{back:()=>void}){
       {score<round.length&&<button className="q-primary" onClick={()=>reset(true)}>Berrikusi hutsak</button>}
       <button className="q-link" onClick={()=>reset()}>Beste partida bat</button>
     </div>:<>
-      <PuzzlePicture key={card.id} src={'/api/akatsak?image='+card.id} alt={'Osasun-zentroko kartela '+(index+1)} onReady={()=>ready(true)}/>
+      <PuzzlePicture alternate={()=>{ready(false);setRound(list=>list.filter(c=>c.id!==card.id));if(round.length===1)reset();}} key={card.id} src={'/api/akatsak?image='+card.id} alt={'Osasun-zentroko kartela '+(index+1)} onReady={()=>ready(true)}/>
       <h1>{card.question}</h1>
       {!result?<>{failed&&<p role="alert">Ezin izan da egiaztatu. Saiatu berriro.</p>}
         <div className="sign-choices" aria-busy={busy}>{[true,false].map(v=><button type="button" key={String(v)} disabled={!loaded||busy} onClick={()=>check(v)}>

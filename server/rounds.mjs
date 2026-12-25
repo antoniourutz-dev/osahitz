@@ -61,7 +61,11 @@ export function view(game,state,revision){
   };
   // Don't reveal the next puzzle while the score clock is paused.
   const paused=state.pauseMs!==undefined;
-  return {id:game.id,date:game.date,wordle:board,crossword:paused&&stage===1?{entries:[]}:grid,
+  // These same image references were already available during the preceding
+  // round. Keep the text, answer mapping and board hidden during feedback.
+  const preload=!paused?[]:stage===1?grid.entries.map(e=>e.card.src):
+    stage===2?[mask(game.rebus,false,false).image]:stage===3?match.images.map(c=>c.src):[];
+  return {id:game.id,date:game.date,preload,wordle:board,crossword:paused&&stage===1?{entries:[]}:grid,
     pairs:paused&&stage<=3?{words:[],images:[]}:match,soup:paused?{words:[],terms:[]}:game.soup,
     rebus:paused&&stage<=2?{}:mask(game.rebus,stage>2,state.rebusHint),progress:state,revision};
 }

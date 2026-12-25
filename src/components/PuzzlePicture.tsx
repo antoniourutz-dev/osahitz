@@ -1,20 +1,22 @@
-import {useRef,useState} from 'react';
+import {useRef} from 'react';
 import {X,ZoomIn} from 'lucide-react';
+import {PictureStatus,usePictures} from './Pictures';
 
-export function PuzzlePicture({src,alt,compact=false,onReady}:{src:string;alt:string;compact?:boolean;onReady?:()=>void}){
+export function PuzzlePicture({src,alt,compact=false,onReady,eu=true,alternate,resolved}:{
+  src:string;alt:string;compact?:boolean;onReady?:()=>void;eu?:boolean;alternate?:()=>void;resolved?:string;
+}){
   const dialog=useRef<HTMLDialogElement>(null);
-  const [failed,fail]=useState(false);
-  const [retry,again]=useState(0);
+  const pictures=usePictures(resolved?[]:[src]);
+  const url=resolved||pictures.urls.get(src);
+  if(!url)return <PictureStatus pictures={pictures} eu={eu} alternate={alternate}/>;
   return <div className="riddle-image" data-compact={compact}>
-    {failed?<div role="alert">{alt} <button type="button" className="q-link"
-      onClick={()=>{again(n=>n+1);fail(false);}}>Irudia berriz kargatu</button></div>:
     <button className="puzzle-zoom" type="button" onClick={()=>dialog.current?.showModal()}>
-      <img key={retry} onLoad={onReady} src={src} onError={()=>fail(true)} alt={alt} decoding="async"/>
-      <span className="sr-only">Irudia handitu</span><ZoomIn size={17} aria-hidden="true"/>
-    </button>}
-    <dialog aria-label="Irudia handituta" ref={dialog} className="puzzle-dialog" onClick={()=>dialog.current?.close()}>
-      <button type="button" aria-label="Itxi"><X size={22}/></button>
-      {!failed&&<img src={src} alt={alt}/>}
+      <img onLoad={onReady} src={url} alt={alt} decoding="async"/>
+      <span className="sr-only">{eu?'Irudia handitu':'Ampliar imagen'}</span><ZoomIn size={17} aria-hidden="true"/>
+    </button>
+    <dialog aria-label={eu?'Irudia handituta':'Imagen ampliada'} ref={dialog} className="puzzle-dialog" onClick={()=>dialog.current?.close()}>
+      <button type="button" aria-label={eu?'Itxi':'Cerrar'}><X size={22}/></button>
+      <img src={url} alt={alt}/>
     </dialog>
   </div>;
 }
