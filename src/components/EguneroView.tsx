@@ -618,7 +618,9 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
             <label className="flex items-center gap-2 min-h-11 text-xs"><input type="checkbox" checked={nativeKeyboard} onChange={e=>setNativeKeyboard(e.target.checked)}/>{t('Gailuaren teklatua erabili','Usar el teclado del dispositivo')}</label>
           </>}
         </form>
-        <p className="text-[10px] text-[var(--text-secondary)]"><a className="underline" href="https://smart.servier.com/" target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · Osahitzek egokitutako irudiak</p>
+        <p className="text-[10px] text-[var(--text-secondary)]">
+          {challenge.crossword.entries.some(e=>e.card.src.startsWith('/iruditegia/healthicons/'))&&<><a className="underline" href="https://healthicons.org/" target="_blank" rel="noreferrer">Health Icons · CC0</a> </>}
+          {challenge.crossword.entries.some(e=>!e.card.src.startsWith('/iruditegia/healthicons/'))&&<><a className="underline" href="https://smart.servier.com/"  target="_blank" rel="noreferrer">Servier Medical Art</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · Osahitzek egokitutako irudiak</>}</p>
       </>}
 
       {active===2&&<DailyRebus resolved={pictures.urls.get(challenge.rebus.image)} verify={online?verify:undefined} {...{challenge,session:puzzleSession,commit,finish}}/>}

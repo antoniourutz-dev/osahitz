@@ -1,3 +1,4 @@
+import {acceptsRosco} from '../data/lexicon/answers';
 import type {
   AditzZirkuituaBoard,
   ConstellationEdge,
@@ -1664,7 +1665,7 @@ export function gradePhase3Game(
         total++;
         const g = normalizeAnswer(answers[slot.letter] || '');
         if (!g) itemResults[slot.letter] = 'empty';
-        else if (g === slot.answer) {
+        else if (acceptsRosco(slot,g)) {
           itemResults[slot.letter] = 'correct';
           correct++;
         } else itemResults[slot.letter] = 'wrong';

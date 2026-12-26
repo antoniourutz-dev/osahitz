@@ -16,3 +16,19 @@ test('Akatsak keeps private names and corrections off the initial board',async()
   const names=['005__ondo.webp','006__oker__Eskerrik-asko.jpg','bad__oker.png'];
   assert.equal(draw(names).length,2);
 });
+
+test('mixed rounds preserve photo IDs and add two correct and two incorrect notices',async()=>{
+  process.env.OSAHITZ_CLUB_SECRET='fixture';
+  const {draw,find,newRound,lookupNotice}=await import('../server/akatsak.mjs');
+  const files=[1,2,3,4].map(n=>'kartela-00'+n+'.webp');
+  const original=draw(files);
+  for(let i=0;i<20;i++){
+    const round=newRound(files);
+    assert.equal(round.length,8);
+    assert.doesNotMatch(JSON.stringify(round),/kartela-00|"valid"|"correct"|"why"/);
+    const notices=round.filter((c:{notice?:unknown})=>c.notice);
+    assert.equal(notices.length,4);
+    assert.equal(notices.filter((c:{id:string})=>lookupNotice(c.id)?.valid).length,2);
+    for(const card of original)assert.ok(find(files,card.id));
+  }
+});

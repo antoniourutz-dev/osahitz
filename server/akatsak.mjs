@@ -69,3 +69,41 @@ export function find(list,id){
     }
   }
 }
+
+// Text alternatives for new clients. Each pair stays stable by key so a
+// player can return to a signed question after an app update.
+const notices=[
+  ['harrera','Harrera','Erakutsi osasun-txartela.','Erakutzi osasun-txartela.','Aditza «erakutsi» da. Amaieran ts idazten da.'],
+  ['ordua','Hitzorduak','Kontsulta hamarretan hasiko da.','Kontsulta hamarretan hasiko dira.','Kontsulta bakarra denez, «hasiko da» dagokio.'],
+  ['laginak','Laborategia','Ekarri dituzun laginak hemen utzi.','Ekarri duzun laginak hemen utzi.','Lagin bat ekarri baduzu, «ekarri duzun lagina». Bat baino gehiago badira, «ekarri dituzun laginak».'],
+  ['mezua','Jakinarazpenak','Erizainak mezua bidaliko dizu.','Erizaina mezua bidaliko dizu.','Nork bidaliko dizu mezua? Erizainak. Egileak -k marka behar du.'],
+  ['bisitak','Bisitak','Bisitak amaitu dira.','Bisitak amaitu da.','«Bisitak» plurala da. Aditz laguntzailea ere pluralean doa.'],
+  ['irteera','Irteera','Itxi atea, mesedez.','Itxi atea, mese dez.','«Mesedez» hitz bakarra da.'],
+  ['deiak','Telefono bidezko arreta','Deitu osasun-zentrora.','Deitu osasun-zentruara.','Euskara batuan «zentro» da. Nora? Zentrora.'],
+  ['datuak','Administrazioa','Zure datuak aldatu dira?','Zure datuak aldatu da?','«Datuak» plurala da. Horregatik, «aldatu dira» behar da.'],
+  ['txanda','Itxarongela','Itxaron zure txanda iritsi arte.','Itxaron zure txanda iritsi harte.','Denbora-muga adierazteko «arte» erabiltzen da, hasierako h-rik gabe.'],
+  ['agiriak','Agiriak','Txostena hemen jaso dezakezu.','Txostena hemen jaso ditzakezu.','«Txostena» singularra da. «Txostenak» balira, «jaso ditzakezu» erabiliko genuke.'],
+  ['ordezkoa','Hitzorduak','Ezin bazara etorri, abisatu.','Ezin ba zara etorri, abisatu.','Baldintzazko ba- aditzari lotuta idazten da.'],
+  ['igogailua','Solairuak','Pediatria bigarren solairuan dago.','Pediatria bigarren solairuan daude.','Pediatria zerbitzu bakarra da. Kokapena adierazteko «dago» dagokio.']
+];
+export function newRound(files){
+  const cards=draw(files);
+  const variants=shuffle([0,0,1,1]);
+  const extra=shuffle([...notices]).slice(0,variants.length).map(([name,heading,good,bad],n)=>{
+    const salt=randomBytes(12).toString('hex'),i=variants[n];
+    const text=i?bad:good;
+    return {id:salt+tag('notice-v1/'+name,i,salt),notice:{heading,text},question:'Ondo idatzita dago oharra?'};
+  });
+  return shuffle([...cards,...extra]);
+}
+export function lookupNotice(id){
+  if(typeof id!=='string'||!/^[a-f0-9]{56}$/.test(id))return;
+  const salt=id.slice(0,24);
+  for(const [name,,correct,,why] of notices){
+    for(const i of [0,1]){
+      if(tag('notice-v1/'+name,i,salt)===id.slice(24)){
+        return {valid:i===0,correct,why};
+      }
+    }
+  }
+}

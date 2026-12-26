@@ -1,3 +1,4 @@
+import {acceptsRosco} from '../data/lexicon/answers';
 import type {
   ConnectionsBoard,
   GameInstance,
@@ -305,7 +306,7 @@ export function isSingleItemCorrect(
     }
     case 'osasun_roskoa': {
       const slot = b.slots.find((s) => s.letter === itemKey);
-      return Boolean(slot && norm === slot.answer);
+      return Boolean(slot && acceptsRosco(slot,norm));
     }
     case 'osasun_espedientea': {
       const task = b.tasks.find((t) => t.id === itemKey);

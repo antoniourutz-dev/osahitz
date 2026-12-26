@@ -1,6 +1,6 @@
 import {sendPicture} from '../server/pictures.mjs';
 import {hash,readSession,rpc} from '../server/club.mjs';
-import {files,draw,find,readSign} from '../server/akatsak.mjs';
+import {files,draw,find,readSign,newRound,lookupNotice} from '../server/akatsak.mjs';
 
 export default async function handle(req,res){
   res.setHeader('Cache-Control','private, no-store');
@@ -19,10 +19,10 @@ export default async function handle(req,res){
     const session=readSession(req);
     if(!session||!(await rpc('me',hash(session)))?.alias)return stop(403);
     const list=await files();
-    if(req.method==='GET'&&!req.query?.image)return json(draw(list));
+    if(req.method==='GET'&&!req.query?.image)return json(req.query?.edition==='2'?newRound(list):draw(list));
     if(req.method==='POST'&&req.headers['content-type']?.startsWith('application/json')){
       const {id,answer}=req.body||{};
-      const card=find(list,id);
+      const card=lookupNotice(id)??find(list,id);
       if(!card||typeof answer!=='boolean')return stop(400);
       return json({ok:answer===card.valid,valid:card.valid,correct:card.correct,why:card.why});
     }

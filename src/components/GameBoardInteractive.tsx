@@ -2841,9 +2841,11 @@ function StandardGameBoard({
                         {chosen || '?'}
                       </span>
                     </div>
+                     {!showSolutions&&!isDone&&pair.full_es&&<p lang="es" className="mt-1 text-xs text-[#51646F]">{pair.full_es}</p>}
                     {(showSolutions || isDone) && (
                       <p className="text-xs font-medium text-[#065F46]">
                         {pair.full_eu} ({pair.full_es})
+                        {pair.acceptedVerbs?.length>1&&<span className="block">{lang==='eu'?'Aukerak':'Opciones'} · {pair.acceptedVerbs.join(' / ')}</span>}
                       </p>
                     )}
                   </button>
@@ -3085,7 +3087,7 @@ function StandardGameBoard({
           const typed = answers[activeSlot.letter] || '';
           if(!typed.trim())return;
           setLastFeedback(null);
-          if (normalizeAnswer(typed) === activeSlot.answer) {
+          if (isSingleItemCorrect(game,activeSlot.letter,typed)) {
             setRoscoWrongLetters((prev) => {
               const n = new Set(prev);
               n.delete(activeSlot.letter);

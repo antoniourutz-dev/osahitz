@@ -46,7 +46,11 @@ export function createEguneroChallenge(corpus: CorpusSnapshot,{musai,images=[],p
   const cards=practiceVisualCards(visualCards(corpus,'all'))
     .filter(c=>!c.accepted.some(a=>reserved.has(visualGridWord(a))))
     .sort((a,b)=>a.id.localeCompare(b.id));
-  const short=cards.filter(c=>isServier(c)&&/^[\p{L}]{4,8}$/u.test(c.eu)&&
+  // Newly drawn online editions can use matched, standalone pictograms in addition
+  // to Servier. Frozen editions and the deterministic offline deck stay intact.
+  const excluded=new Set(corpus.entries.filter(e=>e.metadata?.referenceOnly).map(e=>e.code));
+  const short=cards.filter(c=>(isServier(c)||privateOnly&&c.src.startsWith('/iruditegia/healthicons/'))&&
+    !excluded.has(c.code)&&/^[\p{L}]{4,8}$/u.test(c.eu)&&
     !c.accepted.some(a=>visualGridWord(a).length===c.eu.length&&visualGridWord(a)!==visualGridWord(c.eu)));
   const crossword=freshCrossword(short,seed+':crossword',recent.flatMap(day=>day.words),2);
   if(!crossword)throw Error('Not enough illustrated crossword terms');

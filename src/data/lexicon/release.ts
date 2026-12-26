@@ -3,6 +3,7 @@ import {releaseOrigin} from './origin';
 import {coreEntries} from './core';
 import expressions from './expressions.json';
 import verbs from './verbs.json';
+import examples from './examples.json';
 import scenes from './scenes.json';
 import areas from './areas.json';
 
@@ -47,6 +48,12 @@ export function applyRelease(raw:CorpusSnapshot):CorpusSnapshot{
     entries.push(entry);
     index.set(code,entry);
     for(const subject of subjects.get(anchor)??[])assign(code,subject);
+  }
+  for(const [code,eu,es] of examples){
+    const e=index.get(code);
+    if(!e||e.metadata?.referenceOnly||e.status!=='published')continue;
+    e.metadata={...e.metadata,examplePair:[eu,es]};
+    if(e.clinical_context===eu)e.clinical_context=undefined;
   }
   for(const [code,dialogue] of conversations){
     const e=index.get(code);
