@@ -1,3 +1,4 @@
+import {studyOptions} from './lexicon/origin';
 import {personal} from '../storage/account';
 import {filterEligibleEntries} from './oposikAdapter';
 import type {CorpusSnapshot,OsasunEntry} from '../types/osasun';
@@ -54,11 +55,11 @@ export function reviewItem(plan:Training,code:string,ok:boolean,today:string):Tr
   return {...plan,items:{...plan.items,[code]:item}};
 }
 export function practiceEligible(e:OsasunEntry){
-  return !!e.lemma_eu.trim()&&!!e.definition_eu.trim()&&!!e.meaning_es.trim()&&!['blocked','archived','draft','rejected'].includes(e.editorial_state);
+  return !e.metadata?.referenceOnly&&!!e.lemma_eu.trim()&&!!e.definition_eu.trim()&&!!e.meaning_es.trim()&&!['blocked','archived','draft','rejected'].includes(e.editorial_state);
 }
 export function buildPractice(corpus:CorpusSnapshot,plan:Training,today:string,misses:string[]=[],exclude:string[]=[]){
   const path=paths.find(p=>p.id===plan.path)??paths[0];
-  const options={allowProvisionalSpecialties:false,excludedCodes:exclude};
+  const options={...studyOptions(corpus),excludedCodes:exclude};
   const all=filterEligibleEntries(corpus,options).entries.filter(practiceEligible);
   const selected=path.groups.length?filterEligibleEntries(corpus,{...options,selectedGroupIds:path.groups}).entries.filter(practiceEligible):all;
   const byCode=new Map(all.map(e=>[e.code,e]));
@@ -66,7 +67,17 @@ export function buildPractice(corpus:CorpusSnapshot,plan:Training,today:string,m
     .sort(([,a],[,b])=>a.due.localeCompare(b.due)||b.errors-a.errors).map(([code])=>code);
   const todayErrors=[...new Set(misses)].filter(k=>plan.items[k]?.last!==today&&byCode.has(k));
   const pending=[...new Set([...todayErrors,...due])].filter(code=>byCode.has(code));
-  const fresh=selected.filter(e=>!plan.items[e.code]&&!pending.includes(e.code));
+  const fresh=selected.filter(e=>!plan.items[e.code]&&!pending.includes(e.code)&&!e.metadata?.contextSense);
+  // Interleave terminology and use in context, even with a large supplement.
+  if(studyOptions(corpus).study){
+    const words=fresh.filter(e=>!e.metadata?.expression);
+    const phrases=fresh.filter(e=>e.metadata?.expression);
+    fresh.length=0;
+    for(let i=0;i<Math.max(words.length,phrases.length);i++){
+      if(words[i])fresh.push(words[i]);
+      if(phrases[i])fresh.push(phrases[i]);
+    }
+  }
   const start=fresh.length?Math.floor(Date.parse(today+'T12:00:00Z')/86400000)%fresh.length:0;
   const codes=[...pending,...fresh.slice(start).map(e=>e.code),...fresh.slice(0,start).map(e=>e.code)].slice(0,5);
   return {todayErrors:todayErrors.map(k=>byCode.get(k)!),pending:pending.length,entries:codes.map(code=>byCode.get(code)!),path};
@@ -105,7 +116,7 @@ export function dailyReviewTerms(corpus:CorpusSnapshot,recap:EguneroSession['rec
 
 export function reviewSelection(corpus:CorpusSnapshot,codes:string[],excludedCodes:string[]) {
   if(!codes.length)return [];
-  const {entries}=filterEligibleEntries(corpus,{allowProvisionalSpecialties:false,excludedCodes,
+  const {entries}=filterEligibleEntries(corpus,{...studyOptions(corpus),excludedCodes,
     includedCodes:codes,restrictToIncludedCodes:true});
   const byCode=new Map(entries.filter(practiceEligible).map(e=>[e.code,e]));
   return [...new Set(codes)].flatMap(code=>byCode.get(code)??[]);

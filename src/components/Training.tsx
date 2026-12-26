@@ -1,3 +1,4 @@
+import {variants} from '../data/lexicon/answers';
 import {readSave,savePoint} from '../storage/resume';
 import {useEffect,useMemo,useState} from 'react';
 import {ArrowRight,CheckCircle2} from 'lucide-react';
@@ -55,6 +56,7 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
   const practice=useMemo(()=>selection?{entries:selection,pending:0,todayErrors:[]}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
   const write=(next:Plan)=>{setPlan(next);setUnsaved(!saveTraining(next));};
   const card=queue[0];
+  const expression=card?.code.startsWith('OH26-')&&!card.code.startsWith('OH26-N');
   const level=onReview?3:plan.items[card?.code]?.level??0;
   const firstTry=Boolean(card&&!retry.includes(card.code));
   const needsRetry=(outcome===false||hint)&&firstTry;
@@ -138,9 +140,10 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
         queue.some(c=>c.code===item.code)?'next':'known'
       }/>)}</div>
     </div>:<div className="eg-label">{t('Falta diren hitzak','Términos pendientes')} · {queue.length}</div>}
-    {card.definition_eu?<p lang="eu">{card.definition_eu}</p>:<p lang="es">{card.meaning_es}</p>}
-    {outcome===null?<form onSubmit={e=>{e.preventDefault();check(sameTerm(input,card.lemma_eu));}}>
-      {card.definition_eu&&(level===0||hint)&&!sameTerm(card.meaning_es,card.lemma_eu)&&<p lang="es">{card.meaning_es}</p>}
+    {expression?<><p className="eg-label">{t('Itzuli esamolde osoa euskarara','Traduce la expresión completa al euskera')}</p>
+      <p lang="es">{card.meaning_es}</p>{hint&&<p lang="eu">{card.definition_eu}</p>}</>:card.definition_eu?<p lang="eu">{card.definition_eu}</p>:<p lang="es">{card.meaning_es}</p>}
+    {outcome===null?<form onSubmit={e=>{e.preventDefault();check([card.lemma_eu,...variants(card)].some(form=>sameTerm(input,form)));}}>
+      {!expression&&card.definition_eu&&(level===0||hint)&&!sameTerm(card.meaning_es,card.lemma_eu)&&<p lang="es">{card.meaning_es}</p>}
       <label>{t('Idatzi euskaraz','Escribe en euskera')}{level<2||hint?' · '+card.lemma_eu[0]+'…':''}
         <input value={input} onChange={e=>setInput(e.target.value)} autoComplete="off" spellCheck={false} maxLength={150}/>
       </label>

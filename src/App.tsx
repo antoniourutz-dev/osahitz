@@ -334,7 +334,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         if (cancelled) return;
         setActivePlayGame((prev) => {
           if (!prev || prev.board.kind !== 'hitz_ezkutua') return prev;
-          const nextAllowed = wordleDictionary(freshCorpus, prev.board.length);
+          const nextAllowed = [...new Set([...prev.board.allowedGuesses,prev.board.word,...wordleDictionary(freshCorpus,prev.board.length)])];
           if (nextAllowed.length === prev.board.allowedGuesses.length) return prev;
           return {
             ...prev,
@@ -362,6 +362,16 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
 
       const isDefaultLoader = corpusLoader === loadCorpus;
       const liveConfig = isDefaultLoader ? getStoredOposikConfig() : null;
+      let apply=(snapshot:CorpusSnapshot)=>snapshot;
+      if(isDefaultLoader&&liveConfig?.url){
+        try {
+          apply=(await import('./data/lexicon/release')).applyRelease;
+        } catch {
+          // A disconnected device may only have the previous assets cached.
+          // Keep the original bank and in-flight sessions available.
+        }
+      }
+      if(cancelled)return;
       let cachedHit: Awaited<ReturnType<typeof loadCachedCorpus>> = null;
 
       if (isDefaultLoader && liveConfig?.url) {
@@ -371,11 +381,11 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         recordPerfField('cacheReadMs', nowMs() - cacheStart);
         recordPerfField('cacheHit', Boolean(cachedHit));
         if (cachedHit) {
-          setCorpus(cachedHit.corpus);
+          setCorpus(apply(cachedHit.corpus));
           setCorpusLoading(false);
           setCorpusRefreshing(true);
           if (parsedChallenge) {
-            void restoreIncoming(cachedHit.corpus, parsedChallenge);
+            void restoreIncoming(apply(cachedHit.corpus), parsedChallenge);
           }
         }
       }
@@ -385,7 +395,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           ? await loadCorpus(undefined, {
               onCoreReady: (coreCorpus) => {
                 if (cancelled || cachedHit) return;
-                setCorpus(coreCorpus);
+                setCorpus(apply(coreCorpus));
                 setCorpusLoading(false);
                 setCorpusRefreshing(true);
               },
@@ -405,16 +415,16 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           return;
         }
 
-        setCorpus(loaded);
+        setCorpus(apply(loaded));
         setConnectionWarning(warning || null);
-        syncActiveWordleGuesses(loaded);
+        syncActiveWordleGuesses(apply(loaded));
 
         if (isDefaultLoader && liveConfig?.url && loaded.sourceMode === 'oposik') {
           void saveCachedCorpus(liveConfig.url, loaded);
         }
 
         if (parsedChallenge && !cachedHit) {
-          await restoreIncoming(loaded, parsedChallenge);
+          await restoreIncoming(apply(loaded), parsedChallenge);
         }
       } catch (error) {
         if (!cancelled) {
@@ -547,7 +557,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         await clearCachedCorpus();
       }
       const { corpus: loaded, warning } = await loadCorpus(config);
-      setCorpus(loaded);
+      const {applyRelease}=await import('./data/lexicon/release');
+      setCorpus(applyRelease(loaded));
       setConnectionWarning(warning || null);
       if (config?.url && loaded.sourceMode === 'oposik') {
         void saveCachedCorpus(config.url, loaded);

@@ -1,3 +1,5 @@
+import {eligibleSolution} from '../data/lexicon/core';
+import {releaseOrigin} from '../data/lexicon/origin';
 import {readSave,savePoint,savesEnabled} from '../storage/resume';
 import {PictureStatus,usePictures} from './Pictures';
 import {pictureList} from '../data/pictures';
@@ -38,7 +40,7 @@ export function QuickGames({lang,kind,corpus,excluded,onBack,onPractice,onWord,s
     if(kind==='word'){
       const saved=readSave<QuickSession['word']>('word');
       if(saved?.board&&saved.board.word!==corpus.dailyWordle?.word_eu){
-        current.word={...saved,board:{...saved.board,allowedGuesses:wordleDictionary(corpus,5)}};
+        current.word={...saved,board:{...saved.board,allowedGuesses:[...new Set([...wordleDictionary(corpus,5),saved.board.word,...saved.guesses])]}};
       }
     }
     if(kind==='rebus'){
@@ -275,7 +277,7 @@ function FreeWord({session,eu,next,onPractice,terms,corpus,previous,remember}:Ro
     if(session.word)return session.word.board;
     const allowedGuesses=wordleDictionary(corpus,5);
     const allowed=new Set(allowedGuesses);
-    const pool=terms.filter(t=>allowed.has(upper(t.lemma_eu))&&upper(t.lemma_eu)!==corpus.dailyWordle?.word_eu);
+    const pool=terms.filter(t=>(!releaseOrigin.has(corpus)||eligibleSolution(t))&&allowed.has(upper(t.lemma_eu))&&upper(t.lemma_eu)!==corpus.dailyWordle?.word_eu);
     const fresh=pool.filter(t=>!previous.includes(t.code));
     const choices=fresh.length?fresh:pool.filter(t=>t.code!==previous.at(-1));
     const e=choices[Math.floor(Math.random()*choices.length)]||pool[0];

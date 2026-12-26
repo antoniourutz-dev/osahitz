@@ -1,3 +1,5 @@
+import {studyOptions} from '../data/lexicon/origin';
+import {variants} from '../data/lexicon/answers';
 import {Thumbnail} from './Pictures';
 import {SectionHeading} from './ui/SectionHeading';
 import {Training,type PracticeResult} from './Training';
@@ -53,6 +55,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const [specialty, setSpecialty] = useState('all');
   const [searchLanguage, setSearchLanguage] = useState<'both' | 'eu' | 'es'>('both');
   const [sortOrder, setSortOrder] = useState<'relevance' | 'az' | 'za'>('relevance');
+  const [format,setFormat]=useState<'all'|'expression'|'dialogue'>('all');
   const [onlySaved, setOnlySaved] = useState(false);
   const [onlyVisual, setOnlyVisual] = useState(false);
   const [onlyEnriched, setOnlyEnriched] = useState(false);
@@ -61,30 +64,44 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const filterButton=useRef<HTMLButtonElement>(null);
   const resultsRef=useRef<HTMLDivElement>(null);
   const queryInput = useRef<HTMLInputElement>(null);
-  const filterCount=Number(specialty!=='all')+Number(onlySaved)+Number(onlyVisual)+Number(onlyEnriched)+Number(searchLanguage!=='both')+Number(sortOrder!=='relevance');
+  const filterCount=Number(format!=='all')+Number(specialty!=='all')+Number(onlySaved)+Number(onlyVisual)+Number(onlyEnriched)+Number(searchLanguage!=='both')+Number(sortOrder!=='relevance');
   const hasFilters=Boolean(query||filterCount);
-  const resetAdvanced=()=>{setFocusedEntryCode(undefined);setSpecialty('all');setOnlySaved(false);setOnlyVisual(false);setOnlyEnriched(false);setSearchLanguage('both');setSortOrder('relevance');setPage(1);};
+  const resetAdvanced=()=>{setFocusedEntryCode(undefined);setSpecialty('all');setFormat('all');setOnlySaved(false);setOnlyVisual(false);setOnlyEnriched(false);setSearchLanguage('both');setSortOrder('relevance');setPage(1);};
   const closeFilters=()=>{setFiltersOpen(false);filterButton.current?.focus();};
   const chooseExample=(value:string)=>{changeQuery(value);setFiltersOpen(false);queryInput.current?.focus();};
   const resetFilters = () => {
-    changeQuery(''); setSpecialty('all'); setOnlySaved(false); setOnlyVisual(false); setOnlyEnriched(false); setSearchLanguage('both'); setSortOrder('relevance'); setPage(1);
+    changeQuery(''); setSpecialty('all'); setFormat('all'); setOnlySaved(false); setOnlyVisual(false); setOnlyEnriched(false); setSearchLanguage('both'); setSortOrder('relevance'); setPage(1);
     queryInput.current?.focus();
   };
-  const counts = useMemo(() => Object.fromEntries(STUDY_AREAS.map((area) => [area.id, filterEligibleEntries(corpus, { selectedGroupIds: [area.id] }).entries.length])), [corpus]);
+  const counts = useMemo(() => Object.fromEntries(STUDY_AREAS.map((area) => [area.id, filterEligibleEntries(corpus, { study:true, selectedGroupIds: [area.id] }).entries.length])), [corpus]);
   const illustrations = useMemo(() => new Map(visualCards(corpus,'mixed').map((card) => [card.code, card])), [corpus]);
   const resourcesByEntry = useMemo(() => buildDictionaryResources(corpus, excludedCodes), [corpus, excludedCodes]);
+  const families=useMemo(()=>{
+    const map=new Map<string,CorpusSnapshot['entries']>();
+    for(const entry of corpus.entries){
+      const anchor=entry.metadata?.anchor;
+      if(typeof anchor==='string'&&entry.metadata?.expression){
+        const related=map.get(anchor)??[];
+        related.push(entry);
+        map.set(anchor,related);
+      }
+    }
+    return map;
+  },[corpus.entries]);
   const restrictCodes = useMemo(() => {
-    if (!onlyVisual && !onlyEnriched) return undefined;
+    if (format==='all'&&!onlyVisual && !onlyEnriched) return undefined;
     const valid = new Set<string>();
     for (const entry of corpus.entries) {
+      if(format==='expression'&&!entry.metadata?.expression)continue;
+      if(format==='dialogue'&&!entry.metadata?.dialogue)continue;
       const card = illustrations.get(entry.code);
       const hasVisual = Boolean(card && visualNormalize(card.eu) === visualNormalize(entry.lemma_eu) && visualNormalize(card.es) === visualNormalize(entry.meaning_es));
       const res = resourcesByEntry.get(entry.code);
-      const hasEnriched = Boolean(res && (res.examples.length > 0 || res.collocations.length > 0 || res.consultations > 0));
+      const hasEnriched = Boolean(entry.metadata?.dialogue||entry.metadata?.examplePair||families.has(entry.code)||res && (res.examples.length > 0 || res.collocations.length > 0 || res.consultations > 0));
       if ((!onlyVisual || hasVisual) && (!onlyEnriched || hasEnriched)) valid.add(entry.code);
     }
     return valid;
-  }, [corpus.entries, illustrations, resourcesByEntry, onlyVisual, onlyEnriched]);
+  }, [corpus.entries, illustrations, resourcesByEntry, onlyVisual, onlyEnriched, format, families]);
   const result = useMemo(() => searchLexiko(corpus, {
     query,
     entryCode: focusedEntryCode,
@@ -100,7 +117,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const shown = result.items;
   const dialog=useRef<HTMLDialogElement>(null);
   const [practicing,setPracticing]=useState(false);
-  const eligibleCodes=useMemo(()=>new Set(filterEligibleEntries(corpus,{excludedCodes,allowProvisionalSpecialties:false}).entries.map(e=>e.code)),[corpus,excludedCodes]);
+  const eligibleCodes=useMemo(()=>new Set(filterEligibleEntries(corpus,{excludedCodes,...studyOptions(corpus)}).entries.map(e=>e.code)),[corpus,excludedCodes]);
   const selection=useMemo(()=>{
     return shown.map(item=>item.entry).filter(e=>eligibleCodes.has(e.code)&&practiceEligible(e)).slice(0,5);
   },[eligibleCodes,shown]);
@@ -108,7 +125,7 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
   const currentPage = result.page;
   const total = result.total;
 
-  useEffect(() => { setPage(1); }, [query, specialty, searchLanguage, onlySaved, onlyVisual, onlyEnriched, sortOrder]);
+  useEffect(() => { setPage(1); }, [query, specialty, searchLanguage, onlySaved, onlyVisual, onlyEnriched, sortOrder,format]);
   const prevInitialQuery = useRef(initialQuery);
   useEffect(() => {
     if (initialEntryCode) {
@@ -153,7 +170,11 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
         </div>
         <p id="lexiko-search-help" className="sr-only">{eu?'Bilatu euskaraz eta gaztelaniaz. Erabili iragazkiak hizkuntza edo arloa hautatzeko; * eta ? komodinak onartzen dira.':'Busca en euskera y castellano. Usa filtros para elegir idioma o especialidad; se admiten los comodines * y ?.'}</p>
 
-        <div className="lex-shortcuts">
+        <div className="lex-shortcuts" style={{flexWrap:'wrap'}}>
+          {families.size>0&&<>
+            <button type="button" aria-pressed={format==='expression'} onClick={()=>setFormat(format==='expression'?'all':'expression')}>{eu?'Esamoldeak':'Expresiones'}</button>
+            <button type="button" aria-pressed={format==='dialogue'} onClick={()=>setFormat(format==='dialogue'?'all':'dialogue')}>{eu?'Elkarrizketak':'Diálogos'}</button>
+          </>}
           <button type="button" aria-pressed={onlySaved} onClick={()=>setOnlySaved(v=>!v)}><Bookmark size={15}/>{eu?'Gordetakoak':'Guardadas'}</button>
           <button type="button" aria-pressed={onlyVisual} onClick={()=>setOnlyVisual(v=>!v)}><Image size={15}/>{eu?'Irudidunak':'Con imagen'}</button>
           <button type="button" aria-pressed={onlyEnriched} onClick={()=>setOnlyEnriched(v=>!v)}>{eu?'Erabilera':'En contexto'}</button>
@@ -248,6 +269,10 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
             const showImage = illustration && visualNormalize(illustration.eu) === visualNormalize(entry.lemma_eu) &&
               visualNormalize(illustration.es) === visualNormalize(entry.meaning_es);
             const resources = resourcesByEntry.get(entry.code);
+            const dialogue=entry.metadata?.dialogue;
+            const example=entry.metadata?.examplePair;
+            const related=families.get(entry.code);
+            const equivalents=variants(entry);
             return (
               <article key={entry.code} data-testid="dictionary-entry" data-entry-code={entry.code} className="rounded-2xl border border-[#D6DDE0] bg-white p-3 sm:p-4 space-y-2 min-w-0 [overflow-wrap:anywhere]">
                 <div className="flex items-start gap-3">
@@ -265,6 +290,23 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 </div>
                 <div className="pt-1">
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
+                   {!!entry.metadata?.referenceOnly&&<p className="mt-1 text-xs text-[#745309]">{eu?'Kontsultarako soilik · berrikusteke':'Solo consulta · pendiente de revisión'}</p>}
+                  {!!entry.metadata?.constructed&&<p className="mt-1 text-xs text-[#51646F]">{eu?'Praktikarako esamoldea':'Expresión de práctica'}</p>}
+                  {!!equivalents.length&&<p className="text-sm mt-2 text-[#095C63]">{eu?'Adiera honetako beste formak':'Otras formas para esta acepción'} · {equivalents.join(' / ')}</p>}
+                  {Array.isArray(example)&&<div className="mt-2 border-l-2 border-[#0D7A82] pl-3 text-sm"><p lang="eu">{example[0]}</p><p className="text-[#51646F]" lang="es">{example[1]}</p></div>}
+                  {Array.isArray(dialogue)&&<div className="mt-3 space-y-2 rounded-xl bg-[#F1F7F6] p-3 text-sm">
+                    <p className="font-bold text-xs text-[#095C63]">{eu?'Elkarrizketa':'Diálogo'} · {dialogue[0]}</p>
+                    <p lang="eu">{dialogue[1]}</p>
+                    <details><summary className="py-2 cursor-pointer text-[#095C63] font-semibold">{eu?'Ikusi erantzuna eta itzulpena':'Ver respuesta y traducción'}</summary>
+                      <p lang="eu" className="font-medium">{dialogue[3]}</p>
+                      <div lang="es" className="mt-2 border-t border-[#C7DAD8] pt-2 text-[#51646F]"><p>{dialogue[2]}</p><p>{dialogue[4]}</p></div>
+                    </details>
+                  </div>}
+                  {related&&<details className="mt-1 text-sm"><summary className="py-2 font-semibold cursor-pointer text-[#095C63]">{eu?'Lotutako esamoldeak':'Expresiones relacionadas'} ({related.length})</summary>
+                    <ul>{related.map(item=><li className="border-t border-[#E6EFEE] py-2" key={item.code}>
+                      <button type="button" lang="eu" className="text-left text-[#095C63] underline" onClick={()=>{resetFilters();changeQuery(item.lemma_eu);setFocusedEntryCode(item.code);}}>{item.lemma_eu}</button>
+                      <p lang="es">{item.meaning_es}</p></li>)}</ul>
+                  </details>}
                   {showImage && onOpenVisualTerm && (
                     <button type="button" onClick={() => onOpenVisualTerm(`"${entry.lemma_eu}"`,query)} className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#0D7A82] hover:underline cursor-pointer">
                       <Image className="w-3.5 h-3.5" aria-hidden="true" />

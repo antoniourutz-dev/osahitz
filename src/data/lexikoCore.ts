@@ -53,7 +53,7 @@ export function normalizeLexikoText(value: string): string {
  * Counts are distinct words, not assignment rows.
  */
 export function listLexikoSpecialties(corpus: CorpusSnapshot): LexikoSpecialty[] {
-  const valid = new Set(filterEligibleEntries(corpus).entries.map((entry) => entry.code));
+  const valid = new Set(filterEligibleEntries(corpus,{study:true}).entries.map((entry) => entry.code));
   const distinct = new Map<string, Set<string>>();
   for (const assignment of corpus.assignments) {
     if (!valid.has(assignment.entry_code) || !['approved', 'suggested'].includes(assignment.review_state)) continue;
@@ -121,6 +121,7 @@ export function searchLexiko(corpus: CorpusSnapshot, opts: LexikoSearchOptions =
   const query = normalizeLexikoText(opts.query || '');
   const selectedSpecialtyCodes = opts.specialtyCodes?.filter(Boolean) || [];
   const { entries } = filterEligibleEntries(corpus, {
+    study:true,
     ...(opts.studyScopes ? resolveStudyScopes(opts.studyScopes) : { selectedSpecialtyCodes }),
     allowProvisionalSpecialties: opts.allowProvisionalSpecialties !== false,
   });

@@ -1,3 +1,4 @@
+import {releaseOrigin} from '../data/lexicon/origin';
 import type { CorpusSnapshot, DifficultyLevel, GameConfig, GameInstance, GameType, UILang } from '../types/osasun';
 import { generateGame } from '../engines/registry';
 import { formatElapsedTime } from '../storage/playerProgress';
@@ -108,11 +109,18 @@ export async function createChallengeSpec(
 ): Promise<ChallengeSpec> {
   const config = readConfig(game.configSnapshot);
   if (!config) throw new Error('Esta partida no tiene una configuración válida para compartir.');
-  const regenerated = generateGame(corpus, config);
+  const previous=releaseOrigin.get(corpus);
+  let regenerated:GameInstance;
+  try { regenerated=generateGame(corpus,config); }
+  catch(error){
+    if(previous)return createChallengeSpec(game,previous,metrics);
+    throw error;
+  }
   const [boardHash, expectedHash, corpusHash] = await Promise.all([
     fingerprintBoard(game), fingerprintBoard(regenerated), fingerprintCorpus(corpus),
   ]);
   if (regenerated.engineVersion !== game.engineVersion || boardHash !== expectedHash) {
+    if(previous)return createChallengeSpec(game,previous,metrics);
     throw new Error('Esta partida pertenece a otra versión o corpus. Genera una partida nueva para compartir el mismo tablero.');
   }
   return {
@@ -128,6 +136,8 @@ export async function restoreChallengeGame(corpus: CorpusSnapshot, spec: Challen
     throw new Error('Este enlace antiguo no permite verificar el tablero. Pide un nuevo enlace de reto.');
   }
   if (corpus.sourceMode !== spec.sourceMode || await fingerprintCorpus(corpus) !== spec.corpusHash) {
+    const previous=releaseOrigin.get(corpus);
+    if(previous)return restoreChallengeGame(previous,spec);
     throw new Error('El corpus de este reto no coincide con el disponible. No se ha abierto otro tablero: pide un enlace generado con el corpus actual.');
   }
   const game = generateGame(corpus, spec.config);

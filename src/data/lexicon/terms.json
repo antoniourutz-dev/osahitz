@@ -1,0 +1,22 @@
+[
+["N01","odol","sangre","OS-S26D-0074","Zainetan eta arterietan barrena dabilen likido gorria.","Odola atera didate gaur goizean.","Me han sacado sangre esta mañana.","Odola eta laginak"],
+["N02","zelula","célula","OS-EMG26-87DB29F3ECF8AF34","Izaki bizidunen oinarrizko egitura- eta funtzio-unitatea.","Mikroskopioan hainbat zelula ikusi ditugu.","Hemos visto varias células en el microscopio.","Odola eta laginak"],
+["N03","probeta","probeta graduada","OS-C099","Likidoen bolumena neurtzeko ontzi zilindriko graduatua.","Zer bolumen markatzen du probetak?","¿Qué volumen marca la probeta?","Odola eta laginak"],
+["N04","kateter","catéter","OS-S26D-0041","Likidoak sartu edo ateratzeko, gorputzeko hodi edo barrunbe batean jartzen den hodi mehea.","Erizainak kateterra non dagoen erakutsi dit.","La enfermera me ha enseñado dónde está el catéter.","Odola eta laginak"],
+["N05","ur","agua","OS-MO3-L022","Edateko edo garbitzeko erabiltzen dugun likido koloregabea.","Ur pixka bat nahi duzu?","¿Quieres un poco de agua?","Eguneroko zainketak"],
+["N06","lo","sueño, estado de reposo","OS-MO1-L005","Esna egotearen kontrako atseden-egoera.","Atzo kostatu egin zitzaidan lo hartzea.","Ayer me costó conciliar el sueño.","Eguneroko zainketak"],
+["N07","hortzetako pasta","pasta de dientes","OS-EMG26-5311C68B67687D28","Ahoa garbitzean eskuilan jartzen den krema.","Hortzetako pasta bukatu zait.","Se me ha acabado la pasta de dientes.","Eguneroko zainketak"],
+["N08","gel hidroalkoholiko","gel hidroalcohólico","OS-EMG26-D8FF9DD018E3727D","Eskuak desinfektatzeko alkohola duen produktu likatsu bat.","Sarreran dago gel hidroalkoholikoa.","El gel hidroalcohólico está en la entrada.","Eguneroko zainketak"],
+["N09","bisturi","bisturí","OS-MAN-F04-020-L002","Kirurgian ebaki zehatzak egiteko labana txikia.","Mahai gaineko bi bisturiak desberdinak dira.","Los dos bisturíes de la mesa son distintos.","Tresnak eta materiala"],
+["N10","guraize","tijeras","OS-G14-6CD195B1BC69012109","Ardatz baten inguruan mugitzen diren bi ahoz osatutako ebakitzeko tresna.","Non utzi dituzu guraizeak?","¿Dónde has dejado las tijeras?","Tresnak eta materiala"],
+["N11","oftalmoskopio","oftalmoscopio","OS-EMG26-8D2BA4F781FB65BA","Begiaren barrualdea argiztatu eta begi-hondoa aztertzeko tresna.","Oftalmoskopioa eskuetan du medikuak.","El médico tiene el oftalmoscopio en las manos.","Tresnak eta materiala"],
+["N12","serum-poltsa","bolsa de suero","OS-W5-261207-014","Zainetik emateko likidoa gordetzen duen zorro malgua.","Erizainak serum-poltsaren etiketa irakurri du.","La enfermera ha leído la etiqueta de la bolsa de suero.","Tresnak eta materiala"],
+["N13","kartilago","cartílago","OS-AUTO3K-028B1B0680621E89","Sudurrean, belarrian eta giltzaduretan aurki daitekeen ehun sendo eta malgua.","Belauneko kartilagoa irudian ikusten da.","En la imagen se ve el cartílago de la rodilla.","Gorputza"],
+["N14","prostata","próstata","OS-AUTO3K-DA8EEFC782631037","Maskuriaren azpian dagoen eta uretraren hasiera inguratzen duen guruina.","Prostatari buruzko galdera bat egin nahi dizut.","Quiero hacerte una pregunta sobre la próstata.","Gorputza"],
+["N15","diafragma","diafragma respiratorio","OS-G14-041C42682E4C8E01FA","Toraxa eta sabelaldea bereizten dituen eta arnasketan parte hartzen duen muskulua.","Arnasa hartzean, diafragma beherantz mugitzen da.","Al inspirar, el diafragma desciende.","Gorputza"],
+["N16","ohe kliniko","cama clínica","OS-G14-997EC4F5442972E6D8","Pazientea artatzeko prestatutako altzaria, ospitaleko gelan atseden hartzeko erabiltzen dena.","Ohe klinikoa leihoaren ondoan dago.","La cama clínica está junto a la ventana.","Tresnak eta materiala"],
+["N17","bitamina","vitamina","OS-MAN-F02-004-L011","Gorputzak kantitate txikitan behar duen mantenugai organikoa, C edo D letraz izenda daitekeena, besteak beste.","Elikagaien etiketan bitaminen izenak irakurri ditugu.","Hemos leído los nombres de las vitaminas en la etiqueta de los alimentos.","Elikadura"],
+["N18","egarri","sed","OS-G14-58EA54C83A5C8E933E","Edateko beharra adierazten duen sentsazioa.","Egarri naiz. Baduzu urik?","Tengo sed. ¿Tienes agua?","Elikadura"],
+["N19","gose","hambre","OS-C050","Jateko beharra adierazten duen sentsazioa.","Goizean ez naiz gose izaten.","Por la mañana no suelo tener hambre.","Elikadura"],
+["N20","bakardade","soledad","OS-G14-803EE99357519ADD47","Beste inoren konpainiarik gabe egotea edo halaxe sentitzea.","Jendez inguratuta ere bakardadea sentitzen dut.","Siento soledad incluso cuando estoy rodeada de gente.","Osasun mentala"]
+]

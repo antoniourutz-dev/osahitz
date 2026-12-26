@@ -226,6 +226,7 @@ export function describeStudyScopes(corpus: CorpusSnapshot, config: { selectedGr
  * - Tracks whether an entry's specialty link is 'suggested' (provisional).
  */
 export interface FilterCorpusOptions {
+  study?: boolean;
   selectedGroupIds?: string[];
   selectedSpecialtyCodes?: string[];
   excludedCodes?: string[];
@@ -278,6 +279,8 @@ export function filterEligibleEntries(
   );
 
   const entries = corpus.entries.filter((entry) => {
+    // A study expression is not an independently reviewed competition clue.
+    if(!options.study&&(entry.metadata?.referenceOnly||entry.metadata?.supplement))return false;
     // Hard exclusion: blocked entries never enter puzzles
     if (entry.editorial_state === 'blocked' || ['blocked', 'archived'].includes(entry.status)) return false;
     // Draft entries reserved for authorized editorial review unless toggled
@@ -323,6 +326,7 @@ export function getValidItems(corpus: CorpusSnapshot, options: FilterCorpusOptio
 }
 
 export function formatEntryProvenance(entry: OsasunEntry): string {
+  if(entry.metadata?.supplement)return 'Osahitz · 2026.12 · '+entry.code;
   if (entry.isDemo || entry.code.startsWith('DEMO-')) {
     return `DEMO · osasun_entries · ${entry.code}`;
   }

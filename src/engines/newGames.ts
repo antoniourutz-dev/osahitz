@@ -59,7 +59,7 @@ export const WORDLE_EXCLUDED_FORMS: ReadonlySet<string> = new Set([
 const ACRONYM_ENTRY_TYPES = new Set(['sigla', 'acronimo', 'acrónimo', 'acronym', 'abreviatura', 'abbreviation']);
 
 export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
-  const clinical=new Set(filterEligibleEntries(corpus).entries
+  const clinical=new Set(filterEligibleEntries(corpus,{study:true}).entries
     .filter(e=>
       e.status==='published'&&
       e.lemma_eu.trim().length===length&&
@@ -86,7 +86,7 @@ export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutua
 function dailyRecord(corpus:CorpusSnapshot){
   const daily=parseDailyWordle(corpus.dailyWordle);
   return daily && daily.play_date===madridDate() &&
-    filterEligibleEntries(corpus).entries.some(e=>e.code===daily.entry_code&&e.status==='published'&&e.lemma_eu.trim().toUpperCase()===daily.word_eu) ? daily : null;
+    filterEligibleEntries(corpus,{study:true}).entries.some(e=>e.code===daily.entry_code&&e.status==='published'&&e.lemma_eu.trim().toUpperCase()===daily.word_eu) ? daily : null;
 }
 function scenarios(corpus:CorpusSnapshot,config:GameConfig):KontsultaScenario[]{
   const groups=config.selectedGroupIds||[];
