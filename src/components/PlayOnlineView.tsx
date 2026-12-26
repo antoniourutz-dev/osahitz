@@ -1,3 +1,4 @@
+import {hasReview} from '../data/lexicon/origin';
 import {useStudio,useCrosswordPrint} from './StudioAccess';
 import { lazy, useEffect, useState } from 'react';
 import {
@@ -119,6 +120,9 @@ export function PlayOnlineView({
   const [showPrintSheet, setShowPrintSheet] = useState(false);
   useEffect(()=>{if(!canPreview)setShowPrintSheet(false);},[canPreview]);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+  const currentPairs=activePlayGame?.clueLang==='es'&&!!activePlayGame?.configSnapshot.includePhrases;
+  const [draftPairs,setDraftPairs]=useState(currentPairs);
+  useEffect(()=>{setDraftPairs(currentPairs);},[currentPairs,activePlayGame?.id]);
   const [draftScope,setDraftScope]=useState(selectedThemeGroupId);
   const crosswordCount=activePlayGame?.board.kind==='gurutzegrama'?activePlayGame.board.entries.length:quickGameCount('gurutzegrama');
   const [draftWordCount,setDraftWordCount]=useState(crosswordCount);
@@ -156,6 +160,7 @@ export function PlayOnlineView({
     const seed = `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`;
     const groupTitle = themeId === 'all' ? '' : ' · ' + scopeLabel(themeId, corpus, lang);
     try {
+      const translations=type==='hitz_loturak'&&hasReview(corpus)&&draftPairs;
       const game = generatePracticeGame(corpus, {
         gameType: type,
         seed,
@@ -163,8 +168,8 @@ export function PlayOnlineView({
         ...resolveStudyScopes([themeId]),
         wordCount: type==='hitz_korapiloak'?(wordCountOverride??4):type==='gurutzegrama'?(wordCountOverride??crosswordCount):quickGameCount(type, corpus.consultations),
         difficulty: diff,
-        includePhrases: type === 'hitzeraikuntza',
-        clueLang: 'eu',
+        includePhrases: type === 'hitzeraikuntza'||translations,
+        clueLang: translations?'es':'eu',
         excludedCodes,
         includedCodes: relatedCodes,
         restrictToIncludedCodes: relatedCodes.length>0,
@@ -300,6 +305,14 @@ export function PlayOnlineView({
             <div><label htmlFor="play-difficulty" className="block text-xs font-semibold mb-1 text-[#51646F]">{lang==='eu'?'Zailtasuna':'Dificultad'}</label><select id="play-difficulty" value={quickDifficulty} onChange={e=>setQuickDifficulty(e.target.value as DifficultyLevel)} className="studio-input w-full px-3 py-2 text-sm">
             {(['oinarrizkoa','ertaina','aurreratua'] as DifficultyLevel[]).map(lvl=><option key={lvl} value={lvl}>{t.difficulty[lvl]}</option>)}</select></div>
           </div>
+          {activePlayGame.gameType==='hitz_loturak'&&hasReview(corpus)&&
+            <label className="block text-xs font-semibold text-[#51646F]">
+              {lang==='eu'?'Hurrengo partidako pistak':'Pistas de la próxima partida'}
+              <select value={draftPairs?'pairs':'definitions'} onChange={e=>setDraftPairs(e.target.value==='pairs')} className="studio-input w-full mt-1 px-3 py-2 text-sm">
+                <option value="pairs">{lang==='eu'?'Ordainak · ES → EU':'Traducciones · ES → EU'}</option>
+                <option value="definitions">{lang==='eu'?'Euskarazko definizioak':'Definiciones en euskera'}</option>
+              </select>
+            </label>}
           {activePlayGame.gameType==='gurutzegrama'&&<fieldset className="space-y-2 min-w-0">
             <legend className="text-xs font-semibold text-[#51646F]">{lang==='eu'?'Hitz kopurua':'Número de palabras'}</legend>
             <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={lang==='eu'?'Hitz kopurua':'Número de palabras'}>

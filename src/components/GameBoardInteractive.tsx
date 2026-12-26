@@ -3286,18 +3286,19 @@ function StandardGameBoard({
 
       {/* Hitz Loturak: build one continuous chain of actual definitions. */}
       {board.kind === 'hitz_loturak' && (() => {
+        const pairs=game.clueLang==='es'&&game.configSnapshot.includePhrases;
         const placed = board.solutionOrder.filter((id,i)=>showSolutions || answers['P'+(i+1)]===id);
         const nextPosition = board.solutionOrder.findIndex((id,i)=>answers['P'+(i+1)]!==id);
         const prev = nextPosition>0 ? board.tiles.find(t=>t.id===board.solutionOrder[nextPosition-1]) : undefined;
         const remaining = board.tiles.filter(t=>!placed.includes(t.id));
         const last = nextPosition===-1;
-        return <div className="domino-workspace space-y-3">
-          <div hidden={!showSolutions&&!last&&(phone||nextPosition===0)} className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{lang==='eu'?'Hasierako definizioa':'Definición inicial'}</p><p className="font-semibold">{board.startClue}</p></div>
+        return <div className="domino-workspace space-y-3 [overflow-wrap:anywhere]">
+          <div hidden={!showSolutions&&!last&&(phone||nextPosition===0)} className="rounded-xl border-2 border-[#0D7A82] bg-[#E6F5F6] p-4"><p className="text-xs font-bold uppercase text-[#0D7A82]">{pairs?(lang==='eu'?'Hasierako pista':'Pista inicial'):(lang==='eu'?'Hasierako definizioa':'Definición inicial')}</p><p className="font-semibold">{board.startClue}</p></div>
           {placed.length>0&&<details className="domino-history" open={!phone||last||showSolutions}><summary>{lang==='eu'?'Osatutako katea':'Cadena completada'} · {placed.length}/{board.tiles.length}</summary><div className="space-y-2" aria-label={lang==='eu'?'Osatutako katea':'Cadena completada'}>{placed.map(id=>{const tile=board.tiles.find(t=>t.id===id)!;return <div key={id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden"><strong className="p-2 sm:p-3 break-words bg-[#0D7A82] text-white">{tile.term}</strong><span className="p-2 sm:p-3 break-words text-sm bg-white">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></div>})}</div></details>}
-          {!last&&!showSolutions&&<><p className="font-bold text-sm">{lang==='eu'?'Bilatu definizio honi dagokion fitxa:':'Busca la ficha que corresponde a esta definición:'}</p><p aria-live="polite" className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
+          {!last&&!showSolutions&&<><p className="font-bold text-sm">{pairs?(lang==='eu'?'Aukeratu euskarazko ordaina':'Elige el equivalente en euskera'):(lang==='eu'?'Bilatu definizio honi dagokion fitxa':'Busca la ficha que corresponde a esta definición')}</p><p aria-live="polite" className="rounded-lg bg-[#FBF7F0] p-3">{prev?.nextClue||board.startClue}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{remaining.map(tile=><button key={tile.id} type="button" onClick={()=>{
               const key='P'+(nextPosition+1);
-              if(tile.id!==board.solutionOrder[nextPosition]){setCombo(0);markAssisted(key);setLastFeedback({tone:'warn',text:lang==='eu'?'«'+tile.term+'» ez dator bat aurreko definizioarekin. Irakurri berriro pista eta bilatu esanahi zehatza.':'«'+tile.term+'» no corresponde a la definición anterior. Relee la pista y busca el término exacto.'});return;}
+              if(tile.id!==board.solutionOrder[nextPosition]){setCombo(0);markAssisted(key);setLastFeedback({tone:'warn',text:lang==='eu'?'«'+tile.term+'» ez dator bat aurreko pistarekin. Irakurri berriro pista eta bilatu esanahi zehatza.':'«'+tile.term+'» no corresponde a la pista anterior. Relee la pista y busca el término exacto.'});return;}
               const next={...answers,[key]:tile.id};setAnswers(next);setGrade(null);awardComboHit(key);setLastFeedback({tone:'good',text:lang==='eu'?'Lotura zuzena.':'Enlace correcto.'});
               if(gradeGame(game,next).scorePct===100)finalizeCheck(next);
             }} className="text-left grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-w-0 rounded-lg border-2 border-[#0D7A82] overflow-hidden hover:ring-2 hover:ring-[#0D7A82] cursor-pointer"><strong className="p-2 sm:p-3 break-words bg-[#E6F5F6] text-[#0D7A82]">{tile.term}</strong><span className="p-3 bg-white text-sm">{tile.nextClue||(lang==='eu'?'AMAIERA':'FIN')}</span></button>)}</div>

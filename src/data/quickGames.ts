@@ -6,9 +6,9 @@ import {filterEligibleEntries} from './oposikAdapter';
 import {practiceEligible} from './training';
 import type {CorpusSnapshot} from '../types/osasun';
 
-export function quickTerms(corpus:CorpusSnapshot,excludedCodes:string[],wide=false,soup=false){
+export function quickTerms(corpus:CorpusSnapshot,excludedCodes:string[],wide=false,soup=false,allowProvisionalSpecialties=releaseOrigin.has(corpus)){
   const seen=new Set<string>();
-  return filterEligibleEntries(corpus,{excludedCodes,allowProvisionalSpecialties:releaseOrigin.has(corpus)}).entries.filter(e=>{
+  return filterEligibleEntries(corpus,{excludedCodes,allowProvisionalSpecialties}).entries.filter(e=>{
     const word=e.lemma_eu.trim().normalize('NFC').toUpperCase();
     if(!practiceEligible(e)||(soup&&!isSoupWord(e.lemma_eu,e.entry_type))||(!wide&&!/^[A-ZÑ]{3,6}$/.test(word))||seen.has(word)||/^(sigla|acronimo|acrónimo|abreviatura)$/i.test(e.entry_type||''))return false;
     seen.add(word);return true;

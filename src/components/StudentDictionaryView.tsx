@@ -290,8 +290,11 @@ export function StudentDictionaryView({ lang, corpus, savedCodes, onToggleSaved,
                 </div>
                 <div className="pt-1">
                   <p className="text-sm text-[#1B2A32]" lang="eu">{entry.definition_eu.trim() || (eu ? 'Azalpena ez dago erabilgarri.' : 'Definición aún no disponible.')}</p>
-                   {!!entry.metadata?.referenceOnly&&<p className="mt-1 text-xs text-[#745309]">{eu?'Kontsultarako soilik · berrikusteke':'Solo consulta · pendiente de revisión'}</p>}
-                  {!!entry.metadata?.constructed&&<p className="mt-1 text-xs text-[#51646F]">{eu?'Praktikarako esamoldea':'Expresión de práctica'}</p>}
+                   {!!entry.metadata?.referenceOnly&&!entry.metadata.linguisticPair&&<p className="mt-1 text-xs text-[#745309]">{eu?'Kontsultarako soilik · berrikusteke':'Solo consulta · pendiente de revisión'}</p>}
+                  {!!entry.metadata?.linguisticPair&&<p className="mt-1 text-xs text-[#095C63]">
+                    {entry.metadata.referenceOnly?(eu?'Ordaina berrikusita · definizioa berrikusteke':'Equivalencia revisada · definición pendiente'):
+                      (eu?'Hizkuntza-berrikuspena · Hitz loturak':'Revisión lingüística · Hitz loturak')}
+                  </p>}
                   {!!equivalents.length&&<p className="text-sm mt-2 text-[#095C63]">{eu?'Adiera honetako beste formak':'Otras formas para esta acepción'} · {equivalents.join(' / ')}</p>}
                   {Array.isArray(example)&&<div className="mt-2 border-l-2 border-[#0D7A82] pl-3 text-sm"><p lang="eu">{example[0]}</p><p className="text-[#51646F]" lang="es">{example[1]}</p></div>}
                   {Array.isArray(dialogue)&&<div className="mt-3 space-y-2 rounded-xl bg-[#F1F7F6] p-3 text-sm">

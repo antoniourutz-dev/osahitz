@@ -326,7 +326,7 @@ export function getValidItems(corpus: CorpusSnapshot, options: FilterCorpusOptio
 }
 
 export function formatEntryProvenance(entry: OsasunEntry): string {
-  if(entry.metadata?.supplement)return 'Osahitz · 2026.12 · '+entry.code;
+  if(entry.metadata?.supplement||entry.metadata?.reviewUse==='new')return 'Osahitz · 2026.12 · '+entry.code;
   if (entry.isDemo || entry.code.startsWith('DEMO-')) {
     return `DEMO · osasun_entries · ${entry.code}`;
   }

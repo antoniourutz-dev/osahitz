@@ -1,3 +1,4 @@
+import {dailyCorpus,hasReview} from '../data/lexicon/origin';
 import type { ClueItem, CorpusSnapshot, GameConfig, GameInstance, GameBoard, GradeResult, OsasunEntry, ValidationReport, KontsultaScenario } from '../types/osasun';
 import { allGroupIds, BROAD_SPECIALTY_GROUPS, filterEligibleEntries, formatEntryProvenance, rootSpecialtyCode } from '../data/oposikAdapter';
 import { STUDY_AREAS } from '../data/studyAreas';
@@ -6,7 +7,39 @@ import { buildClueFields, createSeededRng, hasUsableDefinition, isValidDefinitio
 import { formatClueText } from '../utils/clueFormatter';
 import { WORDLE_GENERAL_GUESSES } from '../data/wordleGeneral';
 
+const translationMode=(corpus:CorpusSnapshot,config:GameConfig)=>
+  hasReview(corpus)&&config.gameType==='hitz_loturak'&&config.includePhrases&&config.clueLang==='es';
+const cue=(e:OsasunEntry)=>String(e.metadata?.translationCue||e.meaning_es).trim();
+
+export function reviewedPairPool(corpus:CorpusSnapshot,config:GameConfig){
+  if(!translationMode(corpus,config))return [];
+  return filterEligibleEntries(corpus,{...config,study:true,includeDrafts:false}).entries
+    .filter(e=>e.metadata?.linguisticPair===true&&!e.metadata.reviewHold&&e.status==='published'&&
+      !['blocked','archived','draft','rejected'].includes(e.editorial_state)&&
+      isValidDefinitionClue({clue:cue(e)},e.lemma_eu,'es'))
+    .sort((a,b)=>a.code<b.code?-1:a.code>b.code?1:0);
+}
+
+// Deduplicate after the seeded shuffle so alternate senses remain playable.
+// Don't offer two translations of the same headword on the same board.
+function distinctPairs(shuffled:OsasunEntry[],count:number){
+  const terms=new Set<string>(),meanings=new Set<string>(),roots=new Set<string>();
+  const chosen:OsasunEntry[]=[];
+  for(const entry of shuffled){
+    const term=normalizeAnswer(entry.lemma_eu);
+    const root=String(entry.metadata?.anchor||entry.code);
+    const labels=[entry.meaning_es,cue(entry)].map(s=>normalizeAnswer(s.split(/[,(;]/)[0]));
+    if(terms.has(term)||roots.has(root)||labels.some(l=>meanings.has(l)))continue;
+    chosen.push(entry);
+    roots.add(root);terms.add(term);
+    for(const label of labels)meanings.add(label);
+    if(chosen.length===count)break;
+  }
+  return chosen;
+}
+
 function definitions(corpus: CorpusSnapshot, config: GameConfig) {
+  if(translationMode(corpus,config))return reviewedPairPool(corpus,config);
   const seenTerms = new Set<string>(), seenClues = new Set<string>();
   // The published dictionary is the editorial boundary used by the existing games.
   // Its free-form editorial notes are not a second, fabricated approval state.
@@ -59,7 +92,7 @@ export const WORDLE_EXCLUDED_FORMS: ReadonlySet<string> = new Set([
 const ACRONYM_ENTRY_TYPES = new Set(['sigla', 'acronimo', 'acrónimo', 'acronym', 'abreviatura', 'abbreviation']);
 
 export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
-  const clinical=new Set(filterEligibleEntries(corpus,{study:true}).entries
+  const clinical=new Set(filterEligibleEntries(dailyCorpus(corpus),{study:true}).entries
     .filter(e=>
       e.status==='published'&&
       e.lemma_eu.trim().length===length&&
@@ -147,6 +180,7 @@ function buildInstance(corpus:CorpusSnapshot,config:GameConfig,board:GameBoard,e
 export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameInstance{
   const rng=createSeededRng(config.seed);
   if(config.gameType==='hitz_ezkutua'){
+    corpus=dailyCorpus(corpus);
     const daily=dailyRecord(corpus);
     if(!daily)throw new Error('Gaurko hitza ez dago argitaratuta / La palabra de hoy todavía no está publicada.');
     const entry=corpus.entries.find(e=>e.code===daily.entry_code)!;
@@ -159,15 +193,24 @@ export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameIns
       'Adivina la palabra sanitaria de hoy en seis intentos. Hay una sola palabra cada día.',word.length);
   }
   if(config.gameType==='hitz_loturak'){
-    const entries=shuffleDeterministic(definitions(corpus,config),rng).slice(0,Math.max(4,Math.min(8,Math.floor(config.wordCount||6))));
+    const pairs=translationMode(corpus,config);
+    const count=Math.max(4,Math.min(8,Math.floor(config.wordCount||6)));
+    const shuffled=shuffleDeterministic(definitions(corpus,config),rng);
+    const entries=pairs?distinctPairs(shuffled,count):shuffled.slice(0,count);
+    if(pairs&&entries.length<4)throw new Error('Zabaldu eremua gutxienez lau ordain izateko / Amplía el ámbito para reunir cuatro traducciones distintas.');
     if(entries.length<4)throw new Error('Gutxienez lau termino behar dira / Se necesitan cuatro términos publicados con definiciones distintas.');
-    const clues=entries.map((e,i)=>entryClue(e,'P'+(i+1),String(i+1),config));
+    // Never use the anchor definition or a consultation-only clinical note
+    // as a translation clue, hint, correction, export or saved explanation.
+    const clues=entries.map((e,i):ClueItem=>pairs?{
+      id:'P'+(i+1),label:String(i+1),clue:cue(e),original:e.lemma_eu,answer:e.lemma_eu,
+      explanation:e.lemma_eu+' · '+e.meaning_es,sourceCode:e.code,source:'Osahitz · Ordainak · '+e.code
+    }:entryClue(e,'P'+(i+1),String(i+1),config));
     const opaque=shuffleDeterministic(entries.map((_,i)=>'F'+(i+1)),rng);
     const tiles=entries.map((e,i)=>({id:opaque[i],term:e.lemma_eu,nextClue:i+1<entries.length?formatClueText(clues[i+1],config.clueLang):'',sourceCode:e.code}));
     const order=tiles.map(t=>t.id);
     return buildInstance(corpus,config,{kind:'hitz_loturak',startClue:formatClueText(clues[0],config.clueLang),tiles:shuffleDeterministic(tiles,rng),solutionOrder:order},entries,clues,Object.fromEntries(order.map((id,i)=>['P'+(i+1),id])),
-      'Lotu hasierako definizioa dagokion hitzarekin. Fitxa bakoitzak hurrengo definizioa dauka. Osatu katea.',
-      'Une la definición inicial con su término. Cada ficha contiene la siguiente definición. Completa la cadena.');
+      pairs?'Aukeratu gaztelaniazko pistari dagokion euskarazko ordaina. Jarraitu fitxaz fitxa katea osatu arte.':'Lotu hasierako definizioa dagokion hitzarekin. Fitxa bakoitzak hurrengo definizioa dauka. Osatu katea.',
+      pairs?'Busca el equivalente en euskera de cada pista en castellano. Sigue las pistas hasta completar la cadena.':'Une la definición inicial con su término. Cada ficha contiene la siguiente definición. Completa la cadena.');
   }
   if(config.gameType!=='kontsulta')throw new Error('Unknown game');
   const pool=shuffleDeterministic(scenarios(corpus,config).flatMap(s=>s.tasks.map(task=>({s,task}))),rng);

@@ -1,3 +1,4 @@
+import {hasReview} from './data/lexicon/origin';
 import {ContinueGames} from './components/ContinueGames';
 import {readSave,savePoint,savesEnabled,type Slot} from './storage/resume';
 import {boardSlot,type BoardSave} from './storage/boardSave';
@@ -365,7 +366,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       let apply=(snapshot:CorpusSnapshot)=>snapshot;
       if(isDefaultLoader&&liveConfig?.url){
         try {
-          apply=(await import('./data/lexicon/release')).applyRelease;
+          apply=(await import('./data/lexicon/review')).applyRelease;
         } catch {
           // A disconnected device may only have the previous assets cached.
           // Keep the original bank and in-flight sessions available.
@@ -557,7 +558,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         await clearCachedCorpus();
       }
       const { corpus: loaded, warning } = await loadCorpus(config);
-      const {applyRelease}=await import('./data/lexicon/release');
+      const {applyRelease}=await import('./data/lexicon/review');
       setCorpus(applyRelease(loaded));
       setConnectionWarning(warning || null);
       if (config?.url && loaded.sourceMode === 'oposik') {
@@ -916,6 +917,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
     try {
       if(!relatedEntryCode&&!count&&await resumeBoard(boardSlot(type)))return;
       const { generatePracticeGame } = await loadEnginesRegistry();
+      const translations=type==='hitz_loturak'&&hasReview(corpus);
       const fresh = generatePracticeGame(corpus, {
         gameType: type,
         seed: `PLAY-${type.slice(0, 4).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
@@ -923,8 +925,8 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         ...resolveStudyScopes(scopes||['all']),
         wordCount: count ?? quickGameCount(type, corpus.consultations),
         difficulty: 'ertaina',
-        includePhrases: type === 'hitzeraikuntza',
-        clueLang: 'eu',
+        includePhrases: type === 'hitzeraikuntza'||translations,
+        clueLang: translations?'es':'eu',
         excludedCodes: globalExcludedCodes,
         includedCodes: type==='kontsulta'&&relatedEntryCode?[relatedEntryCode]:[],
         restrictToIncludedCodes: type==='kontsulta'&&Boolean(relatedEntryCode),

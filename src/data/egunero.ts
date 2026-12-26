@@ -1,3 +1,4 @@
+import {dailyCorpus} from './lexicon/origin';
 import type { EguneroSession } from '../storage/egunero';
 import type { CorpusSnapshot, GameConfig, HitzEzkutuaBoard } from '../types/osasun';
 import { madridDate } from './activityRecords';
@@ -23,6 +24,7 @@ export interface EguneroChallenge {
 
 /** Daily, language-independent seed; existing publication and visual eligibility rules remain authoritative. */
 export function createEguneroChallenge(corpus: CorpusSnapshot,{musai,images=[],privateOnly=false,root="",recent=[]}:EditionContext={}): EguneroChallenge {
+  corpus=dailyCorpus(corpus);
   const date = madridDate();
   const seed = 'EGUNERO-v2:' + date;
   const config: GameConfig = {
@@ -61,10 +63,19 @@ export function createEguneroChallenge(corpus: CorpusSnapshot,{musai,images=[],p
   for(const card of [...crossword.entries.map(e=>e.card),...pairs.images]){
     for(const answer of card.accepted)reserved.add(visualGridWord(answer));
   }
-  const terms=quickTerms({...corpus,entries:[...corpus.entries].sort((a,b)=>a.code.localeCompare(b.code))},[],false,true)
+  const ordered={...corpus,entries:[...corpus.entries].sort((a,b)=>a.code.localeCompare(b.code))};
+  const soupTerms=(suggested:boolean)=>quickTerms(ordered,[],false,true,suggested)
     .filter(e=>!reserved.has(visualGridWord(e.lemma_eu)))
     .map(e=>({code:e.code,eu:e.lemma_eu.trim(),es:e.meaning_es}));
-  const board=miniSoup(seed,terms);
+  let terms=soupTerms(false);
+  let board=miniSoup(seed,terms);
+  // Keep the previous selection whenever possible. Sorting the offline
+  // snapshot loses its WeakMap identity and may leave no assigned words.
+  // Relax only specialty membership, never lexical or publication filters.
+  if(!board&&corpus.sourceMode==='oposik'&&corpus.entries.some(e=>e.metadata?.supplement)){
+    terms=soupTerms(true);
+    board=miniSoup(seed,terms);
+  }
   if(!board)throw Error('Not enough soup terms');
   const soup={...board,terms:board.words.map(w=>terms.find(t=>visualGridWord(t.eu)===w)!)};
   const id=shortHash(JSON.stringify([seed,wordle.word,wordle.clue.sourceCode,

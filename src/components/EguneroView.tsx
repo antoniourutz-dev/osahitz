@@ -1,3 +1,4 @@
+import {dailyCorpus} from '../data/lexicon/origin';
 import {restoreDaily,type DailyDraft} from '../storage/dailyResume';
 import {readSave,savePoint} from '../storage/resume';
 import {retainPictures} from '../data/pictures';
@@ -147,13 +148,13 @@ export function EguneroView({ focusMode=false,onToggleFocus,excluded,lang, corpu
     setFailure(false);
     const prepare=async()=>{
       try{
-        let snapshot=corpus;
+        let snapshot=dailyCorpus(corpus);
         if(!online&&!source?.loadedAt)throw Error('Missing corpus');
         if(!online&&corpus.dailyWordle?.play_date!==date){
           const payload=await loadDailyWordleWithEntry();
           if(!payload)throw new Error('Daily word unavailable');
-          const entries=payload.entry&&!corpus.entries.some(e=>e.code===payload.entry?.code)?[...corpus.entries,payload.entry]:corpus.entries;
-          snapshot={...corpus,entries,dailyWordle:payload.daily};
+          const entries=payload.entry&&!snapshot.entries.some(e=>e.code===payload.entry?.code)?[...snapshot.entries,payload.entry]:snapshot.entries;
+          snapshot={...snapshot,entries,dailyWordle:payload.daily};
         }
         const next=online?await club<EguneroChallenge>('daily',{version:2},controller.signal):createEguneroChallenge(snapshot);
         if(!next?.soup||!next.rebus||next.date!==date)throw Error('edition');
