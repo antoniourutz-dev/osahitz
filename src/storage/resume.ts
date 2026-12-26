@@ -1,3 +1,4 @@
+import {expiredEmpty,untouched} from './untouched';
 import {club,demo} from '../data/clubApi';
 
 export const games={
@@ -48,17 +49,30 @@ function queue(ms=500){
 }
 export const savesEnabled=()=>!!alias;
 export function readSave<T>(k:Slot):T|undefined{
-  const data=records.get(k)?.data;
-  if(!data)return;
+  const row=records.get(k);
+  const data=row?.data;
+  if(!row||!data||expiredEmpty(k,data,row.at))return;
   try{return JSON.parse(data) as T;}catch{return;}
 }
 export function listedSaves(){
-  return keys.filter(k=>records.get(k)?.data).sort((a,b)=>records.get(b)!.at-records.get(a)!.at);
+  return keys.filter(k=>{const row=records.get(k);return row?.data&&!expiredEmpty(k,row.data,row.at);}).sort((a,b)=>records.get(b)!.at-records.get(a)!.at);
 }
 export function savePoint(k:Slot,value:object|null){
   if(!alias||replacing===k)return;
-  const data=value===null?null:JSON.stringify(value);
   const old=records.get(k);
+  if(value&&untouched(k,value)){
+    // Opening a board and clock ticks alone must not create checkpoints,
+    // refresh their age or overwrite a different round on another device.
+    if(!old?.data)return;
+    try{
+      const prior=JSON.parse(old.data);
+      if(untouched(k,prior))return;
+      if(prior.draft?.gameId&&prior.draft.gameId!==(value as {draft?:{gameId?:string}}).draft?.gameId)return;
+      // Preserve the fact that play started if an input was cleared.
+      value={...value,played:true};
+    }catch{return;}
+  }
+  const data=value===null?null:JSON.stringify(value);
   if(data===(old?.data??null))return;
   const row:Local={data,version:newVersion(),base:old?.dirty?old.base:old?.version??null,
     sent:old?.sent,dirty:remote,at:Date.now()};

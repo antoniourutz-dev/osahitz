@@ -1299,7 +1299,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
           isFocusActive ? 'pt-3 sm:pt-4' : 'pt-3 sm:pt-6'
         }`}
       >
-        {player&&<ContinueGames busy={corpusLoading} open={section==='catalog'||section==='home'?continueGame:undefined}/>}
+        {player&&<ContinueGames busy={corpusLoading} open={section==='progress'?continueGame:undefined} lang={lang}/>}
         {connectionWarning && !corpusLoading && (
           <div className="mb-4">
             <StatusBanner

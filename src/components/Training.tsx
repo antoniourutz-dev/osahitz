@@ -8,7 +8,7 @@ import {madridDate} from '../data/activityRecords';
 import type {EguneroSession} from '../storage/egunero';
 
 const none:string[]=[];
-type TrainingState={queue:PracticeTerm[];selection?:string[];date:string;input:string;outcome:boolean|null;corrected:boolean;retry:string[];recovered:string[];hint:boolean};
+type TrainingState={firstCard?:boolean;queue:PracticeTerm[];selection?:string[];date:string;input:string;outcome:boolean|null;corrected:boolean;retry:string[];recovered:string[];hint:boolean};
 export type PracticeResult=(code:string,correct:boolean,guided?:boolean)=>void;
 interface Props {
   lang:UILang;
@@ -38,6 +38,7 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
     if(selection&&JSON.stringify(saved.selection)!==JSON.stringify(selection.map(e=>e.code)))return;
     return saved;
   });
+  const [firstCard,setFirstCard]=useState(!last);
   const [queue,setQueue]=useState<PracticeTerm[]>(last?.queue??selection??[]);
   const [input,setInput]=useState(last?.input??'');
   const [outcome,setOutcome]=useState<boolean|null>(last?.outcome??null);
@@ -49,9 +50,9 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
   const [hint,setHint]=useState(last?.hint??false);
   useEffect(()=>{
     if(!done&&!queue.length)return;
-    savePoint(slot,done?null:{queue:queue.map(({code,lemma_eu,meaning_es,definition_eu})=>({code,lemma_eu,meaning_es,definition_eu})),
+    savePoint(slot,done?null:{firstCard,queue:queue.map(({code,lemma_eu,meaning_es,definition_eu})=>({code,lemma_eu,meaning_es,definition_eu})),
       selection:selection?.map(e=>e.code),date:today,input,outcome,corrected,retry,recovered,hint} satisfies TrainingState);
-  },[slot,done,queue,selection,today,input,outcome,corrected,retry,recovered,hint]);
+  },[slot,done,firstCard,queue,selection,today,input,outcome,corrected,retry,recovered,hint]);
   const misses=session?.recap?.missed;
   const practice=useMemo(()=>selection?{entries:selection,pending:0,todayErrors:[]}:buildPractice(corpus,plan,today,misses,excluded),[selection,corpus,plan,today,misses,excluded]);
   const write=(next:Plan)=>{setPlan(next);setUnsaved(!saveTraining(next));};
@@ -79,10 +80,10 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
       // The itinerary and the dictionary can show the first letter.
       onPracticeResult?.(card.code,ok,level<2);
     }
-    setOutcome(ok);
+    setFirstCard(false);setOutcome(ok);
   };
   const start=(entries:PracticeTerm[])=>{
-    setQueue(entries);setRetry([]);setRecovered([]);setHint(false);setDone(false);setCorrected(false);
+    setFirstCard(true);setQueue(entries);setRetry([]);setRecovered([]);setHint(false);setDone(false);setCorrected(false);
   };
   const next=()=>{
     const rest=queue.slice(1);

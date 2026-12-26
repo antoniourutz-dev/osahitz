@@ -9,7 +9,7 @@ export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=
   const score=current ? totalEguneroScore(current) : 0;
   const count=current?.scores.length ?? 0;
   const done=isFinished(current) && !current?.reviewing;
-  const started=Boolean(current?.startedAt || count || current?.draft || current?.hint || current?.guesses.length);
+  const started=Boolean(count || current?.draft || current?.hint || current?.guesses.length);
   const rounds=roundLabels(current);
   const day = new Date(date+'T12:00:00Z');
   const months = ['urtarrilak','otsailak','martxoak','apirilak','maiatzak','ekainak','uztailak','abuztuak','irailak','urriak','azaroak','abenduak'];
@@ -21,7 +21,7 @@ export function EguneroHomeCard({lang,onStart,snapshot}:{lang:UILang;onStart:()=
       <time dateTime={date}>{dateLabel}</time>
       <h2 id="eg-name" className="font-display">{eu?'Eguneko erronka':'Reto diario'} <span>Egunero</span></h2>
         <p>{done?(eu?'Eginda! Berrikusi gaur ikasitakoa.':'¡Lo has conseguido! Repasa lo aprendido.')
-          :started?(eu?'Jarraitu utzitako lekutik. Denbora aurrera doa.':'Continúa donde lo dejaste. El tiempo sigue contando.')
+          :started?(eu?'Jarraitu azken probatik.':'Continúa desde la última prueba.')
           :(eu?'Bost proba. Denborak ere balio du, gehienez 10 puntu.':'Cinco pruebas. El tiempo cuenta hasta 10 puntos.')}</p>
         <div className="eg-cta">
           <button data-testid="egunero-start" onClick={onStart} type="button">
@@ -63,6 +63,6 @@ export function EguneroHistory({lang,onStart,snapshot}:{lang:UILang;onStart:()=>
     <ol className="eg-week">{history.map(({day,score})=><li key={day} data-complete={score!==null}>
       <time dateTime={day}>{day.slice(8)}/{day.slice(5,7)}</time><strong>{score??'–'}</strong>
     </li>)}</ol>
-    <p>{eu?'Nabigatzaile honetan gordeta. Egun bakoitza behin bakarrik zenbatzen da asteko helburuan.':'Guardado en este navegador. Cada día de práctica cuenta una sola vez para la meta semanal.'}</p>
+    <p>{eu?'Egun bakoitza behin bakarrik zenbatzen da asteko helburuan.':'Cada día de práctica cuenta una sola vez para la meta semanal.'}</p>
   </section>;
 }

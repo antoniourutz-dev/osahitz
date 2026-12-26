@@ -1,3 +1,4 @@
+import {idleWindow} from './untouched';
 import {personal} from '../storage/account';
 export interface GameDraft {
   gameId: string;
@@ -69,13 +70,15 @@ export function loadGameDraft(gameId: string): GameDraft | null {
   const all = readAllDrafts();
   const draft = all[gameId];
   if (!draft || !isDraftNonEmpty(draft)) return null;
+  if(Date.now()-draft.updatedAt>=idleWindow&&!isDraftNonEmpty({...draft,elapsedSec:0})&&
+    !draft.verifiedKeys?.length&&!draft.assistedCodes?.length&&!draft.blitzMode)return null;
   return draft;
 }
 
 export function saveGameDraft(draft: GameDraft): void {
   if (!draft.gameId) return;
   const all = readAllDrafts();
-  if (!isDraftNonEmpty(draft)) {
+  if (!isDraftNonEmpty({...draft,elapsedSec:0})&&!draft.verifiedKeys?.length&&!draft.assistedCodes?.length&&!draft.blitzMode) {
     if (all[draft.gameId]) {
       delete all[draft.gameId];
       writeAllDrafts(all);
