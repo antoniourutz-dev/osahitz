@@ -366,7 +366,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
       let apply=(snapshot:CorpusSnapshot)=>snapshot;
       if(isDefaultLoader&&liveConfig?.url){
         try {
-          apply=(await import('./data/lexicon/review')).applyRelease;
+          apply=(await import('./data/lexicon/education')).applyRelease;
         } catch {
           // A disconnected device may only have the previous assets cached.
           // Keep the original bank and in-flight sessions available.
@@ -558,7 +558,7 @@ export default function App({ corpusLoader = loadCorpus }: { corpusLoader?: type
         await clearCachedCorpus();
       }
       const { corpus: loaded, warning } = await loadCorpus(config);
-      const {applyRelease}=await import('./data/lexicon/review');
+      const {applyRelease}=await import('./data/lexicon/education');
       setCorpus(applyRelease(loaded));
       setConnectionWarning(warning || null);
       if (config?.url && loaded.sourceMode === 'oposik') {

@@ -15,3 +15,5 @@ export function dailyCorpus(corpus:CorpusSnapshot):CorpusSnapshot{
   const previous=beforeReview.get(corpus.entries);
   return previous?{...previous,dailyWordle:corpus.dailyWordle}:corpus;
 }
+
+export const educationDecks=new WeakSet<CorpusSnapshot['entries']>();

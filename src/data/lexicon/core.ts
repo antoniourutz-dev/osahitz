@@ -18,7 +18,7 @@ export function eligibleSolution(e:OsasunEntry){
   const m=e.metadata;
   return dailyForms.get(e.code)===e.lemma_eu.trim().toLowerCase()&&e.status==='published'&&
     !['blocked','archived','draft','rejected'].includes(e.editorial_state)&&
-    !m?.referenceOnly&&m?.wordle_role==='clinical_candidate'&&yes(m.wordle_candidate_owner_approved)&&
+    !m?.sourceDefinitionRestricted&&!m?.referenceOnly&&m?.wordle_role==='clinical_candidate'&&yes(m.wordle_candidate_owner_approved)&&
     yes(m.publication_authorized)&&!no(m.daily_solution_approved)&&
     !!e.meaning_es.trim()&&!!e.definition_eu.trim()&&!fold(e.definition_eu).includes(fold(e.lemma_eu));
 }

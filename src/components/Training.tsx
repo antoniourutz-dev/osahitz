@@ -1,3 +1,4 @@
+import {normalizeAnswer} from '../engines/prng';
 import {variants} from '../data/lexicon/answers';
 import {readSave,savePoint} from '../storage/resume';
 import {useEffect,useMemo,useState} from 'react';
@@ -144,7 +145,7 @@ export function Training({lang,corpus,session,excluded=none,selection,daily=fals
     {expression?<><p className="eg-label">{t('Itzuli esamolde osoa euskarara','Traduce la expresión completa al euskera')}</p>
       <p lang="es">{card.meaning_es}</p>{hint&&<p lang="eu">{card.definition_eu}</p>}</>:card.definition_eu?<p lang="eu">{card.definition_eu}</p>:<p lang="es">{card.meaning_es}</p>}
     {outcome===null?<form onSubmit={e=>{e.preventDefault();check([card.lemma_eu,...variants(card)].some(form=>sameTerm(input,form)));}}>
-      {!expression&&card.definition_eu&&(level===0||hint)&&!sameTerm(card.meaning_es,card.lemma_eu)&&<p lang="es">{card.meaning_es}</p>}
+      {!expression&&card.definition_eu&&(level===0||hint)&&!normalizeAnswer(card.meaning_es).includes(normalizeAnswer(card.lemma_eu))&&<p lang="es">{card.meaning_es}</p>}
       <label>{t('Idatzi euskaraz','Escribe en euskera')}{level<2||hint?' · '+card.lemma_eu[0]+'…':''}
         <input value={input} onChange={e=>setInput(e.target.value)} autoComplete="off" spellCheck={false} maxLength={150}/>
       </label>

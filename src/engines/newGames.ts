@@ -1,4 +1,4 @@
-import {dailyCorpus,hasReview} from '../data/lexicon/origin';
+import {dailyCorpus,educationDecks,hasReview} from '../data/lexicon/origin';
 import type { ClueItem, CorpusSnapshot, GameConfig, GameInstance, GameBoard, GradeResult, OsasunEntry, ValidationReport, KontsultaScenario } from '../types/osasun';
 import { allGroupIds, BROAD_SPECIALTY_GROUPS, filterEligibleEntries, formatEntryProvenance, rootSpecialtyCode } from '../data/oposikAdapter';
 import { STUDY_AREAS } from '../data/studyAreas';
@@ -27,7 +27,7 @@ function distinctPairs(shuffled:OsasunEntry[],count:number){
   const chosen:OsasunEntry[]=[];
   for(const entry of shuffled){
     const term=normalizeAnswer(entry.lemma_eu);
-    const root=String(entry.metadata?.anchor||entry.code);
+    const root=String(entry.metadata?.senseGroup||entry.metadata?.anchor||entry.code);
     const labels=[entry.meaning_es,cue(entry)].map(s=>normalizeAnswer(s.split(/[,(;]/)[0]));
     if(terms.has(term)||roots.has(root)||labels.some(l=>meanings.has(l)))continue;
     chosen.push(entry);
@@ -44,7 +44,7 @@ function definitions(corpus: CorpusSnapshot, config: GameConfig) {
   // The published dictionary is the editorial boundary used by the existing games.
   // Its free-form editorial notes are not a second, fabricated approval state.
   return filterEligibleEntries(corpus, {...config,includeDrafts:false}).entries.filter(e => e.status==='published').sort((a,b)=>a.code.localeCompare(b.code)).filter(e => {
-    if (!config.includePhrases && /[\s-]/.test(e.lemma_eu)) return false;
+    if (!config.includePhrases && e.metadata?.reviewUse!=='education' && /[\s-]/.test(e.lemma_eu)) return false;
     if (!hasUsableDefinition(e, config.clueLang, config.difficulty)) return false;
     const term = normalizeAnswer(e.lemma_eu), clue = normalizeAnswer(formatClueText(buildClueFields(e, config.clueLang, config.difficulty), config.clueLang));
     if (!term || !clue || seenTerms.has(term) || seenClues.has(clue)) return false;
@@ -196,7 +196,7 @@ export function generateNewGame(corpus:CorpusSnapshot,config:GameConfig):GameIns
     const pairs=translationMode(corpus,config);
     const count=Math.max(4,Math.min(8,Math.floor(config.wordCount||6)));
     const shuffled=shuffleDeterministic(definitions(corpus,config),rng);
-    const entries=pairs?distinctPairs(shuffled,count):shuffled.slice(0,count);
+    const entries=pairs||educationDecks.has(corpus.entries)?distinctPairs(shuffled,count):shuffled.slice(0,count);
     if(pairs&&entries.length<4)throw new Error('Zabaldu eremua gutxienez lau ordain izateko / Amplía el ámbito para reunir cuatro traducciones distintas.');
     if(entries.length<4)throw new Error('Gutxienez lau termino behar dira / Se necesitan cuatro términos publicados con definiciones distintas.');
     // Never use the anchor definition or a consultation-only clinical note
