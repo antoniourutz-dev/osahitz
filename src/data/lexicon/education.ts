@@ -2,6 +2,7 @@ import type {CorpusSnapshot,OsasunEntry} from '../../types/osasun';
 import {applyRelease as previous} from './review';
 import {beforeReview,dailyCorpus,educationDecks,releaseOrigin} from './origin';
 import {isValidDefinitionClue} from '../../engines/prng';
+import {guideEntries} from './guideEntries';
 import decisions from './education.json';
 import expressions from './contextual.json';
 
@@ -36,6 +37,10 @@ function entry(e:OsasunEntry):OsasunEntry{
   const lemma_eu=eu||e.lemma_eu,meaning_es=es||e.meaning_es;
   if(sense(e)!==signature)return e;
   if(reason)return {...e,metadata:{...e.metadata,holdReason:reason}};
+  return teachingCard(e,lemma_eu,meaning_es,definition_eu,translationCue,senseGroup);
+}
+
+function teachingCard(e:OsasunEntry,lemma_eu:string,meaning_es:string,definition_eu:string,translationCue:string,senseGroup:string):OsasunEntry{
   if(!isValidDefinitionClue({clue:definition_eu},lemma_eu,'eu')||
      !isValidDefinitionClue({clue:translationCue||meaning_es},lemma_eu,'es'))return e;
   // A teaching card has its own wording. Keep the upstream publication
@@ -48,7 +53,7 @@ function entry(e:OsasunEntry):OsasunEntry{
       sourceDefinitionRestricted:true,translationCue,senseGroup}};
 }
 
-export function applyRelease(raw:CorpusSnapshot):CorpusSnapshot{
+export function firstTeachingEdition(raw:CorpusSnapshot):CorpusSnapshot{
   if(educationDecks.has(raw.entries))return raw;
   const base=previous(raw);
   if(!beforeReview.has(base.entries))return base;
@@ -62,5 +67,40 @@ export function applyRelease(raw:CorpusSnapshot):CorpusSnapshot{
   beforeReview.set(entries,dailyCorpus(base));
   educationDecks.add(entries);
   editions.set(base,result);
+  return result;
+}
+
+const additions=new Map(guideEntries.map(row=>[row.code,row]));
+const revised=new WeakMap<CorpusSnapshot,CorpusSnapshot>();
+const current=new WeakSet<CorpusSnapshot['entries']>();
+
+function fromGuide(e:OsasunEntry):OsasunEntry{
+  const row=additions.get(e.code);
+  // Only release the exact sense held by the previous edition.
+  if(!row||!e.metadata?.referenceOnly||!e.metadata.reviewHold||!e.metadata.holdReason||
+     e.metadata.reviewHold==='aldaketa'||!live(e)||words.get(e.code)?.[0]!==sense(e))return e;
+  const card=teachingCard(e,row.eu,row.es,row.clue,'',row.group??'');
+  if(card===e)return e;
+  delete card.metadata?.holdReason;
+  return {...card,source_url:row.url,source_locus:undefined};
+}
+
+export function applyRelease(raw:CorpusSnapshot):CorpusSnapshot{
+  if(current.has(raw.entries))return raw;
+  const base=firstTeachingEdition(raw);
+  if(!educationDecks.has(base.entries))return base;
+  const cached=revised.get(base);
+  if(cached)return cached;
+  const entries=base.entries.map(fromGuide);
+  if(entries.every((e,i)=>e===base.entries[i])){
+    current.add(base.entries);
+    return base;
+  }
+  const result={...base,entries};
+  releaseOrigin.set(result,base);
+  beforeReview.set(entries,dailyCorpus(base));
+  educationDecks.add(entries);
+  current.add(entries);
+  revised.set(base,result);
   return result;
 }

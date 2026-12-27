@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allGroupIds,createEmptyCorpus,filterEligibleEntries} from '../src/data/oposikAdapter';
-import {applyRelease} from '../src/data/lexicon/education';
+import {applyRelease,firstTeachingEdition} from '../src/data/lexicon/education';
+import {guideEntries} from '../src/data/lexicon/guideEntries';
 import {applyRelease as former} from '../src/data/lexicon/review';
 import {eligibleSolution} from '../src/data/lexicon/core';
 import {dailyCorpus} from '../src/data/lexicon/origin';
@@ -29,7 +30,7 @@ function fixture(){
   });
   return raw;
 }
-test('every referral has a disposition, unique educational clue or a reason for holding',()=>{
+test('the first teaching edition retains all original clues and hold decisions for replay',()=>{
   const keys=(rows:string[][])=>new Set(rows.map(r=>r[0]));
   const approved=cards.filter(row=>row[4]);
   assert.deepEqual(keys(cards),keys(decisions.filter(r=>r[7]==='hold'||r[7]==='pair')));
@@ -96,4 +97,55 @@ test('prior and current translation boards restore identical prompts, tiles and 
     assert.deepEqual(restored.clues,board.clues);
     assert.deepEqual(restored.solutions,board.solutions);
   }
+});
+
+test('guide entries resolve ten previous holds without double-counting aliases or exposing answers',()=>{
+  const held=new Set(cards.filter(r=>r[6]).map(r=>r[0]));
+  const clues=new Set(cards.filter(r=>r[4]).map(r=>normalizeAnswer(r[4])));
+  for(const row of guideEntries){
+    assert.ok(held.delete(row.code),row.code);
+    assert.ok(isValidDefinitionClue({clue:row.clue},row.eu,'eu'));
+    assert.ok(isValidDefinitionClue({clue:row.es},row.eu,'es'));
+    assert.match(row.url,/^https:\/\//);
+    clues.add(normalizeAnswer(row.clue));
+  }
+  assert.equal(clues.size,666);
+  assert.deepEqual(decisions.filter(r=>held.has(r[0])).map(r=>r[1]).sort(),['arnas','sepsi']);
+  const meaning=(eu:string)=>guideEntries.find(r=>r.eu===eu)!.es;
+  assert.match(meaning('terapia gidatu'),/psicoterapia/);
+  assert.match(meaning('neurosi profesional'),/histórica/);
+  assert.match(meaning('depresio emozional'),/glosario/);
+  assert.match(meaning('igual'),/coloquial/);
+  assert.equal(meaning('fasziola'),'duela hepática');
+});
+
+test('guide release gates the original sense and restores the preceding teaching edition',async()=>{
+  const raw=fixture();
+  const code='OS-G14-168211D71B72A4942A';
+  raw.entries.push({code,lemma_eu:'nomina-tarte',meaning_es:'tramo de nómina',
+    definition_eu:'Soldataren kalkuluan bereizten den epe edo zenbateko-zatia.',
+    entry_type:'IZENA',category_general:'Test',status:'published',area:'GIZA BALIABIDEAK',
+    editorial_state:'reviewed',metadata:{publication_authorized:'true'}});
+  const old=firstTeachingEdition(raw),saved=structuredClone(old);
+  const latest=applyRelease(raw);
+  assert.equal(applyRelease(old),latest);
+  assert.equal(applyRelease(latest),latest);
+  assert.deepEqual(saved,old);
+  assert.deepEqual(dailyCorpus(latest),dailyCorpus(old));
+  assert.equal(reviewedPairPool(old,translate).some(x=>x.code===code),false);
+  const taught=reviewedPairPool(latest,translate).find(x=>x.code===code)!;
+  assert.equal(taught.metadata?.holdReason,undefined);
+  assert.equal(taught.metadata?.publication_authorized,'true');
+  assert.equal(taught.metadata?.sourceDefinitionRestricted,true);
+  assert.equal(eligibleSolution(taught),false);
+  for(const cfg of [options,translate]){
+    const board=generateGame(old,cfg);
+    const replay=await restoreChallengeGame(latest,await createChallengeSpec(board,old));
+    assert.deepEqual(replay.board,board.board);
+    assert.deepEqual(replay.clues,board.clues);
+    assert.deepEqual(replay.solutions,board.solutions);
+  }
+  const changed=structuredClone(raw);
+  changed.entries[changed.entries.length-1].definition_eu='Aldaketa';
+  assert.ok(!reviewedPairPool(applyRelease(changed),translate).some(x=>x.code===code));
 });
