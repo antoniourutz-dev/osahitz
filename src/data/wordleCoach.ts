@@ -15,10 +15,15 @@ export function openingChoices(board:HitzEzkutuaBoard) {
     isWordleGuessAllowed(board,word));
 }
 export function openingWords(board:HitzEzkutuaBoard,page=0,choices=openingChoices(board)) {
+  // Small saved boards have a single page. Keep their existing order
+  // regardless of the calendar or the day they are reopened.
+  if(choices.length<=3)return [...choices]
+    .sort(([a],[b])=>board.allowedGuesses.indexOf(a)-board.allowedGuesses.indexOf(b))
+    .map(([word,translation])=>[word,translation] as const);
   // Keep the first group stable for a given day. Cycling examples never
   // submits an answer and doesn't consume a hint.
   const day=Number((board.playDate||'').replaceAll('-',''))||0;
-  return Array.from({length:Math.min(3,choices.length)},(_,i)=>{
+  return Array.from({length:3},(_,i)=>{
     const [word,translation]=choices[(day+page*3+i)%choices.length];
     return [word,translation] as const;
   });

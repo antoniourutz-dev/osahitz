@@ -71,6 +71,10 @@ test('extra forms are exact five-letter guesses, excluding blocked terms and res
   assert.ok(!wordleDictionary(raw,5).includes(guesses[0]));
   const board={word:'AFARI',length:5,playDate:'2026-12-30',allowedGuesses:['AFARI','AHATE']} as HitzEzkutuaBoard;
   assert.deepEqual(openingWords(board),[['AHATE','pato']]);
+  for(const playDate of ['2026-12-30','2026-12-31']){
+    const small={...board,playDate,word:'ZAURI',allowedGuesses:['ZAURI','HEZUR','GIHAR']};
+    assert.deepEqual(openingWords(small).map(([word])=>word),['HEZUR','GIHAR']);
+  }
   const masked={...board,word:'',allowedGuesses:extended};
   const excluded=new Set(targets.map(([,w])=>w.toUpperCase()));
   assert.ok(openingChoices(masked).length>3);
