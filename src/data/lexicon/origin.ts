@@ -17,3 +17,4 @@ export function dailyCorpus(corpus:CorpusSnapshot):CorpusSnapshot{
 }
 
 export const educationDecks=new WeakSet<CorpusSnapshot['entries']>();
+export const clinicDecks=new WeakSet<CorpusSnapshot['entries']>();

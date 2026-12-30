@@ -1,6 +1,8 @@
 import type { CorpusSnapshot, GameConfig, GameInstance, GradeResult, KorapiloBoard, ValidationReport } from '../types/osasun';
 import { filterEligibleEntries } from '../data/oposikAdapter';
 import { WORDLE_GENERAL_SOURCE } from '../data/wordleGeneral';
+import {clinicDecks} from '../data/lexicon/origin';
+import crossings from '../data/lexicon/crossings.json';
 import { wordleDictionary } from './newGames';
 import { generateCrosswordGame, buildCrosswordCandidate } from './crosswordEngine';
 import { createSeededRng, shuffleDeterministic, shortHash } from './prng';
@@ -80,9 +82,23 @@ export function generateKorapilo(corpus: CorpusSnapshot, config: GameConfig): Ga
   for(const e of crossword.entries){const cells=[...e.word].map((letter,i)=>{const r=e.r+(e.dir==='V'?i:0),c=e.c+(e.dir==='H'?i:0),id=key(r,c);grid.set(id,{id,r,c,letter});return id;});board.slots.push({id:e.id,cells,word:e.word,sourceCode:e.id});}
   board.cells=[...grid.values()];
   const clinical=filterEligibleEntries(corpus,{includeDrafts:false}).entries.filter(e=>e.status==='published'&&/^[a-zA-Z]{4,14}$/.test(e.lemma_eu.trim())).map(e=>e.lemma_eu.trim().toUpperCase());
-  const authorized=wordleDictionary(corpus,5);
-  board.lexicon=[...new Set([...clinical,...authorized])].sort();
-  addAuxiliaries(board,authorized,config.seed);
+  const expanded=clinicDecks.has(corpus.entries);
+  const authorized=wordleDictionary(corpus,5,expanded);
+  if(expanded){
+    const excluded=new Set(config.excludedCodes);
+    const avoid=new Set(corpus.entries.filter(e=>excluded.has(e.code)||e.status!=='published'||
+      ['blocked','draft','archived','rejected'].includes(e.editorial_state)||e.metadata?.referenceOnly)
+      .map(e=>e.lemma_eu.trim().toUpperCase()));
+    const clues=new Map(crossings.filter(([word])=>!avoid.has(word)).map(([word,,clue])=>[word,clue]));
+    // Selection uses words with real clues. Uniqueness is still tested
+    // against every allowed alternative, not just the intended crossings.
+    board.lexicon=[...new Set([...clinical,...authorized,...board.slots.map(s=>s.word),...clues.keys()])].sort();
+    addAuxiliaries(board,[...clues.keys()],config.seed);
+    for(const slot of board.slots)if(!slot.sourceCode)slot.supportClue=clues.get(slot.word);
+  }else{
+    board.lexicon=[...new Set([...clinical,...authorized])].sort();
+    addAuxiliaries(board,authorized,config.seed);
+  }
   board.cells.sort((a,b)=>a.r-b.r||a.c-b.c);
   const rng=createSeededRng(config.seed+':regions');
   const unused=new Set(shuffleDeterministic(board.cells.map(c=>c.id),rng));

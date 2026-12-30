@@ -1,10 +1,27 @@
 import {isWordleGuessAllowed,wordleFeedback} from '../engines/newGames';
 import type {HitzEzkutuaBoard} from '../types/osasun';
 
-const examples = [['ZAURI','herida'],['LAGIN','muestra'],['HEZUR','hueso'],['GIHAR','músculo'],['SUKAR','fiebre']] as const;
+import crossings from './lexicon/crossings.json';
+import targets from './lexicon/daily.json';
 
-export function openingWords(board:HitzEzkutuaBoard) {
-  return examples.filter(([word])=>word!==board.word&&isWordleGuessAllowed(board,word)).slice(0,3);
+const clinicalTargets=new Set(targets.map(([,word])=>word.toUpperCase()));
+const examples=crossings.filter(([word])=>word.length===5);
+
+// Ranked games can mask the target. In that case omit every possible daily
+// solution. Only show forms actually permitted by this particular board.
+export function openingChoices(board:HitzEzkutuaBoard) {
+  const hidden=!/^[A-Z]{5}$/.test(board.word||'');
+  return examples.filter(([word])=>word!==board.word&&(!hidden||!clinicalTargets.has(word))&&
+    isWordleGuessAllowed(board,word));
+}
+export function openingWords(board:HitzEzkutuaBoard,page=0,choices=openingChoices(board)) {
+  // Keep the first group stable for a given day. Cycling examples never
+  // submits an answer and doesn't consume a hint.
+  const day=Number((board.playDate||'').replaceAll('-',''))||0;
+  return Array.from({length:Math.min(3,choices.length)},(_,i)=>{
+    const [word,translation]=choices[(day+page*3+i)%choices.length];
+    return [word,translation] as const;
+  });
 }
 
 // Derive every clue from the coloured rows. Keep the highest number of copies

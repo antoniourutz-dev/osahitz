@@ -1,5 +1,5 @@
-import {useEffect} from 'react';
-import {knownLetters,openingWords} from '../data/wordleCoach';
+import {useEffect,useMemo,useState} from 'react';
+import {knownLetters,openingChoices,openingWords} from '../data/wordleCoach';
 import type {Dispatch,RefObject,SetStateAction,ReactNode} from 'react';
 import type { HitzEzkutuaBoard } from '../types/osasun';
 import { wordleFeedback, wordleKeyboardFeedback } from '../engines/newGames';
@@ -29,7 +29,11 @@ export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard
   const marksFor=(word:string,i:number)=>board.marks?.[i]??(board.word?wordleFeedback(board.word,word):[]);
   const typeLetter=(letter:string)=>{inputRef.current?.focus({preventScroll:true});setGuess(old=>(old+letter).slice(0,board.length));setNotice('');};
   const clues=knownLetters(board.length,guesses.map((guess,i)=>({guess,marks:marksFor(guess,i)})));
-  const starters=guesses.length?[]:openingWords(board);
+  const [examplePage,setExamplePage]=useState(0);
+  const suggest=playing&&guesses.length===0;
+  const choices=useMemo(()=>suggest?openingChoices(board):[],[suggest,board]);
+  const starters=openingWords(board,examplePage,choices);
+  const canRotate=choices.length>3;
   useEffect(()=>{
     if(!playing||nativeKeyboard)return;
     const onKey=(event:KeyboardEvent)=>{
@@ -72,8 +76,10 @@ export function WordleControls({board,eu,attempts,guesses,playing,nativeKeyboard
         {clues.avoid&&<span>{eu?'Saihestu':'Evita'} <b>{clues.avoid.split('').join(' ')}</b></span>}
       </div>:<>
         <p>{starters.length
-          ?eu?'Idatzi hitz bat edo aukeratu adibide bat.':'Escribe una palabra o elige un ejemplo para empezar.'
-          :eu?'Idatzi bost letrako hitz bat.':'Escribe una palabra de cinco letras.'}</p>
+          ?eu?'Idatzi hitz bat edo hautatu adibide bat.':'Escribe una palabra o elige un ejemplo.'
+          :eu?'Idatzi bost letrako hitz bat.':'Escribe una palabra de cinco letras.'}
+          {canRotate&&<button type="button" className="ml-2 min-h-8 font-bold text-teal-800 underline underline-offset-2"
+            onClick={()=>setExamplePage(n=>n+1)}>{eu?'Beste adibide batzuk':'Otros ejemplos'}</button>}</p>
         <div className="openers">{starters.map(([word,meaning])=><button type="button" key={word} onClick={()=>{
           setGuess(word);setNotice('');inputRef.current?.focus({preventScroll:true});
         }}><b lang="eu">{word}</b><small lang="es">{meaning}</small></button>)}</div>

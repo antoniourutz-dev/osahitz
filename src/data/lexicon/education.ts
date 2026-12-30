@@ -2,6 +2,7 @@ import type {CorpusSnapshot,OsasunEntry} from '../../types/osasun';
 import {applyRelease as previous} from './review';
 import {beforeReview,dailyCorpus,educationDecks,releaseOrigin} from './origin';
 import {isValidDefinitionClue} from '../../engines/prng';
+import {withClinic} from './clinic';
 import {guideEntries} from './guideEntries';
 import decisions from './education.json';
 import expressions from './contextual.json';
@@ -86,6 +87,10 @@ function fromGuide(e:OsasunEntry):OsasunEntry{
 }
 
 export function applyRelease(raw:CorpusSnapshot):CorpusSnapshot{
+  return withClinic(guideEdition(raw));
+}
+
+export function guideEdition(raw:CorpusSnapshot):CorpusSnapshot{
   if(current.has(raw.entries))return raw;
   const base=firstTeachingEdition(raw);
   if(!educationDecks.has(base.entries))return base;

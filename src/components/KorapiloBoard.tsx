@@ -40,10 +40,10 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
   const remainingLetters=[...selectedRegion.letters];
   let regionOverflow=false;
   for(const id of selectedRegion.cells){if(!answers[id])continue;const i=remainingLetters.indexOf(answers[id]);if(i<0)regionOverflow=true;else remainingLetters.splice(i,1);}
-  const clinicalSlots=board.slots.filter(s=>s.sourceCode);
-  const selectedSlot=clinicalSlots.find(s=>s.id===activeWord&&s.cells.includes(selected))||clinicalSlots.find(s=>s.cells.includes(selected));
-  const activeIndex=clinicalSlots.findIndex(s=>s.id===selectedSlot?.id);
-  const clue=game.clues.find(c=>c.sourceCode===selectedSlot?.sourceCode);
+  const clueSlots=board.slots.filter(s=>s.sourceCode||s.supportClue);
+  const selectedSlot=clueSlots.find(s=>s.id===activeWord&&s.cells.includes(selected))||clueSlots.find(s=>s.cells.includes(selected));
+  const activeIndex=clueSlots.findIndex(s=>s.id===selectedSlot?.id);
+  const clue=selectedSlot?.sourceCode?game.clues.find(c=>c.sourceCode===selectedSlot.sourceCode):undefined;
   const picture=clue?VISUAL_PILOT.find(p=>p.practice&&p.code===clue.sourceCode&&p.eu.toUpperCase()===selectedSlot?.word):undefined;
   const score=elapsedSec+hintsUsed*30;
   useEffect(()=>{
@@ -71,8 +71,8 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
   function focus(id:string){setSelected(id);refs.current.get(id)?.focus({preventScroll:true});}
   function resolveActiveSlotForCell(id:string){
     return (
-      clinicalSlots.find(s=>s.id===activeWord&&s.cells.includes(id))||
-      clinicalSlots.find(s=>s.cells.includes(id))||
+      clueSlots.find(s=>s.id===activeWord&&s.cells.includes(id))||
+      clueSlots.find(s=>s.cells.includes(id))||
       board.slots.find(s=>s.id===activeWord&&s.cells.includes(id))||
       board.slots.find(s=>s.cells.includes(id))
     );
@@ -89,13 +89,13 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
     return null;
   }
   function selectWord(id:string){
-    const slot=clinicalSlots.find(s=>s.id===id);
+    const slot=clueSlots.find(s=>s.id===id);
     if(!slot)return;
-    setActiveWord(id);
     const target=slot.cells.find(cellId=>!board.givens[cellId])||slot.cells[0];
     focus(target);
+    setActiveWord(id);
   }
-  function moveWord(delta:number){selectWord(clinicalSlots[(Math.max(0,activeIndex)+delta+clinicalSlots.length)%clinicalSlots.length].id);}
+  function moveWord(delta:number){selectWord(clueSlots[(Math.max(0,activeIndex)+delta+clueSlots.length)%clueSlots.length].id);}
   function enter(id:string,value:string){
     if(solved||board.givens[id])return;
 
@@ -126,8 +126,8 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
         <strong className="text-xs">{selectedSlot?`${activeIndex+1}. ${selectedSlot.cells[0].split(',')[0]===selectedSlot.cells[1].split(',')[0]?t('Horizontala','Horizontal'):t('Bertikala','Vertical')} · ${selectedSlot.word.length} ${t('letra','letras')}`:t('Gurutze osagarria','Cruce complementario')}</strong>
         <div className="flex gap-1"><button type="button" className="korapilo-step" aria-label={t('Aurreko hitza','Palabra anterior')} onClick={()=>moveWord(-1)}>←</button><button type="button" className="korapilo-step" aria-label={t('Hurrengo hitza','Palabra siguiente')} onClick={()=>moveWord(1)}>→</button></div>
       </div>
-      {learning&&<p lang={clue?.definition_eu?'eu':lang} className="text-sm leading-snug">{clue?.definition_eu||t('Hitz orokorra da; ez dago euskarazko definiziorik corpus honetan. Erabili letra-poltsa eta gurutzeak.','Término general sin definición en este corpus. Usa la bolsa de letras y los cruces.')}</p>}
-      {solved&&clue&&<strong lang="eu">{clue.original}</strong>}
+      {learning&&<p lang={clue?.definition_eu||selectedSlot?.supportClue?'eu':lang} className="text-sm leading-snug">{clue?.definition_eu||selectedSlot?.supportClue||t('Hitz orokorra da; ez dago euskarazko definiziorik corpus honetan. Erabili letra-poltsa eta gurutzeak.','Término general sin definición en este corpus. Usa la bolsa de letras y los cruces.')}</p>}
+      {solved&&selectedSlot&&<strong lang="eu">{clue?.original??selectedSlot.word}</strong>}
       <p className="korapilo-current-bag"><b>{selectedRegion.id}. {t('eskualdea','región')}</b> <span>{regionOverflow?t('Letra gehiegi','Demasiadas letras'):remainingLetters.length?remainingLetters.join(' '):t('Osatuta ✓','Completa ✓')}</span></p>
     </div>
     <div className="korapilo-actions">
@@ -145,7 +145,7 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
             const ri=regionIndex.get(id)!,region=board.regions[ri];
             return <label key={id} className={'korapilo-cell '+(selected===id?'korapilo-selected ':'')+(selectedSlot?.cells.includes(id)?'korapilo-word':'')} style={{background:colors[ri%colors.length],borderTopWidth:regionIndex.get(`${r-1},${c}`)!==ri?3:1,borderLeftWidth:regionIndex.get(`${r},${c-1}`)!==ri?3:1,borderBottomWidth:regionIndex.get(`${r+1},${c}`)!==ri?3:1,borderRightWidth:regionIndex.get(`${r},${c+1}`)!==ri?3:1}}>
               <span aria-hidden="true">{region.id}</span>
-              <input ref={el=>{if(el)refs.current.set(id,el);else refs.current.delete(id);}} aria-label={lang==='eu'?`${r+1}. errenkada, ${c+1}. zutabea, ${region.id}. eskualdea${board.givens[id]?', hasierako letra':''}`:`Fila ${r+1}, columna ${c+1}, región ${region.id}${board.givens[id]?', letra inicial':''}`} aria-invalid={checked&&grade.itemResults[id]==='wrong'} value={answers[id]||''} readOnly={Boolean(board.givens[id])||solved} autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" onFocus={()=>{setSelected(id);const matching=clinicalSlots.filter(s=>s.cells.includes(id));if(matching.length&&!matching.some(s=>s.id===activeWord))setActiveWord(matching[0].id);}} onClick={()=>{if(selected===id){const matching=board.slots.filter(s=>s.cells.includes(id));if(matching.length>1){const nextSlot=matching.find(s=>s.id!==activeWord);if(nextSlot)setActiveWord(nextSlot.id);}}}} onChange={e=>enter(id,e.target.value)} onKeyDown={e=>{
+              <input ref={el=>{if(el)refs.current.set(id,el);else refs.current.delete(id);}} aria-label={lang==='eu'?`${r+1}. errenkada, ${c+1}. zutabea, ${region.id}. eskualdea${board.givens[id]?', hasierako letra':''}`:`Fila ${r+1}, columna ${c+1}, región ${region.id}${board.givens[id]?', letra inicial':''}`} aria-invalid={checked&&grade.itemResults[id]==='wrong'} value={answers[id]||''} readOnly={Boolean(board.givens[id])||solved} autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" onFocus={()=>{setSelected(id);const matching=clueSlots.filter(s=>s.cells.includes(id));if(matching.length&&!matching.some(s=>s.id===activeWord))setActiveWord(matching[0].id);}} onClick={()=>{if(selected===id){const matching=board.slots.filter(s=>s.cells.includes(id));if(matching.length>1){const nextSlot=matching.find(s=>s.id!==activeWord);if(nextSlot)setActiveWord(nextSlot.id);}}}} onChange={e=>enter(id,e.target.value)} onKeyDown={e=>{
                 const delta:Record<string,[number,number]>={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
                 if(delta[e.key]){e.preventDefault();const [dr,dc]=delta[e.key];let rr=r+dr,cc=c+dc;while(rr>=0&&cc>=0&&rr<board.rows&&cc<board.cols){if(cells.has(`${rr},${cc}`)){focus(`${rr},${cc}`);break;}rr+=dr;cc+=dc;}return;}
                 if(e.key==='Backspace'&&!board.givens[id]&&!solved&&!answers[id]){
@@ -168,9 +168,9 @@ function KorapiloSession({game,lang='eu',onSolved,onShare,copied=false}:{game:Ga
       <aside className="korapilo-deck">
         <div className="flex gap-2" role="group" aria-label={t('Taularen laguntza','Ayuda del tablero')}><button type="button" className="korapilo-action" aria-pressed={deck==='words'} onClick={()=>{setDeck('words');setLearning(true);}}>{t('Definizioak','Definiciones en euskera')}</button><button type="button" className="korapilo-action" aria-pressed={deck==='bags'} onClick={()=>setDeck('bags')}>{t('Letra-poltsak','Bolsas de letras')}</button></div>
         <div className="korapilo-deck-content">
-        {deck==='words'&&<ol className="korapilo-definitions">{clinicalSlots.map((slot,i)=>{
-          const term=game.clues.find(c=>c.sourceCode===slot.sourceCode);
-          return <li key={slot.id}><button type="button" className="korapilo-definition-item" aria-pressed={selectedSlot?.id===slot.id} onClick={()=>selectWord(slot.id)}><b>{i+1}. {slot.cells[0].split(',')[0]===slot.cells[1].split(',')[0]?'→':'↓'} · {slot.word.length} {t('letra','letras')}</b><span lang="eu">{term?.definition_eu}</span>{solved&&<strong>{term?.original}</strong>}</button></li>;
+        {deck==='words'&&<ol className="korapilo-definitions">{clueSlots.map((slot,i)=>{
+          const term=slot.sourceCode?game.clues.find(c=>c.sourceCode===slot.sourceCode):undefined;
+          return <li key={slot.id}><button type="button" className="korapilo-definition-item" aria-pressed={selectedSlot?.id===slot.id} onClick={()=>selectWord(slot.id)}><b>{i+1}. {slot.cells[0].split(',')[0]===slot.cells[1].split(',')[0]?'→':'↓'} · {slot.word.length} {t('letra','letras')}</b><span lang="eu">{term?.definition_eu??slot.supportClue}</span>{slot.supportClue&&<small>{t('Gurutze osagarria','Cruce complementario')}</small>}{solved&&<strong>{term?.original??slot.word}</strong>}</button></li>;
         })}</ol>}
         {deck==='bags'&&<>
         <div className="korapilo-bags">{board.regions.map((region,i)=>{

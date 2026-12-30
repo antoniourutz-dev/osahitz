@@ -505,7 +505,7 @@ export interface KorapiloBoard {
   rows: number;
   cols: number;
   cells: { id: string; r: number; c: number; letter: string }[];
-  slots: { id: string; cells: string[]; word: string; sourceCode?: string }[];
+  slots: { id: string; cells: string[]; word: string; sourceCode?: string; supportClue?: string }[];
   regions: { id: string; cells: string[]; letters: string }[];
   givens: Record<string, string>;
   lexicon: string[];

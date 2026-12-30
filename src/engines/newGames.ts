@@ -5,6 +5,7 @@ import { STUDY_AREAS } from '../data/studyAreas';
 import { madridDate, parseDailyWordle, parseKontsultaScenario } from '../data/activityRecords';
 import { buildClueFields, createSeededRng, hasUsableDefinition, isValidDefinitionClue, normalizeAnswer, normalizePhrase, shortHash, shuffleDeterministic } from './prng';
 import { formatClueText } from '../utils/clueFormatter';
+import extraGuesses from '../data/lexicon/extraGuesses.json';
 import { WORDLE_GENERAL_GUESSES } from '../data/wordleGeneral';
 
 const translationMode=(corpus:CorpusSnapshot,config:GameConfig)=>
@@ -44,7 +45,7 @@ function definitions(corpus: CorpusSnapshot, config: GameConfig) {
   // The published dictionary is the editorial boundary used by the existing games.
   // Its free-form editorial notes are not a second, fabricated approval state.
   return filterEligibleEntries(corpus, {...config,includeDrafts:false}).entries.filter(e => e.status==='published').sort((a,b)=>a.code.localeCompare(b.code)).filter(e => {
-    if (!config.includePhrases && e.metadata?.reviewUse!=='education' && /[\s-]/.test(e.lemma_eu)) return false;
+    if (!config.includePhrases && e.metadata?.reviewUse!=='education' && !e.metadata?.practiceClinic && /[\s-]/.test(e.lemma_eu)) return false;
     if (!hasUsableDefinition(e, config.clueLang, config.difficulty)) return false;
     const term = normalizeAnswer(e.lemma_eu), clue = normalizeAnswer(formatClueText(buildClueFields(e, config.clueLang, config.difficulty), config.clueLang));
     if (!term || !clue || seenTerms.has(term) || seenClues.has(clue)) return false;
@@ -91,7 +92,7 @@ export const WORDLE_EXCLUDED_FORMS: ReadonlySet<string> = new Set([
 
 const ACRONYM_ENTRY_TYPES = new Set(['sigla', 'acronimo', 'acrónimo', 'acronym', 'abreviatura', 'abbreviation']);
 
-export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
+export function wordleDictionary(corpus:CorpusSnapshot,length:number,extended=true):string[]{
   const clinical=new Set(filterEligibleEntries(dailyCorpus(corpus),{study:true}).entries
     .filter(e=>
       e.status==='published'&&
@@ -102,6 +103,9 @@ export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
     )
     .map(e=>e.lemma_eu.trim().toUpperCase()));
   const held=new Set(corpus.entries.filter(e=>e.editorial_state==='blocked'||['blocked','archived'].includes(e.status)).map(e=>e.lemma_eu.trim().toUpperCase()));
+  // Exact, individually selected inflected forms are guesses only. Never
+  // generate suffix combinations or overwrite a saved edition's allowlist.
+  const auxiliary=extended&&length===5?extraGuesses.filter(w=>!held.has(w)&&!WORDLE_EXCLUDED_FORMS.has(w)):[];
   const general=length===5?WORDLE_GENERAL_GUESSES.filter(word=>!WORDLE_EXCLUDED_FORMS.has(word)&&(!held.has(word)||clinical.has(word))):[];
   const inflected=length===5
     ? WORDLE_REVIEWED_INFLECTIONS
@@ -111,7 +115,7 @@ export function wordleDictionary(corpus:CorpusSnapshot,length:number):string[]{
   const medical=length===5
     ? WORDLE_REVIEWED_MEDICAL_GUESSES.filter((word) => !held.has(word))
     : [];
-  return [...new Set([...clinical,...general,...inflected,...medical])].sort();
+  return [...new Set([...clinical,...general,...inflected,...medical,...auxiliary])].sort();
 }
 export function isWordleGuessAllowed(board:import('../types/osasun').HitzEzkutuaBoard,guess:string):boolean{
   return /^[A-Z]+$/.test(guess)&&guess.length===board.length&&Array.isArray(board.allowedGuesses)&&board.allowedGuesses.includes(guess);
